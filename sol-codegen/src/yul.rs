@@ -1,0 +1,534 @@
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use solc_ast_rs::ast::nodes::*;
+use solc_ast_rs::ast::node_id::NodeId;
+
+use crate::codegen::CodegenCtx;
+use crate::names;
+
+/// Generate code for a YulBlock (wrapped in braces).
+pub fn codegen_yul_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let block = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulBlock(b)) => b.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| ctx.codegen_node(s)).collect();
+    quote! { { #(#stmts)* } }
+}
+
+/// Generate a YulBlock's statements WITHOUT wrapping braces (for for-loop pre/post).
+fn codegen_yul_block_inner(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let block = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulBlock(b)) => b.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| ctx.codegen_node(s)).collect();
+    quote! { #(#stmts)* }
+}
+
+/// Generate code for a YulVariableDeclaration.
+pub fn codegen_yul_var_decl(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let decl = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulVariableDeclaration(d)) => d.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let init = decl.value.map(|v| codegen_yul_expr(ctx, v))
+        .unwrap_or_else(|| quote! { U256::ZERO });
+
+    if decl.variables.len() == 1 {
+        let var_name = yul_var_name(ctx, decl.variables[0]);
+        quote! { let mut #var_name: U256 = #init; }
+    } else {
+        // Multi-value: let (a, b) = ...
+        let names: Vec<_> = decl.variables.iter().map(|&v| yul_var_name(ctx, v)).collect();
+        // For now, init is a single value — multi-return from Yul functions needs tuple
+        let temp = ctx.fresh_temp("yul");
+        let mut assigns = Vec::new();
+        for (i, name) in names.iter().enumerate() {
+            let idx = syn::Index::from(i);
+            assigns.push(quote! { let mut #name: U256 = #temp.#idx; });
+        }
+        quote! {
+            let #temp = #init;
+            #(#assigns)*
+        }
+    }
+}
+
+/// Generate code for a YulAssignment.
+pub fn codegen_yul_assignment(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let asgn = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulAssignment(a)) => a.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let value = codegen_yul_expr(ctx, asgn.value);
+
+    if asgn.variable_names.len() == 1 {
+        let var_name_str = if let Some(ASTNode::YulIdentifier(ident)) = ctx.ast.locate(asgn.variable_names[0]) {
+            Some(ident.name.clone())
+        } else {
+            None
+        };
+        let var = yul_ident_name(ctx, asgn.variable_names[0]);
+        if var_name_str.as_ref().map_or(false, |n| ctx.yul_external_vars.contains(n))
+            && !var_name_str.as_ref().map_or(false, |n| ctx.yul_external_bytes_vars.contains(n))
+        {
+            // Check if the external variable is a signed integer type
+            let is_signed = var_name_str.as_ref().map_or(false, |n| {
+                ctx.yul_external_var_types.get(n)
+                    .map_or(false, |ts| ts.starts_with("int"))
+            });
+            if is_signed {
+                // Extract bit width from type string (e.g., "int256" → 256)
+                let bits: u16 = var_name_str.as_ref()
+                    .and_then(|n| ctx.yul_external_var_types.get(n))
+                    .and_then(|ts| ts.strip_prefix("int"))
+                    .and_then(|s| if s.is_empty() { Some(256u16) } else { s.parse().ok() })
+                    .unwrap_or(256);
+                let bits_lit = proc_macro2::Literal::u16_unsuffixed(bits);
+                quote! { #var = Value::Int { bits: #bits_lit, val: alloy_primitives::I256::from_raw(#value) }; }
+            } else {
+                quote! { #var = Value::uint(256u16, #value); }
+            }
+        } else {
+            quote! { #var = #value; }
+        }
+    } else {
+        let temp = ctx.fresh_temp("yul");
+        let mut assigns = Vec::new();
+        for (i, &vid) in asgn.variable_names.iter().enumerate() {
+            let name = yul_ident_name(ctx, vid);
+            let idx = syn::Index::from(i);
+            assigns.push(quote! { #name = #temp.#idx; });
+        }
+        quote! {
+            let #temp = #value;
+            #(#assigns)*
+        }
+    }
+}
+
+/// Generate code for a YulExpressionStatement.
+pub fn codegen_yul_expr_stmt(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let stmt = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulExpressionStatement(s)) => s.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let expr = codegen_yul_expr(ctx, stmt.expression);
+    quote! { #expr; }
+}
+
+/// Generate code for a YulIf.
+pub fn codegen_yul_if(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let stmt = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulIf(s)) => s.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let cond = codegen_yul_expr(ctx, stmt.condition);
+    let body = codegen_yul_block(ctx, stmt.body);
+    quote! { if !#cond.is_zero() #body }
+}
+
+/// Generate code for a YulSwitch.
+pub fn codegen_yul_switch(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let stmt = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulSwitch(s)) => s.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let expr = codegen_yul_expr(ctx, stmt.expression);
+    let temp = ctx.fresh_temp("sw");
+
+    let mut arms = Vec::new();
+    let mut default_body = None;
+
+    for &case_id in &stmt.cases {
+        if let Some(ASTNode::YulCase(case)) = ctx.ast.locate(case_id) {
+            let body = codegen_yul_block(ctx, case.body);
+            match &case.value {
+                YulCaseValue::Default => {
+                    default_body = Some(body);
+                }
+                YulCaseValue::Node(lit_id) => {
+                    let lit = codegen_yul_expr(ctx, *lit_id);
+                    arms.push(quote! { if #temp == #lit #body });
+                }
+            }
+        }
+    }
+
+    // Build if / else if / else chain manually
+    let mut chain = TokenStream::new();
+    for (i, arm) in arms.iter().enumerate() {
+        if i == 0 {
+            chain.extend(arm.clone());
+        } else {
+            chain.extend(quote! { else });
+            chain.extend(arm.clone());
+        }
+    }
+    if let Some(body) = default_body {
+        if arms.is_empty() {
+            chain.extend(body);
+        } else {
+            chain.extend(quote! { else #body });
+        }
+    }
+
+    quote! {
+        {
+            let #temp = #expr;
+            #chain
+        }
+    }
+}
+
+/// Generate code for a YulForLoop.
+pub fn codegen_yul_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let stmt = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulForLoop(s)) => s.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    // pre block statements are inlined (not wrapped) so vars are in scope for the loop
+    let pre = codegen_yul_block_inner(ctx, stmt.pre);
+    let cond = codegen_yul_expr(ctx, stmt.condition);
+    let post = codegen_yul_block_inner(ctx, stmt.post);
+    let body = codegen_yul_block(ctx, stmt.body);
+
+    quote! {
+        {
+            #pre
+            loop {
+                if (#cond).is_zero() { break; }
+                #body
+                #post
+            }
+        }
+    }
+}
+
+/// Generate code for a YulFunctionDefinition.
+pub fn codegen_yul_fn_def(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let func = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulFunctionDefinition(f)) => f.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let fn_name = format_ident!("yul_{}", names::to_rust_ident(&func.name));
+
+    let params: Vec<_> = func.parameters.iter().map(|&p| {
+        let name = yul_var_name(ctx, p);
+        quote! { #name: U256 }
+    }).collect();
+
+    let ret_vars: Vec<_> = func.return_variables.iter().map(|&r| yul_var_name(ctx, r)).collect();
+    let ret_inits: Vec<_> = ret_vars.iter().map(|n| quote! { let mut #n: U256 = U256::ZERO; }).collect();
+
+    let body = codegen_yul_block(ctx, func.body);
+
+    let return_expr = if ret_vars.len() == 1 {
+        let r = &ret_vars[0];
+        quote! { #r }
+    } else if ret_vars.is_empty() {
+        TokenStream::new()
+    } else {
+        quote! { (#(#ret_vars),*) }
+    };
+
+    let ret_type = if ret_vars.len() == 1 {
+        quote! { -> U256 }
+    } else if ret_vars.is_empty() {
+        TokenStream::new()
+    } else {
+        let types: Vec<_> = ret_vars.iter().map(|_| quote! { U256 }).collect();
+        quote! { -> (#(#types),*) }
+    };
+
+    quote! {
+        let #fn_name = |ctx: &mut ExecCtx, __mem: &mut sol_sym_engine::memory::Memory, #(#params),*| #ret_type {
+            #(#ret_inits)*
+            #body
+            #return_expr
+        };
+    }
+}
+
+/// Generate code for a YulFunctionCall.
+pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let call = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulFunctionCall(c)) => c.clone(),
+        _ => return quote! { U256::ZERO },
+    };
+
+    let fn_name = if let Some(ASTNode::YulIdentifier(ident)) = ctx.ast.locate(call.function_name) {
+        ident.name.clone()
+    } else {
+        return quote! { U256::ZERO };
+    };
+
+    let args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_yul_expr(ctx, a)).collect();
+
+    // Map Yul built-in opcode names to engine functions
+    match fn_name.as_str() {
+        // Arithmetic
+        "add" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::add(#a, #b) } }
+        "sub" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sub(#a, #b) } }
+        "mul" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::mul(#a, #b) } }
+        "div" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::div(#a, #b) } }
+        "sdiv" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sdiv(#a, #b) } }
+        "mod" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::r#mod(#a, #b) } }
+        "smod" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::smod(#a, #b) } }
+        "exp" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::exp(#a, #b) } }
+        "addmod" => { let (a, b, m) = (&args[0], &args[1], &args[2]); quote! { yul_ops::addmod(#a, #b, #m) } }
+        "mulmod" => { let (a, b, m) = (&args[0], &args[1], &args[2]); quote! { yul_ops::mulmod(#a, #b, #m) } }
+        "signextend" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::signextend(#a, #b) } }
+
+        // Comparison
+        "lt" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::lt(#a, #b) } }
+        "gt" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::gt(#a, #b) } }
+        "slt" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::slt(#a, #b) } }
+        "sgt" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sgt(#a, #b) } }
+        "eq" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::eq(#a, #b) } }
+        "iszero" => { let a = &args[0]; quote! { yul_ops::iszero(#a) } }
+
+        // Bitwise
+        "and" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::and(#a, #b) } }
+        "or" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::or(#a, #b) } }
+        "xor" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::xor(#a, #b) } }
+        "not" => { let a = &args[0]; quote! { yul_ops::not(#a) } }
+        "shl" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::shl(#a, #b) } }
+        "shr" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::shr(#a, #b) } }
+        "sar" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sar(#a, #b) } }
+        "byte" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::byte(#a, #b) } }
+
+        // Memory
+        "mload" => { let a = &args[0]; quote! { yul_ops::mload(&mut __mem, #a) } }
+        "mstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::mstore(&mut __mem, #a, #b) } }
+        "mstore8" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::mstore8(&mut __mem, #a, #b) } }
+        "msize" => quote! { yul_ops::msize(&__mem) },
+        "mcopy" => {
+            let (d, s, l) = (&args[0], &args[1], &args[2]);
+            quote! { yul_ops::mcopy(&mut __mem, #d, #s, #l) }
+        }
+
+        // Storage
+        "sload" => { let a = &args[0]; quote! { yul_ops::sload(ctx, #a) } }
+        "sstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sstore(ctx, #a, #b) } }
+
+        // Transient Storage (EIP-1153)
+        "tload" => { let a = &args[0]; quote! { yul_ops::tload(ctx, #a) } }
+        "tstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::tstore(ctx, #a, #b) } }
+
+        // Hash
+        "keccak256" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::yul_keccak256(&mut __mem, #a, #b) } }
+
+        // Block info
+        "address" => quote! { yul_ops::address(ctx) },
+        "balance" => { let a = &args[0]; quote! { yul_ops::balance(ctx, #a) } },
+        "origin" => quote! { yul_ops::origin(ctx) },
+        "caller" => quote! { yul_ops::caller(ctx) },
+        "callvalue" => quote! { yul_ops::callvalue(ctx) },
+        "timestamp" => quote! { yul_ops::timestamp(ctx) },
+        "number" => quote! { yul_ops::number(ctx) },
+        "coinbase" => quote! { yul_ops::coinbase(ctx) },
+        "gaslimit" => quote! { yul_ops::gaslimit(ctx) },
+        "chainid" => quote! { yul_ops::chainid(ctx) },
+        "basefee" => quote! { yul_ops::basefee(ctx) },
+        "prevrandao" => quote! { yul_ops::prevrandao(ctx) },
+        "selfbalance" => quote! { yul_ops::selfbalance(ctx) },
+        "difficulty" => quote! { yul_ops::difficulty(ctx) },
+        "blockhash" => { let a = &args[0]; quote! { yul_ops::blockhash(ctx, #a) } }
+        "blobhash" => { let a = &args[0]; quote! { yul_ops::blobhash(ctx, #a) } }
+        "blobbasefee" => quote! { yul_ops::blobbasefee(ctx) },
+        "gas" => quote! { yul_ops::gas(ctx) },
+
+        // Calldata
+        "calldataload" => { let a = &args[0]; quote! { yul_ops::calldataload(ctx, #a) } }
+        "calldatasize" => quote! { yul_ops::calldatasize(ctx) },
+        "calldatacopy" => {
+            let (d, o, s) = (&args[0], &args[1], &args[2]);
+            quote! { yul_ops::calldatacopy(ctx, &mut __mem, #d, #o, #s) }
+        }
+
+        // Returndata
+        "returndatasize" => quote! { yul_ops::returndatasize(ctx) },
+        "returndatacopy" => {
+            let (d, o, s) = (&args[0], &args[1], &args[2]);
+            quote! { yul_ops::returndatacopy(ctx, &mut __mem, #d, #o, #s) }
+        }
+
+        // Calls — pre-evaluate args to avoid double mutable borrow of __mem
+        "call" => {
+            let (g, a, v, ao, al, ro, rl) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5], &args[6]);
+            quote! { { let (__g, __a, __v, __ao, __al, __ro, __rl) = (#g, #a, #v, #ao, #al, #ro, #rl); yul_ops::yul_call(ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl) } }
+        }
+        "delegatecall" => {
+            let (g, a, ao, al, ro, rl) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5]);
+            quote! { { let (__g, __a, __ao, __al, __ro, __rl) = (#g, #a, #ao, #al, #ro, #rl); yul_ops::yul_delegatecall(ctx, &mut __mem, __g, __a, __ao, __al, __ro, __rl) } }
+        }
+        "staticcall" => {
+            let (g, a, ao, al, ro, rl) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5]);
+            quote! { { let (__g, __a, __ao, __al, __ro, __rl) = (#g, #a, #ao, #al, #ro, #rl); yul_ops::yul_staticcall(ctx, &mut __mem, __g, __a, __ao, __al, __ro, __rl) } }
+        }
+        "callcode" => {
+            let (g, a, v, ao, al, ro, rl) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5], &args[6]);
+            quote! { { let (__g, __a, __v, __ao, __al, __ro, __rl) = (#g, #a, #v, #ao, #al, #ro, #rl); yul_ops::yul_callcode(ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl) } }
+        }
+
+        // Halt
+        "return" => {
+            let (o, s) = (&args[0], &args[1]);
+            quote! { { let _ = yul_ops::yul_return(&mut __mem, #o, #s); return Ok(()) } }
+        }
+        "revert" => {
+            let (o, s) = (&args[0], &args[1]);
+            quote! { { let (__o, __s) = (#o, #s); return Err(yul_ops::yul_revert(&mut __mem, __o, __s)) } }
+        }
+        "stop" => quote! { return yul_ops::stop() },
+        "invalid" => quote! { return Err(yul_ops::invalid()) },
+
+        // Log
+        "log0" => { let (o, s) = (&args[0], &args[1]); quote! { yul_ops::log0(ctx, &mut __mem, #o, #s) } }
+        "log1" => { let (o, s, t1) = (&args[0], &args[1], &args[2]); quote! { yul_ops::log1(ctx, &mut __mem, #o, #s, #t1) } }
+        "log2" => { let (o, s, t1, t2) = (&args[0], &args[1], &args[2], &args[3]); quote! { yul_ops::log2(ctx, &mut __mem, #o, #s, #t1, #t2) } }
+        "log3" => { let (o, s, t1, t2, t3) = (&args[0], &args[1], &args[2], &args[3], &args[4]); quote! { yul_ops::log3(ctx, &mut __mem, #o, #s, #t1, #t2, #t3) } }
+        "log4" => {
+            let (o, s, t1, t2, t3, t4) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5]);
+            quote! { yul_ops::log4(ctx, &mut __mem, #o, #s, #t1, #t2, #t3, #t4) }
+        }
+
+        // Code/ext
+        "codesize" => quote! { yul_ops::codesize(ctx) },
+        "extcodesize" => { let a = &args[0]; quote! { yul_ops::extcodesize(ctx, #a) } },
+        "extcodehash" => { let a = &args[0]; quote! { yul_ops::extcodehash(ctx, #a) } },
+        "codecopy" => { let (d, o, s) = (&args[0], &args[1], &args[2]); quote! { yul_ops::codecopy(ctx, &mut __mem, #d, #o, #s) } }
+        "extcodecopy" => {
+            let (a, d, o, s) = (&args[0], &args[1], &args[2], &args[3]);
+            quote! { yul_ops::extcodecopy(ctx, &mut __mem, #a, #d, #o, #s) }
+        }
+
+        // Yul object system stubs
+        "datasize" => { let a = &args[0]; quote! { yul_ops::datasize(#a) } }
+        "dataoffset" => { let a = &args[0]; quote! { yul_ops::dataoffset(#a) } }
+        "datacopy" => {
+            let (d, o, s) = (&args[0], &args[1], &args[2]);
+            quote! { yul_ops::datacopy(&mut __mem, #d, #o, #s) }
+        }
+
+        // Create
+        "create" => { let (v, o, s) = (&args[0], &args[1], &args[2]); quote! { yul_ops::create(ctx, &mut __mem, #v, #o, #s) } }
+        "create2" => { let (v, o, s, salt) = (&args[0], &args[1], &args[2], &args[3]); quote! { yul_ops::create2(ctx, &mut __mem, #v, #o, #s, #salt) } }
+
+        // Misc
+        "pop" => { let a = &args[0]; quote! { yul_ops::pop(#a) } }
+        "selfdestruct" => { let a = &args[0]; quote! { yul_ops::selfdestruct(ctx, #a) } }
+
+        // User-defined Yul function
+        _ => {
+            let fn_ident = format_ident!("yul_{}", names::to_rust_ident(&fn_name));
+            quote! { #fn_ident(ctx, &mut __mem, #(#args),*) }
+        }
+    }
+}
+
+/// Generate code for a YulLiteral.
+pub fn codegen_yul_literal(_ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let lit = match _ctx.ast.locate(node_id) {
+        Some(ASTNode::YulLiteral(l)) => l.clone(),
+        _ => return quote! { U256::ZERO },
+    };
+
+    match lit.kind.as_str() {
+        "number" => {
+            let val_str = lit.value.as_deref().unwrap_or("0");
+            if val_str.starts_with("0x") || val_str.starts_with("0X") {
+                let hex = val_str.trim_start_matches("0x").trim_start_matches("0X");
+                quote! { U256::from_str_radix(#hex, 16).unwrap() }
+            } else {
+                quote! { U256::from_str_radix(#val_str, 10).unwrap_or(U256::ZERO) }
+            }
+        }
+        "bool" => {
+            let is_true = lit.value.as_deref() == Some("true");
+            if is_true {
+                quote! { U256::from(1) }
+            } else {
+                quote! { U256::ZERO }
+            }
+        }
+        "string" => {
+            let val = lit.value.as_deref().unwrap_or("");
+            // String literals in Yul are left-padded 32-byte values
+            quote! { {
+                let __s = #val.as_bytes();
+                let mut __b = [0u8; 32];
+                let __len = __s.len().min(32);
+                __b[..__len].copy_from_slice(&__s[..__len]);
+                U256::from_be_bytes(__b)
+            } }
+        }
+        _ => quote! { U256::ZERO },
+    }
+}
+
+/// Generate code for a YulIdentifier.
+pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let ident = match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulIdentifier(i)) => i.clone(),
+        _ => return quote! { U256::ZERO },
+    };
+
+    let name = format_ident!("{}", names::to_rust_ident(&ident.name));
+    // If this identifier references an external Solidity variable (Value type),
+    // convert it to U256 for Yul operations.
+    if ctx.yul_external_vars.contains(&ident.name) {
+        if ctx.yul_external_bytes_vars.contains(&ident.name) {
+            // bytes/string vars are already marshaled to U256 pointers
+            quote! { #name }
+        } else if ctx.yul_external_constants.contains(&ident.name) {
+            // Constants are functions — need () call before .to_u256()
+            quote! { #name().to_u256() }
+        } else {
+            quote! { #name.to_u256() }
+        }
+    } else {
+        quote! { #name }
+    }
+}
+
+// --- Helpers ---
+
+/// Get the variable name for a YulTypedName node.
+fn yul_var_name(ctx: &CodegenCtx, node_id: NodeId) -> proc_macro2::Ident {
+    if let Some(ASTNode::YulTypedName(tn)) = ctx.ast.locate(node_id) {
+        format_ident!("{}", names::to_rust_ident(&tn.name))
+    } else {
+        format_ident!("__yul_{}", node_id as u64)
+    }
+}
+
+/// Get the identifier name for a YulIdentifier node.
+fn yul_ident_name(ctx: &CodegenCtx, node_id: NodeId) -> proc_macro2::Ident {
+    if let Some(ASTNode::YulIdentifier(ident)) = ctx.ast.locate(node_id) {
+        format_ident!("{}", names::to_rust_ident(&ident.name))
+    } else {
+        format_ident!("__yul_{}", node_id as u64)
+    }
+}
+
+/// Generate a Yul expression (dispatches to literal, identifier, or function call).
+fn codegen_yul_expr(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    match ctx.ast.locate(node_id) {
+        Some(ASTNode::YulLiteral(_)) => codegen_yul_literal(ctx, node_id),
+        Some(ASTNode::YulIdentifier(_)) => codegen_yul_identifier(ctx, node_id),
+        Some(ASTNode::YulFunctionCall(_)) => codegen_yul_fn_call(ctx, node_id),
+        _ => quote! { U256::ZERO },
+    }
+}

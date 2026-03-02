@@ -1,0 +1,1659 @@
+use std::collections::{HashMap, HashSet};
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use solc_ast_rs::ast::context::ASTContext;
+use solc_ast_rs::ast::nodes::*;
+use solc_ast_rs::ast::node_id::NodeId;
+
+use crate::config::TranspileConfig;
+
+/// Derive a flat Rust module name from a Solidity source unit absolute path.
+///
+/// Example: `src/interfaces/IERC20.sol` → `src_interfaces_ierc20`
+pub fn source_unit_mod_name(absolute_path: &str) -> String {
+    let name = absolute_path
+        .trim_end_matches(".sol")
+        .replace(['/', '\\', '-', '.', ' ', '@'], "_")
+        .to_lowercase();
+    // Ensure it starts with a letter (prefix with `m_` if starts with digit)
+    if name.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("m_{}", name)
+    } else if name.is_empty() {
+        "unknown_source".to_string()
+    } else {
+        name
+    }
+}
+
+/// Derive a nested directory path and module name from a Solidity source path.
+///
+/// Example: `src/interfaces/IERC20.sol` → (`"src/interfaces"`, `"ierc20"`)
+/// Example: `Morpho.sol` → (`""`, `"morpho"`)
+pub fn source_unit_path(absolute_path: &str) -> (String, String) {
+    let path = absolute_path.trim_end_matches(".sol");
+
+    // Split into directory and filename
+    let (dir, filename) = if let Some(pos) = path.rfind(|c: char| c == '/' || c == '\\') {
+        (&path[..pos], &path[pos + 1..])
+    } else {
+        ("", path)
+    };
+
+    // Sanitize each path component
+    let sanitize_component = |s: &str| -> String {
+        let name = s
+            .replace(['-', '.', ' ', '@'], "_")
+            .to_lowercase();
+        if name.starts_with(|c: char| c.is_ascii_digit()) {
+            format!("m_{}", name)
+        } else if name.is_empty() {
+            "unknown".to_string()
+        } else if name == "lib" || name == "main" || name == "mod" {
+            // Avoid conflict with Rust special filenames
+            format!("{}_", name)
+        } else {
+            name
+        }
+    };
+
+    let dir_parts: Vec<String> = if dir.is_empty() {
+        vec![]
+    } else {
+        dir.split(|c: char| c == '/' || c == '\\')
+            .map(|s| sanitize_component(s))
+            .collect()
+    };
+
+    let dir_path = dir_parts.join("/");
+    let mod_name = sanitize_component(filename);
+
+    (dir_path, mod_name)
+}
+
+fn build_crate_path_with_prefix(dir: &str, mod_name: &str, prefix: Option<&str>) -> TokenStream {
+    let crate_ident = format_ident!("crate");
+    let mut path = quote! { #crate_ident };
+    if let Some(pfx) = prefix {
+        for part in pfx.split('/') {
+            if !part.is_empty() {
+                let ident = format_ident!("{}", part);
+                path = quote! { #path::#ident };
+            }
+        }
+    }
+    if !dir.is_empty() {
+        for part in dir.split('/') {
+            let ident = format_ident!("{}", part);
+            path = quote! { #path::#ident };
+        }
+    }
+    let mod_ident = format_ident!("{}", mod_name);
+    quote! { #path::#mod_ident }
+}
+
+/// Entry for a using-for directive binding.
+#[derive(Debug, Clone)]
+pub struct UsingForEntry {
+    /// The library or free-function's containing contract/library name.
+    pub library_name: String,
+    /// The function name to call.
+    pub function_name: String,
+    /// The FunctionDefinition node ID.
+    pub function_id: NodeId,
+}
+
+/// Main code generation context.
+pub struct CodegenCtx<'a> {
+    pub ast: &'a ASTContext,
+    pub config: TranspileConfig,
+    /// Counter for generating unique temp variable names.
+    pub temp_counter: usize,
+    /// VariableDeclaration IDs that are state variables in the current contract.
+    pub state_var_ids: HashSet<i64>,
+    /// VariableDeclaration IDs in the current function scope (params + locals).
+    pub local_scope_ids: HashSet<i64>,
+    /// The current contract node ID (for resolving `self`).
+    pub current_contract_id: Option<NodeId>,
+    /// The current contract name.
+    pub current_contract_name: Option<String>,
+    /// Whether we are currently inside a library module (affects self vs direct calls).
+    pub in_library: bool,
+    /// using-for map: type_string -> list of library function bindings.
+    /// A key of "*" means it applies to all types.
+    pub using_for_map: HashMap<String, Vec<UsingForEntry>>,
+    /// External Solidity variable names referenced in the current Yul assembly block.
+    /// Used to generate .to_u256() / Value::uint() conversions at Yul boundaries.
+    pub yul_external_vars: std::collections::HashSet<String>,
+    /// Map of external Yul variable name → type info (e.g., "int256", "uint256").
+    /// Used to generate correct Value type wrapping for signed vs unsigned integers.
+    pub yul_external_var_types: std::collections::HashMap<String, String>,
+    /// External Solidity variable names that are constants (need () call).
+    pub yul_external_constants: std::collections::HashSet<String>,
+    /// External Solidity variable names that are bytes/string type.
+    /// These are marshaled into __mem as ABI-style pointers before the Yul block,
+    /// so they should NOT get .to_u256() wrapping (they're already U256 pointers).
+    pub yul_external_bytes_vars: std::collections::HashSet<String>,
+    /// When > 0, we're inside a modifier body that has post-placeholder cleanup code.
+    /// `return Ok(expr)` becomes `break '__mod_body Ok(expr)` to let cleanup run.
+    pub modifier_body_depth: u32,
+    /// Whether we are generating a constant expression (no ctx available).
+    pub in_constant: bool,
+    /// Set of already-emitted contract/struct/interface names (for deduplication).
+    pub emitted_names: HashSet<String>,
+    /// Map of function node ID → mangled name for overloaded functions.
+    /// Only populated when two functions in the same contract have the same name
+    /// but different parameter counts (Rust doesn't support overloading).
+    pub overloaded_fn_names: HashMap<NodeId, String>,
+    /// The "source" contract whose code we're currently generating.
+    /// For most-derived functions, this equals current_contract_id.
+    /// For mangled base functions, this is the base contract's ID.
+    /// Used to correctly resolve `super` in base contract code.
+    pub codegen_source_contract_id: Option<NodeId>,
+    /// Map of function node ID → mangled method name.
+    /// Populated for private base functions and overridden base functions.
+    /// When a function call's referencedDeclaration matches a key here,
+    /// the codegen uses the mangled name instead of the original.
+    pub mangled_fn_names: HashMap<NodeId, String>,
+    /// Map of state variable node ID → Rust field name.
+    /// Used for private base vars that get mangled names (e.g., `__Base__secret`).
+    pub state_var_field_names: HashMap<NodeId, String>,
+    /// Map of storage reference local variables: node_id → StoragePath.
+    /// When a local var has `storage` location, reads/writes go through the original storage location.
+    pub storage_refs: HashMap<NodeId, crate::storage_ref::StoragePath>,
+    /// Set of parameter NodeIds that are storage-located (`T storage` params).
+    /// These are generated as `&mut Value` and assignments use `*param = val`.
+    pub storage_param_ids: HashSet<i64>,
+    /// Detected ERC-7201 namespaces in the current contract.
+    pub namespace_infos: Vec<crate::storage_ref::NamespaceInfo>,
+    /// Map of namespace getter function ID → namespace field name.
+    /// Used to rewrite getter bodies and inject write-backs.
+    pub namespace_getter_ids: HashMap<NodeId, String>,
+    /// Map of contract name → (creation_bytecode_hex, runtime_bytecode_hex).
+    /// Populated from solc compiler output for type(C).creationCode/runtimeCode.
+    pub bytecodes: HashMap<String, (String, String)>,
+    /// Pending value expression for the next typed external call.
+    /// Set by FunctionCallOptions handler when `{value: X}` is present,
+    /// consumed by the typed external call codegen.
+    pub pending_call_value: Option<proc_macro2::TokenStream>,
+}
+
+impl<'a> CodegenCtx<'a> {
+    pub fn new(ast: &'a ASTContext, config: TranspileConfig) -> Self {
+        Self {
+            ast,
+            bytecodes: config.bytecodes.clone(),
+            config,
+            temp_counter: 0,
+            state_var_ids: HashSet::new(),
+            local_scope_ids: HashSet::new(),
+            current_contract_id: None,
+            current_contract_name: None,
+            in_library: false,
+            using_for_map: HashMap::new(),
+            yul_external_vars: std::collections::HashSet::new(),
+            yul_external_var_types: std::collections::HashMap::new(),
+            modifier_body_depth: 0,
+            yul_external_constants: std::collections::HashSet::new(),
+            yul_external_bytes_vars: std::collections::HashSet::new(),
+            in_constant: false,
+            emitted_names: HashSet::new(),
+            overloaded_fn_names: HashMap::new(),
+            codegen_source_contract_id: None,
+            mangled_fn_names: HashMap::new(),
+            state_var_field_names: HashMap::new(),
+            storage_refs: HashMap::new(),
+            storage_param_ids: HashSet::new(),
+            namespace_infos: Vec::new(),
+            namespace_getter_ids: HashMap::new(),
+            pending_call_value: None,
+        }
+    }
+
+    /// Generate a fresh temporary variable name.
+    pub fn fresh_temp(&mut self, prefix: &str) -> proc_macro2::Ident {
+        let n = self.temp_counter;
+        self.temp_counter += 1;
+        format_ident!("__{prefix}_{n}")
+    }
+
+    /// Enter a contract scope — populates state var IDs, using-for map, and namespace detection.
+    pub fn enter_contract(&mut self, contract: &ContractDefinition) {
+        self.current_contract_id = Some(contract.base.id);
+        self.current_contract_name = Some(contract.name.clone());
+        self.in_library = contract.kind == solc_ast_rs::ContractKind::Library;
+        self.state_var_ids.clear();
+        self.using_for_map.clear();
+        self.namespace_infos.clear();
+        self.namespace_getter_ids.clear();
+
+        for &child_id in &contract.children {
+            match self.ast.locate(child_id) {
+                Some(ASTNode::VariableDeclaration(var)) => {
+                    if var.state_variable {
+                        self.state_var_ids.insert(child_id);
+                    }
+                }
+                Some(ASTNode::UsingForDirective(ufd)) => {
+                    self.process_using_for(ufd);
+                }
+                _ => {}
+            }
+        }
+
+        // Detect ERC-7201 namespace getters
+        let ns_infos = crate::storage_ref::detect_namespace_structs(self.ast, contract.base.id);
+        for ns in &ns_infos {
+            self.namespace_getter_ids.insert(ns.getter_func_id, ns.field_name.clone());
+        }
+        self.namespace_infos = ns_infos;
+    }
+
+    /// Enter a contract scope with inheritance — walks linearized bases for all state vars + using-for.
+    pub fn enter_contract_with_inheritance(&mut self, contract_id: NodeId) {
+        let contract = match self.ast.locate(contract_id) {
+            Some(ASTNode::ContractDefinition(c)) => c.clone(),
+            _ => return,
+        };
+        self.current_contract_id = Some(contract.base.id);
+        self.current_contract_name = Some(contract.name.clone());
+        self.in_library = contract.kind == solc_ast_rs::ContractKind::Library;
+        self.state_var_ids.clear();
+        self.using_for_map.clear();
+        self.namespace_infos.clear();
+        self.namespace_getter_ids.clear();
+
+        // Walk linearization in reverse (base-first) to collect all state vars and using-for
+        for &base_id in contract.linearized_base_contracts.iter().rev() {
+            if let Some(ASTNode::ContractDefinition(base)) = self.ast.locate(base_id) {
+                let base = base.clone();
+                for &child_id in &base.children {
+                    match self.ast.locate(child_id) {
+                        Some(ASTNode::VariableDeclaration(var)) => {
+                            if var.state_variable {
+                                self.state_var_ids.insert(child_id);
+                            }
+                        }
+                        Some(ASTNode::UsingForDirective(ufd)) => {
+                            let ufd = ufd.clone();
+                            self.process_using_for(&ufd);
+                        }
+                        _ => {}
+                    }
+                }
+
+                // Detect namespace getters in each base contract
+                let ns_infos = crate::storage_ref::detect_namespace_structs(self.ast, base_id);
+                for ns in &ns_infos {
+                    self.namespace_getter_ids.insert(ns.getter_func_id, ns.field_name.clone());
+                }
+                self.namespace_infos.extend(ns_infos);
+            }
+        }
+    }
+
+    /// Leave a contract scope.
+    pub fn leave_contract(&mut self) {
+        self.current_contract_id = None;
+        self.current_contract_name = None;
+        self.in_library = false;
+        self.state_var_ids.clear();
+        self.using_for_map.clear();
+        self.overloaded_fn_names.clear();
+        self.state_var_field_names.clear();
+        self.storage_refs.clear();
+        self.namespace_infos.clear();
+        self.namespace_getter_ids.clear();
+    }
+
+    /// Resolve the Rust field name for a state variable node ID.
+    /// Returns the mangled name if one exists, otherwise the default snake_case name.
+    pub fn resolve_state_var_field_name(&self, node_id: NodeId, default_name: &str) -> String {
+        if let Some(mangled) = self.state_var_field_names.get(&node_id) {
+            mangled.clone()
+        } else {
+            crate::names::to_rust_field_name(default_name)
+        }
+    }
+
+    /// Detect overloaded functions and register mangled names.
+    /// Call this after entering a contract scope.
+    pub fn detect_overloads(&mut self, contract_id: NodeId) {
+        self.overloaded_fn_names.clear();
+        let contract = match self.ast.locate(contract_id) {
+            Some(ASTNode::ContractDefinition(c)) => c.clone(),
+            _ => return,
+        };
+
+        // Detect overloads WITHIN each individual contract in the linearization.
+        // This handles cases like mulDiv(3 params) vs mulDiv(4 params) in the Math library.
+        // We do NOT aggregate across contracts — that would incorrectly treat same-name
+        // functions from different contracts (e.g., totalAssets in ERC4626 vs IdleMarket) as overloads.
+        for &base_id in &contract.linearized_base_contracts {
+            if let Some(ASTNode::ContractDefinition(base)) = self.ast.locate(base_id) {
+                let base = base.clone();
+                let mut name_to_fns: HashMap<String, Vec<(NodeId, usize)>> = HashMap::new();
+                for &child_id in &base.children {
+                    if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(child_id) {
+                        if fd.name.is_empty() || fd.is_constructor {
+                            continue;
+                        }
+                        let param_count = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
+                            pl.parameters.len()
+                        } else {
+                            0
+                        };
+                        name_to_fns.entry(fd.name.clone())
+                            .or_default()
+                            .push((child_id, param_count));
+                    }
+                }
+
+                for (name, fns) in &name_to_fns {
+                    if fns.len() <= 1 {
+                        continue;
+                    }
+
+                    let unique_param_counts: HashSet<usize> = fns.iter().map(|(_, c)| *c).collect();
+                    if unique_param_counts.len() == fns.len() {
+                        // Each overload has a different param count — use param count suffix
+                        for &(fn_id, param_count) in fns {
+                            let mangled = format!("{}_{}", crate::names::to_rust_fn_name(name), param_count);
+                            self.overloaded_fn_names.insert(fn_id, mangled);
+                        }
+                    } else {
+                        // Param counts collide — use sequential index suffix
+                        for (i, &(fn_id, _)) in fns.iter().enumerate() {
+                            let suffix = if i == 0 { String::new() } else { format!("_{}", i) };
+                            let mangled = format!("{}{}", crate::names::to_rust_fn_name(name), suffix);
+                            self.overloaded_fn_names.insert(fn_id, mangled);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Get the (possibly mangled) Rust function name for a function definition.
+    pub fn resolve_fn_name(&self, fn_node_id: NodeId, base_name: &str) -> String {
+        if let Some(mangled) = self.overloaded_fn_names.get(&fn_node_id) {
+            mangled.clone()
+        } else {
+            crate::names::to_rust_fn_name(base_name)
+        }
+    }
+
+    /// Enter a function scope — populates local var IDs (params + body locals).
+    pub fn enter_function(&mut self, func: &FunctionDefinition) {
+        self.local_scope_ids.clear();
+
+        // Add parameter IDs
+        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(func.parameters) {
+            for &param_id in &pl.parameters {
+                self.local_scope_ids.insert(param_id);
+            }
+        }
+
+        // Add return parameter IDs
+        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(func.return_parameters) {
+            for &param_id in &pl.parameters {
+                self.local_scope_ids.insert(param_id);
+            }
+        }
+
+        // Walk the body to collect VariableDeclarationStatement declaration IDs
+        if let Some(body_id) = func.body {
+            self.collect_local_vars(body_id);
+        }
+    }
+
+    /// Leave a function scope.
+    pub fn leave_function(&mut self) {
+        self.local_scope_ids.clear();
+        self.storage_refs.clear();
+        self.storage_param_ids.clear();
+    }
+
+    /// Check if a variable's NodeId is a storage-located function parameter.
+    /// These are generated as `&mut Value` and require dereference on assignment.
+    pub fn is_storage_param(&self, ref_id: NodeId) -> bool {
+        self.storage_param_ids.contains(&ref_id)
+    }
+
+    /// Get which parameter indices of a callee function have `DataLocation::Storage`.
+    /// Returns a set of 0-based indices. Used at call sites to generate
+    /// clone-call-writeback patterns for storage-ref arguments.
+    pub fn get_callee_storage_param_indices(&self, callee_func_id: NodeId) -> HashSet<usize> {
+        let mut result = HashSet::new();
+        if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(callee_func_id) {
+            if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
+                for (i, &param_id) in pl.parameters.iter().enumerate() {
+                    if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(param_id) {
+                        if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                            result.insert(i);
+                        }
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    /// Check if a variable reference is a storage ref.
+    /// Returns the StoragePath if this variable is a storage pointer,
+    /// enabling transparent read/write redirection to the actual storage location.
+    pub fn get_storage_ref(&self, ref_id: NodeId) -> Option<&crate::storage_ref::StoragePath> {
+        self.storage_refs.get(&ref_id)
+    }
+
+    /// Recursively collect VariableDeclaration IDs from a block.
+    fn collect_local_vars(&mut self, node_id: NodeId) {
+        let node = match self.ast.locate(node_id) {
+            Some(n) => n.clone(),
+            None => return,
+        };
+
+        match &node {
+            ASTNode::Block(b) => {
+                for &stmt_id in &b.statements {
+                    self.collect_local_vars(stmt_id);
+                }
+            }
+            ASTNode::UncheckedBlock(b) => {
+                for &stmt_id in &b.statements {
+                    self.collect_local_vars(stmt_id);
+                }
+            }
+            ASTNode::VariableDeclarationStatement(vds) => {
+                for decl in &vds.declarations {
+                    if let Some(decl_id) = decl {
+                        self.local_scope_ids.insert(*decl_id);
+                    }
+                }
+            }
+            ASTNode::IfStatement(s) => {
+                self.collect_local_vars(s.true_body);
+                if let Some(fb) = s.false_body {
+                    self.collect_local_vars(fb);
+                }
+            }
+            ASTNode::WhileStatement(s) => {
+                self.collect_local_vars(s.body);
+            }
+            ASTNode::DoWhileStatement(s) => {
+                self.collect_local_vars(s.body);
+            }
+            ASTNode::ForStatement(s) => {
+                if let Some(init) = s.initialization_expression {
+                    self.collect_local_vars(init);
+                }
+                self.collect_local_vars(s.body);
+            }
+            ASTNode::TryStatement(s) => {
+                for &clause_id in &s.clauses {
+                    if let Some(ASTNode::TryCatchClause(clause)) = self.ast.locate(clause_id) {
+                        let clause = clause.clone();
+                        self.collect_local_vars(clause.block);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Check if a referenced_declaration ID is a state variable.
+    pub fn is_state_var(&self, ref_id: i64) -> bool {
+        self.state_var_ids.contains(&ref_id)
+    }
+
+    /// Check if a referenced_declaration ID is a local variable.
+    pub fn is_local_var(&self, ref_id: i64) -> bool {
+        self.local_scope_ids.contains(&ref_id)
+    }
+
+    /// Resolve a using-for binding for a given type_string and member name.
+    pub fn resolve_using_for(&self, type_string: &str, member: &str) -> Option<&UsingForEntry> {
+        self.resolve_using_for_with_args(type_string, member, None)
+    }
+
+    /// Resolve a using-for binding, optionally matching by argument count.
+    /// `arg_count` is the number of VALUE arguments at the call site (including the self/target).
+    pub fn resolve_using_for_with_args(&self, type_string: &str, member: &str, arg_count: Option<usize>) -> Option<&UsingForEntry> {
+        let find_match = |entries: &[UsingForEntry]| -> Option<usize> {
+            // If arg_count is specified, try to match by param count first
+            if let Some(count) = arg_count {
+                for (i, e) in entries.iter().enumerate() {
+                    if e.function_name != member { continue; }
+                    let param_count = if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(e.function_id) {
+                        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
+                            pl.parameters.len()
+                        } else { 0 }
+                    } else { 0 };
+                    if param_count == count {
+                        return Some(i);
+                    }
+                }
+            }
+            // Fallback: first name match
+            entries.iter().position(|e| e.function_name == member)
+        };
+
+        // Try exact type match first
+        if let Some(entries) = self.using_for_map.get(type_string) {
+            if let Some(idx) = find_match(entries) {
+                return Some(&entries[idx]);
+            }
+        }
+        // Try normalized type match: strip "struct ", " memory", " storage", " calldata"
+        let normalized = type_string
+            .trim_start_matches("struct ")
+            .trim_start_matches("contract ")
+            .trim_start_matches("enum ")
+            .trim_end_matches(" memory")
+            .trim_end_matches(" storage")
+            .trim_end_matches(" calldata");
+        if normalized != type_string {
+            if let Some(entries) = self.using_for_map.get(normalized) {
+                if let Some(idx) = find_match(entries) {
+                    return Some(&entries[idx]);
+                }
+            }
+        }
+        // Try wildcard
+        if let Some(entries) = self.using_for_map.get("*") {
+            if let Some(idx) = find_match(entries) {
+                return Some(&entries[idx]);
+            }
+        }
+        None
+    }
+
+    /// Process a UsingForDirective and add entries to the using_for_map.
+    fn process_using_for(&mut self, ufd: &UsingForDirective) {
+        // Determine the type name this applies to
+        let type_key = if let Some(type_name_id) = ufd.type_name {
+            self.resolve_type_name_string(type_name_id)
+        } else {
+            "*".to_string()
+        };
+
+        if let Some(lib_name_id) = ufd.library_name {
+            // `using LibraryName for TypeName` — bind all library functions
+            let lib_name = self.resolve_library_name(lib_name_id);
+            if let Some(ASTNode::UserDefinedTypeName(udtn)) = self.ast.locate(lib_name_id) {
+                let ref_id = udtn.referenced_declaration;
+                if let Some(ASTNode::ContractDefinition(cd)) = self.ast.locate(ref_id) {
+                    let cd = cd.clone();
+                    for &child_id in &cd.children {
+                        if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(child_id) {
+                            let entry = UsingForEntry {
+                                library_name: lib_name.clone(),
+                                function_name: fd.name.clone(),
+                                function_id: child_id,
+                            };
+                            self.using_for_map
+                                .entry(type_key.clone())
+                                .or_default()
+                                .push(entry);
+                        }
+                    }
+                }
+            } else if let Some(ASTNode::IdentifierPath(ip)) = self.ast.locate(lib_name_id) {
+                let ref_id = ip.referenced_declaration;
+                if let Some(ASTNode::ContractDefinition(cd)) = self.ast.locate(ref_id) {
+                    let cd = cd.clone();
+                    for &child_id in &cd.children {
+                        if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(child_id) {
+                            let entry = UsingForEntry {
+                                library_name: lib_name.clone(),
+                                function_name: fd.name.clone(),
+                                function_id: child_id,
+                            };
+                            self.using_for_map
+                                .entry(type_key.clone())
+                                .or_default()
+                                .push(entry);
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(ref func_list) = ufd.function_list {
+            // `using { func1, func2 } for TypeName` — bind specific functions
+            for entry in func_list {
+                let entry_id = match entry {
+                    UsingForFunctionEntry::Plain(id) => *id,
+                    UsingForFunctionEntry::Operator(op) => op.definition,
+                };
+                if let Some(ASTNode::IdentifierPath(ip)) = self.ast.locate(entry_id) {
+                    let func_name = ip.name.rsplit('.').next().unwrap_or(&ip.name).to_string();
+                    let lib_name = if ip.name.contains('.') {
+                        ip.name.rsplitn(2, '.').nth(1).unwrap_or("").to_string()
+                    } else {
+                        String::new()
+                    };
+                    let using_entry = UsingForEntry {
+                        library_name: lib_name,
+                        function_name: func_name,
+                        function_id: ip.referenced_declaration,
+                    };
+                    self.using_for_map
+                        .entry(type_key.clone())
+                        .or_default()
+                        .push(using_entry);
+                }
+            }
+        }
+    }
+
+    /// Resolve a library name node to a string name.
+    fn resolve_library_name(&self, node_id: NodeId) -> String {
+        match self.ast.locate(node_id) {
+            Some(ASTNode::UserDefinedTypeName(udtn)) => {
+                udtn.name.clone().unwrap_or_default()
+            }
+            Some(ASTNode::IdentifierPath(ip)) => {
+                ip.name.clone()
+            }
+            _ => String::new(),
+        }
+    }
+
+    /// Resolve a type_name node to its type string for lookup.
+    fn resolve_type_name_string(&self, node_id: NodeId) -> String {
+        match self.ast.locate(node_id) {
+            Some(ASTNode::ElementaryTypeName(etn)) => etn.name.clone(),
+            Some(ASTNode::UserDefinedTypeName(udtn)) => {
+                // Try name field first, then fall back to path (IdentifierPath) node
+                if let Some(name) = &udtn.name {
+                    if !name.is_empty() {
+                        return name.clone();
+                    }
+                }
+                // Solidity >= 0.8: name is in the pathNode (IdentifierPath child)
+                if let Some(path_id) = udtn.path {
+                    if let Some(ASTNode::IdentifierPath(ip)) = self.ast.locate(path_id) {
+                        return ip.name.clone();
+                    }
+                }
+                // Last resort: use the typeString
+                udtn.type_base.type_string.clone()
+            }
+            Some(ASTNode::IdentifierPath(ip)) => ip.name.clone(),
+            Some(ASTNode::ArrayTypeName(atn)) => {
+                atn.type_base.type_string.clone()
+            }
+            _ => "*".to_string(),
+        }
+    }
+
+    /// Generate the complete Rust source code from all source units.
+    ///
+    /// When a single source unit is present, output is flat (backward compatible).
+    /// When multiple source units exist, each is wrapped in a `pub mod` block
+    /// named after the source file path, with ImportDirective driving `use` statements.
+    pub fn generate(&mut self) -> String {
+        // Collect all source units
+        let source_units: Vec<(NodeId, String)> = self.ast.iter()
+            .filter_map(|(id, node)| {
+                if let ASTNode::SourceUnit(su) = node {
+                    Some((*id, su.absolute_path.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        if source_units.len() <= 1 {
+            // Single source unit: flat output (backward compatible with parity tests)
+            let mut tokens = TokenStream::new();
+            tokens.extend(self.generate_preamble());
+            for (id, _) in &source_units {
+                tokens.extend(self.codegen_source_unit(*id));
+            }
+            return tokens.to_string();
+        }
+
+        // Multiple source units: wrap each in a module
+        let mut tokens = TokenStream::new();
+        tokens.extend(self.generate_preamble());
+
+        // Build source_unit_id → mod_name map
+        let su_mod_map: HashMap<NodeId, String> = source_units.iter()
+            .map(|(id, path)| (*id, source_unit_mod_name(path)))
+            .collect();
+
+        for (su_id, _path) in &source_units {
+            let mod_name = &su_mod_map[su_id];
+            let mod_ident = format_ident!("{}", mod_name);
+
+            // Generate `use` statements from ImportDirective nodes
+            let imports = self.codegen_import_uses(*su_id, &su_mod_map);
+
+            // Generate source unit body
+            let body = self.codegen_source_unit(*su_id);
+
+            tokens.extend(quote! {
+                pub mod #mod_ident {
+                    use super::*;
+                    #imports
+                    #body
+                }
+            });
+        }
+
+        tokens.to_string()
+    }
+
+    /// Generate multi-file output: each source unit becomes a separate file
+    /// in a nested directory structure matching the Solidity source layout.
+    ///
+    /// Returns a list of (relative_path, content) pairs.
+    /// The first entry is always `lib.rs` with preamble and top-level `mod` declarations.
+    /// Intermediate `mod.rs` files are auto-generated for each directory.
+    ///
+    /// For single-source-unit projects, output is flat (backward compatible).
+    pub fn generate_files(&mut self) -> Vec<(String, String)> {
+        let mut seen_paths: HashSet<String> = HashSet::new();
+        let source_units: Vec<(NodeId, String)> = self.ast.iter()
+            .filter_map(|(id, node)| {
+                if let ASTNode::SourceUnit(su) = node {
+                    // Apply source filter if configured
+                    if let Some(ref filter) = self.config.source_filter {
+                        if !filter.contains(id) {
+                            return None;
+                        }
+                    }
+                    // Deduplicate by absolute path (same SU can appear with different NodeIds)
+                    if !seen_paths.insert(su.absolute_path.clone()) {
+                        return None;
+                    }
+                    Some((*id, su.absolute_path.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        // Single source unit: flat output (backward compat with parity tests)
+        if source_units.len() <= 1 {
+            return self.generate_files_flat(&source_units);
+        }
+
+        // Build path info for each source unit: (dir, mod_name)
+        let mut su_path_map: HashMap<NodeId, (String, String)> = source_units.iter()
+            .map(|(id, path)| (*id, source_unit_path(path)))
+            .collect();
+
+        // Collect excluded source units referenced via ImportDirective and generate stubs
+        let included_su_ids: HashSet<NodeId> = source_units.iter().map(|(id, _)| *id).collect();
+        let excluded_stubs = self.collect_excluded_deps(&included_su_ids);
+        // Add excluded SU paths to su_path_map so import resolution works
+        for (su_id, path) in &excluded_stubs {
+            su_path_map.entry(*su_id).or_insert_with(|| source_unit_path(path));
+        }
+
+        let preamble = self.generate_preamble();
+        let mut files: Vec<(String, String)> = Vec::new();
+
+        // Collect all directory paths that need mod.rs files
+        // Also track which modules exist at each directory level
+        let mut dir_modules: HashMap<String, std::collections::BTreeSet<String>> = HashMap::new();
+
+        // Helper closure to register a source unit's module path in dir_modules
+        let mut register_su_path = |dir: &str, mod_name: &str| {
+            dir_modules.entry(dir.to_string()).or_default().insert(mod_name.to_string());
+            if !dir.is_empty() {
+                let parts: Vec<&str> = dir.split('/').collect();
+                for i in 0..parts.len() {
+                    let parent = if i == 0 {
+                        String::new()
+                    } else {
+                        parts[..i].join("/")
+                    };
+                    let child = parts[i].to_string();
+                    dir_modules.entry(parent).or_default().insert(child);
+                }
+            }
+        };
+
+        for (su_id, _) in &source_units {
+            let (dir, mod_name) = &su_path_map[su_id];
+            register_su_path(dir, mod_name);
+        }
+
+        // Also register excluded stub source units in dir_modules
+        for (su_id, _) in &excluded_stubs {
+            if let Some((dir, mod_name)) = su_path_map.get(su_id) {
+                register_su_path(dir, mod_name);
+            }
+        }
+
+        // Generate lib.rs with top-level mod declarations
+        let top_level_mods: Vec<TokenStream> = dir_modules
+            .get("")
+            .map(|mods| {
+                mods.iter().map(|m| {
+                    let mod_ident = format_ident!("{}", m);
+                    quote! { pub mod #mod_ident; }
+                }).collect()
+            })
+            .unwrap_or_default();
+
+        let lib_rs = quote! {
+            #preamble
+            #(#top_level_mods)*
+        };
+        files.push(("lib.rs".to_string(), lib_rs.to_string()));
+
+        // Generate mod.rs files for each subdirectory
+        for (dir, children) in &dir_modules {
+            if dir.is_empty() {
+                continue; // Top-level is handled in lib.rs
+            }
+
+            let mod_decls: Vec<TokenStream> = children.iter().map(|m| {
+                let mod_ident = format_ident!("{}", m);
+                quote! { pub mod #mod_ident; }
+            }).collect();
+
+            let mod_rs = quote! {
+                #(#mod_decls)*
+            };
+
+            files.push((format!("{}/mod.rs", dir), mod_rs.to_string()));
+        }
+
+        // Generate each source unit file
+        for (su_id, _path) in &source_units {
+            let (dir, mod_name) = &su_path_map[su_id];
+            let imports = self.codegen_import_uses_nested(*su_id, &su_path_map);
+            let body = self.codegen_source_unit(*su_id);
+
+            let file_content = quote! {
+                use crate::*;
+                #imports
+                #body
+            };
+
+            let file_path = if dir.is_empty() {
+                format!("{}.rs", mod_name)
+            } else {
+                format!("{}/{}.rs", dir, mod_name)
+            };
+
+            files.push((file_path, file_content.to_string()));
+        }
+
+        // Generate stub files for excluded dependencies
+        for (su_id, _path) in &excluded_stubs {
+            if let Some((dir, mod_name)) = su_path_map.get(su_id) {
+                let stub_body = self.generate_stub_for_su(*su_id);
+                let file_content = quote! {
+                    use crate::*;
+                    #stub_body
+                };
+
+                let file_path = if dir.is_empty() {
+                    format!("{}.rs", mod_name)
+                } else {
+                    format!("{}/{}.rs", dir, mod_name)
+                };
+
+                files.push((file_path, file_content.to_string()));
+            }
+        }
+
+        files
+    }
+
+    /// Collect excluded source units referenced via ImportDirective from included SUs.
+    /// Returns a list of (su_id, absolute_path) for excluded SUs that need stubs.
+    /// Follows ImportDirective chains transitively (excluded SU A imports excluded SU B).
+    fn collect_excluded_deps(&self, included_su_ids: &HashSet<NodeId>) -> Vec<(NodeId, String)> {
+        let mut excluded_deps: HashMap<NodeId, String> = HashMap::new();
+        let mut queue: Vec<NodeId> = Vec::new();
+
+        // Seed: find all excluded SUs directly imported by included SUs
+        for &su_id in included_su_ids {
+            if let Some(ASTNode::SourceUnit(su)) = self.ast.locate(su_id) {
+                for &child_id in &su.children {
+                    if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(child_id) {
+                        let imported_su_id = imp.source_unit;
+                        if !included_su_ids.contains(&imported_su_id) && !excluded_deps.contains_key(&imported_su_id) {
+                            if let Some(ASTNode::SourceUnit(imported_su)) = self.ast.locate(imported_su_id) {
+                                excluded_deps.insert(imported_su_id, imported_su.absolute_path.clone());
+                                queue.push(imported_su_id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Transitive: follow ImportDirectives in excluded SUs
+        while let Some(su_id) = queue.pop() {
+            if let Some(ASTNode::SourceUnit(su)) = self.ast.locate(su_id) {
+                for &child_id in &su.children {
+                    if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(child_id) {
+                        let imported_su_id = imp.source_unit;
+                        if !included_su_ids.contains(&imported_su_id) && !excluded_deps.contains_key(&imported_su_id) {
+                            if let Some(ASTNode::SourceUnit(imported_su)) = self.ast.locate(imported_su_id) {
+                                excluded_deps.insert(imported_su_id, imported_su.absolute_path.clone());
+                                queue.push(imported_su_id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        excluded_deps.into_iter().collect()
+    }
+
+    /// Generate stub code for an excluded source unit.
+    /// Produces minimal struct + impl blocks that define the same public names
+    /// with trivial implementations (Value::Default returns).
+    fn generate_stub_for_su(&self, su_id: NodeId) -> TokenStream {
+        let su = match self.ast.locate(su_id) {
+            Some(ASTNode::SourceUnit(su)) => su,
+            _ => return TokenStream::new(),
+        };
+
+        let mut tokens = TokenStream::new();
+
+        for &child_id in &su.children {
+            match self.ast.locate(child_id) {
+                Some(ASTNode::ContractDefinition(cd)) => {
+                    tokens.extend(self.generate_stub_for_contract(cd));
+                }
+                Some(ASTNode::StructDefinition(sd)) => {
+                    // File-level struct — generate as a function returning Value::Default
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&sd.name));
+                    tokens.extend(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::EnumDefinition(ed)) => {
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&ed.name));
+                    tokens.extend(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::VariableDeclaration(var)) => {
+                    if var.constant {
+                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        tokens.extend(quote! {
+                            pub fn #const_name() -> Value { Value::Default }
+                        });
+                    }
+                }
+                Some(ASTNode::ErrorDefinition(ed)) => {
+                    tokens.extend(self.generate_stub_error(ed));
+                }
+                _ => {}
+            }
+        }
+
+        tokens
+    }
+
+    /// Generate a stub for a contract/library/interface definition.
+    fn generate_stub_for_contract(&self, cd: &ContractDefinition) -> TokenStream {
+        let is_library = cd.kind == solc_ast_rs::ContractKind::Library;
+
+        if is_library {
+            self.generate_stub_library(cd)
+        } else {
+            self.generate_stub_contract_or_interface(cd)
+        }
+    }
+
+    /// Generate a stub module for a library.
+    fn generate_stub_library(&self, cd: &ContractDefinition) -> TokenStream {
+        let mod_name = format_ident!("{}", crate::names::to_rust_struct_name(&cd.name));
+        let mut items = Vec::new();
+
+        // Detect overloaded function names
+        let mut fn_name_counts: HashMap<String, usize> = HashMap::new();
+        for &child_id in &cd.children {
+            if let Some(ASTNode::FunctionDefinition(f)) = self.ast.locate(child_id) {
+                if !f.name.is_empty() && !f.is_constructor {
+                    *fn_name_counts.entry(f.name.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+        let overloaded: HashSet<String> = fn_name_counts.into_iter()
+            .filter(|(_, c)| *c > 1)
+            .map(|(n, _)| n)
+            .collect();
+
+        for &child_id in &cd.children {
+            match self.ast.locate(child_id) {
+                Some(ASTNode::FunctionDefinition(fd)) => {
+                    if fd.name.is_empty() || fd.is_constructor {
+                        continue;
+                    }
+                    let is_overloaded = overloaded.contains(&fd.name);
+                    items.push(self.generate_stub_library_function_with_overload(fd, is_overloaded));
+                }
+                Some(ASTNode::VariableDeclaration(var)) => {
+                    if var.constant {
+                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        items.push(quote! {
+                            pub fn #const_name() -> Value { Value::Default }
+                        });
+                    }
+                }
+                Some(ASTNode::EnumDefinition(ed)) => {
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&ed.name));
+                    items.push(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::StructDefinition(sd)) => {
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&sd.name));
+                    items.push(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::ErrorDefinition(ed)) => {
+                    items.push(self.generate_stub_error(ed));
+                }
+                Some(ASTNode::EventDefinition(ev)) => {
+                    items.push(self.generate_stub_event(ev));
+                }
+                _ => {}
+            }
+        }
+
+        quote! {
+            pub mod #mod_name {
+                use super::*;
+                #(#items)*
+            }
+        }
+    }
+
+    /// Generate a stub struct + impl for a contract or interface.
+    fn generate_stub_contract_or_interface(&self, cd: &ContractDefinition) -> TokenStream {
+        let struct_name = format_ident!("{}", crate::names::to_rust_struct_name(&cd.name));
+        let mut methods = Vec::new();
+        let mut nested = Vec::new();
+
+        // Detect overloads within this contract
+        let mut fn_name_counts: HashMap<String, usize> = HashMap::new();
+        for &child_id in &cd.children {
+            if let Some(ASTNode::FunctionDefinition(f)) = self.ast.locate(child_id) {
+                if !f.name.is_empty() && !f.is_constructor {
+                    *fn_name_counts.entry(f.name.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+        let overloaded: HashSet<String> = fn_name_counts.into_iter()
+            .filter(|(_, c)| *c > 1)
+            .map(|(n, _)| n)
+            .collect();
+
+        for &child_id in &cd.children {
+            match self.ast.locate(child_id) {
+                Some(ASTNode::FunctionDefinition(fd)) => {
+                    if fd.name.is_empty() || fd.is_constructor {
+                        continue;
+                    }
+                    let param_count = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
+                        pl.parameters.len()
+                    } else { 0 };
+
+                    let fn_name_str = if overloaded.contains(&fd.name) {
+                        format!("{}_{}", crate::names::to_rust_fn_name(&fd.name), param_count)
+                    } else {
+                        crate::names::to_rust_fn_name(&fd.name)
+                    };
+                    let fn_name = format_ident!("{}", fn_name_str);
+
+                    // Generate param list
+                    let params = self.generate_stub_params(fd.parameters);
+
+                    let has_returns = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.return_parameters) {
+                        !pl.parameters.is_empty()
+                    } else { false };
+
+                    let (ret_type, ret_val) = if has_returns {
+                        (quote! { EngineResult<Value> }, quote! { Ok(Value::Default) })
+                    } else {
+                        (quote! { EngineResult<()> }, quote! { Ok(()) })
+                    };
+
+                    methods.push(quote! {
+                        pub fn #fn_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #ret_type {
+                            #ret_val
+                        }
+                    });
+                }
+                Some(ASTNode::VariableDeclaration(var)) => {
+                    if var.state_variable && var.constant {
+                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        methods.push(quote! {
+                            pub fn #const_name() -> Value { Value::Default }
+                        });
+                    }
+                }
+                Some(ASTNode::EnumDefinition(ed)) => {
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&ed.name));
+                    nested.push(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::StructDefinition(sd)) => {
+                    let fn_name = format_ident!("{}", crate::names::to_rust_fn_name(&sd.name));
+                    nested.push(quote! {
+                        pub fn #fn_name() -> Value { Value::Default }
+                    });
+                }
+                Some(ASTNode::ErrorDefinition(ed)) => {
+                    nested.push(self.generate_stub_error(ed));
+                }
+                Some(ASTNode::EventDefinition(ev)) => {
+                    methods.push(self.generate_stub_event(ev));
+                }
+                _ => {}
+            }
+        }
+
+        quote! {
+            #(#nested)*
+
+            #[derive(Clone, serde::Serialize, serde::Deserialize)]
+            pub struct #struct_name;
+
+            impl #struct_name {
+                pub fn new() -> Self { Self }
+                #(#methods)*
+            }
+        }
+    }
+
+    /// Generate stub parameters from a ParameterList node.
+    fn generate_stub_params(&self, params_id: NodeId) -> Vec<TokenStream> {
+        let mut params = Vec::new();
+        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(params_id) {
+            for (i, &param_id) in pl.parameters.iter().enumerate() {
+                let param_name = if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(param_id) {
+                    if var.name.is_empty() {
+                        format_ident!("_p{}", i)
+                    } else {
+                        format_ident!("{}", crate::names::to_rust_ident(&var.name))
+                    }
+                } else {
+                    format_ident!("_p{}", i)
+                };
+                params.push(quote! { #param_name: Value });
+            }
+        }
+        params
+    }
+
+    /// Generate a stub for a library function, with optional overload suffix.
+    fn generate_stub_library_function_with_overload(&self, fd: &FunctionDefinition, is_overloaded: bool) -> TokenStream {
+        let param_count = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
+            pl.parameters.len()
+        } else { 0 };
+
+        let fn_name_str = if is_overloaded {
+            format!("{}_{}", crate::names::to_rust_fn_name(&fd.name), param_count)
+        } else {
+            crate::names::to_rust_fn_name(&fd.name)
+        };
+        let fn_name = format_ident!("{}", fn_name_str);
+        let params = self.generate_stub_params(fd.parameters);
+
+        let has_returns = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.return_parameters) {
+            !pl.parameters.is_empty()
+        } else { false };
+
+        let (ret_type, ret_val) = if has_returns {
+            (quote! { EngineResult<Value> }, quote! { Ok(Value::Default) })
+        } else {
+            (quote! { EngineResult<()> }, quote! { Ok(()) })
+        };
+
+        quote! {
+            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) -> #ret_type {
+                #ret_val
+            }
+        }
+    }
+
+    /// Generate a stub error constant.
+    fn generate_stub_error(&self, ed: &ErrorDefinition) -> TokenStream {
+        let error_name = format!("ERROR_{}", ed.name.to_uppercase());
+        let error_ident = format_ident!("{}", error_name);
+        // Compute the 4-byte selector from the error signature
+        let mut sig = ed.name.clone();
+        sig.push('(');
+        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(ed.parameters) {
+            let param_types: Vec<String> = pl.parameters.iter()
+                .filter_map(|&pid| {
+                    if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(pid) {
+                        Some(var.type_string.clone())
+                    } else { None }
+                })
+                .collect();
+            sig.push_str(&param_types.join(","));
+        }
+        sig.push(')');
+        let hash = alloy_primitives::keccak256(sig.as_bytes());
+        let b0 = hash[0];
+        let b1 = hash[1];
+        let b2 = hash[2];
+        let b3 = hash[3];
+        quote! {
+            pub const #error_ident: [u8; 4] = [#b0, #b1, #b2, #b3];
+        }
+    }
+
+    /// Generate a stub event function.
+    fn generate_stub_event(&self, ev: &EventDefinition) -> TokenStream {
+        let fn_name = format_ident!("emit_{}", crate::names::to_rust_fn_name(&ev.name));
+        let params = self.generate_stub_params(ev.parameters);
+        quote! {
+            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) { }
+        }
+    }
+
+    /// Generate flat file output for single-source-unit projects (backward compatible).
+    fn generate_files_flat(&mut self, source_units: &[(NodeId, String)]) -> Vec<(String, String)> {
+        let su_mod_map: HashMap<NodeId, String> = source_units.iter()
+            .map(|(id, path)| (*id, source_unit_mod_name(path)))
+            .collect();
+
+        let preamble = self.generate_preamble();
+        let mut files: Vec<(String, String)> = Vec::new();
+
+        let mod_decls: Vec<TokenStream> = source_units.iter().map(|(id, _)| {
+            let mod_ident = format_ident!("{}", su_mod_map[id]);
+            quote! { pub mod #mod_ident; }
+        }).collect();
+
+        let lib_rs = quote! {
+            #preamble
+            #(#mod_decls)*
+        };
+        files.push(("lib.rs".to_string(), lib_rs.to_string()));
+
+        for (su_id, _path) in source_units {
+            let mod_name = &su_mod_map[su_id];
+            let imports = self.codegen_import_uses(*su_id, &su_mod_map);
+            let body = self.codegen_source_unit(*su_id);
+
+            let file_content = quote! {
+                use super::*;
+                #imports
+                #body
+            };
+
+            files.push((format!("{}.rs", mod_name), file_content.to_string()));
+        }
+
+        files
+    }
+
+    /// Generate `use super::<mod>::{...}` statements from ImportDirective nodes.
+    fn codegen_import_uses(&self, su_id: NodeId, su_mod_map: &HashMap<NodeId, String>) -> TokenStream {
+        let su = match self.ast.locate(su_id) {
+            Some(ASTNode::SourceUnit(su)) => su,
+            _ => return TokenStream::new(),
+        };
+
+        let mut uses = TokenStream::new();
+
+        for &child_id in &su.children {
+            if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(child_id) {
+                let imported_su_id = imp.source_unit;
+                let mod_name = match su_mod_map.get(&imported_su_id) {
+                    Some(n) => n,
+                    None => continue,
+                };
+                let mod_ident = format_ident!("{}", mod_name);
+
+                if imp.symbol_aliases.is_empty() {
+                    // Wildcard import: `import "file.sol"` → `use super::mod::*;`
+                    uses.extend(quote! { use super::#mod_ident::*; });
+                } else {
+                    // Selective import: `import { A, B as C } from "file.sol"`
+                    let mut symbols: Vec<TokenStream> = Vec::new();
+                    for sa in &imp.symbol_aliases {
+                        let foreign_name = match self.ast.locate(sa.foreign) {
+                            Some(ASTNode::Identifier(id)) => id.name.clone(),
+                            _ => continue,
+                        };
+                        let foreign_ident = format_ident!("{}", foreign_name);
+                        if let Some(ref local) = sa.local {
+                            let local_ident = format_ident!("{}", local);
+                            symbols.push(quote! { #foreign_ident as #local_ident });
+                        } else {
+                            symbols.push(quote! { #foreign_ident });
+                        }
+                    }
+                    if symbols.is_empty() {
+                        // Fallback to wildcard if we couldn't resolve any aliases
+                        uses.extend(quote! { use super::#mod_ident::*; });
+                    } else {
+                        uses.extend(quote! { use super::#mod_ident::{#(#symbols),*}; });
+                    }
+                }
+            }
+        }
+
+        uses
+    }
+
+    /// Generate `use crate::path::to::module::{...}` statements for nested file layout.
+    fn codegen_import_uses_nested(&self, su_id: NodeId, su_path_map: &HashMap<NodeId, (String, String)>) -> TokenStream {
+        let su = match self.ast.locate(su_id) {
+            Some(ASTNode::SourceUnit(su)) => su,
+            _ => return TokenStream::new(),
+        };
+
+        let mut uses = TokenStream::new();
+
+        for &child_id in &su.children {
+            if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(child_id) {
+                let imported_su_id = imp.source_unit;
+                let (dir, mod_name) = match su_path_map.get(&imported_su_id) {
+                    Some(p) => p,
+                    None => continue, // Excluded source unit — skip
+                };
+
+                // Build the module path as a TokenStream: crate::[prefix]::dir1::dir2::mod_name
+                let mod_path = build_crate_path_with_prefix(dir, mod_name, self.config.module_prefix.as_deref());
+
+                if imp.symbol_aliases.is_empty() {
+                    // Wildcard import — pub use so downstream modules can access imported symbols
+                    uses.extend(quote! { pub use #mod_path::*; });
+                } else {
+                    let mut symbols: Vec<TokenStream> = Vec::new();
+                    for sa in &imp.symbol_aliases {
+                        let foreign_name = match self.ast.locate(sa.foreign) {
+                            Some(ASTNode::Identifier(id)) => id.name.clone(),
+                            _ => continue,
+                        };
+                        let foreign_ident = format_ident!("{}", foreign_name);
+                        if let Some(ref local) = sa.local {
+                            let local_ident = format_ident!("{}", local);
+                            symbols.push(quote! { #foreign_ident as #local_ident });
+                        } else {
+                            symbols.push(quote! { #foreign_ident });
+                        }
+                    }
+                    if symbols.is_empty() {
+                        uses.extend(quote! { pub use #mod_path::*; });
+                    } else {
+                        uses.extend(quote! { pub use #mod_path::{#(#symbols),*}; });
+                    }
+                }
+            }
+        }
+
+        // Also import modules for base contracts in the inheritance chain
+        // that may not be directly imported by ImportDirective (transitive bases).
+        let mut imported_su_ids: std::collections::HashSet<NodeId> = std::collections::HashSet::new();
+        // Collect already-imported source unit IDs
+        for &child_id in &su.children {
+            if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(child_id) {
+                imported_su_ids.insert(imp.source_unit);
+            }
+        }
+        // For each contract in this source unit, walk linearized base contracts
+        // and their using-for libraries to import all transitive dependencies
+        for &child_id in &su.children {
+            if let Some(ASTNode::ContractDefinition(cd)) = self.ast.locate(child_id) {
+                for &base_id in &cd.linearized_base_contracts {
+                    if base_id == child_id { continue; }
+                    if let Some(ASTNode::ContractDefinition(base_cd)) = self.ast.locate(base_id) {
+                        // Import the base contract's source unit
+                        let base_scope = base_cd.scope;
+                        if base_scope > 0 && !imported_su_ids.contains(&base_scope) {
+                            if let Some((dir, mod_name)) = su_path_map.get(&base_scope) {
+                                let mod_path = build_crate_path_with_prefix(dir, mod_name, self.config.module_prefix.as_deref());
+                                uses.extend(quote! { use #mod_path::*; });
+                                imported_su_ids.insert(base_scope);
+                            }
+                        }
+                        // Import source units of libraries used via using-for in base contracts
+                        // and any ImportDirective in base contract's source unit
+                        if base_scope > 0 && !imported_su_ids.contains(&base_scope) {
+                            // already handled above
+                        }
+                        let base_cd = base_cd.clone();
+                        for &base_child_id in &base_cd.children {
+                            if let Some(ASTNode::UsingForDirective(ufd)) = self.ast.locate(base_child_id) {
+                                // Resolve library name from UsingForDirective
+                                let lib_ref_id = ufd.library_name.or_else(|| {
+                                    // function_list style — check if there are function entries
+                                    None
+                                });
+                                if let Some(lib_name_id) = lib_ref_id {
+                                    let lib_contract_id = match self.ast.locate(lib_name_id) {
+                                        Some(ASTNode::UserDefinedTypeName(udtn)) => Some(udtn.referenced_declaration),
+                                        Some(ASTNode::IdentifierPath(ip)) => Some(ip.referenced_declaration),
+                                        _ => None,
+                                    };
+                                    if let Some(lib_id) = lib_contract_id {
+                                        if let Some(ASTNode::ContractDefinition(lib_cd)) = self.ast.locate(lib_id) {
+                                            let lib_scope = lib_cd.scope;
+                                            if lib_scope > 0 && !imported_su_ids.contains(&lib_scope) {
+                                                if let Some((dir, mod_name)) = su_path_map.get(&lib_scope) {
+                                                    let mod_path = build_crate_path_with_prefix(dir, mod_name, self.config.module_prefix.as_deref());
+                                                    uses.extend(quote! { use #mod_path::*; });
+                                                    imported_su_ids.insert(lib_scope);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // Also follow ImportDirectives in the base contract's source unit
+                        if base_scope > 0 {
+                            if let Some(ASTNode::SourceUnit(base_su)) = self.ast.locate(base_scope) {
+                                for &import_child_id in &base_su.children {
+                                    if let Some(ASTNode::ImportDirective(imp)) = self.ast.locate(import_child_id) {
+                                        let dep_su_id = imp.source_unit;
+                                        if !imported_su_ids.contains(&dep_su_id) {
+                                            if let Some((dir, mod_name)) = su_path_map.get(&dep_su_id) {
+                                                let mod_path = build_crate_path_with_prefix(dir, mod_name, self.config.module_prefix.as_deref());
+                                                uses.extend(quote! { use #mod_path::*; });
+                                                imported_su_ids.insert(dep_su_id);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        uses
+    }
+
+    /// Generate import preamble.
+    fn generate_preamble(&self) -> TokenStream {
+        quote! {
+            #![allow(unused_variables, unused_mut, unused_imports, non_snake_case, dead_code)]
+            use sol_sym_engine::value::Value;
+            use sol_sym_engine::context::{ExecCtx, ArithMode};
+            use sol_sym_engine::errors::{Revert, EngineResult};
+            use sol_sym_engine::arithmetic;
+            use sol_sym_engine::comparison;
+            use sol_sym_engine::bitwise;
+            use sol_sym_engine::cast;
+            use sol_sym_engine::events;
+            use sol_sym_engine::calls;
+            use sol_sym_engine::abi;
+            use sol_sym_engine::array;
+            use sol_sym_engine::mapping;
+            use sol_sym_engine::yul_ops;
+            use alloy_primitives::{Address, U256, I256, keccak256};
+            use indexmap::IndexMap;
+        }
+    }
+
+    /// Generate code for a source unit (top-level file).
+    fn codegen_source_unit(&mut self, node_id: NodeId) -> TokenStream {
+        let node = match self.ast.locate(node_id) {
+            Some(ASTNode::SourceUnit(su)) => su,
+            _ => return TokenStream::new(),
+        };
+
+        let mut tokens = TokenStream::new();
+
+        for &child_id in &node.children {
+            // Handle file-level constant declarations
+            if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(child_id) {
+                if var.constant {
+                    if let Some(init_id) = var.value {
+                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        self.in_constant = true;
+                        let init_expr = crate::expressions::codegen_expr(self, init_id);
+                        self.in_constant = false;
+                        tokens.extend(quote! {
+                            pub fn #const_name() -> Value { #init_expr }
+                        });
+                    }
+                }
+                continue;
+            }
+            // Handle file-level free function definitions
+            if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(child_id) {
+                if fd.scope == node_id {
+                    // Free function — generate as module-level function
+                    tokens.extend(crate::declarations::codegen_free_function(self, child_id));
+                    continue;
+                }
+            }
+            tokens.extend(self.codegen_node(child_id));
+        }
+
+        tokens
+    }
+
+    /// Main dispatch: generate code for any AST node.
+    pub fn codegen_node(&mut self, node_id: NodeId) -> TokenStream {
+        let node = match self.ast.locate(node_id) {
+            Some(n) => n.clone(),
+            None => return TokenStream::new(),
+        };
+
+        match &node {
+            // Declarations
+            ASTNode::ContractDefinition(_) => {
+                crate::declarations::codegen_contract(self, node_id)
+            }
+            ASTNode::FunctionDefinition(_) => {
+                crate::declarations::codegen_function(self, node_id)
+            }
+            ASTNode::StructDefinition(_) => {
+                crate::declarations::codegen_struct(self, node_id)
+            }
+            ASTNode::EnumDefinition(_) => {
+                crate::declarations::codegen_enum(self, node_id)
+            }
+            ASTNode::EventDefinition(_) => {
+                crate::declarations::codegen_event(self, node_id)
+            }
+            ASTNode::ErrorDefinition(_) => {
+                crate::declarations::codegen_error(self, node_id)
+            }
+            ASTNode::UserDefinedValueTypeDefinition(_) => {
+                crate::declarations::codegen_udvt(self, node_id)
+            }
+
+            // Statements
+            ASTNode::Block(_) => crate::statements::codegen_block(self, node_id),
+            ASTNode::UncheckedBlock(_) => crate::statements::codegen_unchecked_block(self, node_id),
+            ASTNode::ExpressionStatement(_) => crate::statements::codegen_expression_stmt(self, node_id),
+            ASTNode::IfStatement(_) => crate::statements::codegen_if(self, node_id),
+            ASTNode::WhileStatement(_) => crate::statements::codegen_while(self, node_id),
+            ASTNode::DoWhileStatement(_) => crate::statements::codegen_do_while(self, node_id),
+            ASTNode::ForStatement(_) => crate::statements::codegen_for(self, node_id),
+            ASTNode::Return(_) => crate::statements::codegen_return(self, node_id),
+            ASTNode::EmitStatement(_) => crate::statements::codegen_emit(self, node_id),
+            ASTNode::RevertStatement(_) => crate::statements::codegen_revert(self, node_id),
+            ASTNode::VariableDeclarationStatement(_) => {
+                crate::statements::codegen_var_decl_stmt(self, node_id)
+            }
+            ASTNode::TryStatement(_) => crate::statements::codegen_try(self, node_id),
+            ASTNode::InlineAssembly(_) => crate::statements::codegen_inline_assembly(self, node_id),
+            ASTNode::Break(_) => quote! { break; },
+            ASTNode::Continue(_) => quote! { continue; },
+            ASTNode::PlaceholderStatement(_) => {
+                // Placeholder is expanded during modifier inlining
+                quote! { /* _; placeholder */ }
+            }
+            ASTNode::Throw(_) => {
+                quote! { return Err(Revert::error("throw")); }
+            }
+
+            // Expressions (delegate to expressions module)
+            ASTNode::BinaryOperation(_)
+            | ASTNode::UnaryOperation(_)
+            | ASTNode::Assignment(_)
+            | ASTNode::Identifier(_)
+            | ASTNode::Literal(_)
+            | ASTNode::FunctionCall(_)
+            | ASTNode::FunctionCallOptions(_)
+            | ASTNode::MemberAccess(_)
+            | ASTNode::IndexAccess(_)
+            | ASTNode::IndexRangeAccess(_)
+            | ASTNode::Conditional(_)
+            | ASTNode::TupleExpression(_)
+            | ASTNode::NewExpression(_)
+            | ASTNode::ElementaryTypeNameExpression(_) => {
+                crate::expressions::codegen_expr(self, node_id)
+            }
+
+            // Yul nodes
+            ASTNode::YulBlock(_) => crate::yul::codegen_yul_block(self, node_id),
+            ASTNode::YulVariableDeclaration(_) => crate::yul::codegen_yul_var_decl(self, node_id),
+            ASTNode::YulAssignment(_) => crate::yul::codegen_yul_assignment(self, node_id),
+            ASTNode::YulExpressionStatement(_) => crate::yul::codegen_yul_expr_stmt(self, node_id),
+            ASTNode::YulIf(_) => crate::yul::codegen_yul_if(self, node_id),
+            ASTNode::YulSwitch(_) => crate::yul::codegen_yul_switch(self, node_id),
+            ASTNode::YulForLoop(_) => crate::yul::codegen_yul_for(self, node_id),
+            ASTNode::YulFunctionDefinition(_) => crate::yul::codegen_yul_fn_def(self, node_id),
+            ASTNode::YulFunctionCall(_) => crate::yul::codegen_yul_fn_call(self, node_id),
+            ASTNode::YulLiteral(_) => crate::yul::codegen_yul_literal(self, node_id),
+            ASTNode::YulIdentifier(_) => crate::yul::codegen_yul_identifier(self, node_id),
+            ASTNode::YulBreak(_) => quote! { break; },
+            ASTNode::YulContinue(_) => quote! { continue; },
+            ASTNode::YulLeave(_) => quote! { return; },
+
+            // Skip non-code nodes
+            ASTNode::PragmaDirective(_)
+            | ASTNode::ImportDirective(_)
+            | ASTNode::UsingForDirective(_)
+            | ASTNode::StructuredDocumentation(_)
+            | ASTNode::InheritanceSpecifier(_)
+            | ASTNode::ModifierInvocation(_)
+            | ASTNode::OverrideSpecifier(_)
+            | ASTNode::ParameterList(_)
+            | ASTNode::IdentifierPath(_)
+            | ASTNode::VariableDeclaration(_)
+            | ASTNode::ModifierDefinition(_)
+            | ASTNode::EnumValue(_)
+            | ASTNode::SourceUnit(_)
+            | ASTNode::ElementaryTypeName(_)
+            | ASTNode::ArrayTypeName(_)
+            | ASTNode::FunctionTypeName(_)
+            | ASTNode::Mapping(_)
+            | ASTNode::UserDefinedTypeName(_)
+            | ASTNode::TryCatchClause(_)
+            | ASTNode::YulTypedName(_)
+            | ASTNode::YulCase(_) => TokenStream::new(),
+        }
+    }
+}

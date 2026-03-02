@@ -1,0 +1,509 @@
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use alloy_primitives::{keccak256, Address, U256};
+use sol_sym_engine::calls::{CallHandler, CallKind, CallRegistry, CallResult};
+use sol_sym_engine::context::ExecCtx;
+use sol_sym_engine::errors::{EngineResult, Revert};
+use sol_sym_engine::value::Value;
+use sol_sym_engine::vm_handler::{VmHandler, HEVM_ADDRESS};
+
+use crate::snapshot::{Snapshot, SnapshotId, Snapshotable};
+
+/// Expectation that the next call must revert.
+#[derive(Debug, Clone)]
+pub struct ExpectRevert {
+    /// Optional expected revert selector or message.
+    pub selector: Option<[u8; 4]>,
+}
+
+/// Expectation for event emission.
+#[derive(Debug, Clone)]
+pub struct ExpectEmit {
+    pub check_topic1: bool,
+    pub check_topic2: bool,
+    pub check_topic3: bool,
+    pub check_data: bool,
+    /// Expected event (set by the next emit in the test).
+    pub expected: Option<sol_sym_engine::context::EmittedEvent>,
+}
+
+/// High-level EVM world wrapping ExecCtx + CallRegistry.
+pub struct World {
+    pub ctx: ExecCtx,
+    pub registry: Rc<RefCell<CallRegistry>>,
+    pub deployer: Address,
+    pub actors: Vec<Address>,
+    pub labels: HashMap<Address, String>,
+    pub expect_revert: Option<ExpectRevert>,
+    pub expect_emit: Vec<ExpectEmit>,
+    pub snapshots: Vec<Snapshot>,
+    pub nonce: u64,
+    /// Addresses of deployed contracts, keyed by name.
+    pub deployed: HashMap<String, Address>,
+    /// Reverse map: address -> contract name.
+    pub address_names: HashMap<Address, String>,
+    /// Snapshotable handler addresses (for state save/restore).
+    snapshotable_addrs: Vec<Address>,
+}
+
+impl World {
+    /// Create a new World with `num_actors` rotating caller addresses.
+    pub fn new(num_actors: usize) -> Self {
+        let deployer = Address::from([0xDE; 20]);
+        let mut actors = Vec::with_capacity(num_actors);
+        for i in 0..num_actors {
+            let mut bytes = [0u8; 20];
+            bytes[0] = 0xAC;
+            // Use last 8 bytes for the index
+            let idx_bytes = (i as u64).to_be_bytes();
+            bytes[12..20].copy_from_slice(&idx_bytes);
+            actors.push(Address::from(bytes));
+        }
+
+        let registry = Rc::new(RefCell::new(CallRegistry::new()));
+        // Register the VM cheatcode handler at the standard Hevm address.
+        registry
+            .borrow_mut()
+            .register(HEVM_ADDRESS, Box::new(VmHandler));
+        let mut ctx = ExecCtx::checked();
+        ctx.call_registry = Some(registry.clone());
+        ctx.msg.sender = deployer;
+        ctx.tx.origin = deployer;
+        // Give deployer some ETH
+        ctx.set_balance(
+            deployer,
+            U256::from(1_000_000u64) * U256::from(10u64).pow(U256::from(18)),
+        );
+        // Give actors some ETH
+        for actor in &actors {
+            ctx.set_balance(
+                *actor,
+                U256::from(10_000u64) * U256::from(10u64).pow(U256::from(18)),
+            );
+        }
+
+        World {
+            ctx,
+            registry,
+            deployer,
+            actors,
+            labels: HashMap::new(),
+            expect_revert: None,
+            expect_emit: Vec::new(),
+            snapshots: Vec::new(),
+            nonce: 0,
+            deployed: HashMap::new(),
+            address_names: HashMap::new(),
+            snapshotable_addrs: Vec::new(),
+        }
+    }
+
+    /// Get all known addresses (deployer + actors + deployed contracts).
+    pub fn all_addresses(&self) -> Vec<Address> {
+        let mut addrs = vec![self.deployer];
+        addrs.extend_from_slice(&self.actors);
+        addrs.extend(self.deployed.values());
+        addrs.push(Address::ZERO);
+        addrs
+    }
+
+    /// Deterministic address from deployer + nonce (CREATE-like).
+    fn next_deploy_address(&mut self) -> Address {
+        let mut data = Vec::with_capacity(40);
+        data.extend_from_slice(self.deployer.as_slice());
+        data.extend_from_slice(&self.nonce.to_be_bytes());
+        self.nonce += 1;
+        let hash = keccak256(&data);
+        Address::from_slice(&hash[12..])
+    }
+
+    /// Deploy a contract handler and return its address.
+    pub fn deploy(
+        &mut self,
+        name: &str,
+        handler: Box<dyn CallHandler>,
+        constructor_args: Vec<Value>,
+    ) -> Address {
+        let addr = self.next_deploy_address();
+
+        // Register in call registry
+        self.registry.borrow_mut().register(addr, handler);
+
+        // Mark as having code
+        self.ctx.deploy_code(addr, vec![0xFF]); // placeholder bytecode
+
+        // Track deployment
+        self.deployed.insert(name.to_string(), addr);
+        self.address_names.insert(addr, name.to_string());
+        self.labels.insert(addr, name.to_string());
+
+        // Call constructor if there are args (selector 0x00000000 = constructor)
+        if !constructor_args.is_empty() {
+            let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
+            let _ = self.call_raw(self.deployer, addr, calldata, U256::ZERO);
+        }
+
+        addr
+    }
+
+    /// Deploy a contract that supports snapshot/restore.
+    pub fn deploy_snapshotable(
+        &mut self,
+        name: &str,
+        handler: Box<dyn Snapshotable>,
+        constructor_args: Vec<Value>,
+    ) -> Address {
+        let addr = self.next_deploy_address();
+
+        self.snapshotable_addrs.push(addr);
+        self.registry.borrow_mut().register(addr, handler);
+
+        self.ctx.deploy_code(addr, vec![0xFF]);
+        self.deployed.insert(name.to_string(), addr);
+        self.address_names.insert(addr, name.to_string());
+        self.labels.insert(addr, name.to_string());
+
+        if !constructor_args.is_empty() {
+            let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
+            let _ = self.call_raw(self.deployer, addr, calldata, U256::ZERO);
+        }
+
+        addr
+    }
+
+    /// Call a contract function by selector and args.
+    pub fn call(
+        &mut self,
+        from: Address,
+        to: Address,
+        selector: [u8; 4],
+        args: Vec<Value>,
+        value: U256,
+    ) -> EngineResult<Vec<u8>> {
+        let mut calldata = selector.to_vec();
+        calldata.extend(sol_sym_engine::abi::abi_encode(&args));
+        self.call_raw(from, to, calldata, value)
+    }
+
+    /// Low-level call with raw calldata.
+    pub fn call_raw(
+        &mut self,
+        from: Address,
+        to: Address,
+        calldata: Vec<u8>,
+        value: U256,
+    ) -> EngineResult<Vec<u8>> {
+        // Apply prank from VM state
+        let effective_sender = if let Some(ref prank) = self.ctx.vm_state.prank {
+            let sender = prank.sender;
+            if !prank.persistent {
+                self.ctx.vm_state.prank = None;
+            }
+            sender
+        } else {
+            from
+        };
+
+        // Save and set msg context
+        let saved_sender = self.ctx.msg.sender;
+        let saved_value = self.ctx.msg.value;
+        let saved_this = self.ctx.this;
+        let saved_data = std::mem::take(&mut self.ctx.msg.data);
+
+        self.ctx.msg.sender = effective_sender;
+        self.ctx.msg.value = value;
+        self.ctx.this = to;
+        self.ctx.msg.data = calldata.clone();
+        if calldata.len() >= 4 {
+            self.ctx.msg.sig.copy_from_slice(&calldata[..4]);
+        } else {
+            self.ctx.msg.sig = [0u8; 4];
+        }
+
+        // Transfer value if non-zero
+        if value > U256::ZERO && !self.ctx.transfer_balance(effective_sender, to, value) {
+            // Restore context
+            self.ctx.msg.sender = saved_sender;
+            self.ctx.msg.value = saved_value;
+            self.ctx.this = saved_this;
+            self.ctx.msg.data = saved_data;
+            return Err(Revert::error("insufficient balance for value transfer"));
+        }
+
+        // Snapshot target handler BEFORE marking active (no raw pointers yet).
+        let target_handler_snapshot = {
+            let reg_ref = self.registry.borrow();
+            reg_ref.handlers.get(&to).and_then(|h| h.clone_handler())
+        };
+
+        // Mark target as actively dispatched to prevent nested calls'
+        // snapshot_all_handlers from reading it (would alias with raw pointer).
+        self.registry.borrow_mut().active_dispatches.push(to);
+
+        // Snapshot all OTHER handler states and ctx for rollback on revert.
+        let handler_snapshot = self.registry.borrow().snapshot_all_handlers();
+        let ctx_snapshot = self.ctx.clone_for_rollback();
+
+        // Dispatch through registry using raw pointer access.
+        // Handler stays in the registry so nested/re-entrant calls see latest state.
+        // Safety: calls are sequential; outer call is suspended during nested calls.
+        let handler_ptr: Option<*mut dyn CallHandler> = {
+            let mut reg = self.registry.borrow_mut();
+            if let Some(h) = reg.handlers.get_mut(&to) {
+                Some(&mut **h as *mut dyn CallHandler)
+            } else {
+                None
+            }
+        }; // borrow dropped
+
+        let result = if let Some(ptr) = handler_ptr {
+            let handler = unsafe { &mut *ptr };
+            handler.handle_call(&mut self.ctx, CallKind::Call, value, &calldata)
+        } else if self.registry.borrow().eoas.contains_key(&to) {
+            Ok(CallResult {
+                success: true,
+                return_data: vec![],
+            })
+        } else {
+            Ok(CallResult {
+                success: self.registry.borrow().default_success,
+                return_data: vec![],
+            })
+        };
+
+        // Unmark active dispatch
+        self.registry
+            .borrow_mut()
+            .active_dispatches
+            .retain(|a| *a != to);
+
+        // Rollback on revert: restore all handler states and ctx
+        let needs_rollback = match &result {
+            Err(_) => true,
+            Ok(r) if !r.success => true,
+            _ => false,
+        };
+
+        if needs_rollback {
+            if !handler_snapshot.is_empty() {
+                self.registry
+                    .borrow_mut()
+                    .restore_all_handlers(handler_snapshot);
+            }
+            if let Some(snap) = target_handler_snapshot {
+                self.registry.borrow_mut().handlers.insert(to, snap);
+            }
+            self.ctx.restore_from_rollback(ctx_snapshot);
+        }
+
+        // Restore context
+        self.ctx.msg.sender = saved_sender;
+        self.ctx.msg.value = saved_value;
+        self.ctx.this = saved_this;
+        self.ctx.msg.data = saved_data;
+
+        // Handle expect_revert
+        if let Some(expect) = self.expect_revert.take() {
+            match &result {
+                Err(_) => {
+                    // Expected revert — check selector match if specified
+                    if let Some(_expected_sel) = expect.selector {
+                        // TODO: match selector from revert data
+                    }
+                    return Ok(vec![]);
+                }
+                Ok(call_result) if !call_result.success => {
+                    return Ok(vec![]);
+                }
+                Ok(_) => {
+                    return Err(Revert::error("expected revert but call succeeded"));
+                }
+            }
+        }
+
+        // Update returndata
+        match result {
+            Ok(call_result) => {
+                self.ctx.returndata = call_result.return_data.clone();
+                if call_result.success {
+                    Ok(call_result.return_data)
+                } else {
+                    Err(Revert::error("call failed"))
+                }
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Read-only call: snapshot before, revert after (does not mutate state).
+    pub fn call_view(
+        &mut self,
+        from: Address,
+        to: Address,
+        selector: [u8; 4],
+        args: Vec<Value>,
+    ) -> EngineResult<Vec<u8>> {
+        let snap_id = self.snapshot();
+        let result = self.call(from, to, selector, args, U256::ZERO);
+        self.revert_to(snap_id);
+        result
+    }
+
+    /// Save full state snapshot. Returns snapshot ID.
+    pub fn snapshot(&mut self) -> SnapshotId {
+        let id = self.snapshots.len();
+
+        // Snapshot handler states for snapshotable contracts
+        let handler_states = HashMap::new();
+        // Note: We can't easily downcast Box<dyn CallHandler> to Snapshotable
+        // from outside. The scaffold generator will handle this by tracking
+        // snapshotable handlers separately.
+        // For now, just save the ExecCtx (covers storage, balances, events).
+
+        let snap = Snapshot {
+            ctx: self.ctx.clone(),
+            handler_states,
+        };
+        self.snapshots.push(snap);
+        id
+    }
+
+    /// Revert to a previous snapshot (keeps the snapshot for re-use).
+    pub fn revert_to(&mut self, id: SnapshotId) {
+        if let Some(snap) = self.snapshots.get(id) {
+            // Restore ExecCtx but keep our call_registry reference
+            let registry = self.ctx.call_registry.clone();
+            self.ctx = snap.ctx.clone();
+            self.ctx.call_registry = registry;
+        }
+    }
+
+    /// Get balance of an address.
+    pub fn balance_of(&self, addr: Address) -> U256 {
+        self.ctx.get_balance(addr)
+    }
+
+    /// Get current block number.
+    pub fn block_number(&self) -> U256 {
+        self.ctx.block.number
+    }
+
+    /// Get current timestamp.
+    pub fn timestamp(&self) -> U256 {
+        self.ctx.block.timestamp
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sol_sym_engine::calls::MockCallHandler;
+
+    #[test]
+    fn test_world_creation() {
+        let world = World::new(3);
+        assert_eq!(world.actors.len(), 3);
+        assert!(world.ctx.get_balance(world.deployer) > U256::ZERO);
+        for actor in &world.actors {
+            assert!(world.ctx.get_balance(*actor) > U256::ZERO);
+        }
+    }
+
+    #[test]
+    fn test_deploy() {
+        let mut world = World::new(2);
+        let mock = MockCallHandler::new();
+        let addr = world.deploy("TestContract", Box::new(mock), vec![]);
+        assert_ne!(addr, Address::ZERO);
+        assert_eq!(world.deployed.get("TestContract"), Some(&addr));
+    }
+
+    #[test]
+    fn test_deterministic_deploy() {
+        let mut world1 = World::new(1);
+        let mock1 = MockCallHandler::new();
+        let addr1 = world1.deploy("A", Box::new(mock1), vec![]);
+
+        let mut world2 = World::new(1);
+        let mock2 = MockCallHandler::new();
+        let addr2 = world2.deploy("A", Box::new(mock2), vec![]);
+
+        assert_eq!(addr1, addr2);
+    }
+
+    #[test]
+    fn test_call_mock() {
+        let mut world = World::new(1);
+        let mut mock = MockCallHandler::new();
+        let mut ret = vec![0u8; 32];
+        ret[31] = 1; // true
+        mock.on_selector([0xa9, 0x05, 0x9c, 0xbb], ret.clone());
+        let addr = world.deploy("Token", Box::new(mock), vec![]);
+
+        let result = world.call(
+            world.deployer,
+            addr,
+            [0xa9, 0x05, 0x9c, 0xbb],
+            vec![],
+            U256::ZERO,
+        );
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), ret);
+    }
+
+    #[test]
+    fn test_snapshot_revert() {
+        let mut world = World::new(1);
+        let initial_balance = world.balance_of(world.deployer);
+        let snap = world.snapshot();
+
+        // Change state
+        let target = Address::from([0x99; 20]);
+        world.ctx.set_balance(target, U256::from(12345));
+
+        // Revert
+        world.revert_to(snap);
+        assert_eq!(world.ctx.get_balance(target), U256::ZERO);
+        assert_eq!(world.balance_of(world.deployer), initial_balance);
+    }
+
+    #[test]
+    fn test_call_view_no_state_change() {
+        let mut world = World::new(1);
+        let mock = MockCallHandler::new();
+        let addr = world.deploy("Token", Box::new(mock), vec![]);
+
+        let initial_balance = world.balance_of(world.deployer);
+        let _ = world.call_view(world.deployer, addr, [0x00; 4], vec![]);
+        assert_eq!(world.balance_of(world.deployer), initial_balance);
+    }
+
+    #[test]
+    fn test_expect_revert() {
+        let mut world = World::new(1);
+        let mut mock = MockCallHandler::new();
+        mock.will_revert();
+        let addr = world.deploy("Reverter", Box::new(mock), vec![]);
+
+        world.expect_revert = Some(ExpectRevert { selector: None });
+        let result = world.call(world.deployer, addr, [0x01; 4], vec![], U256::ZERO);
+        // Should succeed because we expected a revert
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_all_addresses() {
+        let mut world = World::new(2);
+        let mock = MockCallHandler::new();
+        let addr = world.deploy("Token", Box::new(mock), vec![]);
+
+        let addrs = world.all_addresses();
+        assert!(addrs.contains(&world.deployer));
+        assert!(addrs.contains(&world.actors[0]));
+        assert!(addrs.contains(&world.actors[1]));
+        assert!(addrs.contains(&addr));
+        assert!(addrs.contains(&Address::ZERO));
+    }
+}

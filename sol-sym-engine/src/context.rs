@@ -1,0 +1,403 @@
+use alloy_primitives::{Address, U256};
+use std::collections::{HashMap, HashSet};
+use std::cell::RefCell;
+use std::rc::Rc;
+use crate::value::Value;
+use crate::calls::CallRegistry;
+
+/// Arithmetic overflow mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArithMode {
+    /// Solidity >= 0.8.0 default: revert on overflow.
+    Checked,
+    /// `unchecked { }` blocks or Solidity < 0.8.0: wrapping.
+    Unchecked,
+}
+
+/// Message context (msg.*).
+#[derive(Debug, Clone)]
+pub struct MsgCtx {
+    pub sender: Address,
+    pub value: U256,
+    pub data: Vec<u8>,
+    pub sig: [u8; 4],
+}
+
+impl Default for MsgCtx {
+    fn default() -> Self {
+        Self {
+            sender: Address::ZERO,
+            value: U256::ZERO,
+            data: Vec::new(),
+            sig: [0u8; 4],
+        }
+    }
+}
+
+/// Block context (block.*).
+#[derive(Debug, Clone)]
+pub struct BlockCtx {
+    pub timestamp: U256,
+    pub number: U256,
+    pub coinbase: Address,
+    pub chainid: U256,
+    pub basefee: U256,
+    pub gaslimit: U256,
+    pub prevrandao: U256,
+    /// EIP-4844 blob base fee.
+    pub blobbasefee: U256,
+}
+
+impl Default for BlockCtx {
+    fn default() -> Self {
+        Self {
+            timestamp: U256::from(1_700_000_000u64),
+            number: U256::from(18_000_000u64),
+            coinbase: Address::ZERO,
+            chainid: U256::from(1),
+            basefee: U256::from(30_000_000_000u64), // 30 gwei
+            gaslimit: U256::from(30_000_000u64),
+            prevrandao: U256::ZERO,
+            blobbasefee: U256::from(1u64),
+        }
+    }
+}
+
+/// Transaction context (tx.*).
+#[derive(Debug, Clone)]
+pub struct TxCtx {
+    pub origin: Address,
+    pub gasprice: U256,
+}
+
+impl Default for TxCtx {
+    fn default() -> Self {
+        Self {
+            origin: Address::ZERO,
+            gasprice: U256::from(30_000_000_000u64),
+        }
+    }
+}
+
+/// Call frame in the call stack.
+#[derive(Debug, Clone)]
+pub struct CallFrame {
+    pub caller: Address,
+    pub address: Address,
+    pub value: U256,
+}
+
+/// Emitted event log.
+#[derive(Debug, Clone)]
+pub struct EmittedEvent {
+    pub address: Address,
+    pub topics: Vec<[u8; 32]>,
+    pub data: Vec<u8>,
+}
+
+/// Per-contract storage.
+#[derive(Debug, Clone, Default)]
+pub struct ContractStorage {
+    pub slots: HashMap<U256, U256>,
+}
+
+/// Foundry-compatible VM cheatcode state, accessible from inside transpiled code.
+#[derive(Debug, Clone, Default)]
+pub struct VmState {
+    /// Active prank (overrides msg.sender).
+    pub prank: Option<PrankInfo>,
+    /// Set to true by vm.assume(false) — signals caller to skip this transition.
+    pub assume_failed: bool,
+}
+
+/// Prank info: override msg.sender for one or all subsequent calls.
+#[derive(Debug, Clone)]
+pub struct PrankInfo {
+    pub sender: Address,
+    /// If true, prank persists across calls until stopPrank().
+    pub persistent: bool,
+}
+
+/// Main execution context for transpiled programs.
+/// Lightweight snapshot of ExecCtx mutable state for call-level rollback.
+pub struct CtxRollbackSnapshot {
+    pub storage: HashMap<Address, ContractStorage>,
+    pub balances: HashMap<Address, U256>,
+    pub nonces: HashMap<Address, u64>,
+    pub destroyed: HashSet<Address>,
+    pub transient_storage: HashMap<(Address, U256), U256>,
+    pub events_len: usize,
+    pub vm_state: VmState,
+}
+
+pub struct ExecCtx {
+    pub arith_mode: ArithMode,
+    pub msg: MsgCtx,
+    pub block: BlockCtx,
+    pub tx: TxCtx,
+    pub this: Address,
+    pub storage: HashMap<Address, ContractStorage>,
+    pub returndata: Vec<u8>,
+    pub events: Vec<EmittedEvent>,
+    pub call_stack: Vec<CallFrame>,
+    /// Ether balances per address.
+    pub balances: HashMap<Address, U256>,
+    /// Deployed bytecode per address (for extcodesize/extcodehash/codesize/codecopy).
+    pub code: HashMap<Address, Vec<u8>>,
+    /// Nonce per address (for CREATE address derivation).
+    pub nonces: HashMap<Address, u64>,
+    /// Addresses that have been self-destructed.
+    pub destroyed: HashSet<Address>,
+    /// Remaining gas (decremented by gas-consuming ops if desired).
+    pub gas_remaining: u64,
+    /// Transient storage (EIP-1153): per-address, keyed by slot, cleared per transaction.
+    pub transient_storage: HashMap<(Address, U256), U256>,
+    /// Optional call registry for cross-contract dispatch.
+    pub call_registry: Option<Rc<RefCell<CallRegistry>>>,
+    /// Foundry-compatible VM cheatcode state (prank, assume, etc.).
+    pub vm_state: VmState,
+}
+
+impl std::fmt::Debug for ExecCtx {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExecCtx")
+            .field("arith_mode", &self.arith_mode)
+            .field("this", &self.this)
+            .field("gas_remaining", &self.gas_remaining)
+            .field("call_registry", &self.call_registry.as_ref().map(|_| "CallRegistry(...)"))
+            .finish_non_exhaustive()
+    }
+}
+
+impl Clone for ExecCtx {
+    fn clone(&self) -> Self {
+        Self {
+            arith_mode: self.arith_mode,
+            msg: self.msg.clone(),
+            block: self.block.clone(),
+            tx: self.tx.clone(),
+            this: self.this,
+            storage: self.storage.clone(),
+            returndata: self.returndata.clone(),
+            events: self.events.clone(),
+            call_stack: self.call_stack.clone(),
+            balances: self.balances.clone(),
+            code: self.code.clone(),
+            nonces: self.nonces.clone(),
+            destroyed: self.destroyed.clone(),
+            gas_remaining: self.gas_remaining,
+            transient_storage: self.transient_storage.clone(),
+            call_registry: self.call_registry.clone(),
+            vm_state: self.vm_state.clone(),
+        }
+    }
+}
+
+impl ExecCtx {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn checked() -> Self {
+        Self {
+            arith_mode: ArithMode::Checked,
+            ..Default::default()
+        }
+    }
+
+    pub fn unchecked() -> Self {
+        Self {
+            arith_mode: ArithMode::Unchecked,
+            ..Default::default()
+        }
+    }
+
+    /// Create a lightweight snapshot of mutable state for rollback.
+    /// Does NOT clone call_registry (shared Rc).
+    pub fn clone_for_rollback(&self) -> CtxRollbackSnapshot {
+        CtxRollbackSnapshot {
+            storage: self.storage.clone(),
+            balances: self.balances.clone(),
+            nonces: self.nonces.clone(),
+            destroyed: self.destroyed.clone(),
+            transient_storage: self.transient_storage.clone(),
+            events_len: self.events.len(),
+            vm_state: self.vm_state.clone(),
+        }
+    }
+
+    /// Restore mutable state from a rollback snapshot.
+    /// Preserves msg context, call_stack, call_registry, etc.
+    pub fn restore_from_rollback(&mut self, snap: CtxRollbackSnapshot) {
+        self.storage = snap.storage;
+        self.balances = snap.balances;
+        self.nonces = snap.nonces;
+        self.destroyed = snap.destroyed;
+        self.transient_storage = snap.transient_storage;
+        self.vm_state = snap.vm_state;
+        // Truncate events to pre-call length (revert discards emitted events)
+        self.events.truncate(snap.events_len);
+    }
+
+    pub fn emit(&mut self, topics: Vec<[u8; 32]>, data: Vec<u8>) {
+        self.events.push(EmittedEvent {
+            address: self.this,
+            topics,
+            data,
+        });
+    }
+
+    /// Get storage for the current contract (self.this).
+    pub fn sload(&self, slot: U256) -> U256 {
+        self.storage
+            .get(&self.this)
+            .and_then(|s| s.slots.get(&slot))
+            .copied()
+            .unwrap_or(U256::ZERO)
+    }
+
+    /// Set storage for the current contract.
+    pub fn sstore(&mut self, slot: U256, value: U256) {
+        self.storage
+            .entry(self.this)
+            .or_default()
+            .slots
+            .insert(slot, value);
+    }
+
+    /// Get balance of an address.
+    pub fn get_balance(&self, addr: Address) -> U256 {
+        self.balances.get(&addr).copied().unwrap_or(U256::ZERO)
+    }
+
+    /// Set balance of an address.
+    pub fn set_balance(&mut self, addr: Address, val: U256) {
+        self.balances.insert(addr, val);
+    }
+
+    /// Transfer ether from one address to another. Returns false if insufficient balance.
+    pub fn transfer_balance(&mut self, from: Address, to: Address, amount: U256) -> bool {
+        let from_bal = self.get_balance(from);
+        if from_bal < amount {
+            return false;
+        }
+        self.set_balance(from, from_bal - amount);
+        let to_bal = self.get_balance(to);
+        self.set_balance(to, to_bal + amount);
+        true
+    }
+
+    /// Register deployed bytecode for an address (makes it a "contract").
+    pub fn deploy_code(&mut self, addr: Address, bytecode: Vec<u8>) {
+        self.code.insert(addr, bytecode);
+    }
+
+    /// Get code size for an address (0 = EOA or non-existent).
+    pub fn code_size(&self, addr: Address) -> usize {
+        self.code.get(&addr).map(|c| c.len()).unwrap_or(0)
+    }
+
+    /// Get code bytes for an address.
+    pub fn code_bytes(&self, addr: Address) -> &[u8] {
+        self.code.get(&addr).map(|c| c.as_slice()).unwrap_or(&[])
+    }
+
+    /// Get and increment nonce for an address (used by CREATE).
+    pub fn get_and_increment_nonce(&mut self, addr: Address) -> u64 {
+        let nonce = self.nonces.entry(addr).or_insert(1); // accounts start at nonce 1
+        let current = *nonce;
+        *nonce += 1;
+        current
+    }
+
+    /// Load from transient storage (EIP-1153) for the current contract.
+    pub fn tload(&self, slot: U256) -> U256 {
+        self.transient_storage
+            .get(&(self.this, slot))
+            .copied()
+            .unwrap_or(U256::ZERO)
+    }
+
+    /// Store to transient storage (EIP-1153) for the current contract.
+    pub fn tstore(&mut self, slot: U256, value: U256) {
+        self.transient_storage.insert((self.this, slot), value);
+    }
+
+    /// Mark an address as self-destructed: transfer balance to beneficiary.
+    pub fn self_destruct(&mut self, addr: Address, beneficiary: Address) {
+        let bal = self.get_balance(addr);
+        if !bal.is_zero() {
+            let ben_bal = self.get_balance(beneficiary);
+            self.set_balance(beneficiary, ben_bal + bal);
+            self.set_balance(addr, U256::ZERO);
+        }
+        self.destroyed.insert(addr);
+    }
+}
+
+impl Default for ExecCtx {
+    fn default() -> Self {
+        Self {
+            arith_mode: ArithMode::Checked,
+            msg: MsgCtx::default(),
+            block: BlockCtx::default(),
+            tx: TxCtx::default(),
+            this: Address::ZERO,
+            storage: HashMap::new(),
+            returndata: Vec::new(),
+            events: Vec::new(),
+            call_stack: Vec::new(),
+            balances: HashMap::new(),
+            code: HashMap::new(),
+            nonces: HashMap::new(),
+            destroyed: HashSet::new(),
+            gas_remaining: 30_000_000,
+            transient_storage: HashMap::new(),
+            call_registry: None,
+            vm_state: VmState::default(),
+        }
+    }
+}
+
+/// Helper: get current Value for msg.sender, msg.value, etc.
+impl ExecCtx {
+    pub fn msg_sender(&self) -> Value {
+        Value::Address(self.msg.sender)
+    }
+
+    pub fn msg_value(&self) -> Value {
+        Value::Uint {
+            bits: 256,
+            val: self.msg.value,
+        }
+    }
+
+    pub fn block_timestamp(&self) -> Value {
+        Value::Uint {
+            bits: 256,
+            val: self.block.timestamp,
+        }
+    }
+
+    pub fn block_number(&self) -> Value {
+        Value::Uint {
+            bits: 256,
+            val: self.block.number,
+        }
+    }
+
+    pub fn block_chainid(&self) -> Value {
+        Value::Uint {
+            bits: 256,
+            val: self.block.chainid,
+        }
+    }
+
+    pub fn tx_origin(&self) -> Value {
+        Value::Address(self.tx.origin)
+    }
+
+    pub fn balance_of(&self, addr: &Address) -> U256 {
+        self.get_balance(*addr)
+    }
+}

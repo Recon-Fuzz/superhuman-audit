@@ -1,0 +1,24 @@
+[package]
+name = "recon-fuzzer"
+version = "0.1.0"
+edition = "2021"
+description = "Stateful fuzzing framework for Solidity — transpile + scaffold proptest-state-machine harnesses"
+license = "MIT"
+
+[dependencies]
+sol-sym-engine = { path = "../sol-sym-engine" }
+sol-codegen = { path = "../sol-codegen" }
+solc-ast-rs = { path = "../solc-ast-rs" }
+alloy-primitives = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+indexmap = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+heck = "0.5"
+proptest = "1"
+proptest-state-machine = "0.7"
+
+[[bin]]
+name = "recon"
+path = "src/bin/recon.rs"

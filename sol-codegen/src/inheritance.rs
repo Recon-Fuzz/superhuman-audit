@@ -1,0 +1,925 @@
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use solc_ast_rs::ast::context::ASTContext;
+use solc_ast_rs::ast::nodes::*;
+use solc_ast_rs::ast::node_id::NodeId;
+use solc_ast_rs::{FunctionKind, FunctionVisibility, ModifierInvocationKind};
+
+use crate::codegen::CodegenCtx;
+use crate::names;
+use crate::type_mapping;
+
+/// Collected state variables from the inheritance chain (base-first order).
+pub struct InheritedStateVars {
+    pub fields: Vec<StateVarInfo>,
+}
+
+pub struct StateVarInfo {
+    pub node_id: NodeId,
+    pub name: String,
+    pub type_string: String,
+    pub from_contract: String,
+    /// Whether this variable is immutable (set in constructor only).
+    pub is_immutable: bool,
+    /// The Rust field name (may be mangled for private base vars).
+    pub field_name: String,
+    /// The initializer expression NodeId (e.g., `uint256 public x = 42` → NodeId of literal 42).
+    pub value: Option<NodeId>,
+}
+
+/// Collected function info for override resolution.
+pub struct ResolvedFunction {
+    pub node_id: NodeId,
+    pub name: String,
+    pub from_contract: String,
+    pub is_most_derived: bool,
+    /// True for private functions from base contracts.
+    /// These must be emitted (base code calls them) but don't participate in override resolution.
+    pub is_private_base: bool,
+    /// The base contract ID this function originates from.
+    pub from_contract_id: NodeId,
+}
+
+/// Walk the C3 linearization chain and collect all state variables in base-first order.
+/// This preserves Solidity storage layout: base contract vars come first.
+pub fn collect_inherited_state_vars(ast: &ASTContext, contract_id: NodeId) -> InheritedStateVars {
+    let contract = match ast.locate(contract_id) {
+        Some(ASTNode::ContractDefinition(c)) => c,
+        _ => return InheritedStateVars { fields: vec![] },
+    };
+
+    let mut fields = Vec::new();
+    let mut seen_ids = std::collections::HashSet::new();
+
+    let derived_id = contract.linearized_base_contracts.first().copied();
+
+    // Walk linearization in reverse (base-first): the last element is the most-base contract
+    // linearized_base_contracts is [Derived, Parent, ..., Base] so we reverse
+    for &base_id in contract.linearized_base_contracts.iter().rev() {
+        if let Some(ASTNode::ContractDefinition(base)) = ast.locate(base_id) {
+            let is_base_contract = Some(base_id) != derived_id;
+            for &child_id in &base.children {
+                if let Some(ASTNode::VariableDeclaration(var)) = ast.locate(child_id) {
+                    if var.state_variable && !var.constant && !seen_ids.contains(&child_id) {
+                        seen_ids.insert(child_id);
+                        let is_private_base = is_base_contract
+                            && var.visibility == solc_ast_rs::StateVariableVisibility::Private;
+                        let field_name = if is_private_base {
+                            // Mangle private state vars from base contracts to avoid collisions
+                            format!("__{}__{}", base.name, names::to_rust_field_name(&var.name))
+                        } else {
+                            names::to_rust_field_name(&var.name)
+                        };
+                        let is_immutable = var.mutability == solc_ast_rs::Mutability::Immutable;
+                        fields.push(StateVarInfo {
+                            node_id: child_id,
+                            name: var.name.clone(),
+                            type_string: var.type_string.clone(),
+                            from_contract: base.name.clone(),
+                            is_immutable,
+                            field_name,
+                            value: var.value,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    InheritedStateVars { fields }
+}
+
+/// Resolve functions through the C3 linearization chain.
+/// Most-derived version wins; base versions are emitted with mangled names for super calls.
+pub fn resolve_functions(ast: &ASTContext, contract_id: NodeId) -> Vec<ResolvedFunction> {
+    let contract = match ast.locate(contract_id) {
+        Some(ASTNode::ContractDefinition(c)) => c,
+        _ => return vec![],
+    };
+
+    let mut resolved = Vec::new();
+    // Track which function signatures have already been claimed by a more-derived contract
+    let mut seen_sigs: std::collections::HashMap<String, NodeId> = std::collections::HashMap::new();
+
+    let derived_id = contract.linearized_base_contracts.first().copied();
+
+    // Walk linearization from most-derived to least-derived
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ast.locate(base_id) {
+            for &child_id in &base.children {
+                if let Some(ASTNode::FunctionDefinition(func)) = ast.locate(child_id) {
+                    // Skip base contract constructors — they are handled by __init
+                    if func.is_constructor && Some(base_id) != derived_id {
+                        continue;
+                    }
+
+                    let is_private_base = Some(base_id) != derived_id
+                        && func.visibility == FunctionVisibility::Private;
+
+                    if is_private_base {
+                        // Private functions from base contracts:
+                        // - Must be emitted (their own contract's code calls them)
+                        // - Don't participate in override resolution
+                        // - Always get mangled names to avoid collisions
+                        resolved.push(ResolvedFunction {
+                            node_id: child_id,
+                            name: func.name.clone(),
+                            from_contract: base.name.clone(),
+                            is_most_derived: false,
+                            is_private_base: true,
+                            from_contract_id: base_id,
+                        });
+                        continue;
+                    }
+
+                    let sig = function_signature(ast, &func);
+
+                    if let Some(_existing_id) = seen_sigs.get(&sig) {
+                        // This is a base version that was overridden — emit with mangled name
+                        resolved.push(ResolvedFunction {
+                            node_id: child_id,
+                            name: func.name.clone(),
+                            from_contract: base.name.clone(),
+                            is_most_derived: false,
+                            is_private_base: false,
+                            from_contract_id: base_id,
+                        });
+                    } else {
+                        // This is the most-derived version
+                        seen_sigs.insert(sig, child_id);
+                        resolved.push(ResolvedFunction {
+                            node_id: child_id,
+                            name: func.name.clone(),
+                            from_contract: base.name.clone(),
+                            is_most_derived: true,
+                            is_private_base: false,
+                            from_contract_id: base_id,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    resolved
+}
+
+/// Build a function signature string for deduplication.
+fn function_signature(ast: &ASTContext, func: &FunctionDefinition) -> String {
+    let name = if func.is_constructor {
+        "__constructor".to_string()
+    } else if func.name.is_empty() {
+        match func.kind {
+            FunctionKind::Fallback => "__fallback".to_string(),
+            FunctionKind::Receive => "__receive".to_string(),
+            _ => "__unnamed".to_string(),
+        }
+    } else {
+        func.name.clone()
+    };
+
+    let mut params = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ast.locate(func.parameters) {
+        for &param_id in &pl.parameters {
+            if let Some(ASTNode::VariableDeclaration(var)) = ast.locate(param_id) {
+                params.push(var.type_string.clone());
+            }
+        }
+    }
+
+    format!("{}({})", name, params.join(","))
+}
+
+/// Generate a contract with full inheritance support.
+pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let contract = match ctx.ast.locate(node_id) {
+        Some(ASTNode::ContractDefinition(c)) => c.clone(),
+        _ => return TokenStream::new(),
+    };
+    let struct_name = format_ident!("{}", names::to_rust_struct_name(&contract.name));
+
+    // Reset per-contract state
+    ctx.emitted_names.clear();
+
+    // Detect function overloads and register mangled names
+    ctx.detect_overloads(node_id);
+
+    // Collect all inherited state variables (base-first for correct storage layout)
+    let inherited_vars = collect_inherited_state_vars(ctx.ast, node_id);
+
+    let mut fields = Vec::new();
+    let mut field_inits = Vec::new();
+    ctx.state_var_field_names.clear();
+    for var in &inherited_vars.fields {
+        let field_name = format_ident!("{}", var.field_name);
+        let init_val = if let Some(init_id) = var.value {
+            crate::expressions::codegen_expr(ctx, init_id)
+        } else {
+            let type_info = type_mapping::sol_type_to_rust(&var.type_string);
+            type_info.default_value_tokens()
+        };
+        fields.push(quote! { pub #field_name: Value });
+        field_inits.push(quote! { #field_name: #init_val });
+        // Register mangled field names so expressions.rs can resolve them
+        ctx.state_var_field_names.insert(var.node_id, var.field_name.clone());
+    }
+
+    // Collect constant state variables from all bases and emit as const fns
+    let mut constant_fns = Vec::new();
+    let mut seen_constant_ids = std::collections::HashSet::new();
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            for &child_id in &base.children {
+                if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
+                    if var.state_variable && var.constant && !seen_constant_ids.contains(&child_id) {
+                        seen_constant_ids.insert(child_id);
+                        if let Some(init_id) = var.value {
+                            let const_name = format_ident!("{}", var.name.to_uppercase());
+                            ctx.in_constant = true;
+                            let init_expr = crate::expressions::codegen_expr(ctx, init_id);
+                            ctx.in_constant = false;
+                            constant_fns.push(quote! {
+                                pub fn #const_name() -> Value {
+                                    (|| -> EngineResult<Value> { Ok(#init_expr) })().expect("constant evaluation failed")
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Add synthetic fields for ERC-7201 namespaces
+    for ns in &ctx.namespace_infos {
+        let field = format_ident!("{}", ns.field_name);
+        let constructor: TokenStream = ns.struct_constructor.parse().unwrap_or_else(|_| {
+            let ident = format_ident!("{}", ns.struct_constructor);
+            quote! { #ident }
+        });
+        fields.push(quote! { pub #field: Value });
+        field_inits.push(quote! { #field: #constructor() });
+    }
+
+    // Resolve functions through inheritance chain
+    let functions = resolve_functions(ctx.ast, node_id);
+
+    // Build mangled_fn_names map for all non-most-derived functions
+    // This lets the codegen resolve calls to base/private functions
+    ctx.mangled_fn_names.clear();
+    for func_info in &functions {
+        if !func_info.is_most_derived {
+            let mangled = names::mangled_fn_name(&func_info.from_contract, &func_info.name);
+            ctx.mangled_fn_names.insert(func_info.node_id, mangled);
+        }
+    }
+
+    let mut methods = Vec::new();
+    for func_info in &functions {
+        if func_info.is_most_derived {
+            // Emit as the primary method — set source contract to the base it came from
+            ctx.codegen_source_contract_id = Some(func_info.from_contract_id);
+            methods.push(crate::declarations::codegen_function(ctx, func_info.node_id));
+            ctx.codegen_source_contract_id = None;
+        } else {
+            // Emit with mangled name for super calls / private base functions
+            ctx.codegen_source_contract_id = Some(func_info.from_contract_id);
+            methods.push(codegen_mangled_function(ctx, func_info));
+            ctx.codegen_source_contract_id = None;
+        }
+    }
+
+    // Collect events and errors from all contracts in linearization (including derived)
+    let mut seen_event_names = std::collections::HashSet::new();
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            for &child_id in &base.children {
+                match ctx.ast.locate(child_id) {
+                    Some(ASTNode::EventDefinition(ev)) => {
+                        if seen_event_names.insert(ev.name.clone()) {
+                            methods.push(crate::declarations::codegen_event(ctx, child_id));
+                        }
+                    }
+                    Some(ASTNode::ErrorDefinition(er)) => {
+                        if seen_event_names.insert(er.name.clone()) {
+                            methods.push(crate::declarations::codegen_error(ctx, child_id));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    // Nested types from all contracts in linearization (structs, enums)
+    let mut nested_types = Vec::new();
+    let mut emitted_struct_names = std::collections::HashSet::new();
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            for &child_id in &base.children {
+                match ctx.ast.locate(child_id) {
+                    Some(ASTNode::StructDefinition(sd)) => {
+                        if emitted_struct_names.insert(sd.name.clone()) {
+                            nested_types.push(crate::declarations::codegen_struct(ctx, child_id));
+                        }
+                    }
+                    Some(ASTNode::EnumDefinition(ed)) => {
+                        if emitted_struct_names.insert(ed.name.clone()) {
+                            nested_types.push(crate::declarations::codegen_enum(ctx, child_id));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    // Dispatch table + getter methods
+    let dispatch_table = if ctx.config.emit_dispatch_table {
+        let getters = crate::dispatch::codegen_getter_methods(ctx, node_id);
+        let dispatch = crate::dispatch::codegen_dispatch_table(ctx, node_id);
+        quote! { #getters #dispatch }
+    } else {
+        TokenStream::new()
+    };
+
+    // Generate CallHandler impl for non-abstract contracts with dispatch
+    let call_handler_impl = if ctx.config.emit_dispatch_table && !contract.is_abstract {
+        quote! {
+            impl calls::CallHandler for #struct_name {
+                fn as_any_mut(&mut self) -> &mut dyn std::any::Any { self }
+
+                fn handle_call(
+                    &mut self,
+                    ctx: &mut ExecCtx,
+                    kind: calls::CallKind,
+                    _value: U256,
+                    calldata: &[u8],
+                ) -> EngineResult<calls::CallResult> {
+                    match self.dispatch(ctx, calldata) {
+                        Ok(return_data) => Ok(calls::CallResult { success: true, return_data }),
+                        Err(e) => Err(e),
+                    }
+                }
+
+                fn clone_handler(&self) -> Option<Box<dyn calls::CallHandler>> {
+                    Some(Box::new(self.clone()))
+                }
+
+                fn serialize_storage(&self) -> Option<serde_json::Value> {
+                    serde_json::to_value(self).ok()
+                }
+
+                fn apply_storage_from(&mut self, storage: &serde_json::Value) -> bool {
+                    if let serde_json::Value::Object(source) = storage {
+                        if let Ok(serde_json::Value::Object(mut my_obj)) = serde_json::to_value(&*self) {
+                            for (k, v) in source {
+                                if my_obj.contains_key(k) {
+                                    my_obj.insert(k.clone(), v.clone());
+                                }
+                            }
+                            if let Ok(new_self) = serde_json::from_value(serde_json::Value::Object(my_obj)) {
+                                *self = new_self;
+                                return true;
+                            }
+                        }
+                    }
+                    false
+                }
+            }
+        }
+    } else {
+        TokenStream::new()
+    };
+
+    quote! {
+        #(#nested_types)*
+
+        #[derive(Clone, serde::Serialize, serde::Deserialize)]
+        pub struct #struct_name {
+            #(#fields,)*
+        }
+
+        impl #struct_name {
+            pub fn new() -> Self {
+                Self {
+                    #(#field_inits,)*
+                }
+            }
+
+            #(#constant_fns)*
+
+            #(#methods)*
+
+            #dispatch_table
+        }
+
+        #call_handler_impl
+    }
+}
+
+/// Generate a function with a mangled name (for super calls).
+fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) -> TokenStream {
+    let func = match ctx.ast.locate(func_info.node_id) {
+        Some(ASTNode::FunctionDefinition(f)) => f.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    // Check if there's an overload with the same mangled name already registered
+    let base_mangled = names::mangled_fn_name(&func_info.from_contract, &func_info.name);
+    let param_count = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
+        pl.parameters.len()
+    } else {
+        0
+    };
+    // Use the overloaded name if this function is in the overloaded_fn_names map
+    let mangled_str = if let Some(overloaded) = ctx.overloaded_fn_names.get(&func_info.node_id) {
+        let overloaded_mangled = format!("__{}_{}_{}", func_info.from_contract, overloaded.split('_').last().unwrap_or(""), param_count);
+        if ctx.emitted_names.contains(&overloaded_mangled) {
+            return TokenStream::new(); // Skip exact duplicate
+        }
+        ctx.emitted_names.insert(overloaded_mangled.clone());
+        overloaded_mangled
+    } else {
+        // Check if there's already a method with this mangled name
+        if ctx.emitted_names.contains(&base_mangled) {
+            // Exact duplicate from the same base contract — skip entirely
+            return TokenStream::new();
+        } else {
+            ctx.emitted_names.insert(base_mangled.clone());
+            base_mangled
+        }
+    };
+    let mangled_name = format_ident!("{}", mangled_str);
+
+    // Parameters
+    let mut params = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
+        for &param_id in &pl.parameters {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                let param_name = if var.name.is_empty() {
+                    format_ident!("_param_{}", param_id as u64)
+                } else {
+                    format_ident!("{}", names::to_rust_ident(&var.name))
+                };
+                params.push(quote! { #param_name: Value });
+            }
+        }
+    }
+
+    // Return type
+    let has_returns = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.return_parameters) {
+        !pl.parameters.is_empty()
+    } else {
+        false
+    };
+
+    let return_type = if has_returns {
+        quote! { EngineResult<Value> }
+    } else {
+        quote! { EngineResult<()> }
+    };
+
+    // Body
+    let body = if let Some(body_id) = func.body {
+        ctx.codegen_node(body_id)
+    } else if let Some(contract_id) = ctx.current_contract_id {
+        // No body — check if there's a public state variable getter matching this function
+        if let Some(delegation) = crate::dispatch::generate_getter_delegation(
+            ctx.ast,
+            contract_id,
+            &func.name,
+            func.parameters,
+        ) {
+            delegation
+        } else {
+            let fn_display = &func.name;
+            quote! { return Err(Revert::error(format!("not implemented: {}", #fn_display))); }
+        }
+    } else {
+        // Abstract/interface function — generate a stub
+        let fn_display = &func.name;
+        quote! { return Err(Revert::error(format!("not implemented: {}", #fn_display))); }
+    };
+
+    // Named returns
+    let mut ret_var_inits = Vec::new();
+    let mut ret_var_names = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.return_parameters) {
+        for &param_id in &pl.parameters {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                if !var.name.is_empty() {
+                    let var_name = format_ident!("{}", names::to_rust_ident(&var.name));
+                    let type_info = type_mapping::sol_type_to_rust(&var.type_string);
+                    let default_val = type_info.default_value_tokens();
+                    ret_var_inits.push(quote! { let mut #var_name = #default_val; });
+                    ret_var_names.push(var_name);
+                }
+            }
+        }
+    }
+
+    let implicit_return = if !ret_var_names.is_empty() {
+        if ret_var_names.len() == 1 {
+            let name = &ret_var_names[0];
+            quote! { Ok(#name) }
+        } else {
+            quote! { Ok(Value::Tuple(vec![#(#ret_var_names),*])) }
+        }
+    } else if !has_returns {
+        quote! { Ok(()) }
+    } else {
+        TokenStream::new()
+    };
+
+    quote! {
+        pub fn #mangled_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
+            #(#ret_var_inits)*
+            #body
+            #implicit_return
+        }
+    }
+}
+
+/// Generate base constructor bodies to be inlined directly into the derived __constructor.
+///
+/// This is called from `codegen_function` when emitting a constructor. The result is
+/// prepended to the constructor body, so the derived constructor's params are in scope.
+///
+/// For each base in C3 linearization order (base-first), resolves actual arg values from
+/// modifier invocations or inheritance specifiers, binds them, and emits the body.
+pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefinition) -> TokenStream {
+    let contract_id = match ctx.current_contract_id {
+        Some(id) => id,
+        None => return TokenStream::new(),
+    };
+
+    let contract = match ctx.ast.locate(contract_id) {
+        Some(ASTNode::ContractDefinition(c)) => c.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    if contract.linearized_base_contracts.len() <= 1 {
+        return TokenStream::new();
+    }
+
+    let mut init_calls = Vec::new();
+
+    for &base_id in contract.linearized_base_contracts.iter().rev() {
+        if base_id == contract_id {
+            continue;
+        }
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            let base_ctor = base.children.iter().find_map(|&child_id| {
+                if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                    if f.is_constructor { Some(f.clone()) } else { None }
+                } else { None }
+            });
+            let base_func = match base_ctor {
+                Some(c) => c,
+                None => continue,
+            };
+
+            // Get formal param names for this base constructor
+            let mut param_names: Vec<proc_macro2::Ident> = Vec::new();
+            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(base_func.parameters) {
+                for &param_id in &pl.parameters {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                        param_names.push(format_ident!("{}", names::to_rust_ident(&var.name)));
+                    }
+                }
+            }
+
+            // Resolve actual argument expressions for this base constructor.
+            // Search the entire hierarchy for modifier invocations or inheritance specifier args.
+            let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, func);
+
+            // Generate param bindings
+            let mut bindings = Vec::new();
+            for (i, param_ident) in param_names.iter().enumerate() {
+                let val_expr = if let Some(expr) = arg_exprs.get(i) {
+                    expr.clone()
+                } else {
+                    quote! { Value::Default }
+                };
+                bindings.push(quote! { let mut #param_ident = #val_expr; });
+            }
+
+            // Generate body
+            ctx.codegen_source_contract_id = Some(base_id);
+            ctx.enter_function(&base_func);
+            let body = if let Some(body_id) = base_func.body {
+                ctx.codegen_node(body_id)
+            } else {
+                TokenStream::new()
+            };
+            ctx.leave_function();
+            ctx.codegen_source_contract_id = None;
+
+            init_calls.push(quote! {
+                {
+                    #(#bindings)*
+                    #body
+                }
+            });
+        }
+    }
+
+    if init_calls.is_empty() {
+        return TokenStream::new();
+    }
+
+    quote! { #(#init_calls)* }
+}
+
+/// Resolve actual argument expressions for a base constructor.
+/// Searches the hierarchy for modifier invocations or inheritance specifier args.
+/// Since we're generating code inside the derived constructor, the derived constructor's
+/// params are in scope and can be referenced by the arg expressions.
+fn resolve_base_constructor_args_inline(
+    ctx: &mut CodegenCtx,
+    derived_contract: &ContractDefinition,
+    target_base_id: NodeId,
+    current_constructor: &FunctionDefinition,
+) -> Vec<TokenStream> {
+    use crate::expressions::codegen_expr;
+
+    // First check the current (most-derived) constructor's modifier invocations
+    for &mod_inv_id in &current_constructor.modifiers {
+        if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mod_inv_id) {
+            if inv.kind != Some(ModifierInvocationKind::BaseConstructorSpecifier) {
+                continue;
+            }
+            let target_id = match ctx.ast.locate(inv.modifier_name) {
+                Some(ASTNode::Identifier(ident)) => ident.referenced_declaration,
+                Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                _ => 0,
+            };
+            if target_id == target_base_id && !inv.arguments.is_empty() {
+                // Args are in the current constructor's scope — just codegen them
+                return inv.arguments.iter()
+                    .map(|&arg_id| codegen_expr(ctx, arg_id))
+                    .collect();
+            }
+        }
+    }
+
+    // Then check inheritance specifiers on the derived contract
+    for &child_id in &derived_contract.children {
+        if let Some(ASTNode::InheritanceSpecifier(spec)) = ctx.ast.locate(child_id) {
+            let spec_target = match ctx.ast.locate(spec.base_type) {
+                Some(ASTNode::UserDefinedTypeName(udt)) => udt.referenced_declaration,
+                Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                _ => 0,
+            };
+            if spec_target == target_base_id && !spec.arguments.is_empty() {
+                return spec.arguments.iter()
+                    .map(|&arg_id| codegen_expr(ctx, arg_id))
+                    .collect();
+            }
+        }
+    }
+
+    // Walk intermediate contracts in the linearization.
+    // When an intermediate constructor passes its own params to a base, we must
+    // substitute those params with the actual values the intermediate receives.
+    for &lin_id in &derived_contract.linearized_base_contracts {
+        let contract_id = derived_contract.linearized_base_contracts.first().copied().unwrap_or(0);
+        if lin_id == contract_id {
+            continue; // skip derived (already checked above)
+        }
+        if let Some(ASTNode::ContractDefinition(lin_contract)) = ctx.ast.locate(lin_id) {
+            // Build a mapping from intermediate constructor param IDs → actual arg expressions
+            // by recursively resolving what the intermediate constructor receives.
+            let intermediate_ctor = lin_contract.children.iter().find_map(|&child_id| {
+                if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                    if f.is_constructor { Some(f.clone()) } else { None }
+                } else { None }
+            });
+
+            // Check constructor modifier invocations on intermediate contracts
+            if let Some(ref inter_func) = intermediate_ctor {
+                for &mod_inv_id in &inter_func.modifiers {
+                    if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mod_inv_id) {
+                        if inv.kind != Some(ModifierInvocationKind::BaseConstructorSpecifier) {
+                            continue;
+                        }
+                        let target_id = match ctx.ast.locate(inv.modifier_name) {
+                            Some(ASTNode::Identifier(ident)) => ident.referenced_declaration,
+                            Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                            _ => 0,
+                        };
+                        if target_id == target_base_id && !inv.arguments.is_empty() {
+                            // Build param substitution map for the intermediate constructor
+                            let param_subst = build_intermediate_param_subst(
+                                ctx, derived_contract, lin_id, current_constructor, inter_func,
+                            );
+
+                            return inv.arguments.iter()
+                                .map(|&arg_id| {
+                                    // Check if this arg is a simple reference to an intermediate param
+                                    if let Some(subst) = try_substitute_param(ctx, arg_id, &param_subst) {
+                                        subst
+                                    } else {
+                                        codegen_expr(ctx, arg_id)
+                                    }
+                                })
+                                .collect();
+                        }
+                    }
+                }
+            }
+
+            // Check inheritance specifiers on intermediate contracts
+            for &child_id in &lin_contract.children {
+                if let Some(ASTNode::InheritanceSpecifier(spec)) = ctx.ast.locate(child_id) {
+                    let spec_target = match ctx.ast.locate(spec.base_type) {
+                        Some(ASTNode::UserDefinedTypeName(udt)) => udt.referenced_declaration,
+                        Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                        _ => 0,
+                    };
+                    if spec_target == target_base_id && !spec.arguments.is_empty() {
+                        // Also need param substitution here
+                        let param_subst = if let Some(ref inter_func) = intermediate_ctor {
+                            build_intermediate_param_subst(
+                                ctx, derived_contract, lin_id, current_constructor, inter_func,
+                            )
+                        } else {
+                            std::collections::HashMap::new()
+                        };
+
+                        return spec.arguments.iter()
+                            .map(|&arg_id| {
+                                if let Some(subst) = try_substitute_param(ctx, arg_id, &param_subst) {
+                                    subst
+                                } else {
+                                    codegen_expr(ctx, arg_id)
+                                }
+                            })
+                            .collect();
+                    }
+                }
+            }
+        }
+    }
+
+    Vec::new()
+}
+
+/// Build a substitution map from intermediate constructor parameter IDs to
+/// the actual arg expressions that the derived class passes.
+fn build_intermediate_param_subst(
+    ctx: &mut CodegenCtx,
+    derived_contract: &ContractDefinition,
+    intermediate_id: NodeId,
+    current_constructor: &FunctionDefinition,
+    intermediate_ctor: &FunctionDefinition,
+) -> std::collections::HashMap<i64, TokenStream> {
+    use crate::expressions::codegen_expr;
+
+    // Get the intermediate constructor's parameter IDs
+    let mut param_ids: Vec<i64> = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(intermediate_ctor.parameters) {
+        for &param_id in &pl.parameters {
+            param_ids.push(param_id);
+        }
+    }
+
+    if param_ids.is_empty() {
+        return std::collections::HashMap::new();
+    }
+
+    // Find the actual args passed to the intermediate constructor from:
+    // 1. The derived constructor's modifier invocations
+    let mut actual_args: Vec<TokenStream> = Vec::new();
+
+    for &mod_inv_id in &current_constructor.modifiers {
+        if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mod_inv_id) {
+            if inv.kind != Some(ModifierInvocationKind::BaseConstructorSpecifier) {
+                continue;
+            }
+            let target_id = match ctx.ast.locate(inv.modifier_name) {
+                Some(ASTNode::Identifier(ident)) => ident.referenced_declaration,
+                Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                _ => 0,
+            };
+            if target_id == intermediate_id && !inv.arguments.is_empty() {
+                actual_args = inv.arguments.iter()
+                    .map(|&arg_id| codegen_expr(ctx, arg_id))
+                    .collect();
+                break;
+            }
+        }
+    }
+
+    // 2. Or from the derived contract's inheritance specifiers
+    if actual_args.is_empty() {
+        for &child_id in &derived_contract.children {
+            if let Some(ASTNode::InheritanceSpecifier(spec)) = ctx.ast.locate(child_id) {
+                let spec_target = match ctx.ast.locate(spec.base_type) {
+                    Some(ASTNode::UserDefinedTypeName(udt)) => udt.referenced_declaration,
+                    Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+                    _ => 0,
+                };
+                if spec_target == intermediate_id && !spec.arguments.is_empty() {
+                    actual_args = spec.arguments.iter()
+                        .map(|&arg_id| codegen_expr(ctx, arg_id))
+                        .collect();
+                    break;
+                }
+            }
+        }
+    }
+
+    // Build the map: param_id → actual_arg_expr
+    let mut map = std::collections::HashMap::new();
+    for (i, &param_id) in param_ids.iter().enumerate() {
+        if let Some(arg_expr) = actual_args.get(i) {
+            map.insert(param_id, arg_expr.clone());
+        }
+    }
+    map
+}
+
+/// Check if an AST node is a simple Identifier referencing a parameter in the substitution map.
+/// If so, return the substituted expression.
+fn try_substitute_param(
+    ctx: &CodegenCtx,
+    node_id: NodeId,
+    param_subst: &std::collections::HashMap<i64, TokenStream>,
+) -> Option<TokenStream> {
+    if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(node_id) {
+        if let Some(subst) = param_subst.get(&ident.referenced_declaration) {
+            return Some(subst.clone());
+        }
+    }
+    None
+}
+
+/// Find the next contract in the C3 linearization after `current_contract_id`
+/// that actually defines a function with the given name.
+/// Used to resolve `super.foo()` calls — skips intermediate contracts that don't have the method.
+pub fn resolve_super_contract(ast: &ASTContext, derived_id: NodeId, current_id: NodeId, method_name: &str) -> Option<NodeId> {
+    let contract = match ast.locate(derived_id) {
+        Some(ASTNode::ContractDefinition(c)) => c,
+        _ => return None,
+    };
+
+    let mut found_current = false;
+    for &base_id in &contract.linearized_base_contracts {
+        if !found_current {
+            if base_id == current_id {
+                found_current = true;
+            }
+            continue;
+        }
+        // After finding current, scan forward for a contract that has method_name
+        if contract_has_function(ast, base_id, method_name) {
+            return Some(base_id);
+        }
+    }
+
+    None
+}
+
+/// Find the NodeId of a function with the given name in a contract.
+pub fn find_function_in_contract(ast: &ASTContext, contract_id: NodeId, name: &str) -> Option<NodeId> {
+    if let Some(ASTNode::ContractDefinition(c)) = ast.locate(contract_id) {
+        for &child_id in &c.children {
+            if let Some(ASTNode::FunctionDefinition(f)) = ast.locate(child_id) {
+                if f.name == name {
+                    return Some(child_id);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Check if a contract defines a function with the given name.
+fn contract_has_function(ast: &ASTContext, contract_id: NodeId, name: &str) -> bool {
+    if let Some(ASTNode::ContractDefinition(c)) = ast.locate(contract_id) {
+        c.children.iter().any(|&child_id| {
+            matches!(ast.locate(child_id), Some(ASTNode::FunctionDefinition(f)) if f.name == name)
+        })
+    } else {
+        false
+    }
+}
+
+/// Check if a contract ID is in the linearization chain of the given derived contract.
+pub fn is_in_linearization(ast: &ASTContext, derived_id: NodeId, target_id: NodeId) -> bool {
+    if let Some(ASTNode::ContractDefinition(c)) = ast.locate(derived_id) {
+        c.linearized_base_contracts.contains(&target_id)
+    } else {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_inheritance_compiles() {
+        // Real tests require an ASTContext with multiple contracts
+    }
+}

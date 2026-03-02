@@ -1,0 +1,233 @@
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use solc_ast_rs::ast::context::ASTContext;
+use solc_ast_rs::ast::nodes::*;
+use solc_ast_rs::ast::node_id::NodeId;
+use solc_ast_rs::ModifierInvocationKind;
+
+use crate::codegen::CodegenCtx;
+use crate::expressions::codegen_expr;
+use crate::names;
+
+/// Inline modifiers around a function body.
+/// Given function modifiers [m1, m2, m3] and body B:
+/// Result is: m1_body(m2_body(m3_body(B)))
+/// Where each modifier's PlaceholderStatement (_) is replaced with the next layer.
+pub fn inline_modifiers(ctx: &mut CodegenCtx, func_id: NodeId) -> TokenStream {
+    let func = match ctx.ast.locate(func_id) {
+        Some(ASTNode::FunctionDefinition(f)) => f.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let body_id = match func.body {
+        Some(id) => id,
+        None => return TokenStream::new(),
+    };
+
+    // Collect non-base modifier invocations
+    let mut modifier_invocations: Vec<(NodeId, Vec<NodeId>)> = Vec::new();
+    for &mod_inv_id in &func.modifiers {
+        if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mod_inv_id) {
+            // Skip base constructor calls
+            if inv.kind == Some(ModifierInvocationKind::BaseConstructorSpecifier) {
+                continue;
+            }
+
+            // Resolve the modifier definition
+            let mod_def_id = resolve_modifier_def(ctx.ast, inv.modifier_name);
+            if let Some(def_id) = mod_def_id {
+                modifier_invocations.push((def_id, inv.arguments.clone()));
+            }
+        }
+    }
+
+    if modifier_invocations.is_empty() {
+        return ctx.codegen_node(body_id);
+    }
+
+    // Check if any modifier has post-placeholder cleanup code.
+    // If so, `return` in the function body must become `break` to let cleanup run.
+    let has_post_placeholder = modifier_invocations.iter().any(|(mod_def_id, _)| {
+        modifier_has_post_placeholder(ctx.ast, *mod_def_id)
+    });
+
+    if has_post_placeholder {
+        ctx.modifier_body_depth += 1;
+    }
+
+    // Build from inside out: start with function body, wrap with each modifier
+    let mut current_body = ctx.codegen_node(body_id);
+
+    if has_post_placeholder {
+        ctx.modifier_body_depth -= 1;
+    }
+
+    for (mod_def_id, args) in modifier_invocations.iter().rev() {
+        current_body = expand_modifier_body(ctx, *mod_def_id, args, &current_body);
+    }
+
+    current_body
+}
+
+/// Check if a modifier definition has statements after its PlaceholderStatement (_).
+fn modifier_has_post_placeholder(ast: &ASTContext, mod_def_id: NodeId) -> bool {
+    let mod_def = match ast.locate(mod_def_id) {
+        Some(ASTNode::ModifierDefinition(m)) => m,
+        _ => return false,
+    };
+    let body_id = match mod_def.body {
+        Some(id) => id,
+        None => return false,
+    };
+    let block = match ast.locate(body_id) {
+        Some(ASTNode::Block(b)) => b,
+        _ => return false,
+    };
+    let placeholder_idx = block.statements.iter().position(|&s| {
+        matches!(ast.locate(s), Some(ASTNode::PlaceholderStatement(_)))
+    });
+    placeholder_idx.map_or(false, |idx| idx + 1 < block.statements.len())
+}
+
+/// Resolve a modifier name (Identifier or IdentifierPath) to its ModifierDefinition NodeId.
+fn resolve_modifier_def(ast: &ASTContext, name_id: NodeId) -> Option<NodeId> {
+    match ast.locate(name_id) {
+        Some(ASTNode::Identifier(ident)) => {
+            let ref_id = ident.referenced_declaration;
+            if ref_id > 0 {
+                Some(ref_id)
+            } else {
+                None
+            }
+        }
+        Some(ASTNode::IdentifierPath(path)) => {
+            let ref_id = path.referenced_declaration;
+            if ref_id > 0 {
+                Some(ref_id)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Expand a modifier body, replacing PlaceholderStatement (_) with the inner body.
+fn expand_modifier_body(
+    ctx: &mut CodegenCtx,
+    mod_def_id: NodeId,
+    args: &[NodeId],
+    inner_body: &TokenStream,
+) -> TokenStream {
+    let mod_def = match ctx.ast.locate(mod_def_id) {
+        Some(ASTNode::ModifierDefinition(m)) => m.clone(),
+        _ => return inner_body.clone(),
+    };
+
+    // Generate parameter bindings
+    let mut param_bindings = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(mod_def.parameters) {
+        for (i, &param_id) in pl.parameters.iter().enumerate() {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                let param_name = format_ident!("{}", names::to_rust_ident(&var.name));
+                if let Some(&arg_id) = args.get(i) {
+                    let arg_expr = codegen_expr(ctx, arg_id);
+                    param_bindings.push(quote! { let #param_name: Value = #arg_expr; });
+                }
+            }
+        }
+    }
+
+    // Generate the modifier body, replacing PlaceholderStatement with inner_body
+    let body_tokens = if let Some(body_id) = mod_def.body {
+        codegen_block_with_placeholder(ctx, body_id, inner_body)
+    } else {
+        inner_body.clone()
+    };
+
+    quote! {
+        {
+            #(#param_bindings)*
+            #body_tokens
+        }
+    }
+}
+
+/// Generate code for a Block, but replace any PlaceholderStatement with the given inner body.
+/// When there are statements after the placeholder (e.g., reentrancy guard cleanup),
+/// wraps the inner body in a labeled block so `return` becomes `break` and cleanup runs.
+fn codegen_block_with_placeholder(
+    ctx: &mut CodegenCtx,
+    block_id: NodeId,
+    inner_body: &TokenStream,
+) -> TokenStream {
+    let block = match ctx.ast.locate(block_id) {
+        Some(ASTNode::Block(b)) => b.clone(),
+        _ => return inner_body.clone(),
+    };
+
+    // Check if there are statements after the placeholder
+    let placeholder_idx = block.statements.iter().position(|&s| {
+        matches!(ctx.ast.locate(s), Some(ASTNode::PlaceholderStatement(_)))
+    });
+
+    let has_post_placeholder_code = placeholder_idx
+        .map_or(false, |idx| idx + 1 < block.statements.len());
+
+    if has_post_placeholder_code {
+        // There's code after the placeholder (e.g., _nonReentrantAfter).
+        // Use labeled block so `return` in inner body becomes `break` and
+        // the cleanup code still runs.
+        let mut pre_stmts = Vec::new();
+        let mut post_stmts = Vec::new();
+        let mut found_placeholder = false;
+
+        for &s in &block.statements {
+            if let Some(ASTNode::PlaceholderStatement(_)) = ctx.ast.locate(s) {
+                found_placeholder = true;
+            } else if found_placeholder {
+                post_stmts.push(ctx.codegen_node(s));
+            } else {
+                pre_stmts.push(ctx.codegen_node(s));
+            }
+        }
+
+        // The inner body was already generated with modifier_body_depth set,
+        // so `return` has already been transformed to `break '__mod_body`.
+        let wrapped_inner = inner_body.clone();
+
+        quote! {
+            {
+                #(#pre_stmts)*
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                    #wrapped_inner
+                    None
+                };
+                #(#post_stmts)*
+                if let Some(__rv) = __mod_result {
+                    return __rv;
+                }
+            }
+        }
+    } else {
+        // No post-placeholder code — simple replacement
+        let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| {
+            if let Some(ASTNode::PlaceholderStatement(_)) = ctx.ast.locate(s) {
+                inner_body.clone()
+            } else {
+                ctx.codegen_node(s)
+            }
+        }).collect();
+
+        quote! { { #(#stmts)* } }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_modifiers_compiles() {
+        // Real tests require an ASTContext with modifiers
+    }
+}

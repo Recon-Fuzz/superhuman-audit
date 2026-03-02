@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MIT
+pragma solidity >=0.6.0;
+
+abstract contract Asserts {
+    event AssertionFailed(string reason);
+
+    function t(bool b, string memory reason) internal virtual;
+    function gt(uint256 a, uint256 b, string memory reason) internal virtual;
+    function gte(uint256 a, uint256 b, string memory reason) internal virtual;
+    function lt(uint256 a, uint256 b, string memory reason) internal virtual;
+    function lte(uint256 a, uint256 b, string memory reason) internal virtual;
+    function eq(uint256 a, uint256 b, string memory reason) internal virtual;
+    function between(uint256 value, uint256 low, uint256 high) internal virtual returns (uint256);
+    function precondition(bool p) internal virtual;
+}

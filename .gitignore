@@ -1,0 +1,27 @@
+/target
+target/
+
+# CTF challenge (large transpiled contracts + test data)
+certora_ctf/
+test_data/
+test_projects/
+
+# Build artifacts
+*.swp
+*.swo
+*~
+.DS_Store
+
+.claide/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# WASM build output
+pkg/
+web/pkg/
+
+# OS files
+Thumbs.db
