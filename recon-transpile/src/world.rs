@@ -394,6 +394,22 @@ impl World {
     pub fn timestamp(&self) -> U256 {
         self.ctx.block.timestamp
     }
+
+    /// Execute a closure with `sender` as the pranked msg.sender.
+    /// Restores the previous prank state after the closure returns.
+    pub fn as_sender<F, R>(&mut self, sender: Address, f: F) -> R
+    where
+        F: FnOnce(&mut World) -> R,
+    {
+        let prev = self.ctx.vm_state.prank.take();
+        self.ctx.vm_state.prank = Some(sol_sym_engine::context::PrankInfo {
+            sender,
+            persistent: true,
+        });
+        let result = f(self);
+        self.ctx.vm_state.prank = prev;
+        result
+    }
 }
 
 #[cfg(test)]

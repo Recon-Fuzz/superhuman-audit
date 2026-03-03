@@ -646,7 +646,7 @@ fn replay_fails(
         .is_err()
 }
 
-/// Semantic post-shrink inspired by Echidna/recon-fuzzer shrinking.
+/// Semantic post-shrink inspired by Echidna/recon-transpile shrinking.
 ///
 /// Strategy:
 /// 1. Remove transitions via re-execution (validation-based, no param adjustment)

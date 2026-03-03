@@ -1,5 +1,5 @@
 [package]
-name = "recon-fuzzer"
+name = "recon-transpile"
 version = "0.1.0"
 edition = "2021"
 description = "Stateful fuzzing framework for Solidity — transpile + scaffold proptest-state-machine harnesses"
@@ -16,9 +16,10 @@ thiserror = { workspace = true }
 indexmap = { workspace = true }
 clap = { version = "4", features = ["derive"] }
 heck = "0.5"
+rt-macros = { path = "../rt-macros" }
 proptest = "1"
 proptest-state-machine = "0.7"
 
 [[bin]]
-name = "recon"
-path = "src/bin/recon.rs"
+name = "rt"
+path = "src/bin/rt.rs"

@@ -1,0 +1,16 @@
+[package]
+name = "rt-macros"
+version = "0.1.0"
+edition = "2021"
+description = "Proc macros for #[rt_contract] — user-written Rust contracts with auto-generated dispatch and typed proxy"
+license = "MIT"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full", "extra-traits"] }
+quote = "1"
+proc-macro2 = "1"
+heck = "0.5"
+tiny-keccak = { version = "2", features = ["keccak"] }

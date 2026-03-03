@@ -257,6 +257,136 @@ impl Default for Value {
     }
 }
 
+// --- Conversion traits for ergonomic DSL ---
+
+/// Convert a Rust type into a `Value` for use as a call argument.
+pub trait IntoValue {
+    fn into_value(self) -> Value;
+}
+
+impl IntoValue for Value {
+    fn into_value(self) -> Value {
+        self
+    }
+}
+
+impl IntoValue for Address {
+    fn into_value(self) -> Value {
+        Value::Address(self)
+    }
+}
+
+impl IntoValue for U256 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 256, val: self }
+    }
+}
+
+impl IntoValue for I256 {
+    fn into_value(self) -> Value {
+        Value::Int { bits: 256, val: self }
+    }
+}
+
+impl IntoValue for bool {
+    fn into_value(self) -> Value {
+        Value::Bool(self)
+    }
+}
+
+impl IntoValue for u64 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 256, val: U256::from(self) }
+    }
+}
+
+impl IntoValue for u128 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 256, val: U256::from(self) }
+    }
+}
+
+impl IntoValue for std::string::String {
+    fn into_value(self) -> Value {
+        Value::String(self)
+    }
+}
+
+impl IntoValue for &str {
+    fn into_value(self) -> Value {
+        Value::String(self.to_string())
+    }
+}
+
+impl IntoValue for Vec<u8> {
+    fn into_value(self) -> Value {
+        Value::Bytes(self)
+    }
+}
+
+impl IntoValue for [u8; 4] {
+    fn into_value(self) -> Value {
+        Value::fixed_bytes(4, &self)
+    }
+}
+
+impl IntoValue for [u8; 20] {
+    fn into_value(self) -> Value {
+        Value::fixed_bytes(20, &self)
+    }
+}
+
+impl IntoValue for [u8; 32] {
+    fn into_value(self) -> Value {
+        Value::fixed_bytes(32, &self)
+    }
+}
+
+/// Extract a typed result from raw ABI-encoded return data.
+pub trait FromReturnData: Sized {
+    fn from_return_data(data: &[u8]) -> Self;
+}
+
+impl FromReturnData for () {
+    fn from_return_data(_data: &[u8]) {}
+}
+
+impl FromReturnData for U256 {
+    fn from_return_data(data: &[u8]) -> Self {
+        if data.len() >= 32 {
+            U256::from_be_slice(&data[..32])
+        } else {
+            U256::ZERO
+        }
+    }
+}
+
+impl FromReturnData for Address {
+    fn from_return_data(data: &[u8]) -> Self {
+        if data.len() >= 32 {
+            Address::from_slice(&data[12..32])
+        } else {
+            Address::ZERO
+        }
+    }
+}
+
+impl FromReturnData for bool {
+    fn from_return_data(data: &[u8]) -> Self {
+        if data.len() >= 32 {
+            data[31] != 0
+        } else {
+            false
+        }
+    }
+}
+
+impl FromReturnData for Vec<u8> {
+    fn from_return_data(data: &[u8]) -> Self {
+        data.to_vec()
+    }
+}
+
 // --- Bit masking utilities ---
 
 /// Mask a U256 to `bits` width.

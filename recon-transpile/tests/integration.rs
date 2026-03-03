@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use recon_fuzzer::harness::detect_harnesses;
-use recon_fuzzer::scaffold::{find_build_info, parse_build_info};
-use recon_fuzzer::strategies::strategy_for_type;
-use recon_fuzzer::template;
+use recon_transpile::harness::detect_harnesses;
+use recon_transpile::scaffold::{find_build_info, parse_build_info};
+use recon_transpile::strategies::strategy_for_type;
+use recon_transpile::template;
 
 const FOUNDRY_ROOT: &str = "/tmp/recon-test-project";
 

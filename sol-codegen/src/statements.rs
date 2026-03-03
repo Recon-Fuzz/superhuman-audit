@@ -3,7 +3,7 @@ use quote::{format_ident, quote};
 use solc_ast_rs::ast::nodes::*;
 use solc_ast_rs::ast::node_id::NodeId;
 use crate::codegen::CodegenCtx;
-use crate::expressions::codegen_expr;
+use crate::expressions::{codegen_expr, codegen_assignment_as_stmt};
 use crate::names;
 use crate::type_mapping;
 
@@ -60,11 +60,20 @@ pub fn codegen_unchecked_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
 }
 
 /// Generate code for an ExpressionStatement.
+/// Detects Assignment expressions and uses the stmt-aware variant to avoid
+/// unnecessary `.clone()` calls on the returned value (which is discarded anyway).
 pub fn codegen_expression_stmt(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let stmt = match ctx.ast.locate(node_id) {
         Some(ASTNode::ExpressionStatement(s)) => s.clone(),
         _ => return TokenStream::new(),
     };
+
+    // If the expression is an Assignment, use the stmt-optimized path
+    if let Some(ASTNode::Assignment(asgn)) = ctx.ast.locate(stmt.expression) {
+        let asgn = asgn.clone();
+        let code = codegen_assignment_as_stmt(ctx, &asgn);
+        return quote! { #code; };
+    }
 
     let expr = codegen_expr(ctx, stmt.expression);
     quote! { #expr; }

@@ -6,3 +6,4 @@ pub mod harness;
 pub mod scaffold;
 pub mod template;
 pub mod runtime;
+pub mod dsl;

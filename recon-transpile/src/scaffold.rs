@@ -25,13 +25,13 @@ pub struct ScaffoldConfig {
     pub max_transitions: usize,
     /// Number of proptest cases.
     pub cases: usize,
-    /// Path to the recon-fuzzer workspace root (for dependency paths in generated Cargo.toml).
+    /// Path to the recon-transpile workspace root (for dependency paths in generated Cargo.toml).
     pub workspace_root: PathBuf,
 }
 
 impl Default for ScaffoldConfig {
     fn default() -> Self {
-        // Try to find workspace root from the recon-fuzzer crate location
+        // Try to find workspace root from the recon-transpile crate location
         let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .map(|p| p.to_path_buf())
@@ -383,9 +383,13 @@ pub fn scaffold_all(config: &ScaffoldConfig) -> Result<Vec<ScaffoldResult>, Scaf
         });
     }
 
-    // 9. Run cargo fmt once (best-effort)
+    // 9. Run cargo fmt + cargo fix once (best-effort)
     let _ = std::process::Command::new("cargo")
         .arg("fmt")
+        .current_dir(output_dir)
+        .output();
+    let _ = std::process::Command::new("cargo")
+        .args(["fix", "--allow-dirty"])
         .current_dir(output_dir)
         .output();
 

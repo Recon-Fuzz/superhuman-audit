@@ -16,21 +16,23 @@ use crate::inheritance::resolve_functions;
 use crate::names;
 
 /// A dispatch entry for a single function or public state variable getter.
-struct DispatchEntry {
+pub(crate) struct DispatchEntry {
     /// 4-byte selector
-    selector: [u8; 4],
+    pub(crate) selector: [u8; 4],
     /// Rust function name to call
-    fn_name: proc_macro2::Ident,
+    pub(crate) fn_name: proc_macro2::Ident,
     /// Parameter count (for ABI decoding)
-    param_count: usize,
+    pub(crate) param_count: usize,
     /// Parameter type_strings (for ABI type parsing)
-    param_types: Vec<String>,
+    pub(crate) param_types: Vec<String>,
     /// Whether the function returns a value
-    has_return: bool,
+    pub(crate) has_return: bool,
     /// Whether this is a state variable getter (no &mut self)
-    is_getter: bool,
+    pub(crate) is_getter: bool,
     /// Signature string for comment
-    signature: String,
+    pub(crate) signature: String,
+    /// Original Solidity function name (before snake_case conversion)
+    pub(crate) solidity_name: String,
 }
 
 /// Generate the dispatch table for a contract.
@@ -260,7 +262,7 @@ pub fn codegen_dispatch_table(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStr
 }
 
 /// Collect dispatch entries from resolved functions (public/external only, most-derived).
-fn collect_function_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut Vec<DispatchEntry>) {
+pub(crate) fn collect_function_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut Vec<DispatchEntry>) {
     let functions = resolve_functions(ctx.ast, contract_id);
 
     for func_info in &functions {
@@ -320,12 +322,13 @@ fn collect_function_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut
             has_return,
             is_getter: false,
             signature,
+            solidity_name: func.name.clone(),
         });
     }
 }
 
 /// Collect dispatch entries from public state variable getters.
-fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut Vec<DispatchEntry>) {
+pub(crate) fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut Vec<DispatchEntry>) {
     let contract = match ctx.ast.locate(contract_id) {
         Some(ASTNode::ContractDefinition(c)) => c,
         _ => return,
@@ -363,6 +366,7 @@ fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entries: &mut V
                         has_return: true,
                         is_getter: true,
                         signature: format!("{}()", var.name),
+                        solidity_name: var.name.clone(),
                     });
                 }
             }
@@ -548,7 +552,7 @@ fn getter_access_kinds(ast: &ASTContext, type_name: Option<NodeId>) -> (Vec<Gett
 
 /// Collect ABI-canonical parameter type strings from a ParameterList.
 /// Strips storage/memory qualifiers and normalizes contract→address, enum→uint8.
-fn collect_abi_param_types(ast: &ASTContext, params_id: NodeId) -> Vec<String> {
+pub(crate) fn collect_abi_param_types(ast: &ASTContext, params_id: NodeId) -> Vec<String> {
     let pl = match ast.locate(params_id) {
         Some(ASTNode::ParameterList(pl)) => pl,
         _ => return vec![],
@@ -567,7 +571,7 @@ fn collect_abi_param_types(ast: &ASTContext, params_id: NodeId) -> Vec<String> {
 }
 
 /// Convert a Solidity type_string to its ABI canonical form for selector computation.
-fn type_string_to_abi_canonical(type_string: &str) -> String {
+pub(crate) fn type_string_to_abi_canonical(type_string: &str) -> String {
     let s = type_string.trim();
 
     // Strip data location qualifiers

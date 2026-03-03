@@ -19,6 +19,7 @@ pub mod precompiles;
 pub mod vm_handler;
 
 pub use value::Value;
+pub use value::{IntoValue, FromReturnData};
 pub use types::SolType;
 pub use context::{ExecCtx, ArithMode, VmState, PrankInfo};
 pub use errors::Revert;

@@ -12,6 +12,7 @@ pub mod storage_layout;
 pub mod abi_codegen;
 pub mod dispatch;
 pub mod storage_ref;
+pub mod proxy;
 
 pub use codegen::source_unit_path;
 use codegen::CodegenCtx;

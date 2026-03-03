@@ -453,8 +453,15 @@ pub fn external_call(
             Ok(CallResult { success: reg.borrow().default_success, return_data: vec![] })
         };
 
-        // Unmark active dispatch
-        reg.borrow_mut().active_dispatches.retain(|a| *a != target);
+        // Unmark active dispatch — remove only the LAST occurrence (matching
+        // the push for this call frame). Using retain would remove ALL
+        // occurrences, breaking protection for outer reentrant calls.
+        {
+            let mut reg_borrow = reg.borrow_mut();
+            if let Some(pos) = reg_borrow.active_dispatches.iter().rposition(|a| *a == target) {
+                reg_borrow.active_dispatches.remove(pos);
+            }
+        }
 
         // Check if we need to rollback (revert or failure)
         let needs_rollback = match &dispatch_result {

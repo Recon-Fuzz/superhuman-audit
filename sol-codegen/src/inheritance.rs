@@ -392,6 +392,13 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         TokenStream::new()
     };
 
+    // Generate typed proxy struct
+    let proxy_struct = if ctx.config.emit_dispatch_table && !contract.is_abstract {
+        crate::proxy::codegen_proxy(ctx, node_id)
+    } else {
+        TokenStream::new()
+    };
+
     quote! {
         #(#nested_types)*
 
@@ -415,6 +422,8 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         }
 
         #call_handler_impl
+
+        #proxy_struct
     }
 }
 

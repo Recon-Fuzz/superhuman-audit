@@ -1337,7 +1337,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "recon-fuzzer"
+name = "recon-transpile"
 version = "0.1.0"
 dependencies = [
  "alloy-primitives",
@@ -1346,6 +1346,7 @@ dependencies = [
  "indexmap",
  "proptest",
  "proptest-state-machine",
+ "rt-macros",
  "serde",
  "serde_json",
  "sol-codegen",
@@ -1410,6 +1411,17 @@ checksum = "bb919243f34364b6bd2fc10ef797edbfa75f33c252e7998527479c6d6b47e1ec"
 dependencies = [
  "bytes",
  "rustc-hex",
+]
+
+[[package]]
+name = "rt-macros"
+version = "0.1.0"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
+ "tiny-keccak",
 ]
 
 [[package]]
@@ -1791,6 +1803,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.117",
+]
+
+[[package]]
+name = "tiny-keccak"
+version = "2.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2c9d3793400a45f954c52e73d068316d76b6f4e36977e3fcebb13a2721e80237"
+dependencies = [
+ "crunchy",
 ]
 
 [[package]]

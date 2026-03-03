@@ -476,6 +476,16 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
 /// Generate an assignment to an LHS expression node.
 /// Returns a TokenStream that performs the full assignment and evaluates to the new value.
 pub fn codegen_assign_to(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream) -> TokenStream {
+    codegen_assign_to_inner(ctx, lhs_id, rhs, false)
+}
+
+/// Statement variant: generates assignment without returning the assigned value.
+/// Avoids unnecessary .clone() calls for performance.
+pub fn codegen_assign_to_stmt(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream) -> TokenStream {
+    codegen_assign_to_inner(ctx, lhs_id, rhs, true)
+}
+
+fn codegen_assign_to_inner(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream, stmt: bool) -> TokenStream {
     let node = match ctx.ast.locate(lhs_id) {
         Some(n) => n.clone(),
         None => return quote! { { #rhs } },
@@ -488,6 +498,9 @@ pub fn codegen_assign_to(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream)
             // Storage ref — write through to storage location
             if let Some(storage_path) = ctx.get_storage_ref(ref_id) {
                 let write = storage_path.write_tokens(rhs);
+                if stmt {
+                    return quote! { #write };
+                }
                 let read = storage_path.read_tokens();
                 return quote! { { #write; #read } };
             }
@@ -496,24 +509,35 @@ pub fn codegen_assign_to(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream)
 
             if ctx.is_state_var(ref_id) {
                 let field_name = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &ident.name));
-                quote! { { self.#field_name = #rhs; self.#field_name.clone() } }
+                if stmt {
+                    quote! { self.#field_name = #rhs }
+                } else {
+                    quote! { { self.#field_name = #rhs; self.#field_name.clone() } }
+                }
             } else if ctx.is_storage_param(ref_id) {
-                // Storage param is &mut Value — dereference for assignment
-                quote! { { *#rust_name = #rhs; #rust_name.clone() } }
+                if stmt {
+                    quote! { *#rust_name = #rhs }
+                } else {
+                    quote! { { *#rust_name = #rhs; #rust_name.clone() } }
+                }
             } else {
-                quote! { { #rust_name = #rhs; #rust_name.clone() } }
+                if stmt {
+                    quote! { #rust_name = #rhs }
+                } else {
+                    quote! { { #rust_name = #rhs; #rust_name.clone() } }
+                }
             }
         }
 
         ASTNode::MemberAccess(ma) => {
             // LHS is `obj.field` — struct field mutation
             let member = &ma.member_name;
-            codegen_member_assign(ctx, ma.expression, member, rhs)
+            codegen_member_assign(ctx, ma.expression, member, rhs, stmt)
         }
 
         ASTNode::IndexAccess(ia) => {
             // LHS is `base[index]` — mapping or array set
-            codegen_index_assign(ctx, ia, rhs)
+            codegen_index_assign(ctx, ia, rhs, stmt)
         }
 
         ASTNode::TupleExpression(te) => {
@@ -523,7 +547,7 @@ pub fn codegen_assign_to(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream)
             for (i, comp) in te.components.iter().enumerate() {
                 if let Some(comp_id) = comp {
                     let comp_rhs = quote! { #temp.tuple_get(#i) };
-                    assigns.push(codegen_assign_to(ctx, *comp_id, comp_rhs));
+                    assigns.push(codegen_assign_to_stmt(ctx, *comp_id, comp_rhs));
                 }
             }
             quote! {
@@ -545,8 +569,10 @@ pub fn codegen_assign_to(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStream)
 
 /// Generate an assignment to a struct field through member access.
 /// `obj_id` is the expression for the object, `field` is the field name.
-fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs: TokenStream) -> TokenStream {
+fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs: TokenStream, stmt: bool) -> TokenStream {
     let obj_node = ctx.ast.locate(obj_id).cloned();
+    // In statement context, we don't need to return the assigned value
+    let val_return = if stmt { quote! {} } else { quote! { __val } };
 
     match obj_node.as_ref() {
         Some(ASTNode::Identifier(ident)) => {
@@ -560,7 +586,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                     {
                         let __val = #rhs;
                         #set_field;
-                        __val
+                        #val_return
                     }
                 };
             }
@@ -572,7 +598,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                     {
                         let __val = #rhs;
                         self.#field_name.set_field(#member, __val.clone());
-                        __val
+                        #val_return
                     }
                 }
             } else {
@@ -582,14 +608,12 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                     {
                         let __val = #rhs;
                         #var_name.set_field(#member, __val.clone());
-                        __val
+                        #val_return
                     }
                 }
             }
         }
         Some(ASTNode::IndexAccess(ia)) => {
-            // `map[key].field = rhs` or `arr[i].field = rhs`
-            // Need to: get the element, mutate it, put it back
             let ia = ia.clone();
             let index = ia.index_expression.map(|idx| codegen_expr(ctx, idx))
                 .unwrap_or_else(|| quote! { Value::Default });
@@ -597,7 +621,6 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
             let member = field;
 
             if base_type.starts_with("mapping(") {
-                // Get from mapping, mutate field, set back
                 let base_read = codegen_expr(ctx, ia.base_expression);
                 let base_assign = codegen_base_assign_tokens(ctx, ia.base_expression);
                 quote! {
@@ -606,11 +629,10 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                         let mut __elem = mapping::value_mapping_get(&#base_read, &#index);
                         __elem.set_field(#member, __val.clone());
                         mapping::value_mapping_set(#base_assign, &#index, __elem);
-                        __val
+                        #val_return
                     }
                 }
             } else {
-                // Array
                 let base_read = codegen_expr(ctx, ia.base_expression);
                 let base_assign = codegen_base_assign_tokens(ctx, ia.base_expression);
                 quote! {
@@ -620,26 +642,23 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                         let mut __elem = array::value_array_get(&#base_read, &__idx)?;
                         __elem.set_field(#member, __val.clone());
                         array::value_array_set(#base_assign, &__idx, __elem)?;
-                        __val
+                        #val_return
                     }
                 }
             }
         }
         Some(ASTNode::MemberAccess(inner_ma)) => {
-            // Nested field access: `obj.inner.field = rhs`
-            // Recurse: set the inner struct, then set the outer
             let inner_field = &inner_ma.member_name;
             let inner_obj_id = inner_ma.expression;
 
-            // Read the outer object, get inner struct, set field, write back
             let outer_read = codegen_expr(ctx, obj_id);
             let member = field;
             let inner_field_str = inner_field.as_str();
 
-            // Build the write-back for the outer
             let temp = ctx.fresh_temp("nested");
+            // Write-back is always in stmt context (its value is unused)
             let write_back = codegen_member_assign(ctx, inner_obj_id, inner_field_str,
-                quote! { #temp });
+                quote! { #temp }, true);
 
             quote! {
                 {
@@ -647,7 +666,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                     let mut #temp = #outer_read;
                     #temp.set_field(#member, __val.clone());
                     #write_back;
-                    __val
+                    #val_return
                 }
             }
         }
@@ -665,7 +684,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
 
 /// Generate an assignment to an indexed expression (mapping or array).
 /// For nested index accesses (e.g., `approvals[a][b] = v`), generates a read-modify-write chain.
-fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream) -> TokenStream {
+fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream, stmt: bool) -> TokenStream {
     // Collect the chain of nested IndexAccess nodes from outermost to innermost.
     // For `root[k1][k2][k3] = v`, we get: [(k3, type3), (k2, type2), (k1, type1)] reversed to
     // path = [(root, k1, type1), (_, k2, type2), (_, k3, type3)]
@@ -715,25 +734,27 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             } else {
                 quote! { array::value_array_set(&mut __field_val, &#key, __val.clone())?; }
             };
+            let val_return = if stmt { quote! {} } else { quote! { __val } };
             return quote! {
                 {
                     let __val = #rhs;
                     let mut __field_val = #read_field;
                     #mutate
                     #write_back;
-                    __val
+                    #val_return
                 }
             };
         }
 
         // Standard case — direct set
         let base_tokens = codegen_base_assign_tokens(ctx, root_id);
+        let val_return = if stmt { quote! {} } else { quote! { __val } };
         if is_mapping {
             quote! {
                 {
                     let __val = #rhs;
                     mapping::value_mapping_set(#base_tokens, &#key, __val.clone());
-                    __val
+                    #val_return
                 }
             }
         } else {
@@ -741,7 +762,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
                 {
                     let __val = #rhs;
                     array::value_array_set(#base_tokens, &#key, __val.clone())?;
-                    __val
+                    #val_return
                 }
             }
         }
@@ -845,10 +866,11 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             }
         }
 
+        let val_return = if stmt { quote! {} } else { quote! { __val } };
         quote! {
             {
                 #(#stmts)*
-                __val
+                #val_return
             }
         }
     }
@@ -1057,7 +1079,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
             if op.prefix {
                 // ++x: compute new value, assign, return new
                 let new_val = quote! { arithmetic::increment(ctx, &#sub_read, #bits, #signed)? };
-                let assign = codegen_assign_to(ctx, op.sub_expression, quote! { __new_val.clone() });
+                let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val.clone() });
                 quote! {
                     {
                         let __new_val = #new_val;
@@ -1068,7 +1090,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
             } else {
                 // x++: save old, compute new, assign new, return old
                 let new_val = quote! { arithmetic::increment(ctx, &__old_val, #bits, #signed)? };
-                let assign = codegen_assign_to(ctx, op.sub_expression, quote! { __new_val });
+                let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val });
                 quote! {
                     {
                         let __old_val = #sub_read;
@@ -1083,7 +1105,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
             let sub_read = codegen_expr(ctx, op.sub_expression);
             if op.prefix {
                 let new_val = quote! { arithmetic::decrement(ctx, &#sub_read, #bits, #signed)? };
-                let assign = codegen_assign_to(ctx, op.sub_expression, quote! { __new_val.clone() });
+                let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val.clone() });
                 quote! {
                     {
                         let __new_val = #new_val;
@@ -1093,7 +1115,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
                 }
             } else {
                 let new_val = quote! { arithmetic::decrement(ctx, &__old_val, #bits, #signed)? };
-                let assign = codegen_assign_to(ctx, op.sub_expression, quote! { __new_val });
+                let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val });
                 quote! {
                     {
                         let __old_val = #sub_read;
@@ -1106,7 +1128,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
         }
         "delete" => {
             let default = type_info.default_value_tokens();
-            let assign = codegen_assign_to(ctx, op.sub_expression, default);
+            let assign = codegen_assign_to_stmt(ctx, op.sub_expression, default);
             quote! { { #assign; Value::Default } }
         }
         _ => quote! { Value::Default },
@@ -1114,6 +1136,15 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
 }
 
 fn codegen_assignment(ctx: &mut CodegenCtx, asgn: &Assignment) -> TokenStream {
+    codegen_assignment_inner(ctx, asgn, false)
+}
+
+/// Statement variant of assignment codegen — avoids unnecessary .clone() on the result.
+pub fn codegen_assignment_as_stmt(ctx: &mut CodegenCtx, asgn: &Assignment) -> TokenStream {
+    codegen_assignment_inner(ctx, asgn, true)
+}
+
+fn codegen_assignment_inner(ctx: &mut CodegenCtx, asgn: &Assignment, stmt: bool) -> TokenStream {
     let rhs = codegen_expr(ctx, asgn.right_hand_side);
     let type_info = type_mapping::sol_type_to_rust(&asgn.expr.type_string);
     let bits = type_info.bits;
@@ -1169,7 +1200,7 @@ fn codegen_assignment(ctx: &mut CodegenCtx, asgn: &Assignment) -> TokenStream {
         _ => return quote! { Value::Default },
     };
 
-    codegen_assign_to(ctx, asgn.left_hand_side, final_rhs)
+    codegen_assign_to_inner(ctx, asgn.left_hand_side, final_rhs, stmt)
 }
 
 fn codegen_conditional(ctx: &mut CodegenCtx, cond: &Conditional) -> TokenStream {
