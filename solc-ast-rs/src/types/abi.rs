@@ -108,7 +108,7 @@ pub fn to_abi_encoded_type(t: &TypeNode, ctx: &ASTContext) -> Option<TypeNode> {
 
 /// Lightweight type resolution from a type_name NodeId, without needing InferType.
 /// Used internally by `to_abi_encoded_type` to resolve struct member types.
-fn resolve_type_name_for_abi(type_name_id: Option<crate::ast::node_id::NodeId>, type_string: &str, ctx: &ASTContext) -> Option<TypeNode> {
+pub fn resolve_type_name_for_abi(type_name_id: Option<crate::ast::node_id::NodeId>, type_string: &str, ctx: &ASTContext) -> Option<TypeNode> {
     if let Some(tn_id) = type_name_id {
         if let Some(node) = ctx.locate(tn_id) {
             match node {

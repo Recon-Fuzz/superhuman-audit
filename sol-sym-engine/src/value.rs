@@ -183,6 +183,22 @@ impl Value {
         }
     }
 
+    /// Extract as Vec<Address> (for Array of addresses).
+    pub fn to_address_vec(&self) -> Vec<Address> {
+        match self {
+            Value::Array(arr) => arr.iter().map(|v| v.to_address()).collect(),
+            _ => vec![],
+        }
+    }
+
+    /// Extract as Vec<U256> (for Array of uint values).
+    pub fn to_u256_vec(&self) -> Vec<U256> {
+        match self {
+            Value::Array(arr) => arr.iter().map(|v| v.to_u256()).collect(),
+            _ => vec![],
+        }
+    }
+
     /// Extract element from a Tuple by index.
     pub fn tuple_get(&self, idx: usize) -> Value {
         match self {
@@ -197,6 +213,15 @@ impl Value {
             Value::String(s) => s.clone(),
             Value::Bytes(b) => std::string::String::from_utf8_lossy(b).to_string(),
             _ => format!("{:?}", self),
+        }
+    }
+
+    /// Extract boolean value.
+    pub fn to_bool(&self) -> bool {
+        match self {
+            Value::Bool(b) => *b,
+            Value::Uint { val, .. } => !val.is_zero(),
+            _ => false,
         }
     }
 
@@ -236,6 +261,28 @@ impl Value {
         match self {
             Value::Struct(map) => map.get(name).cloned().unwrap_or(Value::Default),
             _ => Value::Default,
+        }
+    }
+
+    /// Convert tuples to structs recursively using the given field names.
+    /// For Array values, applies the conversion to each element.
+    pub fn wrap_tuples_as_structs(self, field_names: &[&str]) -> Value {
+        match self {
+            Value::Tuple(t) => {
+                let mut map = indexmap::IndexMap::new();
+                for (i, name) in field_names.iter().enumerate() {
+                    if i < t.len() {
+                        map.insert(name.to_string(), t[i].clone());
+                    }
+                }
+                Value::Struct(map)
+            }
+            Value::Array(arr) => Value::Array(
+                arr.into_iter()
+                    .map(|v| v.wrap_tuples_as_structs(field_names))
+                    .collect(),
+            ),
+            other => other,
         }
     }
 
@@ -294,21 +341,69 @@ impl IntoValue for bool {
     }
 }
 
+impl IntoValue for String {
+    fn into_value(self) -> Value {
+        Value::String(self)
+    }
+}
+
+impl IntoValue for u8 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 8, val: U256::from(self) }
+    }
+}
+
+impl IntoValue for u16 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 16, val: U256::from(self) }
+    }
+}
+
+impl IntoValue for u32 {
+    fn into_value(self) -> Value {
+        Value::Uint { bits: 32, val: U256::from(self) }
+    }
+}
+
 impl IntoValue for u64 {
     fn into_value(self) -> Value {
-        Value::Uint { bits: 256, val: U256::from(self) }
+        Value::Uint { bits: 64, val: U256::from(self) }
     }
 }
 
 impl IntoValue for u128 {
     fn into_value(self) -> Value {
-        Value::Uint { bits: 256, val: U256::from(self) }
+        Value::Uint { bits: 128, val: U256::from(self) }
     }
 }
 
-impl IntoValue for std::string::String {
+impl IntoValue for i8 {
     fn into_value(self) -> Value {
-        Value::String(self)
+        Value::Int { bits: 8, val: I256::try_from(self as i64).unwrap() }
+    }
+}
+
+impl IntoValue for i16 {
+    fn into_value(self) -> Value {
+        Value::Int { bits: 16, val: I256::try_from(self as i64).unwrap() }
+    }
+}
+
+impl IntoValue for i32 {
+    fn into_value(self) -> Value {
+        Value::Int { bits: 32, val: I256::try_from(self as i64).unwrap() }
+    }
+}
+
+impl IntoValue for i64 {
+    fn into_value(self) -> Value {
+        Value::Int { bits: 64, val: I256::try_from(self).unwrap() }
+    }
+}
+
+impl IntoValue for i128 {
+    fn into_value(self) -> Value {
+        Value::Int { bits: 128, val: I256::try_from(self).unwrap() }
     }
 }
 
@@ -342,50 +437,464 @@ impl IntoValue for [u8; 32] {
     }
 }
 
-/// Extract a typed result from raw ABI-encoded return data.
-pub trait FromReturnData: Sized {
-    fn from_return_data(data: &[u8]) -> Self;
+impl IntoValue for Vec<Value> {
+    fn into_value(self) -> Value {
+        Value::Array(self)
+    }
 }
 
-impl FromReturnData for () {
-    fn from_return_data(_data: &[u8]) {}
+impl IntoValue for Vec<U256> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
 }
 
-impl FromReturnData for U256 {
-    fn from_return_data(data: &[u8]) -> Self {
-        if data.len() >= 32 {
-            U256::from_be_slice(&data[..32])
-        } else {
-            U256::ZERO
+impl IntoValue for Vec<Address> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
+}
+
+impl IntoValue for Vec<bool> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
+}
+
+impl IntoValue for Vec<I256> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
+}
+
+impl IntoValue for Vec<String> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
+}
+
+impl IntoValue for Vec<Vec<u8>> {
+    fn into_value(self) -> Value {
+        Value::Array(self.into_iter().map(|v| v.into_value()).collect())
+    }
+}
+
+// IntoValue for tuples — converts to Value::Tuple for ABI encoding.
+macro_rules! impl_into_value_tuple {
+    ($($idx:tt : $T:ident),+) => {
+        impl<$($T: IntoValue),+> IntoValue for ($($T,)+) {
+            fn into_value(self) -> Value {
+                Value::Tuple(vec![$( self.$idx.into_value() ),+])
+            }
+        }
+    };
+}
+
+impl_into_value_tuple!(0: A, 1: B);
+impl_into_value_tuple!(0: A, 1: B, 2: C);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K);
+impl_into_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L);
+
+// --- FromAbiValue: typed extraction from decoded ABI Value ---
+
+/// Trait for converting a decoded ABI `Value` into a concrete Rust type.
+pub trait FromAbiValue: Sized {
+    fn from_abi_value(v: &Value) -> Self;
+}
+
+impl FromAbiValue for Value {
+    fn from_abi_value(v: &Value) -> Self { v.clone() }
+}
+
+impl FromAbiValue for U256 {
+    fn from_abi_value(v: &Value) -> Self { v.to_u256() }
+}
+
+impl FromAbiValue for I256 {
+    fn from_abi_value(v: &Value) -> Self { v.to_i256() }
+}
+
+impl FromAbiValue for Address {
+    fn from_abi_value(v: &Value) -> Self { v.to_address() }
+}
+
+impl FromAbiValue for bool {
+    fn from_abi_value(v: &Value) -> Self { v.is_true() }
+}
+
+impl FromAbiValue for String {
+    fn from_abi_value(v: &Value) -> Self { v.to_string_val() }
+}
+
+impl FromAbiValue for Vec<u8> {
+    fn from_abi_value(v: &Value) -> Self { v.to_bytes() }
+}
+
+impl FromAbiValue for Vec<Address> {
+    fn from_abi_value(v: &Value) -> Self { v.to_address_vec() }
+}
+
+impl FromAbiValue for Vec<U256> {
+    fn from_abi_value(v: &Value) -> Self { v.to_u256_vec() }
+}
+
+impl FromAbiValue for Vec<I256> {
+    fn from_abi_value(v: &Value) -> Self {
+        match v {
+            Value::Array(arr) => arr.iter().map(|v| v.to_i256()).collect(),
+            _ => vec![],
         }
     }
 }
 
-impl FromReturnData for Address {
-    fn from_return_data(data: &[u8]) -> Self {
-        if data.len() >= 32 {
-            Address::from_slice(&data[12..32])
-        } else {
-            Address::ZERO
+impl FromAbiValue for Vec<bool> {
+    fn from_abi_value(v: &Value) -> Self {
+        match v {
+            Value::Array(arr) => arr.iter().map(|v| v.is_true()).collect(),
+            _ => vec![],
         }
     }
 }
 
-impl FromReturnData for bool {
-    fn from_return_data(data: &[u8]) -> Self {
-        if data.len() >= 32 {
-            data[31] != 0
-        } else {
-            false
+impl FromAbiValue for Vec<String> {
+    fn from_abi_value(v: &Value) -> Self {
+        match v {
+            Value::Array(arr) => arr.iter().map(|v| v.to_string_val()).collect(),
+            _ => vec![],
         }
     }
 }
 
-impl FromReturnData for Vec<u8> {
-    fn from_return_data(data: &[u8]) -> Self {
-        data.to_vec()
+/// FromAbiValue for tuples — destructures Value::Tuple into typed fields.
+/// Handles structs (decoded as Tuple) and inline tuples.
+macro_rules! impl_from_abi_value_tuple {
+    ($($idx:tt : $T:ident),+) => {
+        impl<$($T: FromAbiValue),+> FromAbiValue for ($($T,)+) {
+            fn from_abi_value(v: &Value) -> Self {
+                match v {
+                    Value::Tuple(fields) => ($(
+                        $T::from_abi_value(fields.get($idx).unwrap_or(&Value::Default)),
+                    )+),
+                    _ => ($(
+                        $T::from_abi_value({ let _ = $idx; &Value::Default }),
+                    )+),
+                }
+            }
+        }
+    };
+}
+
+impl_from_abi_value_tuple!(0: A, 1: B);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S);
+impl_from_abi_value_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S, 19: T);
+
+/// FromAbiValue for Vec of tuples — handles arrays of structs/tuples.
+/// e.g. `Vec<(U256, Address)>` for `(uint256, address)[]`
+macro_rules! impl_from_abi_value_vec_tuple {
+    ($($idx:tt : $T:ident),+) => {
+        impl<$($T: FromAbiValue),+> FromAbiValue for Vec<($($T,)+)> {
+            fn from_abi_value(v: &Value) -> Self {
+                match v {
+                    Value::Array(arr) => arr.iter().map(|elem| {
+                        <($($T,)+) as FromAbiValue>::from_abi_value(elem)
+                    }).collect(),
+                    _ => vec![],
+                }
+            }
+        }
+    };
+}
+
+impl_from_abi_value_vec_tuple!(0: A, 1: B);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S);
+impl_from_abi_value_vec_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S, 19: T);
+
+/// Trait for destructuring a `Vec<Value>` into a typed result (top-level decode result).
+///
+/// For single-value returns, use the concrete type directly:
+/// ```ignore
+/// let addr: Address = abi::decode_as(&data, "address")?;
+/// ```
+/// For multi-value returns, use a tuple:
+/// ```ignore
+/// let (a, b): (U256, Address) = abi::decode_as(&data, "uint256,address")?;
+/// ```
+pub trait FromAbiValues: Sized {
+    fn from_abi_values(values: &[Value]) -> Self;
+}
+
+/// Single-value FromAbiValues impls (non-tuple types).
+macro_rules! impl_from_abi_values_single {
+    ($T:ty) => {
+        impl FromAbiValues for $T {
+            fn from_abi_values(values: &[Value]) -> Self {
+                <$T as FromAbiValue>::from_abi_value(values.first().unwrap_or(&Value::Default))
+            }
+        }
+    };
+}
+
+impl_from_abi_values_single!(Value);
+impl_from_abi_values_single!(U256);
+impl_from_abi_values_single!(I256);
+impl_from_abi_values_single!(Address);
+impl_from_abi_values_single!(bool);
+impl_from_abi_values_single!(String);
+impl_from_abi_values_single!(Vec<u8>);
+impl_from_abi_values_single!(Vec<Address>);
+impl_from_abi_values_single!(Vec<U256>);
+impl_from_abi_values_single!(Vec<I256>);
+impl_from_abi_values_single!(Vec<bool>);
+impl_from_abi_values_single!(Vec<String>);
+
+macro_rules! impl_from_abi_values_tuple {
+    ($($idx:tt : $T:ident),+) => {
+        impl<$($T: FromAbiValue),+> FromAbiValues for ($($T,)+) {
+            fn from_abi_values(values: &[Value]) -> Self {
+                ($( $T::from_abi_value(values.get($idx).unwrap_or(&Value::Default)), )+)
+            }
+        }
+    };
+}
+
+impl_from_abi_values_tuple!(0: A, 1: B);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S);
+impl_from_abi_values_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L, 12: M, 13: N, 14: O, 15: P, 16: Q, 17: R, 18: S, 19: T);
+
+// --- AbiReturn: typed ABI decoding from raw return bytes ---
+
+use crate::abi::AbiType;
+
+/// Trait for types that can be decoded from ABI-encoded return data.
+///
+/// Uses the full ABI decoder (`abi_decode`) which properly handles dynamic types
+/// (string, bytes, arrays) and their offset-based encoding — including inside tuples.
+pub trait AbiReturn: Sized {
+    /// The ABI type descriptors for decoding this return type.
+    fn abi_types() -> Vec<AbiType>;
+
+    /// Decode from ABI-decoded Values.
+    fn from_abi_values(values: &[Value]) -> Self;
+
+    /// Decode from raw ABI-encoded bytes. Uses `abi_decode` for proper offset handling.
+    fn decode_return(data: &[u8]) -> crate::errors::EngineResult<Self> {
+        let types = Self::abi_types();
+        if types.is_empty() {
+            return Ok(Self::from_abi_values(&[]));
+        }
+        let values = crate::abi::abi_decode(data, &types)?;
+        Ok(Self::from_abi_values(&values))
     }
 }
+
+impl AbiReturn for () {
+    fn abi_types() -> Vec<AbiType> { vec![] }
+    fn from_abi_values(_: &[Value]) -> Self {}
+}
+
+impl AbiReturn for U256 {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Uint(256)] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_u256()).unwrap_or(U256::ZERO)
+    }
+}
+
+impl AbiReturn for I256 {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Int(256)] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_i256()).unwrap_or(I256::ZERO)
+    }
+}
+
+impl AbiReturn for Address {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Address] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_address()).unwrap_or(Address::ZERO)
+    }
+}
+
+impl AbiReturn for bool {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Bool] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.is_true()).unwrap_or(false)
+    }
+}
+
+impl AbiReturn for String {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::String] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_string_val()).unwrap_or_default()
+    }
+}
+
+impl AbiReturn for Vec<u8> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Bytes] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_bytes()).unwrap_or_default()
+    }
+}
+
+impl AbiReturn for Vec<U256> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::Uint(256)))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_u256_vec()).unwrap_or_default()
+    }
+}
+
+impl AbiReturn for Vec<Address> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::Address))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        values.first().map(|v| v.to_address_vec()).unwrap_or_default()
+    }
+}
+
+impl AbiReturn for Vec<bool> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::Bool))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        match values.first() {
+            Some(Value::Array(arr)) => arr.iter().map(|v| v.is_true()).collect(),
+            _ => vec![],
+        }
+    }
+}
+
+impl AbiReturn for Vec<String> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::String))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        match values.first() {
+            Some(Value::Array(arr)) => arr.iter().map(|v| v.to_string_val()).collect(),
+            _ => vec![],
+        }
+    }
+}
+
+impl AbiReturn for Vec<I256> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::Int(256)))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        match values.first() {
+            Some(Value::Array(arr)) => arr.iter().map(|v| v.to_i256()).collect(),
+            _ => vec![],
+        }
+    }
+}
+
+/// AbiReturn for `bytes[]` — dynamic array of dynamic bytes.
+impl AbiReturn for Vec<Vec<u8>> {
+    fn abi_types() -> Vec<AbiType> { vec![AbiType::Array(Box::new(AbiType::Bytes))] }
+    fn from_abi_values(values: &[Value]) -> Self {
+        match values.first() {
+            Some(Value::Array(arr)) => arr.iter().map(|v| v.to_bytes()).collect(),
+            _ => vec![],
+        }
+    }
+}
+
+/// AbiReturn for `Value` — generic fallback that passes raw ABI-decoded values through.
+/// Used for struct arrays and complex types where a specific Rust type isn't available.
+/// Decodes a single ABI element; the caller must set `abi_type_override` to decode properly.
+impl AbiReturn for Value {
+    fn abi_types() -> Vec<AbiType> {
+        // Default: single uint256 slot. Callers should use abi_type_override for complex types.
+        vec![AbiType::Uint(256)]
+    }
+    fn from_abi_values(values: &[Value]) -> Self {
+        match values.len() {
+            0 => Value::Default,
+            1 => values[0].clone(),
+            _ => Value::Tuple(values.to_vec()),
+        }
+    }
+}
+
+/// AbiReturn for tuples — each element provides its own ABI type.
+macro_rules! impl_abi_return_tuple {
+    ($($idx:tt : $T:ident),+) => {
+        impl<$($T: AbiReturn),+> AbiReturn for ($($T,)+) {
+            fn abi_types() -> Vec<AbiType> {
+                let mut types = Vec::new();
+                $( types.extend($T::abi_types()); )+
+                types
+            }
+            fn from_abi_values(values: &[Value]) -> Self {
+                let mut _offset = 0usize;
+                ($({
+                    let count = $T::abi_types().len();
+                    let result = $T::from_abi_values(&values[_offset.._offset + count]);
+                    _offset += count;
+                    let _ = $idx; // suppress unused
+                    result
+                },)+)
+            }
+        }
+    };
+}
+
+impl_abi_return_tuple!(0: A, 1: B);
+impl_abi_return_tuple!(0: A, 1: B, 2: C);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K);
+impl_abi_return_tuple!(0: A, 1: B, 2: C, 3: D, 4: E, 5: F, 6: G, 7: H, 8: I, 9: J, 10: K, 11: L);
 
 // --- Bit masking utilities ---
 
@@ -421,6 +930,144 @@ pub fn mask_int(val: I256, bits: u16) -> I256 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_into_value_u8() {
+        let v: Value = 42u8.into_value();
+        match v {
+            Value::Uint { bits, val } => {
+                assert_eq!(bits, 8);
+                assert_eq!(val, U256::from(42));
+            }
+            _ => panic!("expected Uint"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_u16() {
+        let v: Value = 1000u16.into_value();
+        match v {
+            Value::Uint { bits, val } => {
+                assert_eq!(bits, 16);
+                assert_eq!(val, U256::from(1000));
+            }
+            _ => panic!("expected Uint"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_u32() {
+        let v: Value = 100_000u32.into_value();
+        match v {
+            Value::Uint { bits, val } => {
+                assert_eq!(bits, 32);
+                assert_eq!(val, U256::from(100_000));
+            }
+            _ => panic!("expected Uint"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_u64_bits() {
+        let v: Value = 999u64.into_value();
+        match v {
+            Value::Uint { bits, .. } => assert_eq!(bits, 64),
+            _ => panic!("expected Uint"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_u128_bits() {
+        let v: Value = 999u128.into_value();
+        match v {
+            Value::Uint { bits, .. } => assert_eq!(bits, 128),
+            _ => panic!("expected Uint"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_i8() {
+        let v: Value = (-5i8).into_value();
+        match v {
+            Value::Int { bits, val } => {
+                assert_eq!(bits, 8);
+                assert_eq!(val, I256::try_from(-5i64).unwrap());
+            }
+            _ => panic!("expected Int"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_i32() {
+        let v: Value = (-100_000i32).into_value();
+        match v {
+            Value::Int { bits, val } => {
+                assert_eq!(bits, 32);
+                assert_eq!(val, I256::try_from(-100_000i64).unwrap());
+            }
+            _ => panic!("expected Int"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_i64() {
+        let v: Value = (-999i64).into_value();
+        match v {
+            Value::Int { bits, val } => {
+                assert_eq!(bits, 64);
+                assert_eq!(val, I256::try_from(-999i64).unwrap());
+            }
+            _ => panic!("expected Int"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_i128() {
+        let v: Value = (-1i128).into_value();
+        match v {
+            Value::Int { bits, .. } => assert_eq!(bits, 128),
+            _ => panic!("expected Int"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_vec_string() {
+        let v: Value = vec!["hello".to_string(), "world".to_string()].into_value();
+        match v {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 2);
+                assert!(matches!(&arr[0], Value::String(s) if s == "hello"));
+                assert!(matches!(&arr[1], Value::String(s) if s == "world"));
+            }
+            _ => panic!("expected Array"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_vec_bytes() {
+        let v: Value = vec![vec![1u8, 2], vec![3u8]].into_value();
+        match v {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 2);
+                assert!(matches!(&arr[0], Value::Bytes(b) if b == &[1, 2]));
+                assert!(matches!(&arr[1], Value::Bytes(b) if b == &[3]));
+            }
+            _ => panic!("expected Array"),
+        }
+    }
+
+    #[test]
+    fn test_into_value_tuple_12() {
+        let v: Value = (
+            U256::from(1), U256::from(2), U256::from(3), U256::from(4),
+            U256::from(5), U256::from(6), U256::from(7), U256::from(8),
+            U256::from(9), U256::from(10), U256::from(11), U256::from(12),
+        ).into_value();
+        match v {
+            Value::Tuple(elems) => assert_eq!(elems.len(), 12),
+            _ => panic!("expected Tuple"),
+        }
+    }
 
     #[test]
     fn test_mask_uint() {

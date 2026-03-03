@@ -1,3 +1,4 @@
+use heck::ToSnakeCase;
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use solc_ast_rs::ContractKind;
@@ -27,6 +28,7 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     if contract.kind == ContractKind::Interface {
         return codegen_interface(ctx, node_id, &contract);
     }
+    eprintln!("[codegen_contract] {} kind={:?} bases={}", contract.name, contract.kind, contract.linearized_base_contracts.len());
 
     // If contract has base contracts (inheritance), delegate to inheritance-aware codegen
     if contract.linearized_base_contracts.len() > 1 {
@@ -52,7 +54,7 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                 if var.constant {
                     // Constant — emit as module-level const fn (no ctx available)
                     if let Some(init_id) = var.value {
-                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        let const_name = format_ident!("{}", &var.name);
                         ctx.in_constant = true;
                         let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                         ctx.in_constant = false;
@@ -88,8 +90,11 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             quote! { #ident }
         });
         fields.push(quote! { pub #field: Value });
-        field_inits.push(quote! { #field: #constructor() });
+        field_inits.push(quote! { #field: #constructor::default() });
     }
+
+    // Detect overloads using type-aware disambiguation
+    ctx.detect_overloads_in_children(&contract.children);
 
     // Collect function implementations
     let mut methods = Vec::new();
@@ -188,6 +193,13 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         TokenStream::new()
     };
 
+    // Generate Constructable impl for non-abstract contracts with dispatch tables
+    let constructable_impl = if ctx.config.emit_dispatch_table && contract.kind != ContractKind::Interface && contract.kind != ContractKind::Library && !contract.is_abstract {
+        codegen_constructable(ctx, &contract, &struct_name)
+    } else {
+        TokenStream::new()
+    };
+
     // Generate typed proxy struct
     let proxy_struct = if ctx.config.emit_dispatch_table && !contract.is_abstract {
         crate::proxy::codegen_proxy(ctx, node_id)
@@ -219,7 +231,87 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
         #call_handler_impl
 
+        #constructable_impl
+
         #proxy_struct
+    }
+}
+
+/// Generate a `Constructable` impl for a contract, enabling `w.deploy::<Api>(args).exec()`.
+///
+/// If the contract has a `__constructor` with N value parameters, generates:
+/// ```ignore
+/// impl recon_transpile::dsl::Constructable for MyContract {
+///     fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
+///         self.__constructor(ctx, args[0].clone(), args[1].clone(), ..., args[N-1].clone())
+///     }
+/// }
+/// ```
+/// If no constructor exists, generates a no-op impl.
+fn codegen_constructable(
+    ctx: &CodegenCtx,
+    contract: &ContractDefinition,
+    struct_name: &proc_macro2::Ident,
+) -> TokenStream {
+    // Find the constructor and count its Value parameters
+    let mut ctor_param_count = 0usize;
+    let mut has_constructor = false;
+    for &child_id in &contract.children {
+        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+            if f.is_constructor {
+                has_constructor = true;
+                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(f.parameters) {
+                    ctor_param_count = pl.parameters.len();
+                }
+                break;
+            }
+        }
+    }
+
+    if has_constructor && ctor_param_count > 0 {
+        let arg_clones: Vec<_> = (0..ctor_param_count)
+            .map(|i| {
+                let idx = syn::Index::from(i);
+                quote! { args[#idx].clone() }
+            })
+            .collect();
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
+                    self.__constructor(ctx, #(#arg_clones),*)
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
+    } else if has_constructor {
+        // Constructor with no args
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                    self.__constructor(ctx)
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
+    } else {
+        // No constructor — no-op
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                    Ok(())
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
     }
 }
 
@@ -231,32 +323,8 @@ fn codegen_interface(ctx: &mut CodegenCtx, _node_id: NodeId, contract: &Contract
     let struct_name = format_ident!("{}", names::to_rust_struct_name(&contract.name));
 
     // Interfaces have no state variables, just functions
-    // Detect overloads: functions with the same name get a param count suffix
-    let mut fn_name_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    for &child_id in &contract.children {
-        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
-            if !f.name.is_empty() {
-                *fn_name_counts.entry(f.name.clone()).or_insert(0) += 1;
-            }
-        }
-    }
-    let overloaded_names: std::collections::HashSet<String> = fn_name_counts
-        .into_iter()
-        .filter(|(_, count)| *count > 1)
-        .map(|(name, _)| name)
-        .collect();
-    // Register overloaded names so codegen_function can disambiguate
-    for &child_id in &contract.children {
-        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
-            if overloaded_names.contains(&f.name) {
-                let param_count = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(f.parameters) {
-                    pl.parameters.len()
-                } else { 0 };
-                let suffixed = format!("{}_{}", names::to_rust_fn_name(&f.name), param_count);
-                ctx.overloaded_fn_names.insert(child_id, suffixed);
-            }
-        }
-    }
+    // Detect overloads using the shared type-aware disambiguation
+    ctx.detect_overloads_in_children(&contract.children);
 
     let mut methods = Vec::new();
     for &child_id in &contract.children {
@@ -323,11 +391,12 @@ fn codegen_library(ctx: &mut CodegenCtx, _node_id: NodeId, contract: &ContractDe
             Some(ASTNode::VariableDeclaration(var)) => {
                 if var.constant {
                     if let Some(init_id) = var.value {
-                        let const_name = format_ident!("{}", var.name.to_uppercase());
+                        let const_name = format_ident!("{}", &var.name);
                         ctx.in_constant = true;
                         let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                         ctx.in_constant = false;
                         constants.push(quote! {
+                            #[allow(non_snake_case)]
                             pub fn #const_name() -> Value {
                                 (|| -> EngineResult<Value> { Ok(#init_expr) })().expect("constant evaluation failed")
                             }
@@ -717,7 +786,7 @@ fn resolve_all_storage_refs(ctx: &mut CodegenCtx, body_id: NodeId) {
 }
 
 /// Check if a node tree contains any InlineAssembly nodes.
-fn func_has_assembly(ctx: &CodegenCtx, node_id: NodeId) -> bool {
+pub fn func_has_assembly(ctx: &CodegenCtx, node_id: NodeId) -> bool {
     let node = match ctx.ast.locate(node_id) {
         Some(n) => n.clone(),
         None => return false,
@@ -773,45 +842,198 @@ pub fn codegen_enum(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     }
 }
 
-/// Generate a comment for a StructDefinition (structs use Value::Struct at runtime).
+/// Generate a module for a StructDefinition with `default()` and typed `new()` constructors.
+/// Resolve a field's ABI type tokens, handling nested struct types via AST lookup.
+///
+/// For primitive/array/bytes types, delegates to `type_mapping`. For `struct X`,
+/// looks up the struct definition and generates `AbiType::Tuple(field_types)`.
+fn resolve_field_abi_type_tokens(ctx: &CodegenCtx, type_string: &str) -> TokenStream {
+    let s = type_string.trim()
+        .replace(" memory", "")
+        .replace(" storage ref", "")
+        .replace(" storage pointer", "")
+        .replace(" storage", "")
+        .replace(" calldata", "");
+    let s = s.trim();
+
+    // Check for struct types (including arrays of structs)
+    if s.starts_with("struct ") {
+        let struct_name = s.strip_prefix("struct ").unwrap();
+        if let Some(field_types) = resolve_struct_abi_types(ctx, struct_name) {
+            return quote! { sol_sym_engine::abi::AbiType::Tuple(vec![#(#field_types),*]) };
+        }
+    }
+
+    // Dynamic array of structs: "struct X[]"
+    if s.ends_with("[]") {
+        let inner = &s[..s.len() - 2];
+        if inner.starts_with("struct ") {
+            let inner_tokens = resolve_field_abi_type_tokens(ctx, inner);
+            return quote! { sol_sym_engine::abi::AbiType::Array(Box::new(#inner_tokens)) };
+        }
+    }
+
+    // Fixed array of structs: "struct X[N]"
+    if s.ends_with(']') && !s.ends_with("[]") {
+        if let Some(bracket_pos) = s.rfind('[') {
+            let inner = &s[..bracket_pos];
+            let size_str = &s[bracket_pos + 1..s.len() - 1];
+            if inner.starts_with("struct ") {
+                if let Ok(size) = size_str.parse::<usize>() {
+                    let inner_tokens = resolve_field_abi_type_tokens(ctx, inner);
+                    return quote! { sol_sym_engine::abi::AbiType::FixedArray(Box::new(#inner_tokens), #size) };
+                }
+            }
+        }
+    }
+
+    // Non-struct types: delegate to type_mapping
+    type_mapping::sol_type_to_rust(s).abi_type_tokens()
+}
+
+/// Look up a struct definition by name and return ABI type tokens for all its fields.
+/// Returns `None` if the struct can't be found.
+fn resolve_struct_abi_types(ctx: &CodegenCtx, struct_name: &str) -> Option<Vec<TokenStream>> {
+    // Extract short name (after last '.')
+    let short_name = struct_name.rsplit('.').next().unwrap_or(struct_name);
+
+    // Search AST for StructDefinition with matching name
+    for (_, node) in ctx.ast.iter() {
+        if let ASTNode::StructDefinition(s) = node {
+            if s.name == short_name {
+                let mut field_types = Vec::new();
+                for &member_id in &s.members {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(member_id) {
+                        field_types.push(resolve_field_abi_type_tokens(ctx, &var.type_string));
+                    }
+                }
+                return Some(field_types);
+            }
+        }
+    }
+    None
+}
+
 pub fn codegen_struct(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let struct_def = match ctx.ast.locate(node_id) {
         Some(ASTNode::StructDefinition(s)) => s.clone(),
         _ => return TokenStream::new(),
     };
 
-    let struct_name = format_ident!("{}", names::to_rust_struct_name(&struct_def.name));
+    let mod_name = format_ident!("{}", names::to_rust_struct_name(&struct_def.name));
 
-    // Generate a constructor function that creates a Value::Struct with the right fields
-    let mut field_inits = Vec::new();
+    // Collect field info: (solidity_name, snake_param_name, default_value)
+    let mut fields: Vec<(String, proc_macro2::Ident, TokenStream)> = Vec::new();
     for &member_id in &struct_def.members {
         if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(member_id) {
-            let field_name = &var.name;
+            let sol_name = var.name.clone();
+            let param_name = format_ident!("{}", names::to_rust_ident(&sol_name.to_snake_case()));
             let type_info = type_mapping::sol_type_to_rust(&var.type_string);
             let default_val = type_info.default_value_tokens();
-            field_inits.push(quote! {
-                map.insert(#field_name.to_string(), #default_val);
-            });
+            fields.push((sol_name, param_name, default_val));
         }
     }
 
+    // default(): zero-value constructor (existing behavior)
+    let default_inserts: Vec<TokenStream> = fields.iter().map(|(sol_name, _, default_val)| {
+        quote! { map.insert(#sol_name.to_string(), #default_val); }
+    }).collect();
+
+    // new(): typed constructor with impl IntoValue params
+    let new_params: Vec<TokenStream> = fields.iter().map(|(_, param_name, _)| {
+        quote! { #param_name: impl IntoValue }
+    }).collect();
+
+    let new_inserts: Vec<TokenStream> = fields.iter().map(|(sol_name, param_name, _)| {
+        quote! { map.insert(#sol_name.to_string(), IntoValue::into_value(#param_name)); }
+    }).collect();
+
+    // ABI type tokens for each field (used in Returns::abi_types).
+    // Uses AST-aware resolution to handle nested struct types → AbiType::Tuple.
+    let abi_type_exprs: Vec<TokenStream> = fields.iter().map(|(sol_name, _, _)| {
+        let var = struct_def.members.iter().find_map(|&mid| {
+            if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(mid) {
+                if v.name == *sol_name { Some(v.clone()) } else { None }
+            } else {
+                None
+            }
+        });
+        match var {
+            Some(v) => resolve_field_abi_type_tokens(ctx, &v.type_string),
+            None => quote! { sol_sym_engine::abi::AbiType::Uint(256) },
+        }
+    }).collect();
+
+    // Field names as string literals for from_abi_values reconstruction
+    let field_name_strs: Vec<&str> = fields.iter().map(|(sol_name, _, _)| sol_name.as_str()).collect();
+
+    // from_abi_values body: build IndexMap from decoded values
+    let field_inserts: Vec<TokenStream> = fields.iter().enumerate().map(|(i, (sol_name, _, _))| {
+        quote! { map.insert(#sol_name.to_string(), values[#i].clone()); }
+    }).collect();
+
     quote! {
-        pub fn #struct_name() -> Value {
-            let mut map = IndexMap::new();
-            #(#field_inits)*
-            Value::Struct(map)
+        pub mod #mod_name {
+            use super::*;
+
+            pub fn default() -> Value {
+                let mut map = IndexMap::new();
+                #(#default_inserts)*
+                Value::Struct(map)
+            }
+
+            pub fn new(#(#new_params),*) -> Value {
+                let mut map = IndexMap::new();
+                #(#new_inserts)*
+                Value::Struct(map)
+            }
+
+            /// Newtype for ABI-decoded struct returns. Implements `AbiReturn` so
+            /// `TypedCallBuilder<Returns>` can decode struct return data without turbofish.
+            pub struct Returns(pub Value);
+
+            impl sol_sym_engine::value::AbiReturn for Returns {
+                fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
+                    vec![#(#abi_type_exprs),*]
+                }
+
+                fn from_abi_values(values: &[Value]) -> Self {
+                    let mut map = IndexMap::new();
+                    #(#field_inserts)*
+                    Returns(Value::Struct(map))
+                }
+            }
+
+            impl IntoValue for Returns {
+                fn into_value(self) -> Value { self.0 }
+            }
+
+            /// The Solidity field names in order, for schema-based decoding.
+            pub const FIELD_NAMES: &[&str] = &[#(#field_name_strs),*];
         }
     }
 }
 
 /// Generate event helper (emits an event with the right topics/data).
+/// Resolve the emit function name for an event, using nodeId suffix.
+/// Given an EventDefinition node ID, returns a name like `emit_transfer_12345`.
+pub fn resolve_event_emit_name(ast: &solc_ast_rs::ast::context::ASTContext, event_id: NodeId) -> Option<String> {
+    if let Some(ASTNode::EventDefinition(event)) = ast.locate(event_id) {
+        Some(format!("emit_{}_{}", names::to_rust_fn_name(&event.name), event_id))
+    } else {
+        None
+    }
+}
+
 pub fn codegen_event(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let event = match ctx.ast.locate(node_id) {
         Some(ASTNode::EventDefinition(e)) => e.clone(),
         _ => return TokenStream::new(),
     };
 
-    let fn_name = format_ident!("emit_{}", names::to_rust_fn_name(&event.name));
+    // Build event fn name with nodeId suffix for disambiguation
+    let emit_name = format!("emit_{}_{}", names::to_rust_fn_name(&event.name), node_id);
+    let fn_name = format_ident!("{}", emit_name);
 
     // Collect parameters
     let mut params = Vec::new();

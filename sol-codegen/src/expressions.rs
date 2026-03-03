@@ -417,6 +417,12 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
                 }
             }
         }
+        // Check if this is a function pointer used as a value (e.g., `fnIn = _viewChainId;`)
+        // vs a function call. If the type_string starts with "function ", it's being used as
+        // a function pointer value — return Value::Default since we don't support function pointers.
+        if ident.expr.type_string.starts_with("function ") {
+            return quote! { Value::Default };
+        }
         // Same library/contract — just return the function name (will be called in codegen_function_call)
         return quote! { #fn_name };
     }
@@ -424,7 +430,7 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
     // Check if it resolves to a constant VariableDeclaration (library constant, contract constant, or file-level constant)
     if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(ref_id) {
         if var.constant {
-            let const_name = format_ident!("{}", var.name.to_uppercase());
+            let const_name = format_ident!("{}", &var.name);
 
             if var.state_variable {
                 // State-variable constant (inside a contract/library)
@@ -1571,6 +1577,13 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
         }
     }
 
+    // Check for struct constructor calls BEFORE member access calls.
+    // e.g., IMulticall3.Call({target: token, callData: data}) is a struct constructor
+    // with a MemberAccess expression, not an external call.
+    if call.kind == FunctionCallKind::StructConstructorCall {
+        return codegen_struct_constructor(ctx, call, &args);
+    }
+
     // Check for member access calls (e.g., arr.push, map.get, etc.)
     if let Some(ASTNode::MemberAccess(ma)) = ctx.ast.locate(call.expression) {
         return codegen_member_call(ctx, ma, &args, call);
@@ -1609,22 +1622,66 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
         }
     }
 
-    // Check if this is a struct constructor call
-    if call.kind == FunctionCallKind::StructConstructorCall {
-        return codegen_struct_constructor(ctx, call, &args);
+    // Handle function pointer call pattern: f(g)(args)
+    // In Solidity, `cast(fn_ref)(args)` calls a cast function that returns a function pointer,
+    // then calls the result with args. Since view/pure distinction doesn't exist in our engine,
+    // we simplify: call the function reference argument directly with the outer args.
+    if let Some(ASTNode::FunctionCall(inner_call)) = ctx.ast.locate(call.expression) {
+        // The inner call returns a function type — extract the function reference argument
+        if inner_call.expr.type_string.starts_with("function (") {
+            // The inner call's first argument is typically the function reference
+            if let Some(&fn_ref_id) = inner_call.arguments.first() {
+                if let Some(ASTNode::Identifier(fn_ref_ident)) = ctx.ast.locate(fn_ref_id) {
+                    // Resolve the referenced function and call it directly
+                    let ref_id = fn_ref_ident.referenced_declaration;
+                    let fn_name = if let Some(mangled) = ctx.overloaded_fn_names.get(&ref_id) {
+                        format_ident!("{}", mangled)
+                    } else if let Some(mangled) = ctx.mangled_fn_names.get(&ref_id) {
+                        format_ident!("{}", mangled)
+                    } else {
+                        format_ident!("{}", names::to_rust_fn_name(&fn_ref_ident.name))
+                    };
+                    let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
+                    if ctx.in_library {
+                        return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_names),*)? } };
+                    } else {
+                        return quote! { { #(#pre_stmts)* self.#fn_name(ctx, #(#arg_names),*)? } };
+                    }
+                }
+            }
+        }
     }
 
     // Check if calling an event (emit via FunctionCall)
     if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
         if ident.referenced_declaration > 0 {
             if let Some(ASTNode::EventDefinition(_)) = ctx.ast.locate(ident.referenced_declaration) {
-                // This is an event call — generate emit
-                let fn_name = format_ident!("emit_{}", names::to_rust_fn_name(&ident.name));
+                // This is an event call — generate emit with selector suffix
+                let emit_name = crate::declarations::resolve_event_emit_name(ctx.ast, ident.referenced_declaration)
+                    .unwrap_or_else(|| format!("emit_{}", names::to_rust_fn_name(&ident.name)));
+                let fn_name = format_ident!("{}", emit_name);
                 let arg_refs: Vec<TokenStream> = args.iter().map(|a| quote! { &#a }).collect();
                 if ctx.in_library {
                     return quote! { #fn_name(ctx, #(#arg_refs),*) };
                 } else {
                     return quote! { self.#fn_name(ctx, #(#arg_refs),*) };
+                }
+            }
+        }
+    }
+
+    // Check if callee is a local variable of function type (function pointer call).
+    // e.g., `function() returns (uint256) fn = ...; chainId = fn();`
+    // These should NOT use `self.` prefix since they're local variables.
+    if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
+        if ident.referenced_declaration > 0 {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(ident.referenced_declaration) {
+                if var.type_string.starts_with("function ") && !var.state_variable {
+                    // Function pointer in local variable — generate a direct call.
+                    // Since our engine doesn't support function pointers, generate Value::Default
+                    // as a placeholder. The variable was likely assigned from a known function.
+                    let (pre_stmts, _arg_names) = pre_eval_args(ctx, &args);
+                    return quote! { { #(#pre_stmts)* Value::Default } };
                 }
             }
         }
@@ -1686,7 +1743,7 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
 
     // Check for mangled function name resolution.
     // Only use mangled names for PRIVATE base functions — these don't participate in
-    // virtual dispatch. For non-private overridden functions, use the unmangled name
+    // virtual dispatch. For non-private overridden functions, use the overloaded name
     // so virtual dispatch to the most-derived version works correctly.
     // (e.g., ERC20._transfer calls _update → should dispatch to NISC._update, not __ERC20___update)
     let resolved_callee = callee_func_id.and_then(|fid| {
@@ -1698,14 +1755,13 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     return Some(quote! { #mangled_ident });
                 }
             }
-            // Non-private overridden function → use unmangled name (virtual dispatch)
-            None
-        } else {
-            ctx.overloaded_fn_names.get(&fid).map(|mangled| {
-                let mangled_ident = format_ident!("{}", mangled);
-                quote! { #mangled_ident }
-            })
+            // Non-private overridden function → fall through to overloaded_fn_names
         }
+        // Check overloaded function names (includes base→derived mappings)
+        ctx.overloaded_fn_names.get(&fid).map(|mangled| {
+            let mangled_ident = format_ident!("{}", mangled);
+            quote! { #mangled_ident }
+        })
     });
 
     if !storage_indices.is_empty() {
@@ -2136,10 +2192,45 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             names::to_rust_fn_name(&entry.function_name)
         };
         let func_name = format_ident!("{}", func_name_str);
-        // Library function: first arg is the object, rest are the call args
-        let all_args: Vec<TokenStream> = std::iter::once(obj.clone()).chain(args.iter().cloned()).collect();
-        let (pre_stmts, arg_names) = pre_eval_args(ctx, &all_args);
-        return quote! { { #(#pre_stmts)* #lib_mod::#func_name(ctx, #(#arg_names),*)? } };
+
+        // Check if the library function's first param is a storage reference.
+        // If so, pass the object as `&mut` instead of by value.
+        let first_param_is_storage = if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(entry.function_id) {
+            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
+                if let Some(&first_param_id) = pl.parameters.first() {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(first_param_id) {
+                        var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                    } else { false }
+                } else { false }
+            } else { false }
+        } else { false };
+
+        if first_param_is_storage {
+            // Pass object as &mut reference (storage parameter).
+            // Check if the expression is a simple state var (self.field) or something more complex.
+            let is_simple_field = matches!(
+                ctx.ast.locate(ma.expression),
+                Some(ASTNode::Identifier(ident)) if ctx.is_state_var(ident.referenced_declaration) || ctx.is_storage_param(ident.referenced_declaration)
+            );
+            if is_simple_field {
+                let obj_ref = codegen_base_assign_tokens(ctx, ma.expression);
+                let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
+                return quote! { { #(#pre_stmts)* #lib_mod::#func_name(ctx, #obj_ref, #(#arg_names),*)? } };
+            } else {
+                // Complex expression (chained calls, etc.) — pre-eval into a temp var
+                let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
+                return quote! { {
+                    let mut __using_for_obj = #obj;
+                    #(#pre_stmts)*
+                    #lib_mod::#func_name(ctx, &mut __using_for_obj, #(#arg_names),*)?
+                } };
+            }
+        } else {
+            // Library function: first arg is the object by value, rest are the call args
+            let all_args: Vec<TokenStream> = std::iter::once(obj.clone()).chain(args.iter().cloned()).collect();
+            let (pre_stmts, arg_names) = pre_eval_args(ctx, &all_args);
+            return quote! { { #(#pre_stmts)* #lib_mod::#func_name(ctx, #(#arg_names),*)? } };
+        }
     }
 
     // Check for this.foo() — external self-call through dispatch
@@ -2189,25 +2280,30 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                     resolved.iter().any(|r| r.node_id == fid && r.is_most_derived)
                 });
                 if is_most_derived {
-                    // Call the non-mangled name directly
-                    let method = format_ident!("{}", names::to_rust_fn_name(&ma.member_name));
+                    // Call the most-derived version — use overloaded_fn_names if available
+                    let method_name = super_fn_id
+                        .and_then(|fid| ctx.overloaded_fn_names.get(&fid).cloned())
+                        .unwrap_or_else(|| names::to_rust_fn_name(&ma.member_name));
+                    let method = format_ident!("{}", method_name);
                     return quote! { self.#method(ctx, #(#args),*)? };
                 } else {
                     // Find the mangled name by looking up which contract the resolved function
-                    // actually gets mangled under
+                    // actually gets mangled under (uses nodeId for disambiguation)
                     let mangled_name = super_fn_id.and_then(|fid| {
                         resolved.iter().find(|r| r.node_id == fid).map(|r| {
-                            names::mangled_fn_name(&r.from_contract, &r.name)
+                            names::mangled_fn_name_with_id(&r.from_contract, &r.name, r.node_id)
                         })
                     });
                     if let Some(mn) = mangled_name {
                         let mangled = format_ident!("{}", mn);
                         return quote! { self.#mangled(ctx, #(#args),*)? };
                     }
-                    // Fall through to default mangling
-                    if let Some(ASTNode::ContractDefinition(super_c)) = ctx.ast.locate(super_id) {
-                        let mangled = format_ident!("{}", names::mangled_fn_name(&super_c.name, &ma.member_name));
-                        return quote! { self.#mangled(ctx, #(#args),*)? };
+                    // Fall through to default mangling with super_fn_id
+                    if let Some(fid) = super_fn_id {
+                        if let Some(ASTNode::ContractDefinition(super_c)) = ctx.ast.locate(super_id) {
+                            let mangled = format_ident!("{}", names::mangled_fn_name_with_id(&super_c.name, &ma.member_name, fid));
+                            return quote! { self.#mangled(ctx, #(#args),*)? };
+                        }
                     }
                 }
             }
@@ -2259,10 +2355,17 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         is_external = is_contract_type_string(&caller_type);
     };
 
-    // Explicit base call: A.foo(args) → self.__A_foo(ctx, args)
+    // Explicit base call: A.foo(args) → self.__A_foo_nodeId(ctx, args)
     if is_explicit_base_call {
+        // Use mangled_fn_names if the referenced function ID is known
+        if ma.referenced_declaration > 0 {
+            if let Some(mangled) = ctx.mangled_fn_names.get(&ma.referenced_declaration) {
+                let mangled_ident = format_ident!("{}", mangled);
+                return quote! { self.#mangled_ident(ctx, #(#args),*)? };
+            }
+        }
         if let Some(base_name) = base_contract_name {
-            let mangled = format_ident!("{}", names::mangled_fn_name(&base_name, &ma.member_name));
+            let mangled = format_ident!("{}", names::mangled_fn_name_with_id(&base_name, &ma.member_name, ma.referenced_declaration));
             return quote! { self.#mangled(ctx, #(#args),*)? };
         }
     }
@@ -2494,51 +2597,15 @@ fn codegen_function_call_options(ctx: &mut CodegenCtx, opts: &FunctionCallOption
     }
 }
 
-/// Resolve a function name for a cross-contract call (e.g., Math.mulDiv).
-/// Checks if the target function has overloaded siblings in its parent contract
-/// and returns the param-count-suffixed name if so.
-fn resolve_cross_contract_fn_name(ctx: &CodegenCtx, fn_node_id: NodeId, fd: &FunctionDefinition, base_name: &str) -> String {
+/// Resolve a function name for a cross-contract or library function call.
+/// Uses `{name}_{nodeId}` naming to match function definitions.
+fn resolve_cross_contract_fn_name(ctx: &CodegenCtx, fn_node_id: NodeId, _fd: &FunctionDefinition, _base_name: &str) -> String {
     // First check current contract's overload map
     if let Some(name) = ctx.overloaded_fn_names.get(&fn_node_id) {
         return name.clone();
     }
-    // Check the function's parent contract for sibling overloads
-    let parent_contract_id = fd.scope;
-    if parent_contract_id > 0 {
-        if let Some(ASTNode::ContractDefinition(parent_cd)) = ctx.ast.locate(parent_contract_id) {
-            // Collect all sibling functions with the same name
-            let mut siblings: Vec<(NodeId, usize)> = Vec::new();
-            for &child_id in &parent_cd.children {
-                if let Some(ASTNode::FunctionDefinition(sibling)) = ctx.ast.locate(child_id) {
-                    if sibling.name == fd.name && !sibling.is_constructor {
-                        let pc = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(sibling.parameters) {
-                            pl.parameters.len()
-                        } else { 0 };
-                        siblings.push((child_id, pc));
-                    }
-                }
-            }
-            if siblings.len() > 1 {
-                let unique_param_counts: std::collections::HashSet<usize> = siblings.iter().map(|(_, c)| *c).collect();
-                if unique_param_counts.len() == siblings.len() {
-                    // Param counts disambiguate — use param count suffix
-                    let param_count = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
-                        pl.parameters.len()
-                    } else { 0 };
-                    return format!("{}_{}", crate::names::to_rust_fn_name(base_name), param_count);
-                } else {
-                    // Param counts collide — use sequential index
-                    for (i, &(id, _)) in siblings.iter().enumerate() {
-                        if id == fn_node_id {
-                            let suffix = if i == 0 { String::new() } else { format!("_{}", i) };
-                            return format!("{}{}", crate::names::to_rust_fn_name(base_name), suffix);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    crate::names::to_rust_fn_name(base_name)
+    // Compute nodeId-based name directly, matching resolve_overload_names()
+    format!("{}_{}", crate::names::to_rust_fn_name(&_fd.name), fn_node_id)
 }
 
 fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream {
@@ -2585,7 +2652,7 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                     if ma.referenced_declaration > 0 {
                         if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(ma.referenced_declaration) {
                             if var.constant {
-                                let const_name = format_ident!("{}", var.name.to_uppercase());
+                                let const_name = format_ident!("{}", &var.name);
                                 return quote! { #lib_mod::#const_name() };
                             }
                         }

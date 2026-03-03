@@ -165,7 +165,7 @@ pub fn resolve_functions(ast: &ASTContext, contract_id: NodeId) -> Vec<ResolvedF
 }
 
 /// Build a function signature string for deduplication.
-fn function_signature(ast: &ASTContext, func: &FunctionDefinition) -> String {
+pub fn function_signature(ast: &ASTContext, func: &FunctionDefinition) -> String {
     let name = if func.is_constructor {
         "__constructor".to_string()
     } else if func.name.is_empty() {
@@ -226,13 +226,12 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
 
     // Collect constant state variables from all bases and emit as const fns
     let mut constant_fns = Vec::new();
-    let mut seen_constant_ids = std::collections::HashSet::new();
+    let mut seen_constant_names = std::collections::HashSet::new();
     for &base_id in &contract.linearized_base_contracts {
         if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
             for &child_id in &base.children {
                 if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
-                    if var.state_variable && var.constant && !seen_constant_ids.contains(&child_id) {
-                        seen_constant_ids.insert(child_id);
+                    if var.state_variable && var.constant && seen_constant_names.insert(var.name.to_uppercase()) {
                         if let Some(init_id) = var.value {
                             let const_name = format_ident!("{}", var.name.to_uppercase());
                             ctx.in_constant = true;
@@ -258,18 +257,20 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
             quote! { #ident }
         });
         fields.push(quote! { pub #field: Value });
-        field_inits.push(quote! { #field: #constructor() });
+        field_inits.push(quote! { #field: #constructor::default() });
     }
 
     // Resolve functions through inheritance chain
     let functions = resolve_functions(ctx.ast, node_id);
 
     // Build mangled_fn_names map for all non-most-derived functions
-    // This lets the codegen resolve calls to base/private functions
+    // This lets the codegen resolve calls to base/private functions.
+    // Uses nodeId-based naming to disambiguate overloaded private base functions
+    // (e.g., console2_log_StdUtils with 1-arg vs 2-arg versions).
     ctx.mangled_fn_names.clear();
     for func_info in &functions {
         if !func_info.is_most_derived {
-            let mangled = names::mangled_fn_name(&func_info.from_contract, &func_info.name);
+            let mangled = names::mangled_fn_name_with_id(&func_info.from_contract, &func_info.name, func_info.node_id);
             ctx.mangled_fn_names.insert(func_info.node_id, mangled);
         }
     }
@@ -290,18 +291,18 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
     }
 
     // Collect events and errors from all contracts in linearization (including derived)
-    let mut seen_event_names = std::collections::HashSet::new();
+    let mut seen_event_ids = std::collections::HashSet::new();
     for &base_id in &contract.linearized_base_contracts {
         if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
             for &child_id in &base.children {
                 match ctx.ast.locate(child_id) {
-                    Some(ASTNode::EventDefinition(ev)) => {
-                        if seen_event_names.insert(ev.name.clone()) {
+                    Some(ASTNode::EventDefinition(_)) => {
+                        if seen_event_ids.insert(child_id) {
                             methods.push(crate::declarations::codegen_event(ctx, child_id));
                         }
                     }
-                    Some(ASTNode::ErrorDefinition(er)) => {
-                        if seen_event_names.insert(er.name.clone()) {
+                    Some(ASTNode::ErrorDefinition(_)) => {
+                        if seen_event_ids.insert(child_id) {
                             methods.push(crate::declarations::codegen_error(ctx, child_id));
                         }
                     }
@@ -392,6 +393,13 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         TokenStream::new()
     };
 
+    // Generate Constructable impl for non-abstract contracts with dispatch tables
+    let constructable_impl = if ctx.config.emit_dispatch_table && !contract.is_abstract {
+        codegen_constructable_inherited(ctx, &contract, &struct_name)
+    } else {
+        TokenStream::new()
+    };
+
     // Generate typed proxy struct
     let proxy_struct = if ctx.config.emit_dispatch_table && !contract.is_abstract {
         crate::proxy::codegen_proxy(ctx, node_id)
@@ -423,7 +431,75 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
 
         #call_handler_impl
 
+        #constructable_impl
+
         #proxy_struct
+    }
+}
+
+/// Generate `Constructable` + `Default` impls for inherited contracts.
+fn codegen_constructable_inherited(
+    ctx: &CodegenCtx,
+    contract: &ContractDefinition,
+    struct_name: &proc_macro2::Ident,
+) -> TokenStream {
+    // Find the most-derived constructor (from the contract itself)
+    let mut ctor_param_count = 0usize;
+    let mut has_constructor = false;
+    for &child_id in &contract.children {
+        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+            if f.is_constructor {
+                has_constructor = true;
+                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(f.parameters) {
+                    ctor_param_count = pl.parameters.len();
+                }
+                break;
+            }
+        }
+    }
+
+    if has_constructor && ctor_param_count > 0 {
+        let arg_clones: Vec<_> = (0..ctor_param_count)
+            .map(|i| {
+                let idx = syn::Index::from(i);
+                quote! { args[#idx].clone() }
+            })
+            .collect();
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
+                    self.__constructor(ctx, #(#arg_clones),*)
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
+    } else if has_constructor {
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                    self.__constructor(ctx)
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
+    } else {
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                    Ok(())
+                }
+            }
+
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
     }
 }
 
@@ -434,34 +510,15 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         _ => return TokenStream::new(),
     };
 
-    // Check if there's an overload with the same mangled name already registered
-    let base_mangled = names::mangled_fn_name(&func_info.from_contract, &func_info.name);
-    let param_count = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
-        pl.parameters.len()
-    } else {
-        0
-    };
-    // Use the overloaded name if this function is in the overloaded_fn_names map
-    let mangled_str = if let Some(overloaded) = ctx.overloaded_fn_names.get(&func_info.node_id) {
-        let overloaded_mangled = format!("__{}_{}_{}", func_info.from_contract, overloaded.split('_').last().unwrap_or(""), param_count);
-        if ctx.emitted_names.contains(&overloaded_mangled) {
-            return TokenStream::new(); // Skip exact duplicate
-        }
-        ctx.emitted_names.insert(overloaded_mangled.clone());
-        overloaded_mangled
-    } else {
-        // Check if there's already a method with this mangled name
-        if ctx.emitted_names.contains(&base_mangled) {
-            // Exact duplicate from the same base contract — skip entirely
-            return TokenStream::new();
-        } else {
-            ctx.emitted_names.insert(base_mangled.clone());
-            base_mangled
-        }
-    };
+    // Use nodeId-based mangled name for uniqueness (matches mangled_fn_names map)
+    let mangled_str = names::mangled_fn_name_with_id(&func_info.from_contract, &func_info.name, func_info.node_id);
+    if ctx.emitted_names.contains(&mangled_str) {
+        return TokenStream::new(); // Skip exact duplicate
+    }
+    ctx.emitted_names.insert(mangled_str.clone());
     let mangled_name = format_ident!("{}", mangled_str);
 
-    // Parameters
+    // Parameters — storage-located params get `&mut Value`, others get `mut Value`
     let mut params = Vec::new();
     if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
         for &param_id in &pl.parameters {
@@ -471,7 +528,11 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
                 } else {
                     format_ident!("{}", names::to_rust_ident(&var.name))
                 };
-                params.push(quote! { #param_name: Value });
+                if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                    params.push(quote! { #param_name: &mut Value });
+                } else {
+                    params.push(quote! { mut #param_name: Value });
+                }
             }
         }
     }
@@ -489,7 +550,7 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         quote! { EngineResult<()> }
     };
 
-    // Body
+    // Body — skip bodiless functions unless they delegate to a getter
     let body = if let Some(body_id) = func.body {
         ctx.codegen_node(body_id)
     } else if let Some(contract_id) = ctx.current_contract_id {
@@ -541,8 +602,16 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         TokenStream::new()
     };
 
+    // Check if function body contains any InlineAssembly nodes
+    let mem_init = if func.body.map_or(false, |b| crate::declarations::func_has_assembly(ctx, b)) {
+        quote! { let mut __mem = sol_sym_engine::memory::Memory::new(); }
+    } else {
+        TokenStream::new()
+    };
+
     quote! {
         pub fn #mangled_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
+            #mem_init
             #(#ret_var_inits)*
             #body
             #implicit_return

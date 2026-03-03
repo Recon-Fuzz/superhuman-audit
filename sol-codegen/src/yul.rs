@@ -273,10 +273,32 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         return quote! { U256::ZERO };
     };
 
-    let args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_yul_expr(ctx, a)).collect();
+    let raw_args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_yul_expr(ctx, a)).collect();
+
+    // For opcodes that use &mut __mem, pre-evaluate args into temps to avoid double borrow.
+    // This is needed when nested calls like create(ctx, &mut __mem, mload(&mut __mem, x), ...)
+    // would cause Rust's borrow checker to reject the code.
+    let uses_mem = matches!(fn_name.as_str(),
+        "mload" | "mstore" | "mstore8" | "msize" | "mcopy" | "keccak256" |
+        "call" | "delegatecall" | "staticcall" | "create" | "create2" |
+        "calldatacopy" | "returndatacopy" | "codecopy" | "extcodecopy" | "log0" |
+        "log1" | "log2" | "log3" | "log4" | "return" | "revert"
+    );
+    let (pre_stmts, args): (Vec<TokenStream>, Vec<TokenStream>) = if uses_mem && !raw_args.is_empty() {
+        let mut stmts = Vec::new();
+        let mut temps = Vec::new();
+        for (i, arg) in raw_args.into_iter().enumerate() {
+            let temp = format_ident!("__yul_arg_{}", i);
+            stmts.push(quote! { let #temp = #arg; });
+            temps.push(quote! { #temp });
+        }
+        (stmts, temps)
+    } else {
+        (Vec::new(), raw_args)
+    };
 
     // Map Yul built-in opcode names to engine functions
-    match fn_name.as_str() {
+    let result = match fn_name.as_str() {
         // Arithmetic
         "add" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::add(#a, #b) } }
         "sub" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::sub(#a, #b) } }
@@ -435,6 +457,13 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
             let fn_ident = format_ident!("yul_{}", names::to_rust_ident(&fn_name));
             quote! { #fn_ident(ctx, &mut __mem, #(#args),*) }
         }
+    };
+
+    // Wrap with pre-evaluated arg statements if needed
+    if pre_stmts.is_empty() {
+        result
+    } else {
+        quote! { { #(#pre_stmts)* #result } }
     }
 }
 

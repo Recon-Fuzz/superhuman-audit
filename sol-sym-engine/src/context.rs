@@ -323,6 +323,12 @@ impl ExecCtx {
         self.transient_storage.insert((self.this, slot), value);
     }
 
+    /// Send ETH to `target` via external call (triggers receive/fallback).
+    /// Convenience wrapper around `calls::transfer`.
+    pub fn transfer(&mut self, target: Address, amount: U256) -> crate::errors::EngineResult<()> {
+        crate::calls::transfer(self, target, amount)
+    }
+
     /// Mark an address as self-destructed: transfer balance to beneficiary.
     pub fn self_destruct(&mut self, addr: Address, beneficiary: Address) {
         let bal = self.get_balance(addr);

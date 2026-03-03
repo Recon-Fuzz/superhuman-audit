@@ -72,6 +72,11 @@ pub fn mangled_fn_name(contract_name: &str, fn_name: &str) -> String {
     format!("__{contract_name}_{}", to_rust_fn_name(fn_name))
 }
 
+/// Generate a mangled function name for a private base function with nodeId for disambiguation.
+pub fn mangled_fn_name_with_id(contract_name: &str, fn_name: &str, node_id: i64) -> String {
+    format!("__{contract_name}_{}_{}", to_rust_fn_name(fn_name), node_id)
+}
+
 /// Convert a Solidity state variable name to a Rust field name.
 pub fn to_rust_field_name(name: &str) -> String {
     let snake = name.to_snake_case();

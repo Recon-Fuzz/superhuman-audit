@@ -217,18 +217,22 @@ pub fn codegen_emit(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         let arg_refs: Vec<TokenStream> = args.iter().map(|a| quote! { &#a }).collect();
 
         // Resolve the event name and its containing contract from the callee
-        let (event_name, event_lib) = if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
+        let (event_emit_name, event_lib) = if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
             let lib = resolve_event_library(ctx, ident.referenced_declaration);
-            (Some(ident.name.clone()), lib)
+            let emit_name = crate::declarations::resolve_event_emit_name(ctx.ast, ident.referenced_declaration)
+                .unwrap_or_else(|| format!("emit_{}", names::to_rust_fn_name(&ident.name)));
+            (Some(emit_name), lib)
         } else if let Some(ASTNode::MemberAccess(ma)) = ctx.ast.locate(call.expression) {
             let lib = resolve_event_library(ctx, ma.referenced_declaration);
-            (Some(ma.member_name.clone()), lib)
+            let emit_name = crate::declarations::resolve_event_emit_name(ctx.ast, ma.referenced_declaration)
+                .unwrap_or_else(|| format!("emit_{}", names::to_rust_fn_name(&ma.member_name)));
+            (Some(emit_name), lib)
         } else {
             (None, None)
         };
 
-        if let Some(name) = event_name {
-            let fn_name = format_ident!("emit_{}", names::to_rust_fn_name(&name));
+        if let Some(emit_name) = event_emit_name {
+            let fn_name = format_ident!("{}", emit_name);
             if let Some(lib_name) = event_lib {
                 let lib_mod = format_ident!("{}", crate::names::to_rust_struct_name(&lib_name));
                 return quote! { #lib_mod::#fn_name(ctx, #(#arg_refs),*); };
@@ -760,7 +764,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                 let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
                 quote! {
                     // Marshal bytes var into __mem as ABI memory layout: [length][data...]
-                    let #var_ident: U256 = {
+                    let mut #var_ident: U256 = {
                         let __bytes_data = #var_ident.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         // Ensure free memory pointer is initialized

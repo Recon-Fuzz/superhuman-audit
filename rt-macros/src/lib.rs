@@ -17,6 +17,24 @@ fn keccak_selector(sig: &str) -> [u8; 4] {
     [output[0], output[1], output[2], output[3]]
 }
 
+/// Extract the inner type T from `EngineResult<T>`. Falls back to `()`.
+fn extract_engine_result_inner(ty: &Type) -> Type {
+    if let Type::Path(tp) = ty {
+        if let Some(seg) = tp.path.segments.last() {
+            let name = seg.ident.to_string();
+            if name == "EngineResult" || name == "Result" {
+                if let syn::PathArguments::AngleBracketed(args) = &seg.arguments {
+                    if let Some(syn::GenericArgument::Type(inner)) = args.args.first() {
+                        return inner.clone();
+                    }
+                }
+            }
+        }
+    }
+    // Default: treat as ()
+    syn::parse_quote!(())
+}
+
 /// Map a Rust type to its ABI type string for selector computation.
 fn rust_type_to_abi(ty: &Type) -> Option<String> {
     let s = quote!(#ty).to_string().replace(' ', "");
@@ -79,6 +97,8 @@ struct MethodInfo {
     abi_param_strs: Vec<String>,
     /// Whether this method has a return type (not -> () or -> EngineResult<()>)
     has_return: bool,
+    /// The inner type T from EngineResult<T> (used for TypedCallBuilder<T>)
+    return_inner_type: TokenStream2,
     /// Special: "receive", "fallback", or "normal"
     kind: MethodKind,
 }
@@ -128,7 +148,9 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
             });
 
             // Determine special kinds
-            let kind = if fn_name == "on_receive" {
+            let kind = if fn_name == "__constructor" {
+                MethodKind::Constructor
+            } else if fn_name == "on_receive" {
                 MethodKind::Receive
             } else if fn_name == "on_fallback" {
                 MethodKind::Fallback
@@ -168,14 +190,11 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
             // Build ABI signature and collect ABI param type strings
             let (abi_sig, abi_param_strs) = if let Some(ref override_sig) = sig_override {
                 // Parse param types from the override signature: "name(type1,type2,...)"
+                // Handles nested tuples like (bool,address,uint256[])
                 let param_str = override_sig
                     .find('(').and_then(|start| override_sig.rfind(')').map(|end| &override_sig[start+1..end]))
                     .unwrap_or("");
-                let param_types: Vec<String> = if param_str.is_empty() {
-                    vec![]
-                } else {
-                    param_str.split(',').map(|s| s.trim().to_string()).collect()
-                };
+                let param_types = split_abi_params(param_str);
                 (override_sig.clone(), param_types)
             } else {
                 let abi_params: Vec<String> = user_params
@@ -188,13 +207,17 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
 
             let selector = keccak_selector(&abi_sig);
 
-            // Check if has meaningful return
-            let has_return = match &method.sig.output {
-                syn::ReturnType::Default => false,
+            // Extract inner type T from EngineResult<T>
+            let (has_return, return_inner_type) = match &method.sig.output {
+                syn::ReturnType::Default => (false, quote!(())),
                 syn::ReturnType::Type(_, ty) => {
-                    let ty_str = quote!(#ty).to_string().replace(' ', "");
-                    // EngineResult<()> is effectively void
-                    ty_str != "EngineResult<()>"
+                    let inner = extract_engine_result_inner(ty);
+                    let ty_str = quote!(#inner).to_string().replace(' ', "");
+                    if ty_str == "()" {
+                        (false, quote!(()))
+                    } else {
+                        (true, quote!(#inner))
+                    }
                 }
             };
 
@@ -206,6 +229,7 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                 selector,
                 user_params,
                 has_return,
+                return_inner_type,
                 kind,
             });
         }
@@ -239,12 +263,25 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
             }
             MethodKind::Constructor => {}
             MethodKind::Normal => {
+                let ret_inner = &info.return_inner_type;
+                let ret_type_str = quote!(#ret_inner).to_string().replace(' ', "");
+                let is_value_return = ret_type_str == "Value";
+                // For Value returns, encode directly; for concrete types, convert via IntoValue first
+                let encode_result = if is_value_return {
+                    quote! { Ok(sol_sym_engine::abi::abi_encode_return(&__result)) }
+                } else {
+                    quote! {
+                        let __val = sol_sym_engine::value::IntoValue::into_value(__result);
+                        Ok(sol_sym_engine::abi::abi_encode_return(&__val))
+                    }
+                };
+
                 if info.user_params.is_empty() {
                     if info.has_return {
                         match_arms.push(quote! {
                             [#a, #b, #c, #d] => {
                                 let __result = self.#fn_ident(ctx)?;
-                                Ok(sol_sym_engine::abi::abi_encode_return(&__result))
+                                #encode_result
                             }
                         });
                     } else {
@@ -283,7 +320,7 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                                 let __decoded = sol_sym_engine::abi::abi_decode(__params, &__types)?;
                                 #(#decode_bindings)*
                                 let __result = self.#fn_ident(ctx, #(#param_vars),*)?;
-                                Ok(sol_sym_engine::abi::abi_encode_return(&__result))
+                                #encode_result
                             }
                         });
                     } else {
@@ -327,12 +364,27 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
         let method_name = format_ident!("{}", info.name.to_snake_case());
         let sig_str = &info.abi_signature;
 
+        let ret_type = &info.return_inner_type;
+        let ret_type_str = quote!(#ret_type).to_string().replace(' ', "");
+        // Use TypedCallBuilder<T> for concrete types, CallBuilder for Value (caller picks decode type)
+        let is_value_return = ret_type_str == "Value";
+
         if info.user_params.is_empty() {
-            proxy_methods.push(quote! {
-                pub fn #method_name(&self) -> recon_transpile::dsl::CallBuilder {
-                    recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
-                }
-            });
+            if is_value_return {
+                proxy_methods.push(quote! {
+                    pub fn #method_name(&self) -> recon_transpile::dsl::CallBuilder {
+                        recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
+                    }
+                });
+            } else {
+                proxy_methods.push(quote! {
+                    pub fn #method_name(&self) -> recon_transpile::dsl::TypedCallBuilder<#ret_type> {
+                        recon_transpile::dsl::TypedCallBuilder::new(
+                            recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
+                        )
+                    }
+                });
+            }
         } else {
             let mut params = Vec::new();
             let mut arg_conversions = Vec::new();
@@ -342,14 +394,49 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                     sol_sym_engine::value::IntoValue::into_value(#name)
                 });
             }
-            proxy_methods.push(quote! {
-                pub fn #method_name(&self, #(#params),*) -> recon_transpile::dsl::CallBuilder {
-                    recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
-                        .args(vec![#(#arg_conversions),*])
-                }
-            });
+            if is_value_return {
+                proxy_methods.push(quote! {
+                    pub fn #method_name(&self, #(#params),*) -> recon_transpile::dsl::CallBuilder {
+                        recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
+                            .args(vec![#(#arg_conversions),*])
+                    }
+                });
+            } else {
+                proxy_methods.push(quote! {
+                    pub fn #method_name(&self, #(#params),*) -> recon_transpile::dsl::TypedCallBuilder<#ret_type> {
+                        recon_transpile::dsl::TypedCallBuilder::new(
+                            recon_transpile::dsl::CallBuilder::new(self.addr, #sig_str)
+                                .args(vec![#(#arg_conversions),*])
+                        )
+                    }
+                });
+            }
         }
     }
+
+    // Generate Constructable impl if __constructor exists
+    let constructor_info = method_infos.iter().find(|m| m.kind == MethodKind::Constructor);
+    let constructable_impl = if let Some(ctor) = constructor_info {
+        let param_count = ctor.user_params.len();
+        let arg_clones: Vec<TokenStream2> = (0..param_count)
+            .map(|i| quote! { args[#i].clone() })
+            .collect();
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, ctx: &mut sol_sym_engine::context::ExecCtx, args: Vec<sol_sym_engine::value::Value>) -> sol_sym_engine::errors::EngineResult<()> {
+                    self.__constructor(ctx, #(#arg_clones),*)
+                }
+            }
+        }
+    } else {
+        quote! {
+            impl recon_transpile::dsl::Constructable for #struct_name {
+                fn construct(&mut self, _ctx: &mut sol_sym_engine::context::ExecCtx, _args: Vec<sol_sym_engine::value::Value>) -> sol_sym_engine::errors::EngineResult<()> {
+                    Ok(())
+                }
+            }
+        }
+    };
 
     // Strip #[sig("...")] attributes from methods before emitting the impl block
     let mut cleaned_impl = impl_block.clone();
@@ -439,28 +526,85 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
         impl #api_name {
             #(#proxy_methods)*
         }
+
+        #constructable_impl
     }
 }
 
+/// Split top-level ABI params respecting nested parens.
+/// e.g. "address,(bool,address,uint256[])" → ["address", "(bool,address,uint256[])"]
+fn split_abi_params(s: &str) -> Vec<String> {
+    if s.is_empty() {
+        return vec![];
+    }
+    let mut result = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0;
+    for (i, ch) in s.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                result.push(s[start..i].trim().to_string());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    result.push(s[start..].trim().to_string());
+    result
+}
+
 /// Generate ABI type constructor tokens from an ABI type string.
+/// Handles tuples `(T1,T2,...)`, dynamic arrays `T[]`, fixed arrays `T[N]`, and elementary types.
 fn abi_type_constructor(abi_type: &str) -> TokenStream2 {
-    match abi_type {
+    let s = abi_type.trim();
+
+    // Tuple: (T1,T2,...)
+    if s.starts_with('(') && s.ends_with(')') {
+        let inner = &s[1..s.len() - 1];
+        let parts = split_abi_params(inner);
+        let elements: Vec<TokenStream2> = parts.iter().map(|p| abi_type_constructor(p)).collect();
+        return quote! { sol_sym_engine::abi::AbiType::Tuple(vec![#(#elements),*]) };
+    }
+
+    // Dynamic array: T[]
+    if s.ends_with("[]") {
+        let inner = &s[..s.len() - 2];
+        let inner_ty = abi_type_constructor(inner);
+        return quote! { sol_sym_engine::abi::AbiType::Array(Box::new(#inner_ty)) };
+    }
+
+    // Fixed array: T[N]
+    if s.ends_with(']') {
+        if let Some(bracket_start) = s.rfind('[') {
+            let inner = &s[..bracket_start];
+            let size_str = &s[bracket_start + 1..s.len() - 1];
+            if let Ok(size) = size_str.parse::<usize>() {
+                let inner_ty = abi_type_constructor(inner);
+                return quote! { sol_sym_engine::abi::AbiType::FixedArray(Box::new(#inner_ty), #size) };
+            }
+        }
+    }
+
+    // Elementary types
+    match s {
         "address" => quote! { sol_sym_engine::abi::AbiType::Address },
         "bool" => quote! { sol_sym_engine::abi::AbiType::Bool },
         "string" => quote! { sol_sym_engine::abi::AbiType::String },
         "bytes" => quote! { sol_sym_engine::abi::AbiType::Bytes },
-        s if s.starts_with("bytes") => {
+        _ if s.starts_with("bytes") => {
             if let Ok(n) = s[5..].parse::<u8>() {
                 quote! { sol_sym_engine::abi::AbiType::FixedBytes(#n) }
             } else {
                 quote! { sol_sym_engine::abi::AbiType::Uint(256) }
             }
         }
-        s if s.starts_with("uint") => {
+        _ if s.starts_with("uint") => {
             let bits: u16 = s[4..].parse().unwrap_or(256);
             quote! { sol_sym_engine::abi::AbiType::Uint(#bits) }
         }
-        s if s.starts_with("int") => {
+        _ if s.starts_with("int") => {
             let bits: u16 = s[3..].parse().unwrap_or(256);
             quote! { sol_sym_engine::abi::AbiType::Int(#bits) }
         }

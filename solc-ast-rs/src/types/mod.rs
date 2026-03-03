@@ -1,6 +1,6 @@
 mod type_node;
 mod builtins;
-mod abi;
+pub mod abi;
 pub mod eval_const;
 pub mod infer;
 pub mod polymorphic;

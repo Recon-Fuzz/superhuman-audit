@@ -4,11 +4,95 @@
 //! standard Hevm address `0x7109709ECfa91a80626fF3989D68f67F5b1DD12D`.
 //! This handler decodes the selector and applies the cheatcode effect to `ExecCtx`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use alloy_primitives::{keccak256, Address, U256};
+use k256::ecdsa::{SigningKey, signature::hazmat::PrehashSigner};
 
 use crate::calls::{CallHandler, CallKind, CallResult};
 use crate::context::{ExecCtx, PrankInfo};
 use crate::errors::{EngineResult, Revert};
+
+// ── Key Registry ──────────────────────────────────────────────────────────
+
+thread_local! {
+    static KEY_REGISTRY: RefCell<HashMap<Address, U256>> = RefCell::new(HashMap::new());
+}
+
+/// Register a private key for an address (called automatically by `make_addr`).
+pub fn register_key(addr: Address, pk: U256) {
+    KEY_REGISTRY.with(|r| r.borrow_mut().insert(addr, pk));
+}
+
+/// Look up the private key for an address previously created via `make_addr`.
+pub fn lookup_key(addr: Address) -> Option<U256> {
+    KEY_REGISTRY.with(|r| r.borrow().get(&addr).copied())
+}
+
+// ── Signing API ───────────────────────────────────────────────────────────
+
+/// Sign a 32-byte digest with a secp256k1 private key.
+/// Returns `(v, r, s)` matching Foundry's `vm.sign(pk, digest)`.
+pub fn sign(private_key: U256, digest: [u8; 32]) -> (u8, U256, U256) {
+    let signing_key = SigningKey::from_bytes((&private_key.to_be_bytes::<32>()).into())
+        .expect("invalid private key");
+    let (sig, recid) = signing_key
+        .sign_prehash(&digest)
+        .expect("signing failed");
+    let r = U256::from_be_slice(&sig.r().to_bytes());
+    let s = U256::from_be_slice(&sig.s().to_bytes());
+    let v = recid.to_byte() + 27;
+    (v, r, s)
+}
+
+/// A named signer with a deterministic address and private key.
+///
+/// ```ignore
+/// let alice = Signer::new("alice");
+/// let (v, r, s) = alice.sign(digest);
+/// ```
+pub struct Signer {
+    pub address: Address,
+    pub private_key: U256,
+}
+
+impl Signer {
+    /// Create a signer from a name (wraps `make_addr`).
+    pub fn new(name: &str) -> Self {
+        let (address, private_key) = make_addr(name);
+        Self { address, private_key }
+    }
+
+    /// Sign a 32-byte digest. Returns `(v, r, s)`.
+    pub fn sign(&self, digest: [u8; 32]) -> (u8, U256, U256) {
+        sign(self.private_key, digest)
+    }
+
+    /// Sign EIP-712 typed data. Returns `(v, r, s)`.
+    pub fn sign_typed_data(
+        &self,
+        domain_separator: [u8; 32],
+        struct_hash: [u8; 32],
+    ) -> (u8, U256, U256) {
+        let mut buf = [0u8; 66];
+        buf[0] = 0x19;
+        buf[1] = 0x01;
+        buf[2..34].copy_from_slice(&domain_separator);
+        buf[34..66].copy_from_slice(&struct_hash);
+        let digest = keccak256(&buf);
+        sign(self.private_key, digest.0)
+    }
+}
+
+/// Sign a digest using the key registered for `addr` (via `make_addr`).
+/// Panics if the address has no registered key.
+pub fn sign_with_addr(addr: Address, digest: [u8; 32]) -> (u8, U256, U256) {
+    let pk = lookup_key(addr).unwrap_or_else(|| {
+        panic!("No private key registered for address {addr}. Use make_addr() first.")
+    });
+    sign(pk, digest)
+}
 
 /// The standard Hevm cheatcode address used by Foundry/Chimera.
 pub const HEVM_ADDRESS: Address = Address::new([
@@ -78,12 +162,27 @@ fn decode_string(data: &[u8]) -> Result<String, Revert> {
         .map_err(|_| Revert::error("vm: invalid UTF-8 in string"))
 }
 
+/// Derive an Ethereum address from a secp256k1 private key.
+/// This is the standard derivation: pubkey → keccak256(uncompressed[1..]) → last 20 bytes.
+pub fn addr_from_pk(pk: U256) -> Address {
+    let signing_key =
+        k256::ecdsa::SigningKey::from_bytes((&pk.to_be_bytes::<32>()).into())
+            .expect("invalid private key");
+    let vk = signing_key.verifying_key();
+    let pubkey = vk.to_encoded_point(false);
+    let hash = keccak256(&pubkey.as_bytes()[1..]); // skip 0x04 prefix
+    Address::from_slice(&hash[12..])
+}
+
 /// Derive a deterministic address from a name string (mirrors Foundry's makeAddr).
 /// Returns (address, private_key).
+///
+/// The private key is `keccak256(name)` and the address is derived via secp256k1
+/// public key recovery, matching Foundry's `vm.addr(uint256(keccak256(name)))`.
 pub fn make_addr(name: &str) -> (Address, U256) {
     let pk = U256::from_be_slice(keccak256(name.as_bytes()).as_slice());
-    let hash = keccak256(pk.to_be_bytes::<32>().as_slice());
-    let addr = Address::from_slice(&hash[12..]);
+    let addr = addr_from_pk(pk);
+    register_key(addr, pk);
     (addr, pk)
 }
 
@@ -208,10 +307,9 @@ impl CallHandler for VmHandler {
                 Ok(CallResult { success: true, return_data: ret })
             }
             ADDR_SEL => {
-                // addr(uint256) -> address
+                // addr(uint256) -> address — secp256k1 public key derivation
                 let pk = decode_uint256(data)?;
-                let hash = keccak256(&pk.to_be_bytes::<32>());
-                let addr = Address::from_slice(&hash[12..]);
+                let addr = addr_from_pk(pk);
                 let mut ret = vec![0u8; 32];
                 ret[12..32].copy_from_slice(addr.as_slice());
                 Ok(CallResult { success: true, return_data: ret })
@@ -458,9 +556,8 @@ mod tests {
         let result = handler.handle_call(&mut ctx, CallKind::Call, U256::ZERO, &cd).unwrap();
         assert!(result.success);
         assert_eq!(result.return_data.len(), 32);
-        // Verify it matches our derivation
-        let hash = alloy_primitives::keccak256(&pk.to_be_bytes::<32>());
-        let expected = Address::from_slice(&hash[12..]);
+        // Verify it matches secp256k1 derivation
+        let expected = addr_from_pk(pk);
         let got = Address::from_slice(&result.return_data[12..32]);
         assert_eq!(got, expected);
     }
@@ -509,5 +606,61 @@ mod tests {
         let handler = VmHandler;
         let cloned = handler.clone_handler();
         assert!(cloned.is_some());
+    }
+
+    #[test]
+    fn test_make_addr_foundry_compatible() {
+        // Foundry's makeAddr("alice") produces this address and key
+        let (addr, pk) = make_addr("alice");
+        let expected_addr: Address = "0x328809Bc894f92807417D2dAD6b7C998c1aFdac6"
+            .parse()
+            .unwrap();
+        let expected_pk = U256::from_str_radix(
+            "70564938991660933374592024341600875602376452319261984317470407481576058979585",
+            10,
+        )
+        .unwrap();
+        assert_eq!(pk, expected_pk, "private key mismatch");
+        assert_eq!(addr, expected_addr, "address mismatch");
+    }
+
+    #[test]
+    fn test_sign_roundtrip() {
+        // Sign a digest and verify via ecrecover
+        let (addr, pk) = make_addr("signer");
+        let digest = keccak256(b"test message");
+        let (v, r, s) = sign(pk, digest.0);
+
+        // ecrecover: recover address from (v, r, s, digest)
+        let recid = k256::ecdsa::RecoveryId::from_byte(v - 27).unwrap();
+        let mut sig_bytes = [0u8; 64];
+        sig_bytes[..32].copy_from_slice(&r.to_be_bytes::<32>());
+        sig_bytes[32..].copy_from_slice(&s.to_be_bytes::<32>());
+        let sig = k256::ecdsa::Signature::from_bytes((&sig_bytes).into()).unwrap();
+        let vk = k256::ecdsa::VerifyingKey::recover_from_prehash(&digest.0, &sig, recid).unwrap();
+        let pubkey = vk.to_encoded_point(false);
+        let recovered_hash = keccak256(&pubkey.as_bytes()[1..]);
+        let recovered_addr = Address::from_slice(&recovered_hash[12..]);
+        assert_eq!(recovered_addr, addr);
+    }
+
+    #[test]
+    fn test_sign_with_addr() {
+        let (addr, _) = make_addr("registry_test");
+        let digest = [0xABu8; 32];
+        let (v, r, s) = sign_with_addr(addr, digest);
+        assert!(v == 27 || v == 28);
+        assert!(r > U256::ZERO);
+        assert!(s > U256::ZERO);
+    }
+
+    #[test]
+    fn test_signer_struct() {
+        let signer = Signer::new("test_signer");
+        let digest = keccak256(b"hello");
+        let (v, r, s) = signer.sign(digest.0);
+        assert!(v == 27 || v == 28);
+        assert!(r > U256::ZERO);
+        assert!(s > U256::ZERO);
     }
 }

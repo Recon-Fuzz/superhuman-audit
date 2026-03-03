@@ -119,8 +119,8 @@ impl World {
         Address::from_slice(&hash[12..])
     }
 
-    /// Deploy a contract handler and return its address.
-    pub fn deploy(
+    /// Deploy a contract handler and return its address (low-level).
+    pub fn deploy_handler(
         &mut self,
         name: &str,
         handler: Box<dyn CallHandler>,
@@ -395,6 +395,35 @@ impl World {
         self.ctx.block.timestamp
     }
 
+    /// Call a contract handler directly with a specific sender and target address.
+    /// Saves/restores `msg.sender` and `this` automatically.
+    ///
+    /// ```ignore
+    /// w.call_as::<InvestmentVault, _>(owner, vault_addr, |vault, ctx| {
+    ///     vault.reallocate(ctx, alloc).unwrap();
+    /// });
+    /// ```
+    pub fn call_as<T: 'static, R>(
+        &mut self,
+        sender: Address,
+        target: Address,
+        f: impl FnOnce(&mut T, &mut ExecCtx) -> R,
+    ) -> R {
+        let saved_sender = self.ctx.msg.sender;
+        let saved_this = self.ctx.this;
+        self.ctx.msg.sender = sender;
+        self.ctx.this = target;
+        let mut handler = self.registry.borrow_mut().handlers.remove(&target)
+            .expect("call_as: no handler at target address");
+        let contract = handler.as_any_mut().downcast_mut::<T>()
+            .expect("call_as: handler type mismatch");
+        let result = f(contract, &mut self.ctx);
+        self.registry.borrow_mut().handlers.insert(target, handler);
+        self.ctx.msg.sender = saved_sender;
+        self.ctx.this = saved_this;
+        result
+    }
+
     /// Execute a closure with `sender` as the pranked msg.sender.
     /// Restores the previous prank state after the closure returns.
     pub fn as_sender<F, R>(&mut self, sender: Address, f: F) -> R
@@ -410,6 +439,7 @@ impl World {
         self.ctx.vm_state.prank = prev;
         result
     }
+
 }
 
 #[cfg(test)]
@@ -431,7 +461,7 @@ mod tests {
     fn test_deploy() {
         let mut world = World::new(2);
         let mock = MockCallHandler::new();
-        let addr = world.deploy("TestContract", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("TestContract", Box::new(mock), vec![]);
         assert_ne!(addr, Address::ZERO);
         assert_eq!(world.deployed.get("TestContract"), Some(&addr));
     }
@@ -440,11 +470,11 @@ mod tests {
     fn test_deterministic_deploy() {
         let mut world1 = World::new(1);
         let mock1 = MockCallHandler::new();
-        let addr1 = world1.deploy("A", Box::new(mock1), vec![]);
+        let addr1 = world1.deploy_handler("A", Box::new(mock1), vec![]);
 
         let mut world2 = World::new(1);
         let mock2 = MockCallHandler::new();
-        let addr2 = world2.deploy("A", Box::new(mock2), vec![]);
+        let addr2 = world2.deploy_handler("A", Box::new(mock2), vec![]);
 
         assert_eq!(addr1, addr2);
     }
@@ -456,7 +486,7 @@ mod tests {
         let mut ret = vec![0u8; 32];
         ret[31] = 1; // true
         mock.on_selector([0xa9, 0x05, 0x9c, 0xbb], ret.clone());
-        let addr = world.deploy("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
 
         let result = world.call(
             world.deployer,
@@ -489,7 +519,7 @@ mod tests {
     fn test_call_view_no_state_change() {
         let mut world = World::new(1);
         let mock = MockCallHandler::new();
-        let addr = world.deploy("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
 
         let initial_balance = world.balance_of(world.deployer);
         let _ = world.call_view(world.deployer, addr, [0x00; 4], vec![]);
@@ -501,7 +531,7 @@ mod tests {
         let mut world = World::new(1);
         let mut mock = MockCallHandler::new();
         mock.will_revert();
-        let addr = world.deploy("Reverter", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Reverter", Box::new(mock), vec![]);
 
         world.expect_revert = Some(ExpectRevert { selector: None });
         let result = world.call(world.deployer, addr, [0x01; 4], vec![], U256::ZERO);
@@ -513,7 +543,7 @@ mod tests {
     fn test_all_addresses() {
         let mut world = World::new(2);
         let mock = MockCallHandler::new();
-        let addr = world.deploy("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
 
         let addrs = world.all_addresses();
         assert!(addrs.contains(&world.deployer));

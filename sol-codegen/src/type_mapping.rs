@@ -153,6 +153,40 @@ impl TypeInfo {
         Self { bits: 256, signed: false, kind: TypeKind::Value }
     }
 
+    /// Generate an `abi::AbiType` constructor expression for this type.
+    /// Used in generated `AbiReturn` impls for struct return decoding.
+    pub fn abi_type_tokens(&self) -> TokenStream {
+        match &self.kind {
+            TypeKind::Uint => {
+                let bits = self.bits;
+                quote! { sol_sym_engine::abi::AbiType::Uint(#bits) }
+            }
+            TypeKind::Int => {
+                let bits = self.bits;
+                quote! { sol_sym_engine::abi::AbiType::Int(#bits) }
+            }
+            TypeKind::Bool => quote! { sol_sym_engine::abi::AbiType::Bool },
+            TypeKind::Address => quote! { sol_sym_engine::abi::AbiType::Address },
+            TypeKind::FixedBytes(size) => {
+                let s = *size;
+                quote! { sol_sym_engine::abi::AbiType::FixedBytes(#s) }
+            }
+            TypeKind::DynamicBytes => quote! { sol_sym_engine::abi::AbiType::Bytes },
+            TypeKind::String => quote! { sol_sym_engine::abi::AbiType::String },
+            TypeKind::DynamicArray(inner) => {
+                let inner_tokens = inner.abi_type_tokens();
+                quote! { sol_sym_engine::abi::AbiType::Array(Box::new(#inner_tokens)) }
+            }
+            TypeKind::FixedArray(inner, size) => {
+                let inner_tokens = inner.abi_type_tokens();
+                let n = *size;
+                quote! { sol_sym_engine::abi::AbiType::FixedArray(Box::new(#inner_tokens), #n) }
+            }
+            // Mappings, tuples, generic Value — fall back to uint256
+            _ => quote! { sol_sym_engine::abi::AbiType::Uint(256) },
+        }
+    }
+
     /// Generate a default Value expression for this type.
     pub fn default_value_tokens(&self) -> TokenStream {
         match &self.kind {

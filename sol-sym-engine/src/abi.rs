@@ -32,7 +32,9 @@ pub fn event_topic(signature: &str) -> [u8; 32] {
 /// Check if a Value is a dynamic type (requires head/tail encoding).
 fn is_dynamic(val: &Value) -> bool {
     match val {
-        Value::Bytes(_) | Value::String(_) | Value::Array(_) | Value::Tuple(_) => true,
+        Value::Bytes(_) | Value::String(_) | Value::Array(_) => true,
+        // Tuples are only dynamic if any element is dynamic (matches AbiType::Tuple behavior)
+        Value::Tuple(elems) => elems.iter().any(is_dynamic),
         Value::Struct(map) => map.values().any(is_dynamic),
         _ => false,
     }
@@ -55,6 +57,22 @@ fn encode_head(val: &Value) -> Vec<u8> {
         Value::FixedBytes { val, .. } => val.to_vec(),
         Value::Enum(e) => U256::from(*e).to_be_bytes::<32>().to_vec(),
         Value::Default => vec![0u8; 32],
+        // Static tuples: inline all elements
+        Value::Tuple(elems) if !is_dynamic(val) => {
+            let mut encoded = Vec::new();
+            for elem in elems {
+                encoded.extend_from_slice(&encode_head(elem));
+            }
+            encoded
+        }
+        // Static structs: inline all field values
+        Value::Struct(map) if !is_dynamic(val) => {
+            let mut encoded = Vec::new();
+            for v in map.values() {
+                encoded.extend_from_slice(&encode_head(v));
+            }
+            encoded
+        }
         // Dynamic types should NOT be passed here — they go through encode_dynamic
         _ => vec![0u8; 32],
     }
@@ -131,8 +149,15 @@ pub fn abi_encode(values: &[Value]) -> Vec<u8> {
         return encoded;
     }
 
-    // Head size = number of values × 32 bytes
-    let head_size = values.len() * 32;
+    // Head size: 32 bytes per dynamic value (offset pointer),
+    // or actual encoded size for static values (may be >32 for static tuples/structs).
+    let head_size: usize = values.iter().map(|v| {
+        if is_dynamic(v) {
+            32 // offset pointer
+        } else {
+            encode_head(v).len() // actual static encoding size
+        }
+    }).sum();
 
     // First pass: encode all tails for dynamic values
     let mut tails: Vec<Option<Vec<u8>>> = Vec::with_capacity(values.len());
@@ -256,6 +281,7 @@ pub enum AbiType {
     Array(Box<AbiType>), // T[]
     FixedArray(Box<AbiType>, usize), // T[N]
     Tuple(Vec<AbiType>), // (T1, T2, ...)
+    Function,        // function (bytes24: 20-byte address + 4-byte selector)
 }
 
 impl AbiType {
@@ -265,6 +291,7 @@ impl AbiType {
             AbiType::Bytes | AbiType::String | AbiType::Array(_) => true,
             AbiType::Tuple(types) => types.iter().any(|t| t.is_dynamic()),
             AbiType::FixedArray(inner, _) => inner.is_dynamic(),
+            // Function, Uint, Int, Bool, Address, FixedBytes are all static
             _ => false,
         }
     }
@@ -385,6 +412,15 @@ fn decode_value(data: &[u8], base: usize, offset: usize, abi_type: &AbiType) -> 
             }
             Ok((Value::Array(elements), elem_offset))
         }
+        AbiType::Function => {
+            // function = bytes24 (20-byte address + 4-byte selector), left-aligned in 32 bytes
+            if offset + 32 > data.len() {
+                return Err(Revert::error("ABI decode: insufficient data"));
+            }
+            let mut val = [0u8; 32];
+            val.copy_from_slice(&data[offset..offset + 32]);
+            Ok((Value::FixedBytes { size: 24, val }, offset + 32))
+        }
         AbiType::Tuple(types) => {
             if abi_type.is_dynamic() {
                 // Dynamic tuple: head has offset, tail has encoded tuple
@@ -438,6 +474,28 @@ pub fn abi_decode_calldata(data: &[u8], types: &[AbiType]) -> EngineResult<Vec<V
         return Err(Revert::error("calldata too short for selector"));
     }
     abi_decode(&data[4..], types)
+}
+
+/// Convenience: decode return data given a comma-separated type string.
+///
+/// Example: `abi_decode_returns(data, "address[],uint256[],uint256[]")`
+pub fn abi_decode_returns(data: &[u8], type_list: &str) -> EngineResult<Vec<Value>> {
+    let types: Vec<AbiType> = type_list
+        .split(',')
+        .map(|s| parse_abi_type(s.trim()).ok_or_else(|| Revert::error(format!("unknown ABI type: {}", s.trim()))))
+        .collect::<EngineResult<Vec<_>>>()?;
+    abi_decode(data, &types)
+}
+
+/// Decode return data into a typed result via `FromAbiValues`.
+///
+/// ```ignore
+/// let (users, _coll, debts): (Vec<Address>, Vec<U256>, Vec<U256>) =
+///     abi::decode_as(&data, "address[],uint256[],uint256[]")?;
+/// ```
+pub fn decode_as<T: crate::value::FromAbiValues>(data: &[u8], type_list: &str) -> EngineResult<T> {
+    let values = abi_decode_returns(data, type_list)?;
+    Ok(T::from_abi_values(&values))
 }
 
 /// Convenience: decode a single value from ABI data (no type needed, returns raw U256).
@@ -505,9 +563,10 @@ pub fn parse_abi_type(type_str: &str) -> Option<AbiType> {
 
     match s {
         "bool" => Some(AbiType::Bool),
-        "address" => Some(AbiType::Address),
+        "address" | "address payable" => Some(AbiType::Address),
         "bytes" => Some(AbiType::Bytes),
         "string" => Some(AbiType::String),
+        "function" => Some(AbiType::Function),
         _ => None,
     }
 }
@@ -549,6 +608,35 @@ fn split_tuple_types(s: &str) -> Vec<String> {
 // Error/Revert Encoding Helpers
 // =============================================================================
 
+/// Infer an ABI type string from a runtime Value (for building error signatures).
+fn infer_abi_type_string(v: &Value) -> std::string::String {
+    match v {
+        Value::Address(_) => "address".to_string(),
+        Value::Bool(_) => "bool".to_string(),
+        Value::String(_) => "string".to_string(),
+        Value::Bytes(_) => "bytes".to_string(),
+        Value::FixedBytes { size, .. } => format!("bytes{}", size),
+        Value::Int { bits, .. } => format!("int{}", bits),
+        Value::Uint { bits, .. } => format!("uint{}", bits),
+        Value::Enum(_) => "uint8".to_string(),
+        Value::Array(elems) => {
+            let inner = elems.first()
+                .map(infer_abi_type_string)
+                .unwrap_or_else(|| "uint256".to_string());
+            format!("{}[]", inner)
+        }
+        Value::Tuple(elems) => {
+            let inner: Vec<std::string::String> = elems.iter().map(infer_abi_type_string).collect();
+            format!("({})", inner.join(","))
+        }
+        Value::Struct(map) => {
+            let inner: Vec<std::string::String> = map.values().map(infer_abi_type_string).collect();
+            format!("({})", inner.join(","))
+        }
+        _ => "uint256".to_string(),
+    }
+}
+
 /// Encode a custom error revert: selector + ABI-encoded args.
 pub fn encode_custom_error(signature: &str, args: &[Value]) -> Revert {
     // If signature already contains '(', use it directly.
@@ -556,26 +644,7 @@ pub fn encode_custom_error(signature: &str, args: &[Value]) -> Revert {
     let full_sig = if signature.contains('(') {
         signature.to_string()
     } else {
-        let type_strs: Vec<&str> = args.iter().map(|v| match v {
-            Value::Address(_) => "address",
-            Value::Bool(_) => "bool",
-            Value::String(_) => "string",
-            Value::Bytes(_) => "bytes",
-            Value::FixedBytes { size, .. } => match size {
-                1 => "bytes1", 4 => "bytes4", 20 => "bytes20", 32 => "bytes32",
-                _ => "bytes32",
-            },
-            Value::Int { bits, .. } => match bits {
-                8 => "int8", 16 => "int16", 32 => "int32", 64 => "int64",
-                128 => "int128", 256 => "int256", _ => "int256",
-            },
-            Value::Uint { bits, .. } => match bits {
-                8 => "uint8", 16 => "uint16", 32 => "uint32", 64 => "uint64",
-                128 => "uint128", 256 => "uint256", _ => "uint256",
-            },
-            Value::Array(_) => "uint256[]",
-            _ => "uint256",
-        }).collect();
+        let type_strs: Vec<std::string::String> = args.iter().map(|v| infer_abi_type_string(v)).collect();
         format!("{}({})", signature, type_strs.join(","))
     };
     let sel = error_selector(&full_sig);
@@ -652,6 +721,8 @@ pub fn abi_encode_value(val: &Value) -> Vec<u8> {
 pub fn abi_encode_return(val: &Value) -> Vec<u8> {
     match val {
         Value::Tuple(elements) => abi_encode(elements),
+        // Struct returns are ABI-encoded as a tuple of their field values
+        Value::Struct(map) => abi_encode(&map.values().cloned().collect::<Vec<_>>()),
         other => abi_encode(&[other.clone()]),
     }
 }
@@ -890,6 +961,106 @@ mod tests {
 
         let decoded = abi_decode(&encoded, &[AbiType::Int(256)]).unwrap();
         assert_eq!(decoded[0].to_i256(), I256::try_from(-1i64).unwrap());
+    }
+
+    #[test]
+    fn test_parse_abi_type_address_payable() {
+        assert_eq!(parse_abi_type("address payable"), Some(AbiType::Address));
+    }
+
+    #[test]
+    fn test_parse_abi_type_function() {
+        assert_eq!(parse_abi_type("function"), Some(AbiType::Function));
+    }
+
+    #[test]
+    fn test_function_type_encode_decode() {
+        // function = bytes24 (20-byte address + 4-byte selector)
+        let mut val_bytes = [0u8; 32];
+        val_bytes[..20].copy_from_slice(&[0xAB; 20]); // address
+        val_bytes[20..24].copy_from_slice(&[0x01, 0x02, 0x03, 0x04]); // selector
+        let val = Value::FixedBytes { size: 24, val: val_bytes };
+        let encoded = abi_encode(&[val]);
+        assert_eq!(encoded.len(), 32);
+
+        let decoded = abi_decode(&encoded, &[AbiType::Function]).unwrap();
+        match &decoded[0] {
+            Value::FixedBytes { size, val } => {
+                assert_eq!(*size, 24);
+                assert_eq!(&val[..20], &[0xAB; 20]);
+                assert_eq!(&val[20..24], &[0x01, 0x02, 0x03, 0x04]);
+            }
+            _ => panic!("expected FixedBytes"),
+        }
+    }
+
+    #[test]
+    fn test_function_type_not_dynamic() {
+        assert!(!AbiType::Function.is_dynamic());
+    }
+
+    #[test]
+    fn test_nested_array_parse() {
+        // uint256[][] should parse
+        let t = parse_abi_type("uint256[][]").unwrap();
+        assert_eq!(t, AbiType::Array(Box::new(AbiType::Array(Box::new(AbiType::Uint(256))))));
+
+        // uint256[3][] should parse
+        let t = parse_abi_type("uint256[3][]").unwrap();
+        assert_eq!(t, AbiType::Array(Box::new(AbiType::FixedArray(Box::new(AbiType::Uint(256)), 3))));
+    }
+
+    #[test]
+    fn test_nested_array_encode_decode() {
+        // uint256[][] — [[1,2],[3]]
+        let inner1 = Value::Array(vec![
+            Value::uint(256, U256::from(1)),
+            Value::uint(256, U256::from(2)),
+        ]);
+        let inner2 = Value::Array(vec![
+            Value::uint(256, U256::from(3)),
+        ]);
+        let outer = Value::Array(vec![inner1, inner2]);
+        let encoded = abi_encode(&[outer]);
+
+        let types = vec![AbiType::Array(Box::new(AbiType::Array(Box::new(AbiType::Uint(256)))))];
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        match &decoded[0] {
+            Value::Array(outer) => {
+                assert_eq!(outer.len(), 2);
+                match &outer[0] {
+                    Value::Array(inner) => {
+                        assert_eq!(inner.len(), 2);
+                        assert_eq!(inner[0].to_u256(), U256::from(1));
+                        assert_eq!(inner[1].to_u256(), U256::from(2));
+                    }
+                    _ => panic!("expected inner array"),
+                }
+                match &outer[1] {
+                    Value::Array(inner) => {
+                        assert_eq!(inner.len(), 1);
+                        assert_eq!(inner[0].to_u256(), U256::from(3));
+                    }
+                    _ => panic!("expected inner array"),
+                }
+            }
+            _ => panic!("expected outer array"),
+        }
+    }
+
+    #[test]
+    fn test_infer_abi_type_string() {
+        assert_eq!(infer_abi_type_string(&Value::Address(Address::ZERO)), "address");
+        assert_eq!(infer_abi_type_string(&Value::Bool(true)), "bool");
+        assert_eq!(infer_abi_type_string(&Value::uint(128, U256::ZERO)), "uint128");
+        assert_eq!(
+            infer_abi_type_string(&Value::Array(vec![Value::Address(Address::ZERO)])),
+            "address[]"
+        );
+        assert_eq!(
+            infer_abi_type_string(&Value::Tuple(vec![Value::uint(256, U256::ZERO), Value::Bool(true)])),
+            "(uint256,bool)"
+        );
     }
 
     #[test]

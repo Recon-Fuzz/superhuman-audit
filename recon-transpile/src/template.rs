@@ -47,15 +47,8 @@ pub use sol_sym_engine::yul_ops;
 pub use alloy_primitives::{Address, U256, I256, keccak256};
 pub use indexmap::IndexMap;
 pub use sol_sym_engine::value::IntoValue;
-pub use recon_transpile::dsl::{CallBuilder, DeployBuilder, ContractApi, deploy, rt_contract};
+pub use recon_transpile::dsl::{CallBuilder, TypedCallBuilder, DeployBuilder, CreateBuilder, DeployTarget, ContractApi, Constructable, AddressExt, ExecCtxDeploy, deploy, rt_contract};
 pub mod contracts;
-
-/// HEVM cheatcode address constant (matches Hevm.sol's `IHevm constant vm`).
-/// Used by transpiled code that references `vm.prank()`, `vm.warp()`, etc.
-#[allow(non_snake_case)]
-pub fn VM() -> Value {
-    Value::Address(alloy_primitives::address!("7109709ECfa91a80626fF3989D68f67F5b1DD12D"))
-}
 "#
 }
 
@@ -244,7 +237,7 @@ pub fn gen_state_machine_test(harness: &HarnessInfo) -> String {
     let mut deploy_lines = Vec::new();
     for dep in &harness.deployed_contracts {
         deploy_lines.push(format!(
-            "        let {snake}_addr = world.deploy(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+            "        let {snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
             snake = dep.contract_name.to_snake_case(),
             name = dep.contract_name,
         ));
@@ -252,7 +245,7 @@ pub fn gen_state_machine_test(harness: &HarnessInfo) -> String {
 
     // Generate the harness deploy
     deploy_lines.push(format!(
-        "        let harness_addr = world.deploy(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+        "        let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
         name = harness.contract_name,
     ));
 
@@ -574,13 +567,13 @@ pub fn gen_harness_test_file_runtime(
     let mut deploy_lines = Vec::new();
     for dep in &harness.deployed_contracts {
         deploy_lines.push(format!(
-            "    let _{snake}_addr = world.deploy(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+            "    let _{snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
             snake = dep.contract_name.to_snake_case(),
             name = dep.contract_name,
         ));
     }
     deploy_lines.push(format!(
-        "    let harness_addr = world.deploy(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+        "    let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
         name = harness.contract_name,
     ));
 

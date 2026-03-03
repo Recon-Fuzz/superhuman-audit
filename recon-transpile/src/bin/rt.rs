@@ -27,6 +27,9 @@ enum Commands {
         /// Skip `forge build` (assume already built)
         #[arg(long)]
         skip_forge: bool,
+        /// Include test/ and script/ files (normally excluded)
+        #[arg(long)]
+        no_ignore: bool,
     },
     /// Transpile + scaffold proptest-state-machine harnesses
     Build {
@@ -70,9 +73,9 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Transpile { foundry_root, output, skip_forge } => {
+        Commands::Transpile { foundry_root, output, skip_forge, no_ignore } => {
             run_forge_build(&foundry_root, skip_forge);
-            match transpile_all(&foundry_root, &output) {
+            match transpile_all(&foundry_root, &output, no_ignore) {
                 Ok(count) => eprintln!("[rt] Transpiled {} source units → {}", count, output.display()),
                 Err(e) => fatal(&e),
             }
@@ -136,7 +139,7 @@ fn run_forge_build(foundry_root: &Path, skip: bool) {
     }
 }
 
-fn transpile_all(foundry_root: &Path, output: &Path) -> Result<usize, String> {
+fn transpile_all(foundry_root: &Path, output: &Path, no_ignore: bool) -> Result<usize, String> {
     let build_info_path = find_build_info(foundry_root).map_err(|e| format!("{}", e))?;
     let (ctx, _) = parse_build_info(&build_info_path).map_err(|e| format!("{}", e))?;
 
@@ -144,9 +147,12 @@ fn transpile_all(foundry_root: &Path, output: &Path) -> Result<usize, String> {
     for (id, node) in ctx.iter() {
         if let ASTNode::SourceUnit(su) = node {
             let p = su.absolute_path.to_lowercase();
+            // forge-std is ALWAYS ignored (too large, not needed for transpilation)
             if p.contains("forge-std") || p.contains("forge_std") { continue; }
-            if p.starts_with("test/") || p.starts_with("script/") { continue; }
-            if p.contains("/test/") || p.contains("/script/") { continue; }
+            if !no_ignore {
+                if p.starts_with("test/") || p.starts_with("script/") { continue; }
+                if p.contains("/test/") || p.contains("/script/") { continue; }
+            }
             source_filter.insert(*id);
         }
     }

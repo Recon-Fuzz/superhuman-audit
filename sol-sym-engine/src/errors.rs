@@ -69,6 +69,36 @@ impl Revert {
             data,
         }
     }
+
+    /// Encode the revert reason as raw bytes (matching EVM returndata on revert).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        match self {
+            Revert::Panic { code } => {
+                // Panic(uint256): selector 0x4e487b71 + uint256 code
+                let mut data = vec![0x4e, 0x48, 0x7b, 0x71];
+                data.extend_from_slice(&alloy_primitives::U256::from(*code).to_be_bytes::<32>());
+                data
+            }
+            Revert::Error { message } => {
+                // Error(string): selector 0x08c379a0 + abi-encoded string
+                let mut data = vec![0x08, 0xc3, 0x79, 0xa0];
+                // offset (32) + length + padded string
+                data.extend_from_slice(&alloy_primitives::U256::from(32).to_be_bytes::<32>());
+                data.extend_from_slice(&alloy_primitives::U256::from(message.len()).to_be_bytes::<32>());
+                data.extend_from_slice(message.as_bytes());
+                // Pad to 32-byte boundary
+                let pad = (32 - (message.len() % 32)) % 32;
+                data.extend(std::iter::repeat(0u8).take(pad));
+                data
+            }
+            Revert::Custom { selector, data } => {
+                let mut out = selector.to_vec();
+                out.extend_from_slice(data);
+                out
+            }
+            Revert::Raw { data } => data.clone(),
+        }
+    }
 }
 
 /// Result type for engine operations.
