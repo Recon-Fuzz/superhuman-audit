@@ -95,6 +95,18 @@ fn get_arg_ident(ctx: &CodegenCtx, node_id: NodeId) -> TokenStream {
 
 /// Generate write-back tokens for a storage-param argument after the call returns.
 /// Returns None if the arg doesn't need write-back (e.g., it's a pure expression).
+/// Get the type_string of an expression node.
+fn expr_type_string(ctx: &CodegenCtx, node_id: NodeId) -> Option<String> {
+    match ctx.ast.locate(node_id)? {
+        ASTNode::Identifier(n) => Some(n.expr.type_string.clone()),
+        ASTNode::IndexAccess(n) => Some(n.expr.type_string.clone()),
+        ASTNode::MemberAccess(n) => Some(n.expr.type_string.clone()),
+        ASTNode::FunctionCall(n) => Some(n.expr.type_string.clone()),
+        ASTNode::Literal(n) => Some(n.expr.type_string.clone()),
+        _ => None,
+    }
+}
+
 fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStream) -> Option<TokenStream> {
     let node = ctx.ast.locate(arg_node_id)?;
     match node {
@@ -117,12 +129,9 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
             // Field access on a struct — write back via set_field on the base expression.
             // e.g., set._inner → set.set_field("_inner", __arg_0)
             let field_str = &ma.member_name;
-            // Recursively resolve the base expression for the write-back target.
-            // For an identifier base (e.g., `set`), we write directly to it.
             if let Some(ASTNode::Identifier(base_ident)) = ctx.ast.locate(ma.expression) {
                 let ref_id = base_ident.referenced_declaration;
                 if ctx.is_storage_param(ref_id) {
-                    // Base is a storage param passed by &mut — write back field on it
                     let var_name = format_ident!("{}", names::to_rust_ident(&base_ident.name));
                     return Some(quote! { #var_name.set_field(#field_str, #temp) });
                 }
@@ -134,28 +143,72 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
                 let var_name = format_ident!("{}", names::to_rust_ident(&base_ident.name));
                 return Some(quote! { #var_name.set_field(#field_str, #temp) });
             }
+            // Nested base (e.g., map[key].field or struct.inner.field) — recursive write-back
+            let base_read = codegen_expr(ctx, ma.expression);
+            let inner_wb = generate_writeback(ctx, ma.expression, quote! { __wb_base });
+            if let Some(inner) = inner_wb {
+                return Some(quote! { {
+                    let mut __wb_base = #base_read;
+                    __wb_base.set_field(#field_str, #temp);
+                    #inner;
+                } });
+            }
             None
         }
         ASTNode::IndexAccess(ia) => {
             // Index access on a mapping/array — write back via set operation on the base.
-            // e.g., map[key] → mapping::value_mapping_set(&mut map, &key, __arg_0)
+            // Handles nested cases like map[k1][k2] with read-modify-write chains.
             let index_id = ia.index_expression?;
             let key_expr = codegen_expr(ctx, index_id);
             let base_id = ia.base_expression;
 
-            // Determine if base is a mapping (vs array)
-            let is_mapping = ctx.ast.locate(base_id)
-                .and_then(|n| match n {
-                    ASTNode::Identifier(ident) => Some(ident.expr.type_string.starts_with("mapping")),
-                    _ => None,
-                })
+            // Determine if base is a mapping (vs array) from the base expression's type_string
+            let is_mapping = expr_type_string(ctx, base_id)
+                .map(|ts| ts.starts_with("mapping"))
                 .unwrap_or(false);
 
-            let base_assign = codegen_base_assign_tokens(ctx, base_id);
-            if is_mapping {
-                Some(quote! { mapping::value_mapping_set(#base_assign, &#key_expr, #temp) })
+            // Check if the base itself needs a recursive write-back (nested mapping/struct)
+            let base_needs_writeback = matches!(
+                ctx.ast.locate(base_id),
+                Some(ASTNode::IndexAccess(_)) | Some(ASTNode::MemberAccess(_))
+            ) && !matches!(
+                ctx.ast.locate(base_id),
+                Some(ASTNode::MemberAccess(ma)) if {
+                    // Simple field on identifier — codegen_base_assign_tokens handles this
+                    matches!(ctx.ast.locate(ma.expression), Some(ASTNode::Identifier(_)))
+                }
+            );
+
+            if base_needs_writeback {
+                // Nested case: e.g., map[k1][k2] or struct.field[key]
+                // Read base → modify → write back to base
+                let base_read = codegen_expr(ctx, base_id);
+                let inner_wb = generate_writeback(ctx, base_id, quote! { __wb_inner });
+                if let Some(inner) = inner_wb {
+                    if is_mapping {
+                        Some(quote! { {
+                            let mut __wb_inner = #base_read;
+                            mapping::value_mapping_set(&mut __wb_inner, &#key_expr, #temp);
+                            #inner;
+                        } })
+                    } else {
+                        Some(quote! { {
+                            let mut __wb_inner = #base_read;
+                            array::value_array_set(&mut __wb_inner, &#key_expr, #temp)?;
+                            #inner;
+                        } })
+                    }
+                } else {
+                    None
+                }
             } else {
-                Some(quote! { array::value_array_set(#base_assign, &#key_expr, #temp)? })
+                // Simple case: base is an Identifier or simple MemberAccess
+                let base_assign = codegen_base_assign_tokens(ctx, base_id);
+                if is_mapping {
+                    Some(quote! { mapping::value_mapping_set(#base_assign, &#key_expr, #temp) })
+                } else {
+                    Some(quote! { array::value_array_set(#base_assign, &#key_expr, #temp)? })
+                }
             }
         }
         _ => None, // Complex expressions — no write-back target
