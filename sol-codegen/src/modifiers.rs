@@ -124,12 +124,18 @@ fn expand_modifier_body(
         _ => return inner_body.clone(),
     };
 
-    // Generate parameter bindings
+    // Generate parameter bindings with unique names to avoid shadowing function params.
+    // We use __mod_{counter}_{name} and register a rename so the modifier body
+    // references the renamed variable instead of the original name.
     let mut param_bindings = Vec::new();
+    let mut rename_entries: Vec<(NodeId, String)> = Vec::new();
     if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(mod_def.parameters) {
         for (i, &param_id) in pl.parameters.iter().enumerate() {
             if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
-                let param_name = format_ident!("{}", names::to_rust_ident(&var.name));
+                let unique_name = format!("__mod_{}_{}", ctx.temp_counter, names::to_rust_ident(&var.name));
+                ctx.temp_counter += 1;
+                let param_name = format_ident!("{}", &unique_name);
+                rename_entries.push((param_id, unique_name));
                 if let Some(&arg_id) = args.get(i) {
                     let arg_expr = codegen_expr(ctx, arg_id);
                     param_bindings.push(quote! { let #param_name: Value = #arg_expr; });
@@ -138,12 +144,23 @@ fn expand_modifier_body(
         }
     }
 
+    // Register renames so codegen_identifier resolves modifier params to the unique names
+    for (node_id, renamed) in &rename_entries {
+        ctx.modifier_var_renames.insert(*node_id, renamed.clone());
+    }
+
     // Generate the modifier body, replacing PlaceholderStatement with inner_body
     let body_tokens = if let Some(body_id) = mod_def.body {
         codegen_block_with_placeholder(ctx, body_id, inner_body)
     } else {
         inner_body.clone()
     };
+
+    // Remove renames after modifier body codegen (the inner_body was already generated
+    // before this function was called, so it uses the original parameter names correctly)
+    for (node_id, _) in &rename_entries {
+        ctx.modifier_var_renames.remove(node_id);
+    }
 
     quote! {
         {

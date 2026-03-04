@@ -78,7 +78,7 @@ fn parse_int(s: &str) -> Option<u16> {
 }
 
 /// Parse "bytesN" → Some(N) for fixed bytes.
-fn parse_bytes_fixed(s: &str) -> Option<u8> {
+pub(crate) fn parse_bytes_fixed(s: &str) -> Option<u8> {
     if s == "bytes" {
         return None; // dynamic bytes, not fixed
     }

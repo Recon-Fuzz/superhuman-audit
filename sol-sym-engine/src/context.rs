@@ -4,6 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use crate::value::Value;
 use crate::calls::CallRegistry;
+use crate::memory::Memory;
+use crate::storage_oracle::KeccakLog;
 
 /// Arithmetic overflow mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,6 +130,8 @@ pub struct CtxRollbackSnapshot {
     pub transient_storage: HashMap<(Address, U256), U256>,
     pub events_len: usize,
     pub vm_state: VmState,
+    pub keccak_log: Option<KeccakLog>,
+    pub mem: Memory,
 }
 
 pub struct ExecCtx {
@@ -156,6 +160,14 @@ pub struct ExecCtx {
     pub call_registry: Option<Rc<RefCell<CallRegistry>>>,
     /// Foundry-compatible VM cheatcode state (prank, assume, etc.).
     pub vm_state: VmState,
+    /// Keccak256 log for assembly materialize/reconcile (only active during assembly blocks).
+    pub keccak_log: Option<KeccakLog>,
+    /// Shared EVM memory, persistent across function calls within a transaction.
+    pub mem: Memory,
+    /// Runtime storage slot tracking for storage references passed to library functions.
+    /// Stack-based: callers push (param_name, slot) before library calls, pop after.
+    /// Used by `.slot` suffix resolution in assembly blocks.
+    pub storage_ref_slots: Vec<(String, U256)>,
 }
 
 impl std::fmt::Debug for ExecCtx {
@@ -189,6 +201,9 @@ impl Clone for ExecCtx {
             transient_storage: self.transient_storage.clone(),
             call_registry: self.call_registry.clone(),
             vm_state: self.vm_state.clone(),
+            keccak_log: self.keccak_log.clone(),
+            mem: self.mem.clone(),
+            storage_ref_slots: self.storage_ref_slots.clone(),
         }
     }
 }
@@ -223,6 +238,8 @@ impl ExecCtx {
             transient_storage: self.transient_storage.clone(),
             events_len: self.events.len(),
             vm_state: self.vm_state.clone(),
+            keccak_log: self.keccak_log.clone(),
+            mem: self.mem.clone(),
         }
     }
 
@@ -235,6 +252,8 @@ impl ExecCtx {
         self.destroyed = snap.destroyed;
         self.transient_storage = snap.transient_storage;
         self.vm_state = snap.vm_state;
+        self.keccak_log = snap.keccak_log;
+        self.mem = snap.mem;
         // Truncate events to pre-call length (revert discards emitted events)
         self.events.truncate(snap.events_len);
     }
@@ -361,6 +380,9 @@ impl Default for ExecCtx {
             transient_storage: HashMap::new(),
             call_registry: None,
             vm_state: VmState::default(),
+            keccak_log: None,
+            mem: Memory::new(),
+            storage_ref_slots: Vec::new(),
         }
     }
 }

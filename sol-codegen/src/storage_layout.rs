@@ -89,8 +89,227 @@ pub fn compute_layout(ast: &ASTContext, contract_id: NodeId) -> Vec<SlotAssignme
     assignments
 }
 
+/// Compute the slot offset of a field within a struct definition.
+/// Follows the same packing rules as state variable layout.
+/// Returns (slot_offset, byte_offset) within the struct.
+pub fn compute_struct_field_slot_offset(
+    ast: &ASTContext,
+    struct_def_id: NodeId,
+    field_name: &str,
+) -> Option<(u64, u64)> {
+    let struct_def = match ast.locate(struct_def_id) {
+        Some(ASTNode::StructDefinition(s)) => s,
+        _ => return None,
+    };
+
+    let mut current_slot: u64 = 0;
+    let mut current_offset: u64 = 0;
+
+    for &member_id in &struct_def.members {
+        if let Some(ASTNode::VariableDeclaration(var)) = ast.locate(member_id) {
+            let size = storage_size_bytes(&var.type_string);
+
+            if is_full_slot_type(&var.type_string) {
+                if current_offset > 0 {
+                    current_slot += 1;
+                    current_offset = 0;
+                }
+                if var.name == field_name {
+                    return Some((current_slot, 0));
+                }
+                current_slot += 1;
+                continue;
+            }
+
+            // Struct types also start a new slot and consume slots based on their size
+            if var.type_string.starts_with("struct ") {
+                if current_offset > 0 {
+                    current_slot += 1;
+                    current_offset = 0;
+                }
+                if var.name == field_name {
+                    return Some((current_slot, 0));
+                }
+                // Compute struct size in slots
+                let struct_slots = compute_struct_storage_slots(ast, &var.type_string);
+                current_slot += struct_slots;
+                continue;
+            }
+
+            // Check if it fits in the current slot
+            if current_offset + size > 32 {
+                current_slot += 1;
+                current_offset = 0;
+            }
+
+            if var.name == field_name {
+                return Some((current_slot, current_offset));
+            }
+
+            current_offset += size;
+            if current_offset >= 32 {
+                current_slot += 1;
+                current_offset = 0;
+            }
+        }
+    }
+
+    None
+}
+
+/// Compute the number of storage slots a struct type occupies.
+fn compute_struct_storage_slots(ast: &ASTContext, type_string: &str) -> u64 {
+    // Try to find the struct definition from the type string
+    let struct_name = type_string
+        .strip_prefix("struct ")
+        .unwrap_or(type_string)
+        .split_whitespace()
+        .next()
+        .unwrap_or(type_string);
+
+    // Find the struct definition by name (search all nodes)
+    for (_, node) in ast.iter() {
+        if let ASTNode::StructDefinition(sd) = node {
+            let fq_name = format!("{}.{}", ast.locate(sd.scope)
+                .map(|n| match n {
+                    ASTNode::ContractDefinition(c) => c.name.as_str(),
+                    _ => "",
+                })
+                .unwrap_or(""), sd.name);
+            if fq_name == struct_name || sd.name == struct_name {
+                let mut slot: u64 = 0;
+                let mut offset: u64 = 0;
+                for &member_id in &sd.members {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ast.locate(member_id) {
+                        let size = storage_size_bytes(&var.type_string);
+                        if is_full_slot_type(&var.type_string) || var.type_string.starts_with("struct ") {
+                            if offset > 0 {
+                                slot += 1;
+                                offset = 0;
+                            }
+                            slot += 1;
+                        } else {
+                            if offset + size > 32 {
+                                slot += 1;
+                                offset = 0;
+                            }
+                            offset += size;
+                        }
+                    }
+                }
+                if offset > 0 {
+                    slot += 1;
+                }
+                return slot;
+            }
+        }
+    }
+    1 // default: 1 slot
+}
+
+/// Find the struct definition ID from a variable declaration's type.
+pub fn resolve_struct_def_id(ast: &ASTContext, var_decl_id: NodeId) -> Option<NodeId> {
+    let var = match ast.locate(var_decl_id) {
+        Some(ASTNode::VariableDeclaration(v)) => v,
+        _ => return None,
+    };
+
+    // Follow the type_name to find the UserDefinedTypeName → StructDefinition
+    if let Some(type_name_id) = var.type_name {
+        if let Some(ASTNode::UserDefinedTypeName(udt)) = ast.locate(type_name_id) {
+            let ref_id = udt.referenced_declaration;
+            if let Some(ASTNode::StructDefinition(_)) = ast.locate(ref_id) {
+                return Some(ref_id);
+            }
+        }
+    }
+
+    // Fallback: search by type_string
+    let struct_name = var.type_string
+        .strip_prefix("struct ")
+        .unwrap_or(&var.type_string)
+        .split_whitespace()
+        .next()
+        .unwrap_or(&var.type_string);
+
+    for (id, node) in ast.iter() {
+        if let ASTNode::StructDefinition(sd) = node {
+            let fq_name = format!("{}.{}", ast.locate(sd.scope)
+                .map(|n| match n {
+                    ASTNode::ContractDefinition(c) => c.name.as_str(),
+                    _ => "",
+                })
+                .unwrap_or(""), sd.name);
+            if fq_name == struct_name || sd.name == struct_name {
+                return Some(*id);
+            }
+        }
+    }
+
+    None
+}
+
+/// Compute the storage layout for all fields of a struct definition.
+/// Returns a list of (field_name, type_string, slot_offset, byte_offset, size_bytes).
+/// The slot_offset is relative to the struct's base slot.
+pub fn compute_struct_fields_layout(
+    ast: &ASTContext,
+    struct_def_id: NodeId,
+) -> Vec<(String, String, u64, u64, u64)> {
+    let struct_def = match ast.locate(struct_def_id) {
+        Some(ASTNode::StructDefinition(s)) => s,
+        _ => return vec![],
+    };
+
+    let mut result = Vec::new();
+    let mut current_slot: u64 = 0;
+    let mut current_offset: u64 = 0;
+
+    for &member_id in &struct_def.members {
+        if let Some(ASTNode::VariableDeclaration(var)) = ast.locate(member_id) {
+            let size = storage_size_bytes(&var.type_string);
+
+            if is_full_slot_type(&var.type_string) {
+                if current_offset > 0 {
+                    current_slot += 1;
+                    current_offset = 0;
+                }
+                result.push((var.name.clone(), var.type_string.clone(), current_slot, 0, 32));
+                current_slot += 1;
+                continue;
+            }
+
+            if var.type_string.starts_with("struct ") {
+                if current_offset > 0 {
+                    current_slot += 1;
+                    current_offset = 0;
+                }
+                let struct_slots = compute_struct_storage_slots(ast, &var.type_string);
+                result.push((var.name.clone(), var.type_string.clone(), current_slot, 0, 32));
+                current_slot += struct_slots;
+                continue;
+            }
+
+            if current_offset + size > 32 {
+                current_slot += 1;
+                current_offset = 0;
+            }
+
+            result.push((var.name.clone(), var.type_string.clone(), current_slot, current_offset, size));
+
+            current_offset += size;
+            if current_offset >= 32 {
+                current_slot += 1;
+                current_offset = 0;
+            }
+        }
+    }
+
+    result
+}
+
 /// Get the storage size in bytes for a type string.
-fn storage_size_bytes(type_string: &str) -> u64 {
+pub fn storage_size_bytes(type_string: &str) -> u64 {
     let info = type_mapping::sol_type_to_rust(type_string);
     match info.kind {
         type_mapping::TypeKind::Uint | type_mapping::TypeKind::Int => {
@@ -105,7 +324,7 @@ fn storage_size_bytes(type_string: &str) -> u64 {
 }
 
 /// Check if a type always occupies a full storage slot.
-fn is_full_slot_type(type_string: &str) -> bool {
+pub fn is_full_slot_type(type_string: &str) -> bool {
     type_string.starts_with("mapping(")
         || type_string.contains("[]")
         || type_string == "bytes"

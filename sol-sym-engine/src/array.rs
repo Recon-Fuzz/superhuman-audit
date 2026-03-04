@@ -158,12 +158,26 @@ pub fn value_array_get(arr: &Value, index: &Value) -> EngineResult<Value> {
     }
 }
 
-/// Set element in a Value::Array by index.
+/// Set element in a Value::Array or Value::Bytes by index.
 pub fn value_array_set(arr: &mut Value, index: &Value, val: Value) -> EngineResult<()> {
-    if let Value::Array(ref mut a) = arr {
-        memory_array_set(a, index, val)
-    } else {
-        Ok(())
+    match arr {
+        Value::Array(ref mut a) => memory_array_set(a, index, val),
+        Value::Bytes(ref mut b) => {
+            let i = index.to_u256();
+            if i >= U256::from(b.len()) {
+                return Err(Revert::out_of_bounds());
+            }
+            let idx = i.to::<u64>() as usize;
+            // Convert the value to a single byte
+            b[idx] = match &val {
+                Value::Uint { val: v, .. } => v.to::<u64>() as u8,
+                Value::String(s) => s.as_bytes().first().copied().unwrap_or(0),
+                Value::FixedBytes { val: v, .. } => v[0],
+                _ => val.to_u256().to::<u64>() as u8,
+            };
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 

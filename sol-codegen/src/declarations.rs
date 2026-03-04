@@ -28,7 +28,6 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     if contract.kind == ContractKind::Interface {
         return codegen_interface(ctx, node_id, &contract);
     }
-    eprintln!("[codegen_contract] {} kind={:?} bases={}", contract.name, contract.kind, contract.linearized_base_contracts.len());
 
     // If contract has base contracts (inheritance), delegate to inheritance-aware codegen
     if contract.linearized_base_contracts.len() > 1 {
@@ -58,11 +57,31 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                         ctx.in_constant = true;
                         let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                         ctx.in_constant = false;
+                        // If the declared type is bytesN but the literal resolves to uint,
+                        // wrap with a conversion to Value::FixedBytes
+                        let fb = crate::type_mapping::parse_bytes_fixed(&var.type_string);
+                        let final_expr = if let Some(size) = fb {
+                            let s = size as u8;
+                            quote! {
+                                {
+                                    let __v = #init_expr;
+                                    match &__v {
+                                        Value::FixedBytes { .. } => __v,
+                                        _ => {
+                                            let __b = __v.to_u256().to_be_bytes::<32>();
+                                            Value::fixed_bytes(#s, &__b[..#size as usize])
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            init_expr
+                        };
                         // Use EngineResult return + unwrap_or to handle casts like address(0xdead)
                         // that may use ? operator internally
                         constants.push(quote! {
                             pub fn #const_name() -> Value {
-                                (|| -> EngineResult<Value> { Ok(#init_expr) })().expect("constant evaluation failed")
+                                (|| -> EngineResult<Value> { Ok(#final_expr) })().expect("constant evaluation failed")
                             }
                         });
                     }
@@ -75,7 +94,12 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                         type_info.default_value_tokens()
                     };
                     fields.push(quote! { pub #field_name: Value });
-                    field_inits.push(quote! { #field_name: #init_val });
+                    // Wrap in closure to handle ? operator from type conversions (e.g. address(0xdead))
+                    if var.value.is_some() {
+                        field_inits.push(quote! { #field_name: (|| -> EngineResult<Value> { Ok(#init_val) })().expect("field init failed") });
+                    } else {
+                        field_inits.push(quote! { #field_name: #init_val });
+                    }
                 }
             }
         }
@@ -395,10 +419,27 @@ fn codegen_library(ctx: &mut CodegenCtx, _node_id: NodeId, contract: &ContractDe
                         ctx.in_constant = true;
                         let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                         ctx.in_constant = false;
+                        let final_expr = if let Some(size) = crate::type_mapping::parse_bytes_fixed(&var.type_string) {
+                            let s = size as u8;
+                            quote! {
+                                {
+                                    let __v = #init_expr;
+                                    match &__v {
+                                        Value::FixedBytes { .. } => __v,
+                                        _ => {
+                                            let __b = __v.to_u256().to_be_bytes::<32>();
+                                            Value::fixed_bytes(#s, &__b[..#size as usize])
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            init_expr
+                        };
                         constants.push(quote! {
                             #[allow(non_snake_case)]
                             pub fn #const_name() -> Value {
-                                (|| -> EngineResult<Value> { Ok(#init_expr) })().expect("constant evaluation failed")
+                                (|| -> EngineResult<Value> { Ok(#final_expr) })().expect("constant evaluation failed")
                             }
                         });
                     }
@@ -492,6 +533,64 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
         quote! { EngineResult<()> }
     };
 
+    // Detect memory array parameters that need to be serialized into ctx.mem
+    // at function entry, matching Solidity's pointer-based memory semantics.
+    let mut mem_array_param_names: Vec<(String, String)> = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
+        for &param_id in &pl.parameters {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                let ts = &var.type_string;
+                let is_memory = ts.contains("memory")
+                    || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Memory);
+                let is_array = ts.contains("[]") && !ts.starts_with("mapping(");
+                let is_storage = var.state_variable || ts.contains("storage")
+                    || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage);
+                if is_memory && is_array && !is_storage {
+                    let param_name = if var.name.is_empty() {
+                        format!("_param_{}", param_id as u64)
+                    } else {
+                        names::to_rust_ident(&var.name)
+                    };
+                    // Extract element type from type_string (e.g., "uint256[] memory" -> "uint256")
+                    let elem_type = ts.split('[').next().unwrap_or("uint256").trim().to_string();
+                    mem_array_param_names.push((param_name, elem_type));
+                }
+            }
+        }
+    }
+
+    // Register in ctx for return-time deserialization
+    for (name, elem_type) in &mem_array_param_names {
+        ctx.fn_mem_array_params.push((name.clone(), elem_type.clone()));
+    }
+
+    // Generate prologue: serialize memory array params into ctx.mem
+    let mem_array_prologue: Vec<TokenStream> = mem_array_param_names.iter().map(|(name, _elem_type)| {
+        let var_ident = format_ident!("{}", name);
+        quote! {
+            // Serialize memory array param into ctx.mem for pointer-based semantics.
+            // In Solidity, memory arrays are pointers — functions that modify memory
+            // through these pointers affect the same underlying data.
+            #var_ident = if let Value::Array(ref __arr_elems) = #var_ident {
+                let __ptr = {
+                    let __fp = yul_ops::mload(&mut ctx.mem, U256::from(0x40u64));
+                    if __fp.is_zero() { U256::from(0x80u64) } else { __fp }
+                };
+                yul_ops::mstore(&mut ctx.mem, __ptr, U256::from(__arr_elems.len()));
+                for (__i, __elem) in __arr_elems.iter().enumerate() {
+                    let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                    yul_ops::mstore(&mut ctx.mem, __elem_ptr, __elem.to_u256());
+                }
+                let __new_fp = __ptr + U256::from(32u64) + U256::from(__arr_elems.len() as u64) * U256::from(32u64);
+                yul_ops::mstore(&mut ctx.mem, U256::from(0x40u64), __new_fp);
+                Value::uint(256u16, __ptr)
+            } else {
+                // Already a pointer (e.g., passed from another function that already serialized)
+                #var_ident
+            };
+        }
+    }).collect();
+
     // Body
     let body = if let Some(body_id) = func.body {
         ctx.codegen_node(body_id)
@@ -530,18 +629,11 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
         TokenStream::new()
     };
 
-    // Check if function body contains any InlineAssembly nodes
-    let mem_init = if func.body.map_or(false, |b| func_has_assembly(ctx, b)) {
-        quote! { let mut __mem = sol_sym_engine::memory::Memory::new(); }
-    } else {
-        TokenStream::new()
-    };
-
     ctx.leave_function();
 
     quote! {
         pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) -> #return_type {
-            #mem_init
+            #(#mem_array_prologue)*
             #(#ret_var_inits)*
             #body
             #implicit_return
@@ -699,12 +791,6 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     // Check if function body contains any InlineAssembly nodes
-    let mem_init = if func.body.map_or(false, |b| func_has_assembly(ctx, b)) {
-        quote! { let mut __mem = sol_sym_engine::memory::Memory::new(); }
-    } else {
-        TokenStream::new()
-    };
-
     // Non-payable guard: reject msg.value > 0 for non-payable functions
     let payable_guard = if func.state_mutability != FunctionStateMutability::Payable
         && !func.is_constructor
@@ -729,7 +815,6 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             #payable_guard
             #base_init_code
             #(#ret_var_inits)*
-            #mem_init
             #body
             #implicit_return
         }
@@ -745,7 +830,7 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 /// - Nested refs: `T storage x = otherStorageRef.field`
 ///
 /// Memory copies (`T memory x = ...`) are NOT registered.
-fn resolve_all_storage_refs(ctx: &mut CodegenCtx, body_id: NodeId) {
+pub fn resolve_all_storage_refs(ctx: &mut CodegenCtx, body_id: NodeId) {
     // First pass: collect all storage ref candidates (decl_id, init_id) pairs
     let all_children = ctx.ast.get_children(body_id, true);
     let mut candidates: Vec<(NodeId, NodeId)> = Vec::new();

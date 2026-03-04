@@ -129,9 +129,15 @@ pub struct CodegenCtx<'a> {
     /// External Solidity variable names that are constants (need () call).
     pub yul_external_constants: std::collections::HashSet<String>,
     /// External Solidity variable names that are bytes/string type.
-    /// These are marshaled into __mem as ABI-style pointers before the Yul block,
-    /// so they should NOT get .to_u256() wrapping (they're already U256 pointers).
+    /// These are marshaled into __mem as Value::uint(256, ptr) before the Yul block.
     pub yul_external_bytes_vars: std::collections::HashSet<String>,
+    /// Bytes/string vars marshaled to __mem during ANY assembly block in the current function.
+    /// Decoded at function return. Vec of (rust_ident_name, is_string).
+    pub fn_marshaled_bytes_vars: Vec<(String, bool)>,
+    /// Memory array params serialized to ctx.mem at function entry.
+    /// These need to be deserialized from ctx.mem at return if the return value
+    /// references one of these params. Vec of (rust_ident_name, element_type).
+    pub fn_mem_array_params: Vec<(String, String)>,
     /// When > 0, we're inside a modifier body that has post-placeholder cleanup code.
     /// `return Ok(expr)` becomes `break '__mod_body Ok(expr)` to let cleanup run.
     pub modifier_body_depth: u32,
@@ -174,6 +180,11 @@ pub struct CodegenCtx<'a> {
     /// Set by FunctionCallOptions handler when `{value: X}` is present,
     /// consumed by the typed external call codegen.
     pub pending_call_value: Option<proc_macro2::TokenStream>,
+    /// Storage layout for the current contract (slot assignments for all state vars).
+    pub storage_layout: Option<Vec<crate::storage_layout::SlotAssignment>>,
+    /// Map of modifier parameter NodeId → renamed Rust identifier.
+    /// Used to avoid shadowing function parameters when modifier params share the same name.
+    pub modifier_var_renames: HashMap<NodeId, String>,
 }
 
 impl<'a> CodegenCtx<'a> {
@@ -194,6 +205,8 @@ impl<'a> CodegenCtx<'a> {
             modifier_body_depth: 0,
             yul_external_constants: std::collections::HashSet::new(),
             yul_external_bytes_vars: std::collections::HashSet::new(),
+            fn_marshaled_bytes_vars: Vec::new(),
+            fn_mem_array_params: Vec::new(),
             in_constant: false,
             emitted_names: HashSet::new(),
             overloaded_fn_names: HashMap::new(),
@@ -205,6 +218,8 @@ impl<'a> CodegenCtx<'a> {
             namespace_infos: Vec::new(),
             namespace_getter_ids: HashMap::new(),
             pending_call_value: None,
+            storage_layout: None,
+            modifier_var_renames: HashMap::new(),
         }
     }
 
@@ -245,6 +260,9 @@ impl<'a> CodegenCtx<'a> {
             self.namespace_getter_ids.insert(ns.getter_func_id, ns.field_name.clone());
         }
         self.namespace_infos = ns_infos;
+
+        // Compute storage layout for materialize/reconcile
+        self.storage_layout = Some(crate::storage_layout::compute_layout(self.ast, contract.base.id));
     }
 
     /// Enter a contract scope with inheritance — walks linearized bases for all state vars + using-for.
@@ -288,6 +306,9 @@ impl<'a> CodegenCtx<'a> {
                 self.namespace_infos.extend(ns_infos);
             }
         }
+
+        // Compute storage layout for materialize/reconcile
+        self.storage_layout = Some(crate::storage_layout::compute_layout(self.ast, contract_id));
     }
 
     /// Leave a contract scope.
@@ -303,6 +324,7 @@ impl<'a> CodegenCtx<'a> {
         self.storage_refs.clear();
         self.namespace_infos.clear();
         self.namespace_getter_ids.clear();
+        self.storage_layout = None;
     }
 
     /// Resolve the Rust field name for a state variable node ID.
@@ -399,6 +421,8 @@ impl<'a> CodegenCtx<'a> {
         self.local_scope_ids.clear();
         self.storage_refs.clear();
         self.storage_param_ids.clear();
+        self.fn_marshaled_bytes_vars.clear();
+        self.fn_mem_array_params.clear();
     }
 
     /// Check if a variable's NodeId is a storage-located function parameter.
@@ -1626,9 +1650,26 @@ impl<'a> CodegenCtx<'a> {
                         self.in_constant = true;
                         let init_expr = crate::expressions::codegen_expr(self, init_id);
                         self.in_constant = false;
+                        let final_expr = if let Some(size) = crate::type_mapping::parse_bytes_fixed(&var.type_string) {
+                            let s = size as u8;
+                            quote! {
+                                {
+                                    let __v = #init_expr;
+                                    match &__v {
+                                        Value::FixedBytes { .. } => __v,
+                                        _ => {
+                                            let __b = __v.to_u256().to_be_bytes::<32>();
+                                            Value::fixed_bytes(#s, &__b[..#size as usize])
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            init_expr
+                        };
                         tokens.extend(quote! {
                             #[allow(non_snake_case)]
-                            pub fn #const_name() -> Value { #init_expr }
+                            pub fn #const_name() -> Value { #final_expr }
                         });
                     }
                 }

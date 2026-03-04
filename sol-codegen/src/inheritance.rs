@@ -237,9 +237,26 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
                             ctx.in_constant = true;
                             let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                             ctx.in_constant = false;
+                            let final_expr = if let Some(size) = crate::type_mapping::parse_bytes_fixed(&var.type_string) {
+                                let s = size as u8;
+                                quote! {
+                                    {
+                                        let __v = #init_expr;
+                                        match &__v {
+                                            Value::FixedBytes { .. } => __v,
+                                            _ => {
+                                                let __b = __v.to_u256().to_be_bytes::<32>();
+                                                Value::fixed_bytes(#s, &__b[..#size as usize])
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                init_expr
+                            };
                             constant_fns.push(quote! {
                                 pub fn #const_name() -> Value {
-                                    (|| -> EngineResult<Value> { Ok(#init_expr) })().expect("constant evaluation failed")
+                                    (|| -> EngineResult<Value> { Ok(#final_expr) })().expect("constant evaluation failed")
                                 }
                             });
                         }
@@ -550,9 +567,36 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         quote! { EngineResult<()> }
     };
 
+    // Check if this function has non-base-constructor modifier invocations
+    let has_modifiers = func.modifiers.iter().any(|&mod_inv_id| {
+        if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mod_inv_id) {
+            inv.kind != Some(solc_ast_rs::ModifierInvocationKind::BaseConstructorSpecifier)
+        } else {
+            false
+        }
+    });
+
+    // Register storage params and resolve storage refs (same as codegen_function)
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
+        for &param_id in &pl.parameters {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                    ctx.storage_param_ids.insert(param_id);
+                }
+            }
+        }
+    }
+    if let Some(body_id) = func.body {
+        crate::declarations::resolve_all_storage_refs(ctx, body_id);
+    }
+
     // Body — skip bodiless functions unless they delegate to a getter
     let body = if let Some(body_id) = func.body {
-        ctx.codegen_node(body_id)
+        if has_modifiers {
+            crate::modifiers::inline_modifiers(ctx, func_info.node_id)
+        } else {
+            ctx.codegen_node(body_id)
+        }
     } else if let Some(contract_id) = ctx.current_contract_id {
         // No body — check if there's a public state variable getter matching this function
         if let Some(delegation) = crate::dispatch::generate_getter_delegation(
@@ -602,16 +646,11 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         TokenStream::new()
     };
 
-    // Check if function body contains any InlineAssembly nodes
-    let mem_init = if func.body.map_or(false, |b| crate::declarations::func_has_assembly(ctx, b)) {
-        quote! { let mut __mem = sol_sym_engine::memory::Memory::new(); }
-    } else {
-        TokenStream::new()
-    };
+    // Clean up function-scoped state (storage refs, storage params)
+    ctx.leave_function();
 
     quote! {
         pub fn #mangled_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
-            #mem_init
             #(#ret_var_inits)*
             #body
             #implicit_return

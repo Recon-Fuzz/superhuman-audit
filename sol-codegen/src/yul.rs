@@ -80,7 +80,7 @@ pub fn codegen_yul_assignment(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
         if let Some(ref name) = var_name_str {
             if let Some(base) = name.strip_suffix(".slot") {
                 let base_ident = format_ident!("{}", names::to_rust_ident(base));
-                if ctx.yul_external_vars.contains(base) && !ctx.yul_external_bytes_vars.contains(base) {
+                if ctx.yul_external_vars.contains(base) {
                     // External var is Value type — wrap U256 back to Value
                     return quote! { #base_ident = Value::uint(256u16, #value); };
                 }
@@ -95,7 +95,6 @@ pub fn codegen_yul_assignment(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
 
         let var = yul_ident_name(ctx, asgn.variable_names[0]);
         if var_name_str.as_ref().map_or(false, |n| ctx.yul_external_vars.contains(n))
-            && !var_name_str.as_ref().map_or(false, |n| ctx.yul_external_bytes_vars.contains(n))
         {
             // Check type string to determine wrapping behavior
             let type_str = var_name_str.as_ref()
@@ -103,18 +102,22 @@ pub fn codegen_yul_assignment(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
                 .cloned()
                 .unwrap_or_default();
 
-            // Memory arrays/structs/mappings: assembly pointer assignment is just a Value copy
+            // Non-state-var reference types (storage params): assignment is a Value copy
             let is_reference_type = type_str.contains("[]")
                 || type_str.starts_with("struct ")
                 || type_str.starts_with("mapping(");
+            let is_non_state_var = var_name_str.as_ref().map_or(true, |name| {
+                !ctx.state_var_ids.iter().any(|&id| {
+                    ctx.ast.locate(id).map_or(false, |n| {
+                        if let ASTNode::VariableDeclaration(v) = n { v.name == *name } else { false }
+                    })
+                })
+            });
 
-            if is_reference_type {
-                // Reference type — assembly `result := store` is just a pointer copy.
-                // The RHS was codegen'd with .to_u256(), which is wrong for reference types.
-                // Check if RHS is a reference-type external var and use it directly.
+            if is_reference_type && is_non_state_var {
+                // Storage param reference type — `result := store` is a Value copy
                 if let Some(ASTNode::YulIdentifier(rhs_ident)) = ctx.ast.locate(asgn.value) {
                     if ctx.yul_external_vars.contains(&rhs_ident.name)
-                        && !ctx.yul_external_bytes_vars.contains(&rhs_ident.name)
                     {
                         let rhs_type = ctx.yul_external_var_types.get(&rhs_ident.name)
                             .cloned()
@@ -128,9 +131,11 @@ pub fn codegen_yul_assignment(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
                         }
                     }
                 }
-                // Fallback: just assign the codegen'd value (may be wrong for complex exprs)
-                quote! { #var = #value; }
-            } else if type_str.starts_with("int") {
+                // RHS is a U256 yul expression — wrap for Value compatibility
+                return quote! { #var = Value::uint(256u16, #value); };
+            }
+
+            if type_str.starts_with("int") {
                 // Signed integer type
                 let bits: u16 = type_str.strip_prefix("int")
                     .and_then(|s| if s.is_empty() { Some(256u16) } else { s.parse().ok() })
@@ -389,36 +394,9 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         // Storage
         "sload" => { let a = &args[0]; quote! { yul_ops::sload(ctx, #a) } }
         "sstore" => {
-            // Check for sstore(array.slot, len) pattern — sets array length
-            if call.arguments.len() == 2 {
-                if let Some(ASTNode::YulIdentifier(slot_ident)) = ctx.ast.locate(call.arguments[0]) {
-                    if let Some(base_name) = slot_ident.name.strip_suffix(".slot") {
-                        if ctx.yul_external_vars.contains(base_name)
-                            && !ctx.yul_external_bytes_vars.contains(base_name)
-                        {
-                            let type_str = ctx.yul_external_var_types.get(base_name)
-                                .cloned()
-                                .unwrap_or_default();
-                            // Storage arrays: sstore(arr.slot, len) → set array length
-                            if type_str.contains("[]") {
-                                let arr_ident = format_ident!("{}", names::to_rust_ident(base_name));
-                                let len_arg = &args[1];
-                                return quote! {
-                                    {
-                                        let __new_len = (#len_arg).as_limbs()[0] as usize;
-                                        if let Value::Array(ref mut a) = *#arr_ident {
-                                            a.truncate(__new_len);
-                                            a.resize(__new_len, Value::Default);
-                                        } else if matches!(*#arr_ident, Value::Default) {
-                                            *#arr_ident = Value::Array(vec![Value::Default; __new_len]);
-                                        }
-                                    }
-                                };
-                            }
-                        }
-                    }
-                }
-            }
+            // All sstore calls go through the EVM storage slot map.
+            // Materialize/reconcile at assembly boundaries handles converting
+            // between high-level Value fields and flat slot storage.
             let (a, b) = (&args[0], &args[1]);
             quote! { yul_ops::sstore(ctx, #a, #b) }
         }
@@ -428,7 +406,7 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         "tstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::tstore(ctx, #a, #b) } }
 
         // Hash
-        "keccak256" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::yul_keccak256(&mut __mem, #a, #b) } }
+        "keccak256" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::yul_keccak256(ctx, &mut __mem, #a, #b) } }
 
         // Block info
         "address" => quote! { yul_ops::address(ctx) },
@@ -486,7 +464,7 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         // Halt
         "return" => {
             let (o, s) = (&args[0], &args[1]);
-            quote! { { let _ = yul_ops::yul_return(&mut __mem, #o, #s); return Ok(()) } }
+            quote! { { let _ = yul_ops::yul_return(&mut __mem, #o, #s); ctx.mem = __mem; return Ok(()) } }
         }
         "revert" => {
             let (o, s) = (&args[0], &args[1]);
@@ -594,21 +572,39 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
     };
 
     // Handle Solidity Yul `.slot` and `.offset` suffixes on storage reference variables.
-    // In EVM, `x.slot` gives the storage slot number of storage pointer `x`, and
-    // `x.offset` gives the byte offset within that slot.
-    // In our Value-based engine there are no real storage slots, so:
-    //   - `x.slot` reads as the base variable converted to U256
-    //   - `x.offset` reads as U256::ZERO
+    // When a storage layout is available (assembly has materialize/reconcile), emit
+    // the actual compile-time slot number and byte offset. Otherwise fall back to
+    // converting the base variable to U256.
     if let Some(base) = ident.name.strip_suffix(".slot") {
-        let base_ident = format_ident!("{}", names::to_rust_ident(base));
-        if ctx.yul_external_vars.contains(base) && !ctx.yul_external_bytes_vars.contains(base) {
-            // External vars are Value type — convert to U256 for yul arithmetic
-            return quote! { #base_ident.to_u256() };
+        // Try to find the actual slot from the storage layout (state vars)
+        if let Some(ref layout) = ctx.storage_layout {
+            if let Some(slot_info) = layout.iter().find(|s| s.var_name == base) {
+                let slot_val = slot_info.slot;
+                return quote! { U256::from(#slot_val) };
+            }
         }
-        // Yul locals or already-marshaled bytes/string vars are U256
+        // For storage params: look up slot at runtime from ctx.storage_ref_slots.
+        // This is set by callers when passing state vars as storage references.
+        let base_str = base.to_string();
+        let base_ident = format_ident!("{}", names::to_rust_ident(base));
+        if ctx.yul_external_vars.contains(base) {
+            return quote! {
+                ctx.storage_ref_slots.iter().rev()
+                    .find(|(n, _)| n == #base_str)
+                    .map(|(_, s)| *s)
+                    .unwrap_or_else(|| #base_ident.to_u256())
+            };
+        }
         return quote! { #base_ident };
     }
-    if ident.name.ends_with(".offset") {
+    if let Some(base) = ident.name.strip_suffix(".offset") {
+        // Try to find the actual offset from the storage layout
+        if let Some(ref layout) = ctx.storage_layout {
+            if let Some(slot_info) = layout.iter().find(|s| s.var_name == base) {
+                let offset_val = slot_info.offset;
+                return quote! { U256::from(#offset_val) };
+            }
+        }
         return quote! { U256::ZERO };
     }
 
@@ -616,10 +612,7 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
     // If this identifier references an external Solidity variable (Value type),
     // convert it to U256 for Yul operations.
     if ctx.yul_external_vars.contains(&ident.name) {
-        if ctx.yul_external_bytes_vars.contains(&ident.name) {
-            // bytes/string vars are already marshaled to U256 pointers
-            quote! { #name }
-        } else if ctx.yul_external_constants.contains(&ident.name) {
+        if ctx.yul_external_constants.contains(&ident.name) {
             // Constants are functions — need () call before .to_u256()
             quote! { #name().to_u256() }
         } else {

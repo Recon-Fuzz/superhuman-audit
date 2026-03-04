@@ -17,6 +17,7 @@ pub mod abi;
 pub mod yul_ops;
 pub mod precompiles;
 pub mod vm_handler;
+pub mod storage_oracle;
 
 pub use value::Value;
 pub use value::{IntoValue, AbiReturn};

@@ -185,21 +185,100 @@ pub fn codegen_return(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     if ctx.modifier_body_depth > 0 {
-        // Inside modifier body — break to labeled block instead of returning.
-        // Wraps in Some() so the fallthrough can be None (no explicit return).
         if let Some(expr_id) = stmt.expression {
-            let expr = codegen_expr(ctx, expr_id);
+            let expr = codegen_return_expr_with_bytes_decode(ctx, expr_id);
             quote! { break '__mod_body Some(Ok(#expr)); }
         } else {
             quote! { break '__mod_body Some(Ok(())); }
         }
     } else {
         if let Some(expr_id) = stmt.expression {
-            let expr = codegen_expr(ctx, expr_id);
+            let expr = codegen_return_expr_with_bytes_decode(ctx, expr_id);
             quote! { return Ok(#expr); }
         } else {
             quote! { return Ok(()); }
         }
+    }
+}
+
+/// Generate the return expression, wrapping it with bytes decode from __mem if the
+/// returned variable was marshaled to memory during an assembly block,
+/// or with memory array deserialization if returning a memory-array parameter.
+fn codegen_return_expr_with_bytes_decode(ctx: &mut CodegenCtx, expr_id: NodeId) -> TokenStream {
+    let ret_var_name = extract_return_var_name(ctx, expr_id);
+
+    // Check for memory array params that were serialized to ctx.mem at function entry.
+    // When returning such a param, read the array back from ctx.mem.
+    if !ctx.fn_mem_array_params.is_empty() {
+        if let Some(ref var_name) = ret_var_name {
+            let rust_name = crate::names::to_rust_ident(var_name);
+            if ctx.fn_mem_array_params.iter().any(|(n, _)| *n == rust_name) {
+                let var_ident = format_ident!("{}", rust_name);
+                return quote! {
+                    {
+                        // Read memory array back from ctx.mem at the stored pointer.
+                        let __ptr = #var_ident.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let mut __elems = Vec::with_capacity(__len);
+                        for __i in 0..__len {
+                            let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                            __elems.push(Value::uint(256u16, yul_ops::mload(&mut ctx.mem, __elem_ptr)));
+                        }
+                        Value::Array(__elems)
+                    }
+                };
+            }
+        }
+    }
+
+    if ctx.fn_marshaled_bytes_vars.is_empty() {
+        return codegen_expr(ctx, expr_id);
+    }
+
+    // Check if the return expression references a marshaled bytes var
+    // Walk through the expression to find the root identifier
+    if let Some(ref var_name) = ret_var_name {
+        let rust_name = crate::names::to_rust_ident(var_name);
+        if let Some((_, is_string)) = ctx.fn_marshaled_bytes_vars.iter().find(|(n, _)| *n == rust_name) {
+            let is_string = *is_string;
+            let var_ident = format_ident!("{}", rust_name);
+            if is_string {
+                return quote! {
+                    {
+                        let __ptr = #var_ident.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::String(String::from_utf8_lossy(&__data).to_string())
+                    }
+                };
+            } else {
+                return quote! {
+                    {
+                        let __ptr = #var_ident.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::Bytes(__data)
+                    }
+                };
+            }
+        }
+    }
+
+    codegen_expr(ctx, expr_id)
+}
+
+/// Extract the variable name from a return expression (handles Identifier and type casts).
+fn extract_return_var_name(ctx: &CodegenCtx, expr_id: NodeId) -> Option<String> {
+    match ctx.ast.locate(expr_id) {
+        Some(ASTNode::Identifier(ident)) => Some(ident.name.clone()),
+        Some(ASTNode::FunctionCall(fc)) => {
+            // Handle type casts like string(buffer) or bytes(x)
+            if fc.kind == solc_ast_rs::ast::constants::FunctionCallKind::TypeConversion && !fc.arguments.is_empty() {
+                return extract_return_var_name(ctx, fc.arguments[0]);
+            }
+            None
+        }
+        _ => None,
     }
 }
 
@@ -214,7 +293,16 @@ pub fn codegen_emit(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     if let Some(ASTNode::FunctionCall(call)) = ctx.ast.locate(stmt.event_call) {
         let call = call.clone();
         let args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_expr(ctx, a)).collect();
-        let arg_refs: Vec<TokenStream> = args.iter().map(|a| quote! { &#a }).collect();
+        // Pre-evaluate args into locals to avoid borrow checker issues
+        // (e.g., self.emit_foo(ctx, &{ self.owner(ctx)? }, ...) borrows self twice)
+        let mut pre_stmts = Vec::new();
+        let mut arg_names = Vec::new();
+        for (i, arg) in args.iter().enumerate() {
+            let temp = format_ident!("__emit_arg_{}", i);
+            pre_stmts.push(quote! { let #temp = #arg; });
+            arg_names.push(temp);
+        }
+        let arg_refs: Vec<TokenStream> = arg_names.iter().map(|a| quote! { &#a }).collect();
 
         // Resolve the event name and its containing contract from the callee
         let (event_emit_name, event_lib) = if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
@@ -235,11 +323,11 @@ pub fn codegen_emit(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             let fn_name = format_ident!("{}", emit_name);
             if let Some(lib_name) = event_lib {
                 let lib_mod = format_ident!("{}", crate::names::to_rust_struct_name(&lib_name));
-                return quote! { #lib_mod::#fn_name(ctx, #(#arg_refs),*); };
+                return quote! { { #(#pre_stmts)* #lib_mod::#fn_name(ctx, #(#arg_refs),*); } };
             } else if ctx.in_library {
-                return quote! { #fn_name(ctx, #(#arg_refs),*); };
+                return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_refs),*); } };
             } else {
-                return quote! { self.#fn_name(ctx, #(#arg_refs),*); };
+                return quote! { { #(#pre_stmts)* self.#fn_name(ctx, #(#arg_refs),*); } };
             }
         }
     }
@@ -532,7 +620,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                                 if !pl.parameters.is_empty() {
                                     if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pl.parameters[0]) {
                                         let var_name = format_ident!("{}", names::to_rust_ident(&v.name));
-                                        Some(quote! { let #var_name = Value::String(__msg.clone()); })
+                                        Some(quote! { let mut #var_name = Value::String(__msg.clone()); })
                                     } else { None }
                                 } else { None }
                             } else { None }
@@ -552,7 +640,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                                 if !pl.parameters.is_empty() {
                                     if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pl.parameters[0]) {
                                         let var_name = format_ident!("{}", names::to_rust_ident(&v.name));
-                                        Some(quote! { let #var_name = Value::uint(256, U256::from(__code)); })
+                                        Some(quote! { let mut #var_name = Value::uint(256, U256::from(__code)); })
                                     } else { None }
                                 } else { None }
                             } else { None }
@@ -626,7 +714,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                                     if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pl.parameters[0]) {
                                         let var_name = format_ident!("{}", names::to_rust_ident(&v.name));
                                         Some(quote! {
-                                            let #var_name = match &__e {
+                                            let mut #var_name = match &__e {
                                                 Revert::Error { message } => Value::Bytes(abi::encode_error_string(message)),
                                                 Revert::Panic { code } => Value::Bytes(abi::encode_panic(*code)),
                                                 Revert::Custom { selector, data } => {
@@ -707,8 +795,12 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
         }
 
         if ext_vars.is_empty() {
-            // No external references — emit directly
-            quote! { /* assembly */ #body }
+            // No external references — swap mem from ctx, emit body, swap back
+            quote! { /* assembly */ {
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                #body
+                ctx.mem = __mem;
+            } }
         } else {
             // Store the set of external variable names in context for Yul codegen
             // to wrap references with .to_u256() and assignments with Value::uint(256, ...)
@@ -734,13 +826,60 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                 })
                 .collect();
             // Detect bytes/string external vars that need marshaling into __mem
+            // Exclude storage vars (they use the storage param model, not memory marshaling)
             let bytes_vars: std::collections::HashSet<String> = ext_vars.iter()
                 .filter_map(|(name, &decl_id)| {
                     if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
                         let ts = &var.type_string;
+                        // Skip storage variables
+                        if var.state_variable || ts.contains("storage")
+                            || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage)
+                        {
+                            return None;
+                        }
                         if ts == "bytes" || ts == "bytes memory" || ts == "bytes calldata"
                             || ts == "string" || ts == "string memory" || ts == "string calldata"
                         {
+                            return Some(name.clone());
+                        }
+                    }
+                    None
+                })
+                .collect();
+
+            // Detect memory/calldata array INPUT vars that need marshaling into __mem
+            // (e.g. uint256[] memory arr used in assembly as a raw memory pointer)
+            // Only marshal INPUT parameters (being READ by assembly), not return parameters
+            // (being WRITTEN by assembly — those get decoded in the post-assembly step).
+            let array_marshal_vars: std::collections::HashSet<String> = ext_vars.iter()
+                .filter_map(|(name, &decl_id)| {
+                    if bytes_vars.contains(name) { return None; }
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                        let ts = &var.type_string;
+                        if !ts.contains("[]") || ts.starts_with("mapping(") {
+                            return None;
+                        }
+                        // Skip storage arrays (those use Value model directly)
+                        if var.state_variable || ts.contains("storage")
+                            || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage)
+                        {
+                            return None;
+                        }
+                        // Skip return parameters — they are WRITTEN by assembly, not read
+                        let is_return_param = if var.scope > 0 {
+                            if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(var.scope) {
+                                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.return_parameters) {
+                                    pl.parameters.contains(&decl_id)
+                                } else { false }
+                            } else { false }
+                        } else { false };
+                        if is_return_param { return None; }
+                        // Memory or calldata arrays need marshaling
+                        let is_memory = ts.contains("memory")
+                            || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Memory);
+                        let is_calldata = ts.contains("calldata")
+                            || matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::CallData);
+                        if is_memory || is_calldata {
                             return Some(name.clone());
                         }
                     }
@@ -760,11 +899,12 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
             ctx.yul_external_bytes_vars.clear();
 
             // Generate marshaling code for bytes/string vars
+            // Uses Value::uint(256, ptr) like arrays so post-assembly decode can read back
             let marshal_stmts: Vec<TokenStream> = bytes_vars.iter().map(|name| {
                 let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
                 quote! {
                     // Marshal bytes var into __mem as ABI memory layout: [length][data...]
-                    let mut #var_ident: U256 = {
+                    #var_ident = {
                         let __bytes_data = #var_ident.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         // Ensure free memory pointer is initialized
@@ -776,18 +916,379 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                         // Update free memory pointer (align to 32 bytes)
                         let __new_fp = __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
                         yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                        __ptr
+                        Value::uint(256u16, __ptr)
                     };
                 }
             }).collect();
 
-            if marshal_stmts.is_empty() {
-                quote! { /* assembly */ #body }
+            // Generate marshaling code for array vars (serialize Value::Array into __mem)
+            // The variable stays as Value (holding Value::uint(256, ptr)) so post-assembly
+            // decode can convert it back to Value::Array.
+            let array_marshal_stmts: Vec<TokenStream> = array_marshal_vars.iter().map(|name| {
+                let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
+                quote! {
+                    // Marshal array var into __mem as EVM memory layout: [length][elem0][elem1]...
+                    // If already a pointer (Value::uint), skip serialization (idempotent).
+                    if matches!(&#var_ident, Value::Array(_)) {
+                        #var_ident = {
+                            let __arr_elems = match &#var_ident {
+                                Value::Array(a) => a.clone(),
+                                _ => vec![],
+                            };
+                            let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                            // Ensure free memory pointer is initialized
+                            let __ptr = if __ptr.is_zero() { U256::from(0x80u64) } else { __ptr };
+                            // Write length at ptr
+                            yul_ops::mstore(&mut __mem, __ptr, U256::from(__arr_elems.len()));
+                            // Write each element at ptr + 32 + i*32
+                            for (__i, __elem) in __arr_elems.iter().enumerate() {
+                                let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                                yul_ops::mstore(&mut __mem, __elem_ptr, __elem.to_u256());
+                            }
+                            // Update free memory pointer (align to 32 bytes)
+                            let __new_fp = __ptr + U256::from(32u64) + U256::from(__arr_elems.len() as u64) * U256::from(32u64);
+                            yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                            Value::uint(256u16, __ptr)
+                        };
+                    }
+                }
+            }).collect();
+
+            // Identify state variables referenced by the assembly block for materialize/reconcile.
+            let state_ext_vars: Vec<(String, String)> = ext_vars.iter()
+                .filter(|(_, &decl_id)| ctx.state_var_ids.contains(&decl_id))
+                .filter_map(|(_name, &decl_id)| {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                        let field_name = ctx.resolve_state_var_field_name(decl_id, &var.name);
+                        Some((field_name, var.type_string.clone()))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+
+            // Only reconcile storage params if assembly actually writes to storage (sstore).
+            let asm_has_sstore = assembly_contains_sstore(ctx, node_id);
+
+            // Identify storage-ref parameters referenced in assembly (library functions).
+            // After assembly, reconcile these params from ctx.storage.
+            let storage_param_reconcile_stmts: Vec<TokenStream> = if !asm_has_sstore { vec![] } else { ext_vars.iter()
+                .filter_map(|(name, &decl_id)| {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                        if var.state_variable { return None; }
+                        let is_storage_ref = matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage)
+                            || var.type_string.contains("storage ref")
+                            || var.type_string.contains("storage pointer");
+                        if !is_storage_ref { return None; }
+                        // Check if this is a function parameter (uses &mut Value) vs local variable
+                        let is_fn_param = if var.scope > 0 {
+                            if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(var.scope) {
+                                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
+                                    pl.parameters.contains(&decl_id)
+                                } else { false }
+                            } else { false }
+                        } else { false };
+                        let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
+                        let param_name = name.as_str();
+                        // After assembly, reconcile this storage param from ctx.storage.
+                        // Use storage_ref_slots to find the slot.
+                        let base_type = var.type_string.replace(" storage ref", "").replace(" storage pointer", "");
+                        if base_type.contains("[]") {
+                            // Array type: read length from slot, resize Value::Array
+                            if is_fn_param {
+                                Some(quote! {
+                                    {
+                                        let __slot = ctx.storage_ref_slots.iter().rev()
+                                            .find(|(n, _)| n == #param_name)
+                                            .map(|(_, s)| *s)
+                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __len = ctx.sload(__slot);
+                                        let __len_usize = __len.as_limbs()[0] as usize;
+                                        match #var_ident {
+                                            Value::Array(ref mut a) => {
+                                                a.resize(__len_usize, Value::Default);
+                                            }
+                                            _ => {
+                                                let mut __arr = Vec::with_capacity(__len_usize);
+                                                __arr.resize(__len_usize, Value::Default);
+                                                *#var_ident = Value::Array(__arr);
+                                            }
+                                        }
+                                    }
+                                })
+                            } else {
+                                Some(quote! {
+                                    {
+                                        let __slot = ctx.storage_ref_slots.iter().rev()
+                                            .find(|(n, _)| n == #param_name)
+                                            .map(|(_, s)| *s)
+                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __len = ctx.sload(__slot);
+                                        let __len_usize = __len.as_limbs()[0] as usize;
+                                        match &mut #var_ident {
+                                            Value::Array(a) => {
+                                                a.resize(__len_usize, Value::Default);
+                                            }
+                                            _ => {
+                                                let mut __arr = Vec::with_capacity(__len_usize);
+                                                __arr.resize(__len_usize, Value::Default);
+                                                #var_ident = Value::Array(__arr);
+                                            }
+                                        }
+                                    }
+                                })
+                            }
+                        } else {
+                            // Simple value type: read from slot
+                            if is_fn_param {
+                                Some(quote! {
+                                    {
+                                        let __slot = ctx.storage_ref_slots.iter().rev()
+                                            .find(|(n, _)| n == #param_name)
+                                            .map(|(_, s)| *s)
+                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __val = ctx.sload(__slot);
+                                        *#var_ident = Value::uint(256u16, __val);
+                                    }
+                                })
+                            } else {
+                                Some(quote! {
+                                    {
+                                        let __slot = ctx.storage_ref_slots.iter().rev()
+                                            .find(|(n, _)| n == #param_name)
+                                            .map(|(_, s)| *s)
+                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __val = ctx.sload(__slot);
+                                        #var_ident = Value::uint(256u16, __val);
+                                    }
+                                })
+                            }
+                        }
+                    } else {
+                        None
+                    }
+                })
+                .collect() };
+
+            // Generate materialize/reconcile if any state vars are referenced
+            let (mat_prologue, mat_epilogue) = if !state_ext_vars.is_empty() {
+                if let Some(ref layout) = ctx.storage_layout {
+                    generate_materialize_reconcile(layout, &state_ext_vars, Some(ctx.ast))
+                } else {
+                    (TokenStream::new(), TokenStream::new())
+                }
             } else {
-                quote! { /* assembly */ { #(#marshal_stmts)* #body } }
+                (TokenStream::new(), TokenStream::new())
+            };
+
+            // Generate post-assembly decode for LOCAL array-typed variables
+            // (assembly may construct arrays in memory as [length][elem0][elem1]...)
+            // Only for local variables (not function parameters, which already hold Value::Array)
+            let array_decode_stmts: Vec<TokenStream> = ext_vars.iter()
+                .filter_map(|(name, &decl_id)| {
+                    if bytes_vars.contains(name) { return None; }
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                        let ts = &var.type_string;
+                        // Only decode local memory arrays, skip:
+                        // - storage refs (use Value::Array directly)
+                        // - function parameters (already Value::Array, not memory-constructed)
+                        // Only decode LOCAL vars, NOT function parameters.
+                        // Check if this var is a parameter by looking at the enclosing
+                        // FunctionDefinition's parameter lists.
+                        // Only skip INPUT parameters (already hold Value::Array).
+                        // Return parameters assigned in assembly DO need decoding.
+                        let is_input_param = if var.scope > 0 {
+                            if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(var.scope) {
+                                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
+                                    pl.parameters.contains(&decl_id)
+                                } else { false }
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        };
+                        let is_local = !var.state_variable
+                            && !is_input_param
+                            && !matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage)
+                            && !ts.contains("storage");
+                        if ts.contains("[]") && !ts.starts_with("mapping(") && is_local {
+                            let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
+                            return Some(quote! {
+                                // Decode memory-layout array back to Value::Array
+                                #var_ident = {
+                                    let __ptr = #var_ident.to_u256();
+                                    let __len = yul_ops::mload(&mut __mem, __ptr).to::<u64>() as usize;
+                                    let mut __elems = Vec::with_capacity(__len);
+                                    for __i in 0..__len {
+                                        let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                                        __elems.push(Value::uint(256u16, yul_ops::mload(&mut __mem, __elem_ptr)));
+                                    }
+                                    Value::Array(__elems)
+                                };
+                            });
+                        }
+                    }
+                    None
+                })
+                .collect();
+
+            // Register marshaled bytes vars for function-level decode (before return)
+            // Don't decode here — later assembly blocks may still write to the same memory
+            for (name, &decl_id) in &ext_vars {
+                if !bytes_vars.contains(name) { continue; }
+                if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                    let rust_name = crate::names::to_rust_ident(name);
+                    let is_string = var.type_string.contains("string");
+                    // Avoid duplicates (same var may appear in multiple assembly blocks)
+                    if !ctx.fn_marshaled_bytes_vars.iter().any(|(n, _)| n == &rust_name) {
+                        ctx.fn_marshaled_bytes_vars.push((rust_name, is_string));
+                    }
+                }
             }
+
+            quote! { /* assembly */ {
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                #(#marshal_stmts)*
+                #(#array_marshal_stmts)*
+                #mat_prologue
+                #body
+                #mat_epilogue
+                #(#storage_param_reconcile_stmts)*
+                #(#array_decode_stmts)*
+                ctx.mem = __mem;
+            } }
         }
     } else {
         quote! { /* assembly (legacy) */ }
     }
+}
+
+/// Check if an InlineAssembly node (or its Yul body) contains an `sstore` call.
+fn assembly_contains_sstore(ctx: &CodegenCtx, node_id: NodeId) -> bool {
+    fn walk_for_sstore(ctx: &CodegenCtx, nid: NodeId) -> bool {
+        let node = match ctx.ast.locate(nid) {
+            Some(n) => n.clone(),
+            None => return false,
+        };
+        match &node {
+            ASTNode::YulFunctionCall(yfc) => {
+                if let Some(ASTNode::YulIdentifier(yi)) = ctx.ast.locate(yfc.function_name) {
+                    if yi.name == "sstore" {
+                        return true;
+                    }
+                }
+                yfc.arguments.iter().any(|&a| walk_for_sstore(ctx, a))
+            }
+            _ => node.children_ids().iter().any(|&c| walk_for_sstore(ctx, c)),
+        }
+    }
+    walk_for_sstore(ctx, node_id)
+}
+
+/// Generate materialize prologue and reconcile epilogue for state vars in assembly blocks.
+fn generate_materialize_reconcile(
+    layout: &[crate::storage_layout::SlotAssignment],
+    state_ext_vars: &[(String, String)], // (field_name, type_string)
+    ast: Option<&solc_ast_rs::ast::context::ASTContext>,
+) -> (TokenStream, TokenStream) {
+    use quote::format_ident;
+
+    // Build VarSlotInfo entries for state vars that appear in both the layout and the ext var list
+    let mut var_infos = Vec::new();
+    let mut field_idents_ref = Vec::new();   // for materialize: (&str, &self.field)
+    let mut field_idents_mut = Vec::new();   // for reconcile: (&str, &mut self.field)
+
+    for (field_name, _type_string) in state_ext_vars {
+        if let Some(slot) = layout.iter().find(|s| s.var_name == *field_name) {
+            let name_str = &slot.var_name;
+            let type_str = &slot.type_string;
+            let slot_val = slot.slot;
+            let offset = slot.offset;
+            let size_bytes = slot.size_bytes;
+            let field_ident = format_ident!("{}", crate::names::to_rust_ident(field_name));
+
+            // Generate struct_fields for struct-typed vars
+            let struct_fields_tokens = if type_str.starts_with("struct ") && ast.is_some() {
+                let ast_ref = ast.unwrap();
+                if let Some(struct_def_id) = crate::storage_layout::resolve_struct_def_id(ast_ref, slot.var_id) {
+                    let fields_layout = crate::storage_layout::compute_struct_fields_layout(ast_ref, struct_def_id);
+                    let sf_items: Vec<_> = fields_layout.iter().map(|(name, ts, s, o, sz)| {
+                        quote! {
+                            sol_sym_engine::storage_oracle::VarSlotInfo {
+                                var_name: #name.into(),
+                                type_string: #ts.into(),
+                                base_slot: U256::from(#s),
+                                offset: #o,
+                                size_bytes: #sz,
+                                struct_fields: vec![],
+                            }
+                        }
+                    }).collect();
+                    quote! { vec![#(#sf_items),*] }
+                } else {
+                    quote! { vec![] }
+                }
+            } else {
+                quote! { vec![] }
+            };
+
+            var_infos.push(quote! {
+                sol_sym_engine::storage_oracle::VarSlotInfo {
+                    var_name: #name_str.into(),
+                    type_string: #type_str.into(),
+                    base_slot: U256::from(#slot_val),
+                    offset: #offset,
+                    size_bytes: #size_bytes,
+                    struct_fields: #struct_fields_tokens,
+                }
+            });
+
+            field_idents_ref.push(quote! { (#name_str, &self.#field_ident) });
+            field_idents_mut.push(quote! { (#name_str, &mut self.#field_ident) });
+        }
+    }
+
+    if var_infos.is_empty() {
+        return (TokenStream::new(), TokenStream::new());
+    }
+
+    let prologue = quote! {
+        {
+            let __layout = sol_sym_engine::storage_oracle::ContractStorageLayout {
+                vars: vec![#(#var_infos),*],
+            };
+            let mut __keccak_log = sol_sym_engine::storage_oracle::KeccakLog::new();
+            let __fields: Vec<(&str, &Value)> = vec![#(#field_idents_ref),*];
+            sol_sym_engine::storage_oracle::materialize(
+                &__layout,
+                &__fields,
+                ctx.storage.entry(ctx.this).or_default(),
+                &mut __keccak_log,
+            );
+            ctx.keccak_log = Some(__keccak_log);
+        }
+    };
+
+    let epilogue = quote! {
+        {
+            let __layout = sol_sym_engine::storage_oracle::ContractStorageLayout {
+                vars: vec![#(#var_infos),*],
+            };
+            let __keccak_log = ctx.keccak_log.take().unwrap_or_default();
+            {
+                let __storage = ctx.storage.entry(ctx.this).or_default();
+                let mut __fields_mut: Vec<(&str, &mut Value)> = vec![#(#field_idents_mut),*];
+                sol_sym_engine::storage_oracle::reconcile(
+                    &__layout,
+                    __storage,
+                    &__keccak_log,
+                    &mut __fields_mut,
+                    None,
+                );
+            }
+        }
+    };
+
+    (prologue, epilogue)
 }

@@ -9,7 +9,11 @@ pub struct Memory {
 
 impl Memory {
     pub fn new() -> Self {
-        Self { data: Vec::new() }
+        // EVM initializes the free memory pointer at 0x40 to 0x80.
+        let mut data = vec![0u8; 0x80];
+        let fmp = U256::from(0x80u64).to_be_bytes::<32>();
+        data[0x40..0x60].copy_from_slice(&fmp);
+        Self { data }
     }
 
     /// Ensure memory is at least `offset + size` bytes, zero-extending.
@@ -111,11 +115,12 @@ mod tests {
     #[test]
     fn test_msize() {
         let mem = Memory::new();
-        assert_eq!(mem.msize(), U256::from(0));
+        // Memory starts with 0x80 bytes (EVM free memory pointer initialization)
+        assert_eq!(mem.msize(), U256::from(0x80));
 
         let mut mem2 = Memory::new();
-        mem2.mstore(U256::from(0), U256::from(1));
-        assert_eq!(mem2.msize(), U256::from(32));
+        mem2.mstore(U256::from(0x80), U256::from(1));
+        assert_eq!(mem2.msize(), U256::from(0xA0)); // 0x80 + 32
     }
 
     #[test]

@@ -164,6 +164,21 @@ impl Value {
                 // val is [u8; 32] with data left-aligned, so interpret all 32 bytes
                 U256::from_be_bytes(*val)
             }
+            Value::String(s) => {
+                // Left-aligned bytes interpretation (like Solidity bytes/string → uint cast)
+                let bytes = s.as_bytes();
+                let mut buf = [0u8; 32];
+                let len = bytes.len().min(32);
+                buf[..len].copy_from_slice(&bytes[..len]);
+                U256::from_be_bytes(buf)
+            }
+            Value::Bytes(b) => {
+                // Left-aligned bytes interpretation
+                let mut buf = [0u8; 32];
+                let len = b.len().min(32);
+                buf[..len].copy_from_slice(&b[..len]);
+                U256::from_be_bytes(buf)
+            }
             _ => U256::ZERO,
         }
     }

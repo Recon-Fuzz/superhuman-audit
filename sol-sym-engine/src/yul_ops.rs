@@ -431,10 +431,16 @@ pub fn returndatacopy(ctx: &ExecCtx, mem: &mut Memory, dest: U256, offset: U256,
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /// keccak256(offset, size) → hash of memory[offset..offset+size]
-pub fn yul_keccak256(mem: &mut Memory, offset: U256, size: U256) -> U256 {
+/// When ctx.keccak_log is active (during assembly blocks), records the input/output
+/// so that reconcile can reverse-map derived slots.
+pub fn yul_keccak256(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256) -> U256 {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
     let hash = keccak256(&data);
-    U256::from_be_bytes(hash.0)
+    let result = U256::from_be_bytes(hash.0);
+    if let Some(ref mut log) = ctx.keccak_log {
+        log.record(&data, result);
+    }
+    result
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -930,7 +936,8 @@ mod tests {
         let mut mem = Memory::new();
         mstore(&mut mem, U256::from(0), U256::from(42));
         assert_eq!(mload(&mut mem, U256::from(0)), U256::from(42));
-        assert_eq!(msize(&mem), U256::from(32));
+        // Memory starts at 0x80 (EVM free memory pointer init), mstore at 0 doesn't extend
+        assert_eq!(msize(&mem), U256::from(0x80));
     }
 
     #[test]
@@ -942,9 +949,10 @@ mod tests {
 
     #[test]
     fn test_keccak256_yul() {
+        let mut ctx = ExecCtx::new();
         let mut mem = Memory::new();
         mstore(&mut mem, U256::from(0), U256::from(1));
-        let hash = yul_keccak256(&mut mem, U256::from(0), U256::from(32));
+        let hash = yul_keccak256(&mut ctx, &mut mem, U256::from(0), U256::from(32));
         assert_ne!(hash, U256::ZERO);
     }
 
