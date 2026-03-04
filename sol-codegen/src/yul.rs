@@ -585,8 +585,8 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
         }
         // For storage params: look up slot at runtime from ctx.storage_ref_slots.
         // This is set by callers when passing state vars as storage references.
-        let base_str = base.to_string();
-        let base_ident = format_ident!("{}", names::to_rust_ident(base));
+        let base_str = names::to_rust_ident(base);
+        let base_ident = format_ident!("{}", &base_str);
         if ctx.yul_external_vars.contains(base) {
             return quote! {
                 ctx.storage_ref_slots.iter().rev()

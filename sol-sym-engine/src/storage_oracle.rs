@@ -59,23 +59,55 @@ impl KeccakLog {
     }
 }
 
-/// Compute how many storage slots a single array element occupies.
-/// For struct elements, counts the number of 32-byte fields (each needing its own slot).
-/// For primitives, returns 1.
-fn element_storage_stride(elem_type: &str, sample: Option<&Value>) -> usize {
-    // If we have a sample Value::Struct, count its fields
-    if let Some(Value::Struct(fields)) = sample {
-        if !fields.is_empty() {
-            // Each uint256 field takes 1 slot; packed small fields share a slot.
-            // For now, assume each top-level field gets its own slot (matches EVM struct layout).
-            return fields.len();
+/// Compute the byte size of a Value for storage packing purposes.
+fn value_storage_bytes(v: &Value) -> u64 {
+    match v {
+        Value::Bool(_) => 1,
+        Value::Uint { bits, .. } | Value::Int { bits, .. } => (*bits as u64 + 7) / 8,
+        Value::Address(_) => 20,
+        Value::Enum(_) => 1,
+        Value::FixedBytes { size, .. } => *size as u64,
+        _ => 32,
+    }
+}
+
+/// Compute how many storage slots a struct Value occupies using Solidity packing rules.
+fn compute_struct_slots(fields: &indexmap::IndexMap<String, Value>) -> usize {
+    let mut slots = 0usize;
+    let mut offset: u64 = 0;
+    for (_name, field_val) in fields.iter() {
+        let size = value_storage_bytes(field_val);
+        if size >= 32 {
+            if offset > 0 {
+                slots += 1;
+                offset = 0;
+            }
+            slots += 1;
+        } else {
+            if offset + size > 32 {
+                slots += 1;
+                offset = 0;
+            }
+            offset += size;
+            if offset >= 32 {
+                slots += 1;
+                offset = 0;
+            }
         }
     }
-    // If the type string indicates a struct, we don't know the field count without AST.
-    // Fallback: struct types from type_string
-    if elem_type.starts_with("struct ") {
-        // Can't determine without AST — fallback to 1 (will only work for single-slot structs)
-        return 1;
+    if offset > 0 {
+        slots += 1;
+    }
+    slots.max(1)
+}
+
+/// Compute how many storage slots a single array element occupies.
+/// Uses Solidity struct packing: small fields pack right-to-left within a slot.
+fn element_storage_stride(elem_type: &str, sample: Option<&Value>) -> usize {
+    if let Some(Value::Struct(fields)) = sample {
+        if !fields.is_empty() {
+            return compute_struct_slots(fields);
+        }
     }
     1
 }
@@ -157,9 +189,34 @@ fn materialize_value(
                     }
                 }
             } else {
-                for (i, (_name, field_val)) in fields.iter().enumerate() {
-                    let field_slot = slot.wrapping_add(U256::from(i));
-                    materialize_value(field_val, "uint256", field_slot, 0, 32, storage, keccak_log, &[], snapshot);
+                // No explicit struct_fields — compute packing from Value types.
+                // Solidity packs struct fields right-to-left within 32-byte slots.
+                let mut current_slot_offset: u64 = 0;
+                let mut current_slot_idx: u64 = 0;
+                for (_name, field_val) in fields.iter() {
+                    let size = value_storage_bytes(field_val);
+                    if size >= 32 {
+                        // Full-slot type: start new slot if needed
+                        if current_slot_offset > 0 {
+                            current_slot_idx += 1;
+                            current_slot_offset = 0;
+                        }
+                        let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
+                        materialize_value(field_val, "uint256", field_slot, 0, 32, storage, keccak_log, &[], snapshot);
+                        current_slot_idx += 1;
+                        continue;
+                    }
+                    if current_slot_offset + size > 32 {
+                        current_slot_idx += 1;
+                        current_slot_offset = 0;
+                    }
+                    let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
+                    materialize_value(field_val, "uint256", field_slot, current_slot_offset, size, storage, keccak_log, &[], snapshot);
+                    current_slot_offset += size;
+                    if current_slot_offset >= 32 {
+                        current_slot_idx += 1;
+                        current_slot_offset = 0;
+                    }
                 }
             }
         }
@@ -342,11 +399,35 @@ fn reconcile_value(
             return Value::Struct(new_fields);
         }
         if let Value::Struct(fields) = original {
+            // No explicit struct_fields — compute packing from original Value types.
             let mut new_fields = indexmap::IndexMap::new();
-            for (i, (name, field_val)) in fields.iter().enumerate() {
-                let field_slot = slot.wrapping_add(U256::from(i));
-                let new_val = reconcile_value("uint256", field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot);
+            let mut current_slot_offset: u64 = 0;
+            let mut current_slot_idx: u64 = 0;
+            for (name, field_val) in fields.iter() {
+                let size = value_storage_bytes(field_val);
+                if size >= 32 {
+                    if current_slot_offset > 0 {
+                        current_slot_idx += 1;
+                        current_slot_offset = 0;
+                    }
+                    let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
+                    let new_val = reconcile_value("uint256", field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot);
+                    new_fields.insert(name.clone(), new_val);
+                    current_slot_idx += 1;
+                    continue;
+                }
+                if current_slot_offset + size > 32 {
+                    current_slot_idx += 1;
+                    current_slot_offset = 0;
+                }
+                let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
+                let new_val = reconcile_value("uint256", field_slot, current_slot_offset, size, storage, keccak_log, field_val, &[], snapshot);
                 new_fields.insert(name.clone(), new_val);
+                current_slot_offset += size;
+                if current_slot_offset >= 32 {
+                    current_slot_idx += 1;
+                    current_slot_offset = 0;
+                }
             }
             return Value::Struct(new_fields);
         }
@@ -419,6 +500,33 @@ pub fn reconcile(
             **value = new_val;
         }
     }
+}
+
+/// Read a value from flat storage at a given slot, using its type_string to interpret the data.
+/// This is used to reconstruct a Value from flat EVM storage for mapping entries
+/// where the high-level Value is Default (data was written via assembly sload/sstore).
+pub fn read_value_from_storage(
+    type_string: &str,
+    slot: U256,
+    storage: &ContractStorage,
+    keccak_log: &mut KeccakLog,
+    struct_fields: &[VarSlotInfo],
+) -> Value {
+    // Use reconcile_value with Default as the original — it reads from storage
+    reconcile_value(type_string, slot, 0, 32, storage, keccak_log, &Value::Default, struct_fields, None)
+}
+
+/// Compute the derived slot for a mapping entry: keccak256(key_padded ++ base_slot_padded).
+/// Also records the derivation in the keccak log so reconcile can reverse-map it.
+pub fn mapping_derived_slot(key: &Value, base_slot: U256, keccak_log: &mut KeccakLog) -> U256 {
+    let key_u256 = key.to_u256();
+    let mut input = [0u8; 64];
+    input[..32].copy_from_slice(&key_u256.to_be_bytes::<32>());
+    input[32..].copy_from_slice(&base_slot.to_be_bytes::<32>());
+    let hash = keccak256(&input);
+    let output = U256::from_be_slice(hash.as_slice());
+    keccak_log.record(&input, output);
+    output
 }
 
 /// Pack a value into a 32-byte storage slot at a given byte offset.
