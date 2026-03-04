@@ -113,6 +113,35 @@ fn generate_writeback(ctx: &CodegenCtx, arg_node_id: NodeId, temp: TokenStream) 
             let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
             Some(quote! { #var_name = #temp })
         }
+        ASTNode::MemberAccess(ma) => {
+            // Field access on a struct — write back via set_field on the base expression.
+            // e.g., set._inner → set.set_field("_inner", __arg_0)
+            let field_str = &ma.member_name;
+            // Recursively resolve the base expression for the write-back target.
+            // For an identifier base (e.g., `set`), we write directly to it.
+            if let Some(ASTNode::Identifier(base_ident)) = ctx.ast.locate(ma.expression) {
+                let ref_id = base_ident.referenced_declaration;
+                if ctx.is_storage_param(ref_id) {
+                    // Base is a storage param passed by &mut — write back field on it
+                    let var_name = format_ident!("{}", names::to_rust_ident(&base_ident.name));
+                    return Some(quote! { #var_name.set_field(#field_str, #temp) });
+                }
+                if ctx.is_state_var(ref_id) {
+                    let state_field = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &base_ident.name));
+                    return Some(quote! { self.#state_field.set_field(#field_str, #temp) });
+                }
+                // Local variable
+                let var_name = format_ident!("{}", names::to_rust_ident(&base_ident.name));
+                return Some(quote! { #var_name.set_field(#field_str, #temp) });
+            }
+            None
+        }
+        ASTNode::IndexAccess(ia) => {
+            // Index access on a mapping/array — write back via set operation on the base.
+            // e.g., map[key] → mapping::value_mapping_set(&mut map, &key, __arg_0)
+            // For now, return None for complex index expressions.
+            None
+        }
         _ => None, // Complex expressions — no write-back target
     }
 }
@@ -406,6 +435,30 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
 
     // Check if it resolves to a FunctionDefinition (function reference, e.g., library internal call)
     if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(ref_id) {
+        // Check if this is a function pointer used as a value (e.g., passed as argument).
+        // If the type_string starts with "function ", wrap it in Value::function().
+        if ident.expr.type_string.starts_with("function ") {
+            let fn_name_resolved = if fd.scope > 0 {
+                if let Some(ASTNode::ContractDefinition(parent_cd)) = ctx.ast.locate(fd.scope) {
+                    let is_same_contract = ctx.current_contract_id == Some(parent_cd.base.id);
+                    if !is_same_contract && parent_cd.kind == solc_ast_rs::ContractKind::Library {
+                        let lib_mod = format_ident!("{}", names::to_rust_struct_name(&parent_cd.name));
+                        let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
+                        quote! { #lib_mod::#fn_ident }
+                    } else {
+                        let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
+                        quote! { #fn_ident }
+                    }
+                } else {
+                    let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
+                    quote! { #fn_ident }
+                }
+            } else {
+                let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
+                quote! { #fn_ident }
+            };
+            return quote! { Value::function(|ctx, args| #fn_name_resolved(ctx, args[0].clone(), args[1].clone())) };
+        }
         let fn_name = format_ident!("{}", names::to_rust_fn_name(&fd.name));
         // Check if this function lives in a different library
         if fd.scope > 0 {
@@ -416,12 +469,6 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
                     return quote! { #lib_mod::#fn_name };
                 }
             }
-        }
-        // Check if this is a function pointer used as a value (e.g., `fnIn = _viewChainId;`)
-        // vs a function call. If the type_string starts with "function ", it's being used as
-        // a function pointer value — return Value::Default since we don't support function pointers.
-        if ident.expr.type_string.starts_with("function ") {
-            return quote! { Value::Default };
         }
         // Same library/contract — just return the function name (will be called in codegen_function_call)
         return quote! { #fn_name };
@@ -911,7 +958,17 @@ fn codegen_base_assign_tokens(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
                 quote! { &mut #var_name }
             }
         }
-        ASTNode::MemberAccess(_) => {
+        ASTNode::MemberAccess(ma) => {
+            // Check if this is a field access on a storage parameter (e.g., set._values)
+            // If so, use get_field_mut to get a mutable reference directly.
+            if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(ma.expression) {
+                let ref_id = ident.referenced_declaration;
+                if ctx.is_storage_param(ref_id) {
+                    let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
+                    let field_str = &ma.member_name;
+                    return quote! { { let __fref = #var_name.get_field_mut(#field_str); __fref } };
+                }
+            }
             // Nested access — for now just get the expression as mutable ref
             let read = codegen_expr(ctx, node_id);
             quote! { &mut #read }
@@ -1677,11 +1734,10 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
         if ident.referenced_declaration > 0 {
             if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(ident.referenced_declaration) {
                 if var.type_string.starts_with("function ") && !var.state_variable {
-                    // Function pointer in local variable — generate a direct call.
-                    // Since our engine doesn't support function pointers, generate Value::Default
-                    // as a placeholder. The variable was likely assigned from a known function.
-                    let (pre_stmts, _arg_names) = pre_eval_args(ctx, &args);
-                    return quote! { { #(#pre_stmts)* Value::Default } };
+                    // Function pointer in local variable — call via Value::call_fn()
+                    let var_ident = format_ident!("{}", names::to_rust_ident(&var.name));
+                    let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
+                    return quote! { { #(#pre_stmts)* #var_ident.call_fn(ctx, vec![#(#arg_names),*])? } };
                 }
             }
         }
@@ -2218,12 +2274,24 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                 return quote! { { #(#pre_stmts)* #lib_mod::#func_name(ctx, #obj_ref, #(#arg_names),*)? } };
             } else {
                 // Complex expression (chained calls, etc.) — pre-eval into a temp var
+                // After the call, write back the modified object to its original location
                 let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
-                return quote! { {
-                    let mut __using_for_obj = #obj;
-                    #(#pre_stmts)*
-                    #lib_mod::#func_name(ctx, &mut __using_for_obj, #(#arg_names),*)?
-                } };
+                let writeback = generate_writeback(ctx, ma.expression, quote! { __using_for_obj });
+                if let Some(wb) = writeback {
+                    return quote! { {
+                        let mut __using_for_obj = #obj;
+                        #(#pre_stmts)*
+                        let __uf_result = #lib_mod::#func_name(ctx, &mut __using_for_obj, #(#arg_names),*)?;
+                        #wb;
+                        __uf_result
+                    } };
+                } else {
+                    return quote! { {
+                        let mut __using_for_obj = #obj;
+                        #(#pre_stmts)*
+                        #lib_mod::#func_name(ctx, &mut __using_for_obj, #(#arg_names),*)?
+                    } };
+                }
             }
         } else {
             // Library function: first arg is the object by value, rest are the call args
@@ -2660,6 +2728,10 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                         if let Some(ASTNode::FunctionDefinition(target_fd)) = ctx.ast.locate(ma.referenced_declaration) {
                             let fn_name_str = resolve_cross_contract_fn_name(ctx, ma.referenced_declaration, &target_fd, &ma.member_name);
                             let fn_name = format_ident!("{}", fn_name_str);
+                            // If the type_string is a function type, wrap as Value::function()
+                            if ma.expr.type_string.starts_with("function ") {
+                                return quote! { Value::function(|ctx, args| #lib_mod::#fn_name(ctx, args[0].clone(), args[1].clone())) };
+                            }
                             return quote! { #lib_mod::#fn_name };
                         }
                         // Check if member is an error definition

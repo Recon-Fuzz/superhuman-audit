@@ -250,7 +250,7 @@ fn encode_packed_value(val: &Value) -> Vec<u8> {
             }
             packed
         }
-        Value::Mapping(_) | Value::Default => vec![],
+        Value::Mapping(_) | Value::Function(_) | Value::Default => vec![],
     }
 }
 

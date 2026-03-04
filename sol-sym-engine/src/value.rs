@@ -1,6 +1,30 @@
 use alloy_primitives::{Address, U256, I256};
 use indexmap::IndexMap;
 use std::collections::HashMap;
+use std::sync::Arc;
+
+/// Wrapper for function pointers stored in Value.
+/// Wraps `Arc<dyn Fn>` with Debug/Clone/Serialize/Deserialize support.
+#[derive(Clone)]
+pub struct FnPointer(pub Arc<dyn Fn(&mut crate::ExecCtx, Vec<Value>) -> crate::errors::EngineResult<Value> + Send + Sync>);
+
+impl std::fmt::Debug for FnPointer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<function>")
+    }
+}
+
+impl serde::Serialize for FnPointer {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str("<function>")
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for FnPointer {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("cannot deserialize function pointers"))
+    }
+}
 
 /// Runtime value representing any Solidity type.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -29,12 +53,31 @@ pub enum Value {
     Enum(u8),
     /// mapping (key → value) stored in-memory
     Mapping(HashMap<U256, Value>),
+    /// Internal function pointer.
+    /// Represents Solidity `function(...) returns(...)` types passed as values.
+    Function(FnPointer),
     /// zero/uninitialized default value
     Default,
 }
 
 impl Value {
     // --- Constructors ---
+
+    /// Create a function pointer value from a closure.
+    pub fn function<F>(f: F) -> Self
+    where
+        F: Fn(&mut crate::ExecCtx, Vec<Value>) -> crate::errors::EngineResult<Value> + Send + Sync + 'static,
+    {
+        Value::Function(FnPointer(Arc::new(f)))
+    }
+
+    /// Call this value as a function pointer.
+    pub fn call_fn(&self, ctx: &mut crate::ExecCtx, args: Vec<Value>) -> crate::errors::EngineResult<Value> {
+        match self {
+            Value::Function(fp) => (fp.0)(ctx, args),
+            _ => Err(crate::errors::Revert::Error { message: "not a function".into() }),
+        }
+    }
 
     pub fn uint(bits: u16, val: U256) -> Self {
         debug_assert!(bits >= 8 && bits <= 256 && bits % 8 == 0);
@@ -283,6 +326,26 @@ impl Value {
                     .collect(),
             ),
             other => other,
+        }
+    }
+
+    /// Get a mutable reference to a struct field.
+    /// Auto-promotes Default to Struct, and creates the field if it doesn't exist.
+    pub fn get_field_mut(&mut self, name: &str) -> &mut Value {
+        if matches!(self, Value::Default) {
+            *self = Value::Struct(indexmap::IndexMap::new());
+        }
+        if let Value::Struct(ref mut map) = self {
+            map.entry(name.to_string()).or_insert(Value::Default)
+        } else {
+            // For non-struct values, we can't return a mutable reference to a field.
+            // Fallback: convert to struct.
+            *self = Value::Struct(indexmap::IndexMap::new());
+            if let Value::Struct(ref mut map) = self {
+                map.entry(name.to_string()).or_insert(Value::Default)
+            } else {
+                unreachable!()
+            }
         }
     }
 

@@ -169,6 +169,9 @@ pub fn value_array_set(arr: &mut Value, index: &Value, val: Value) -> EngineResu
 
 /// Push element to a Value::Array. Returns the index of the pushed element.
 pub fn value_array_push(arr: &mut Value, val: Value) -> usize {
+    if matches!(arr, Value::Default) {
+        *arr = Value::Array(Vec::new());
+    }
     if let Value::Array(ref mut a) = arr {
         let idx = a.len();
         memory_array_push(a, val);
@@ -181,6 +184,9 @@ pub fn value_array_push(arr: &mut Value, val: Value) -> usize {
 /// Push element to a Value::Array and return a clone of the pushed element.
 /// Used for Solidity's zero-arg `arr.push()` which returns a storage reference.
 pub fn value_array_push_default(arr: &mut Value) -> Value {
+    if matches!(arr, Value::Default) {
+        *arr = Value::Array(Vec::new());
+    }
     if let Value::Array(ref mut a) = arr {
         a.push(Value::Default);
         a.last().cloned().unwrap_or(Value::Default)

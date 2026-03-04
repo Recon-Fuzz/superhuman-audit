@@ -61,6 +61,7 @@ fn format_value(v: &Value) -> String {
         }
         Value::Enum(e) => format!("{e}"),
         Value::Mapping(m) => format!("mapping({})", m.len()),
+        Value::Function(_) => "<function>".to_string(),
         Value::Default => "0".to_string(),
     }
 }

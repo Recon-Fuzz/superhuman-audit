@@ -1642,7 +1642,24 @@ impl<'a> CodegenCtx<'a> {
                     continue;
                 }
             }
-            tokens.extend(self.codegen_node(child_id));
+            // Only emit code for valid source-unit-level nodes (contracts, errors, events, etc.)
+            // Skip any statement nodes that might appear (e.g. from inheritance resolution)
+            match self.ast.locate(child_id) {
+                Some(ASTNode::ContractDefinition(_))
+                | Some(ASTNode::ErrorDefinition(_))
+                | Some(ASTNode::EventDefinition(_))
+                | Some(ASTNode::StructDefinition(_))
+                | Some(ASTNode::EnumDefinition(_))
+                | Some(ASTNode::UserDefinedValueTypeDefinition(_)) => {
+                    tokens.extend(self.codegen_node(child_id));
+                }
+                Some(ASTNode::ImportDirective(_)) | Some(ASTNode::PragmaDirective(_)) => {
+                    // Skip — already handled
+                }
+                _ => {
+                    // Skip statement/expression nodes at module scope
+                }
+            }
         }
 
         tokens

@@ -100,6 +100,7 @@ fn fmt_value(v: &Value) -> String {
             format!("{{{}}}", parts.join(", "))
         }
         Value::Mapping(_) => "<mapping>".into(),
+        Value::Function(_) => "<function>".into(),
         Value::Default => "default".into(),
     }
 }
