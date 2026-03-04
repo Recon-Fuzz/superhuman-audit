@@ -1,0 +1,694 @@
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::interfaces::ierc1363::IERC1363;
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc20::ierc20::IERC20;
+use crate::*;
+pub mod SafeERC20 {
+    use super::*;
+    pub fn ERROR_SAFEERC20FAILEDOPERATION() -> [u8; 4] {
+        abi::function_selector("SafeERC20FailedOperation(address)")
+    }
+    pub fn ERROR_SAFEERC20FAILEDDECREASEALLOWANCE() -> [u8; 4] {
+        abi::function_selector("SafeERC20FailedDecreaseAllowance(address,uint256,uint256)")
+    }
+    pub fn safe_transfer_41715(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut to: Value,
+        mut value: Value,
+    ) -> EngineResult<()> {
+        {
+            {
+                let __arg_0 = token.clone();
+                let __arg_1 = {
+                    let __sel = abi::function_selector("transfer(address,uint256)");
+                    let __args = Value::Tuple(vec![to.clone(), value.clone()]);
+                    let __spread = match &__args {
+                        Value::Tuple(v) => v.clone(),
+                        other => vec![other.clone()],
+                    };
+                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+                };
+                _call_optional_return_42092(ctx, __arg_0, __arg_1)?
+            };
+        }
+        Ok(())
+    }
+    pub fn safe_transfer_from_41742(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut from: Value,
+        mut to: Value,
+        mut value: Value,
+    ) -> EngineResult<()> {
+        {
+            {
+                let __arg_0 = token.clone();
+                let __arg_1 = {
+                    let __sel = abi::function_selector("transferFrom(address,address,uint256)");
+                    let __args = Value::Tuple(vec![from.clone(), to.clone(), value.clone()]);
+                    let __spread = match &__args {
+                        Value::Tuple(v) => v.clone(),
+                        other => vec![other.clone()],
+                    };
+                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+                };
+                _call_optional_return_42092(ctx, __arg_0, __arg_1)?
+            };
+        }
+        Ok(())
+    }
+    pub fn try_safe_transfer_41768(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut to: Value,
+        mut value: Value,
+    ) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __arg_0 = token.clone();
+                let __arg_1 = {
+                    let __sel = abi::function_selector("transfer(address,uint256)");
+                    let __args = Value::Tuple(vec![to.clone(), value.clone()]);
+                    let __spread = match &__args {
+                        Value::Tuple(v) => v.clone(),
+                        other => vec![other.clone()],
+                    };
+                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+                };
+                _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+            });
+        }
+    }
+    pub fn try_safe_transfer_from_41797(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut from: Value,
+        mut to: Value,
+        mut value: Value,
+    ) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __arg_0 = token.clone();
+                let __arg_1 = {
+                    let __sel = abi::function_selector("transferFrom(address,address,uint256)");
+                    let __args = Value::Tuple(vec![from.clone(), to.clone(), value.clone()]);
+                    let __spread = match &__args {
+                        Value::Tuple(v) => v.clone(),
+                        other => vec![other.clone()],
+                    };
+                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+                };
+                _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+            });
+        }
+    }
+    pub fn safe_increase_allowance_41828(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut spender: Value,
+        mut value: Value,
+    ) -> EngineResult<()> {
+        {
+            let mut oldAllowance: Value = {
+                let __target = (token.clone()).to_address();
+                let __calldata = abi::abi_encode_with_selector(
+                    abi::function_selector("allowance(address,address)"),
+                    &[
+                        cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                        spender.clone(),
+                    ],
+                );
+                let __result = calls::external_call(
+                    ctx,
+                    calls::CallKind::Call,
+                    __target,
+                    U256::ZERO,
+                    __calldata,
+                )?;
+                if !__result.success {
+                    return Err(Revert::raw(__result.return_data));
+                }
+                {
+                    let __types =
+                        vec![abi::parse_abi_type("uint256").unwrap_or(abi::AbiType::Uint(256))];
+                    let __vals =
+                        abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
+                    __vals.into_iter().next().unwrap_or(Value::Default)
+                }
+            };
+            {
+                let __arg_0 = token.clone();
+                let __arg_1 = spender.clone();
+                let __arg_2 = {
+                    let __l = oldAllowance.clone();
+                    let __r = value.clone();
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                };
+                force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+            };
+        }
+        Ok(())
+    }
+    pub fn safe_decrease_allowance_41871(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut spender: Value,
+        mut requestedDecrease: Value,
+    ) -> EngineResult<()> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut currentAllowance: Value = {
+                    let __target = (token.clone()).to_address();
+                    let __calldata = abi::abi_encode_with_selector(
+                        abi::function_selector("allowance(address,address)"),
+                        &[
+                            cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                            spender.clone(),
+                        ],
+                    );
+                    let __result = calls::external_call(
+                        ctx,
+                        calls::CallKind::Call,
+                        __target,
+                        U256::ZERO,
+                        __calldata,
+                    )?;
+                    if !__result.success {
+                        return Err(Revert::raw(__result.return_data));
+                    }
+                    {
+                        let __types =
+                            vec![abi::parse_abi_type("uint256").unwrap_or(abi::AbiType::Uint(256))];
+                        let __vals =
+                            abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
+                        __vals.into_iter().next().unwrap_or(Value::Default)
+                    }
+                };
+                if (comparison::lt(&currentAllowance.clone(), &requestedDecrease.clone(), false))
+                    .is_true()
+                {
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedDecreaseAllowance",
+                        &[
+                            spender.clone(),
+                            currentAllowance.clone(),
+                            requestedDecrease.clone(),
+                        ],
+                    ));
+                }
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = spender.clone();
+                    let __arg_2 = {
+                        let __l = currentAllowance.clone();
+                        let __r = requestedDecrease.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                };
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(())
+    }
+    pub fn force_approve_41918(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut spender: Value,
+        mut value: Value,
+    ) -> EngineResult<()> {
+        {
+            let mut approvalCall: Value = {
+                let __sel = abi::function_selector("approve(address,uint256)");
+                let __args = Value::Tuple(vec![spender.clone(), value.clone()]);
+                let __spread = match &__args {
+                    Value::Tuple(v) => v.clone(),
+                    other => vec![other.clone()],
+                };
+                Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+            };
+            if (Value::Bool(
+                !({
+                    let __arg_0 = token.clone();
+                    let __arg_1 = approvalCall.clone();
+                    _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+                })
+                .is_true(),
+            ))
+            .is_true()
+            {
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = {
+                        let __sel = abi::function_selector("approve(address,uint256)");
+                        let __args = Value::Tuple(vec![
+                            spender.clone(),
+                            Value::uint(
+                                256u16,
+                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                            ),
+                        ]);
+                        let __spread = match &__args {
+                            Value::Tuple(v) => v.clone(),
+                            other => vec![other.clone()],
+                        };
+                        Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
+                    };
+                    _call_optional_return_42092(ctx, __arg_0, __arg_1)?
+                };
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = approvalCall.clone();
+                    _call_optional_return_42092(ctx, __arg_0, __arg_1)?
+                };
+            }
+        }
+        Ok(())
+    }
+    pub fn transfer_and_call_relaxed_41961(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut to: Value,
+        mut value: Value,
+        mut data: Value,
+    ) -> EngineResult<()> {
+        {
+            if (comparison::eq(
+                &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    _ => Value::uint(256, U256::ZERO),
+                },
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = to.clone();
+                    let __arg_2 = value.clone();
+                    safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                };
+            } else {
+                if (Value::Bool(
+                    !({
+                        let __target = (token.clone()).to_address();
+                        let __calldata = abi::abi_encode_with_selector(
+                            abi::function_selector("transferAndCall(address,uint256,bytes)"),
+                            &[to.clone(), value.clone(), data.clone()],
+                        );
+                        let __result = calls::external_call(
+                            ctx,
+                            calls::CallKind::Call,
+                            __target,
+                            U256::ZERO,
+                            __calldata,
+                        )?;
+                        if !__result.success {
+                            return Err(Revert::raw(__result.return_data));
+                        }
+                        {
+                            let __types = vec![
+                                abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))
+                            ];
+                            let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                .unwrap_or_default();
+                            __vals.into_iter().next().unwrap_or(Value::Default)
+                        }
+                    })
+                    .is_true(),
+                ))
+                .is_true()
+                {
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedOperation",
+                        &[cast::uint_to_address(&(token.clone()))?],
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+    pub fn transfer_from_and_call_relaxed_42008(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut from: Value,
+        mut to: Value,
+        mut value: Value,
+        mut data: Value,
+    ) -> EngineResult<()> {
+        {
+            if (comparison::eq(
+                &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    _ => Value::uint(256, U256::ZERO),
+                },
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = from.clone();
+                    let __arg_2 = to.clone();
+                    let __arg_3 = value.clone();
+                    safe_transfer_from_41742(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                };
+            } else {
+                if (Value::Bool(
+                    !({
+                        let __target = (token.clone()).to_address();
+                        let __calldata = abi::abi_encode_with_selector(
+                            abi::function_selector(
+                                "transferFromAndCall(address,address,uint256,bytes)",
+                            ),
+                            &[from.clone(), to.clone(), value.clone(), data.clone()],
+                        );
+                        let __result = calls::external_call(
+                            ctx,
+                            calls::CallKind::Call,
+                            __target,
+                            U256::ZERO,
+                            __calldata,
+                        )?;
+                        if !__result.success {
+                            return Err(Revert::raw(__result.return_data));
+                        }
+                        {
+                            let __types = vec![
+                                abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))
+                            ];
+                            let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                .unwrap_or_default();
+                            __vals.into_iter().next().unwrap_or(Value::Default)
+                        }
+                    })
+                    .is_true(),
+                ))
+                .is_true()
+                {
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedOperation",
+                        &[cast::uint_to_address(&(token.clone()))?],
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+    pub fn approve_and_call_relaxed_42051(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut to: Value,
+        mut value: Value,
+        mut data: Value,
+    ) -> EngineResult<()> {
+        {
+            if (comparison::eq(
+                &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    _ => Value::uint(256, U256::ZERO),
+                },
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                {
+                    let __arg_0 = token.clone();
+                    let __arg_1 = to.clone();
+                    let __arg_2 = value.clone();
+                    force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                };
+            } else {
+                if (Value::Bool(
+                    !({
+                        let __target = (token.clone()).to_address();
+                        let __calldata = abi::abi_encode_with_selector(
+                            abi::function_selector("approveAndCall(address,uint256,bytes)"),
+                            &[to.clone(), value.clone(), data.clone()],
+                        );
+                        let __result = calls::external_call(
+                            ctx,
+                            calls::CallKind::Call,
+                            __target,
+                            U256::ZERO,
+                            __calldata,
+                        )?;
+                        if !__result.success {
+                            return Err(Revert::raw(__result.return_data));
+                        }
+                        {
+                            let __types = vec![
+                                abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))
+                            ];
+                            let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                .unwrap_or_default();
+                            __vals.into_iter().next().unwrap_or(Value::Default)
+                        }
+                    })
+                    .is_true(),
+                ))
+                .is_true()
+                {
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedOperation",
+                        &[cast::uint_to_address(&(token.clone()))?],
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+    pub fn _call_optional_return_42092(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut data: Value,
+    ) -> EngineResult<()> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        {
+            let mut returnSize: Value = Value::uint(256u16, U256::ZERO);
+            let mut returnValue: Value = Value::uint(256u16, U256::ZERO);
+            {
+                let mut data: U256 = {
+                    let __bytes_data = data.to_bytes();
+                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                    let __ptr = if __ptr.is_zero() {
+                        U256::from(0x80u64)
+                    } else {
+                        __ptr
+                    };
+                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
+                    __mem.write_bytes(
+                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                        &__bytes_data,
+                    );
+                    let __new_fp =
+                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                    __ptr
+                };
+                {
+                    let mut success: U256 = {
+                        let __yul_arg_0 = yul_ops::gas(ctx);
+                        let __yul_arg_1 = token.to_u256();
+                        let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_3 =
+                            yul_ops::add(data, U256::from_str_radix("20", 16).unwrap());
+                        let __yul_arg_4 = {
+                            let __yul_arg_0 = data;
+                            yul_ops::mload(&mut __mem, __yul_arg_0)
+                        };
+                        let __yul_arg_5 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
+                        {
+                            let (__g, __a, __v, __ao, __al, __ro, __rl) = (
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                                __yul_arg_3,
+                                __yul_arg_4,
+                                __yul_arg_5,
+                                __yul_arg_6,
+                            );
+                            yul_ops::yul_call(
+                                ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl,
+                            )
+                        }
+                    };
+                    if !yul_ops::iszero(success).is_zero() {
+                        let mut ptr: U256 = {
+                            let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                            yul_ops::mload(&mut __mem, __yul_arg_0)
+                        };
+                        {
+                            let __yul_arg_0 = ptr;
+                            let __yul_arg_1 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                            let __yul_arg_2 = yul_ops::returndatasize(ctx);
+                            yul_ops::returndatacopy(
+                                ctx,
+                                &mut __mem,
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                            )
+                        };
+                        {
+                            let __yul_arg_0 = ptr;
+                            let __yul_arg_1 = yul_ops::returndatasize(ctx);
+                            {
+                                let (__o, __s) = (__yul_arg_0, __yul_arg_1);
+                                return Err(yul_ops::yul_revert(&mut __mem, __o, __s));
+                            }
+                        };
+                    }
+                    returnSize = Value::uint(256u16, yul_ops::returndatasize(ctx));
+                    returnValue = Value::uint(256u16, {
+                        let __yul_arg_0 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                    });
+                }
+            }
+            if (if (comparison::eq(
+                &returnSize.clone(),
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                comparison::eq(
+                    &match &Value::Bytes(
+                        ctx.code_bytes((cast::uint_to_address(&(token.clone()))?).to_address())
+                            .to_vec(),
+                    ) {
+                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                        Value::String(s) => Value::uint(256, U256::from(s.len())),
+                        _ => Value::uint(256, U256::ZERO),
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                )
+            } else {
+                comparison::ne(
+                    &returnValue.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                )
+            })
+            .is_true()
+            {
+                return Err(abi::encode_custom_error(
+                    "SafeERC20FailedOperation",
+                    &[cast::uint_to_address(&(token.clone()))?],
+                ));
+            }
+        }
+        Ok(())
+    }
+    pub fn _call_optional_return_bool_42133(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut data: Value,
+    ) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        {
+            let mut success: Value = Value::Bool(false);
+            let mut returnSize: Value = Value::uint(256u16, U256::ZERO);
+            let mut returnValue: Value = Value::uint(256u16, U256::ZERO);
+            {
+                let mut data: U256 = {
+                    let __bytes_data = data.to_bytes();
+                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                    let __ptr = if __ptr.is_zero() {
+                        U256::from(0x80u64)
+                    } else {
+                        __ptr
+                    };
+                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
+                    __mem.write_bytes(
+                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                        &__bytes_data,
+                    );
+                    let __new_fp =
+                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                    __ptr
+                };
+                {
+                    success = Value::uint(256u16, {
+                        let __yul_arg_0 = yul_ops::gas(ctx);
+                        let __yul_arg_1 = token.to_u256();
+                        let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_3 =
+                            yul_ops::add(data, U256::from_str_radix("20", 16).unwrap());
+                        let __yul_arg_4 = {
+                            let __yul_arg_0 = data;
+                            yul_ops::mload(&mut __mem, __yul_arg_0)
+                        };
+                        let __yul_arg_5 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
+                        {
+                            let (__g, __a, __v, __ao, __al, __ro, __rl) = (
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                                __yul_arg_3,
+                                __yul_arg_4,
+                                __yul_arg_5,
+                                __yul_arg_6,
+                            );
+                            yul_ops::yul_call(
+                                ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl,
+                            )
+                        }
+                    });
+                    returnSize = Value::uint(256u16, yul_ops::returndatasize(ctx));
+                    returnValue = Value::uint(256u16, {
+                        let __yul_arg_0 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                    });
+                }
+            }
+            return Ok(Value::Bool(
+                (success.clone()).is_true()
+                    && (if (comparison::eq(
+                        &returnSize.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    ))
+                    .is_true()
+                    {
+                        comparison::gt(
+                            &match &Value::Bytes(
+                                ctx.code_bytes(
+                                    (cast::uint_to_address(&(token.clone()))?).to_address(),
+                                )
+                                .to_vec(),
+                            ) {
+                                Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                                Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                                Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                _ => Value::uint(256, U256::ZERO),
+                            },
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                            ),
+                            false,
+                        )
+                    } else {
+                        comparison::eq(
+                            &returnValue.clone(),
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                            ),
+                        )
+                    })
+                    .is_true(),
+            ));
+        }
+    }
+}

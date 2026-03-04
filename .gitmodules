@@ -1,0 +1,15 @@
+[submodule "certora_ctf/lib/forge-std"]
+	path = certora_ctf/lib/forge-std
+	url = https://github.com/foundry-rs/forge-std
+[submodule "certora_ctf/lib/chimera"]
+	path = certora_ctf/lib/chimera
+	url = https://github.com/Recon-Fuzz/chimera
+[submodule "certora_ctf/lib/setup-helpers"]
+	path = certora_ctf/lib/setup-helpers
+	url = https://github.com/Recon-Fuzz/setup-helpers
+[submodule "certora_ctf/lib/openzeppelin-contracts"]
+	path = certora_ctf/lib/openzeppelin-contracts
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts
+[submodule "certora_ctf/lib/openzeppelin-contracts-upgradeable"]
+	path = certora_ctf/lib/openzeppelin-contracts-upgradeable
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable

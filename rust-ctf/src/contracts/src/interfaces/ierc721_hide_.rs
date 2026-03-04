@@ -1,0 +1,153 @@
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::introspection::ierc165::IERC165;
+use crate::*;
+#[derive(Clone, serde :: Serialize, serde :: Deserialize)]
+pub struct IERC721 {}
+impl IERC721 {
+    pub fn new() -> Self {
+        Self {}
+    }
+    pub fn emit_transfer_61812(
+        &self,
+        ctx: &mut ExecCtx,
+        from: &Value,
+        to: &Value,
+        tokenId: &Value,
+    ) {
+        events::emit_event(
+            ctx,
+            "Transfer",
+            "",
+            &[
+                ("from", from.clone()),
+                ("to", to.clone()),
+                ("tokenId", tokenId.clone()),
+            ],
+            &[],
+        );
+    }
+    pub fn emit_approval_61821(
+        &self,
+        ctx: &mut ExecCtx,
+        owner: &Value,
+        approved: &Value,
+        tokenId: &Value,
+    ) {
+        events::emit_event(
+            ctx,
+            "Approval",
+            "",
+            &[
+                ("owner", owner.clone()),
+                ("approved", approved.clone()),
+                ("tokenId", tokenId.clone()),
+            ],
+            &[],
+        );
+    }
+    pub fn emit_approval_for_all_61830(
+        &self,
+        ctx: &mut ExecCtx,
+        owner: &Value,
+        operator: &Value,
+        approved: &Value,
+    ) {
+        events::emit_event(
+            ctx,
+            "ApprovalForAll",
+            "",
+            &[("owner", owner.clone()), ("operator", operator.clone())],
+            &[("approved", approved.clone())],
+        );
+    }
+    pub fn balance_of_61838(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+        let mut balance = Value::uint(256u16, U256::ZERO);
+        return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
+        Ok(balance)
+    }
+    pub fn owner_of_61846(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
+        let mut owner = Value::Address(Address::ZERO);
+        return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
+        Ok(owner)
+    }
+    pub fn safe_transfer_from_61858(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut from: Value,
+        mut to: Value,
+        mut tokenId: Value,
+        mut data: Value,
+    ) -> EngineResult<()> {
+        return Err(Revert::error(format!(
+            "not implemented: {}",
+            "safeTransferFrom"
+        )));
+        Ok(())
+    }
+    pub fn safe_transfer_from_61868(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut from: Value,
+        mut to: Value,
+        mut tokenId: Value,
+    ) -> EngineResult<()> {
+        return Err(Revert::error(format!(
+            "not implemented: {}",
+            "safeTransferFrom"
+        )));
+        Ok(())
+    }
+    pub fn transfer_from_61878(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut from: Value,
+        mut to: Value,
+        mut tokenId: Value,
+    ) -> EngineResult<()> {
+        return Err(Revert::error(format!(
+            "not implemented: {}",
+            "transferFrom"
+        )));
+        Ok(())
+    }
+    pub fn approve_61886(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut to: Value,
+        mut tokenId: Value,
+    ) -> EngineResult<()> {
+        return Err(Revert::error(format!("not implemented: {}", "approve")));
+        Ok(())
+    }
+    pub fn set_approval_for_all_61894(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut operator: Value,
+        mut approved: Value,
+    ) -> EngineResult<()> {
+        return Err(Revert::error(format!(
+            "not implemented: {}",
+            "setApprovalForAll"
+        )));
+        Ok(())
+    }
+    pub fn get_approved_61902(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut tokenId: Value,
+    ) -> EngineResult<Value> {
+        let mut operator = Value::Address(Address::ZERO);
+        return Err(Revert::error(format!("not implemented: {}", "getApproved")));
+        Ok(operator)
+    }
+    pub fn is_approved_for_all_61912(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut owner: Value,
+        mut operator: Value,
+    ) -> EngineResult<Value> {
+        return Err(Revert::error(format!(
+            "not implemented: {}",
+            "isApprovedForAll"
+        )));
+    }
+}

@@ -1,0 +1,23 @@
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc721::ierc721::IERC721;
+use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::introspection::ierc165::*;
+use crate::*;
+#[derive(Clone, serde :: Serialize, serde :: Deserialize)]
+pub struct IERC721Metadata {}
+impl IERC721Metadata {
+    pub fn new() -> Self {
+        Self {}
+    }
+    pub fn name_43239(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        return Err(Revert::error(format!("not implemented: {}", "name")));
+    }
+    pub fn symbol_43245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        return Err(Revert::error(format!("not implemented: {}", "symbol")));
+    }
+    pub fn token_uri_43253(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut tokenId: Value,
+    ) -> EngineResult<Value> {
+        return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
+    }
+}

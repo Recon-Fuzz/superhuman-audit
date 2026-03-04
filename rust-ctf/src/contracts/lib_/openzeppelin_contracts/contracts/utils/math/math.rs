@@ -1,0 +1,2084 @@
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::math::safecast::SafeCast;
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::panic::Panic;
+use crate::*;
+pub mod Math {
+    use super::*;
+    pub mod Rounding {
+        pub const Floor: u8 = 0u8;
+        pub const Ceil: u8 = 1u8;
+        pub const Trunc: u8 = 2u8;
+        pub const Expand: u8 = 3u8;
+        pub const COUNT: u8 = 4u8;
+    }
+    pub fn add512_44946(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut high = Value::uint(256u16, U256::ZERO);
+        let mut low = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                low = Value::uint(256u16, yul_ops::add(a.to_u256(), b.to_u256()));
+                high = Value::uint(256u16, yul_ops::lt(low.to_u256(), a.to_u256()));
+            }
+        }
+        Ok(Value::Tuple(vec![high, low]))
+    }
+    pub fn mul512_44960(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut high = Value::uint(256u16, U256::ZERO);
+        let mut low = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let mut mm: U256 = yul_ops::mulmod(
+                    a.to_u256(),
+                    b.to_u256(),
+                    yul_ops::not(U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                );
+                low = Value::uint(256u16, yul_ops::mul(a.to_u256(), b.to_u256()));
+                high = Value::uint(
+                    256u16,
+                    yul_ops::sub(
+                        yul_ops::sub(mm, low.to_u256()),
+                        yul_ops::lt(mm, low.to_u256()),
+                    ),
+                );
+            }
+        }
+        Ok(Value::Tuple(vec![high, low]))
+    }
+    pub fn try_add_44995(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut c: Value = {
+                    let __l = a.clone();
+                    let __r = b.clone();
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                };
+                success = comparison::ge(&c.clone(), &a.clone(), false);
+                result = {
+                    let __l = c.clone();
+                    let __r = {
+                        let __arg_0 = success.clone();
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn try_sub_45030(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut c: Value = {
+                    let __l = a.clone();
+                    let __r = b.clone();
+                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                };
+                success = comparison::le(&c.clone(), &a.clone(), false);
+                result = {
+                    let __l = c.clone();
+                    let __r = {
+                        let __arg_0 = success.clone();
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn try_mul_45060(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut c: Value = {
+                    let __l = a.clone();
+                    let __r = b.clone();
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                {
+                    success = Value::uint(
+                        256u16,
+                        yul_ops::or(
+                            yul_ops::eq(yul_ops::div(c.to_u256(), a.to_u256()), b.to_u256()),
+                            yul_ops::iszero(a.to_u256()),
+                        ),
+                    );
+                }
+                result = {
+                    let __l = c.clone();
+                    let __r = {
+                        let __arg_0 = success.clone();
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn try_div_45081(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                success = comparison::gt(
+                    &b.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    false,
+                );
+                {
+                    result = Value::uint(256u16, yul_ops::div(a.to_u256(), b.to_u256()));
+                }
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn try_mod_45102(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                success = comparison::gt(
+                    &b.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    false,
+                );
+                {
+                    result = Value::uint(256u16, yul_ops::r#mod(a.to_u256(), b.to_u256()));
+                }
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn saturating_add_45132(
+        ctx: &mut ExecCtx,
+        mut a: Value,
+        mut b: Value,
+    ) -> EngineResult<Value> {
+        {
+            let __tup_133 = {
+                let __arg_0 = a.clone();
+                let __arg_1 = b.clone();
+                try_add_44995(ctx, __arg_0, __arg_1)?
+            };
+            let mut success = __tup_133.tuple_get(0usize);
+            let mut result = __tup_133.tuple_get(1usize);
+            return Ok({
+                let __arg_0 = success.clone();
+                let __arg_1 = result.clone();
+                let __arg_2 = Value::uint(256, U256::MAX);
+                ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+            });
+        }
+    }
+    pub fn saturating_sub_45152(
+        ctx: &mut ExecCtx,
+        mut a: Value,
+        mut b: Value,
+    ) -> EngineResult<Value> {
+        {
+            let __tup_134 = {
+                let __arg_0 = a.clone();
+                let __arg_1 = b.clone();
+                try_sub_45030(ctx, __arg_0, __arg_1)?
+            };
+            let mut result = __tup_134.tuple_get(1usize);
+            return Ok(result.clone());
+        }
+    }
+    pub fn saturating_mul_45182(
+        ctx: &mut ExecCtx,
+        mut a: Value,
+        mut b: Value,
+    ) -> EngineResult<Value> {
+        {
+            let __tup_135 = {
+                let __arg_0 = a.clone();
+                let __arg_1 = b.clone();
+                try_mul_45060(ctx, __arg_0, __arg_1)?
+            };
+            let mut success = __tup_135.tuple_get(0usize);
+            let mut result = __tup_135.tuple_get(1usize);
+            return Ok({
+                let __arg_0 = success.clone();
+                let __arg_1 = result.clone();
+                let __arg_2 = Value::uint(256, U256::MAX);
+                ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+            });
+        }
+    }
+    pub fn ternary_45209(
+        ctx: &mut ExecCtx,
+        mut condition: Value,
+        mut a: Value,
+        mut b: Value,
+    ) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                return Ok(bitwise::xor(
+                    &b.clone(),
+                    &{
+                        let __l = bitwise::xor(&a.clone(), &b.clone(), 256u16);
+                        let __r = {
+                            let __arg_0 = condition.clone();
+                            SafeCast::to_uint_48305(ctx, __arg_0)?
+                        };
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    256u16,
+                ));
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn max_45228(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __arg_0 = comparison::gt(&a.clone(), &b.clone(), false);
+                let __arg_1 = a.clone();
+                let __arg_2 = b.clone();
+                ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+            });
+        }
+    }
+    pub fn min_45247(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __arg_0 = comparison::lt(&a.clone(), &b.clone(), false);
+                let __arg_1 = a.clone();
+                let __arg_2 = b.clone();
+                ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+            });
+        }
+    }
+    pub fn average_45270(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __l = bitwise::and(&a.clone(), &b.clone(), 256u16);
+                let __r = {
+                    let __l = bitwise::xor(&a.clone(), &b.clone(), 256u16);
+                    let __r =
+                        Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                };
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            });
+        }
+    }
+    pub fn ceil_div_45311(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        {
+            if (comparison::eq(
+                &b.clone(),
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                {
+                    let __arg_0 = Panic::DIVISION_BY_ZERO();
+                    Panic::panic_43412(ctx, __arg_0)?
+                };
+            }
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                return Ok({
+                    let __l = {
+                        let __arg_0 = comparison::gt(
+                            &a.clone(),
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                            ),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    let __r = {
+                        let __l = {
+                            let __l = {
+                                let __l = a.clone();
+                                let __r = Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                );
+                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                            };
+                            let __r = b.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn mul_div_45447(
+        ctx: &mut ExecCtx,
+        mut x: Value,
+        mut y: Value,
+        mut denominator: Value,
+    ) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let __tup_136 = {
+                    let __arg_0 = x.clone();
+                    let __arg_1 = y.clone();
+                    mul512_44960(ctx, __arg_0, __arg_1)?
+                };
+                let mut high = __tup_136.tuple_get(0usize);
+                let mut low = __tup_136.tuple_get(1usize);
+                if (comparison::eq(
+                    &high.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                ))
+                .is_true()
+                {
+                    return Ok({
+                        let __l = low.clone();
+                        let __r = denominator.clone();
+                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                    });
+                }
+                if (comparison::le(&denominator.clone(), &high.clone(), false)).is_true() {
+                    {
+                        let __arg_0 = {
+                            let __arg_0 = comparison::eq(
+                                &denominator.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                            );
+                            let __arg_1 = Panic::DIVISION_BY_ZERO();
+                            let __arg_2 = Panic::UNDER_OVERFLOW();
+                            ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+                        };
+                        Panic::panic_43412(ctx, __arg_0)?
+                    };
+                }
+                let mut remainder: Value = Value::uint(256u16, U256::ZERO);
+                {
+                    remainder = Value::uint(
+                        256u16,
+                        yul_ops::mulmod(x.to_u256(), y.to_u256(), denominator.to_u256()),
+                    );
+                    high = Value::uint(
+                        256u16,
+                        yul_ops::sub(
+                            high.to_u256(),
+                            yul_ops::gt(remainder.to_u256(), low.to_u256()),
+                        ),
+                    );
+                    low = Value::uint(256u16, yul_ops::sub(low.to_u256(), remainder.to_u256()));
+                }
+                let mut twos: Value = bitwise::and(
+                    &denominator.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = denominator.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    256u16,
+                );
+                {
+                    denominator =
+                        Value::uint(256u16, yul_ops::div(denominator.to_u256(), twos.to_u256()));
+                    low = Value::uint(256u16, yul_ops::div(low.to_u256(), twos.to_u256()));
+                    twos = Value::uint(
+                        256u16,
+                        yul_ops::add(
+                            yul_ops::div(
+                                yul_ops::sub(
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    twos.to_u256(),
+                                ),
+                                twos.to_u256(),
+                            ),
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        ),
+                    );
+                }
+                low = bitwise::or(
+                    &low.clone(),
+                    &{
+                        let __l = high.clone();
+                        let __r = twos.clone();
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    256u16,
+                );
+                let mut inverse: Value = bitwise::xor(
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = denominator.clone();
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                inverse = {
+                    let __rhs = {
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = {
+                            let __l = denominator.clone();
+                            let __r = inverse.clone();
+                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::mul(ctx, &inverse.clone(), &__rhs, 256u16, false)?
+                };
+                result = {
+                    let __l = low.clone();
+                    let __r = inverse.clone();
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                return Ok(result.clone());
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(result)
+    }
+    pub fn mul_div_45484(
+        ctx: &mut ExecCtx,
+        mut x: Value,
+        mut y: Value,
+        mut denominator: Value,
+        mut rounding: Value,
+    ) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __l = {
+                    let __arg_0 = x.clone();
+                    let __arg_1 = y.clone();
+                    let __arg_2 = denominator.clone();
+                    mul_div_45447(ctx, __arg_0, __arg_1, __arg_2)?
+                };
+                let __r = {
+                    let __arg_0 = Value::Bool(
+                        ({
+                            let __arg_0 = rounding.clone();
+                            unsigned_rounds_up_46540(ctx, __arg_0)?
+                        })
+                        .is_true()
+                            && (comparison::gt(
+                                &{
+                                    let __n = (denominator.clone()).to_u256();
+                                    if __n.is_zero() {
+                                        return Err(Revert::panic(0x12));
+                                    }
+                                    Value::uint(
+                                        256,
+                                        (x.clone()).to_u256().mul_mod((y.clone()).to_u256(), __n),
+                                    )
+                                },
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                                false,
+                            ))
+                            .is_true(),
+                    );
+                    SafeCast::to_uint_48305(ctx, __arg_0)?
+                };
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            });
+        }
+    }
+    pub fn mul_shr_45534(
+        ctx: &mut ExecCtx,
+        mut x: Value,
+        mut y: Value,
+        mut n: Value,
+    ) -> EngineResult<Value> {
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let __tup_137 = {
+                    let __arg_0 = x.clone();
+                    let __arg_1 = y.clone();
+                    mul512_44960(ctx, __arg_0, __arg_1)?
+                };
+                let mut high = __tup_137.tuple_get(0usize);
+                let mut low = __tup_137.tuple_get(1usize);
+                if (comparison::ge(
+                    &high.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &n.clone(),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    {
+                        let __arg_0 = Panic::UNDER_OVERFLOW();
+                        Panic::panic_43412(ctx, __arg_0)?
+                    };
+                }
+                return Ok(bitwise::or(
+                    &bitwise::shl(
+                        &high.clone(),
+                        &{
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("256", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = n.clone();
+                            arithmetic::sub(ctx, &__l, &__r, 16u16, false)?
+                        },
+                        256u16,
+                    ),
+                    &bitwise::shr(&low.clone(), &n.clone(), 256u16),
+                    256u16,
+                ));
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+        Ok(result)
+    }
+    pub fn mul_shr_45573(
+        ctx: &mut ExecCtx,
+        mut x: Value,
+        mut y: Value,
+        mut n: Value,
+        mut rounding: Value,
+    ) -> EngineResult<Value> {
+        {
+            return Ok({
+                let __l = {
+                    let __arg_0 = x.clone();
+                    let __arg_1 = y.clone();
+                    let __arg_2 = n.clone();
+                    mul_shr_45534(ctx, __arg_0, __arg_1, __arg_2)?
+                };
+                let __r = {
+                    let __arg_0 = Value::Bool(
+                        ({
+                            let __arg_0 = rounding.clone();
+                            unsigned_rounds_up_46540(ctx, __arg_0)?
+                        })
+                        .is_true()
+                            && (comparison::gt(
+                                &{
+                                    let __n = (bitwise::shl(
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        &n.clone(),
+                                        256u16,
+                                    ))
+                                    .to_u256();
+                                    if __n.is_zero() {
+                                        return Err(Revert::panic(0x12));
+                                    }
+                                    Value::uint(
+                                        256,
+                                        (x.clone()).to_u256().mul_mod((y.clone()).to_u256(), __n),
+                                    )
+                                },
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                                false,
+                            ))
+                            .is_true(),
+                    );
+                    SafeCast::to_uint_48305(ctx, __arg_0)?
+                };
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            });
+        }
+    }
+    pub fn inv_mod_45670(ctx: &mut ExecCtx, mut a: Value, mut n: Value) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                if (comparison::eq(
+                    &n.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                ))
+                .is_true()
+                {
+                    return Ok(Value::uint(
+                        256u16,
+                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                    ));
+                }
+                let mut remainder: Value = {
+                    let __l = a.clone();
+                    let __r = n.clone();
+                    arithmetic::modulo(ctx, &__l, &__r, 256u16, false)?
+                };
+                let mut gcd: Value = n.clone();
+                let mut x: Value =
+                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut y: Value =
+                    Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                while {
+                    let __c = comparison::ne(
+                        &remainder.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    );
+                    __c.is_true()
+                }  {
+                    let mut quotient: Value = {
+                        let __l = gcd.clone();
+                        let __r = remainder.clone();
+                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    {
+                        let __tup_138 = Value::Tuple(vec![remainder.clone(), {
+                            let __l = gcd.clone();
+                            let __r = {
+                                let __l = remainder.clone();
+                                let __r = quotient.clone();
+                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                            };
+                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                        }]);
+                        gcd = __tup_138.tuple_get(0usize);
+                        remainder = __tup_138.tuple_get(1usize);
+                        Value::Default
+                    };
+                    {
+                        let __tup_139 = Value::Tuple(vec![y.clone(), {
+                            let __l = x.clone();
+                            let __r = {
+                                let __l = y.clone();
+                                let __r = cast::cast_int(&(quotient.clone()), 256u16)?;
+                                arithmetic::mul(ctx, &__l, &__r, 256u16, true)?
+                            };
+                            arithmetic::sub(ctx, &__l, &__r, 256u16, true)?
+                        }]);
+                        x = __tup_139.tuple_get(0usize);
+                        y = __tup_139.tuple_get(1usize);
+                        Value::Default
+                    };
+                }
+                if (comparison::ne(
+                    &gcd.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                ))
+                .is_true()
+                {
+                    return Ok(Value::uint(
+                        256u16,
+                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                    ));
+                }
+                return Ok({
+                    let __arg_0 = comparison::lt(
+                        &x.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        true,
+                    );
+                    let __arg_1 = {
+                        let __l = n.clone();
+                        let __r = cast::cast_uint(
+                            &({
+                                let __neg_val = x.clone();
+                                arithmetic::neg(ctx, &__neg_val, 256u16)?
+                            }),
+                            256u16,
+                        )?;
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    let __arg_2 = cast::cast_uint(&(x.clone()), 256u16)?;
+                    ternary_45209(ctx, __arg_0, __arg_1, __arg_2)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn inv_mod_prime_45691(
+        ctx: &mut ExecCtx,
+        mut a: Value,
+        mut p: Value,
+    ) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                return Ok({
+                    let __arg_0 = a.clone();
+                    let __arg_1 = {
+                        let __l = p.clone();
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    let __arg_2 = p.clone();
+                    Math::mod_exp_45727(ctx, __arg_0, __arg_1, __arg_2)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn mod_exp_45727(
+        ctx: &mut ExecCtx,
+        mut b: Value,
+        mut e: Value,
+        mut m: Value,
+    ) -> EngineResult<Value> {
+        {
+            let __tup_140 = {
+                let __arg_0 = b.clone();
+                let __arg_1 = e.clone();
+                let __arg_2 = m.clone();
+                try_mod_exp_45751(ctx, __arg_0, __arg_1, __arg_2)?
+            };
+            let mut success = __tup_140.tuple_get(0usize);
+            let mut result = __tup_140.tuple_get(1usize);
+            if (Value::Bool(!(success.clone()).is_true())).is_true() {
+                {
+                    let __arg_0 = Panic::DIVISION_BY_ZERO();
+                    Panic::panic_43412(ctx, __arg_0)?
+                };
+            }
+            return Ok(result.clone());
+        }
+    }
+    pub fn try_mod_exp_45751(
+        ctx: &mut ExecCtx,
+        mut b: Value,
+        mut e: Value,
+        mut m: Value,
+    ) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
+        let mut result = Value::uint(256u16, U256::ZERO);
+        {
+            if (comparison::eq(
+                &m.clone(),
+                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+            ))
+            .is_true()
+            {
+                return Ok(Value::Tuple(vec![
+                    Value::Bool(false),
+                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                ]));
+            }
+            {
+                let mut ptr: U256 = {
+                    let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                    yul_ops::mload(&mut __mem, __yul_arg_0)
+                };
+                {
+                    let __yul_arg_0 = ptr;
+                    let __yul_arg_1 = U256::from_str_radix("20", 16).unwrap();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                {
+                    let __yul_arg_0 = yul_ops::add(ptr, U256::from_str_radix("20", 16).unwrap());
+                    let __yul_arg_1 = U256::from_str_radix("20", 16).unwrap();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                {
+                    let __yul_arg_0 = yul_ops::add(ptr, U256::from_str_radix("40", 16).unwrap());
+                    let __yul_arg_1 = U256::from_str_radix("20", 16).unwrap();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                {
+                    let __yul_arg_0 = yul_ops::add(ptr, U256::from_str_radix("60", 16).unwrap());
+                    let __yul_arg_1 = b.to_u256();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                {
+                    let __yul_arg_0 = yul_ops::add(ptr, U256::from_str_radix("80", 16).unwrap());
+                    let __yul_arg_1 = e.to_u256();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                {
+                    let __yul_arg_0 = yul_ops::add(ptr, U256::from_str_radix("a0", 16).unwrap());
+                    let __yul_arg_1 = m.to_u256();
+                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                };
+                success = Value::uint(256u16, {
+                    let __yul_arg_0 = yul_ops::gas(ctx);
+                    let __yul_arg_1 = U256::from_str_radix("05", 16).unwrap();
+                    let __yul_arg_2 = ptr;
+                    let __yul_arg_3 = U256::from_str_radix("c0", 16).unwrap();
+                    let __yul_arg_4 = U256::from_str_radix("00", 16).unwrap();
+                    let __yul_arg_5 = U256::from_str_radix("20", 16).unwrap();
+                    {
+                        let (__g, __a, __ao, __al, __ro, __rl) = (
+                            __yul_arg_0,
+                            __yul_arg_1,
+                            __yul_arg_2,
+                            __yul_arg_3,
+                            __yul_arg_4,
+                            __yul_arg_5,
+                        );
+                        yul_ops::yul_staticcall(ctx, &mut __mem, __g, __a, __ao, __al, __ro, __rl)
+                    }
+                });
+                result = Value::uint(256u16, {
+                    let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                    yul_ops::mload(&mut __mem, __yul_arg_0)
+                });
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn mod_exp_45787(
+        ctx: &mut ExecCtx,
+        mut b: Value,
+        mut e: Value,
+        mut m: Value,
+    ) -> EngineResult<Value> {
+        {
+            let __tup_141 = {
+                let __arg_0 = b.clone();
+                let __arg_1 = e.clone();
+                let __arg_2 = m.clone();
+                try_mod_exp_45833(ctx, __arg_0, __arg_1, __arg_2)?
+            };
+            let mut success = __tup_141.tuple_get(0usize);
+            let mut result = __tup_141.tuple_get(1usize);
+            if (Value::Bool(!(success.clone()).is_true())).is_true() {
+                {
+                    let __arg_0 = Panic::DIVISION_BY_ZERO();
+                    Panic::panic_43412(ctx, __arg_0)?
+                };
+            }
+            return Ok(result.clone());
+        }
+    }
+    pub fn try_mod_exp_45833(
+        ctx: &mut ExecCtx,
+        mut b: Value,
+        mut e: Value,
+        mut m: Value,
+    ) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
+        let mut result = Value::Bytes(Vec::new());
+        {
+            if ({
+                let __arg_0 = m.clone();
+                _zero_bytes_45866(ctx, __arg_0)?
+            })
+            .is_true()
+            {
+                return Ok(Value::Tuple(vec![
+                    Value::Bool(false),
+                    Value::Bytes(vec![
+                        0u8;
+                        (Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)))
+                            .to_u256()
+                            .as_limbs()[0] as usize
+                    ]),
+                ]));
+            }
+            let mut mLen: Value = match &m.clone() {
+                Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                Value::String(s) => Value::uint(256, U256::from(s.len())),
+                _ => Value::uint(256, U256::ZERO),
+            };
+            result = Value::Bytes(abi::abi_encode_packed(&[
+                match &b.clone() {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    _ => Value::uint(256, U256::ZERO),
+                },
+                match &e.clone() {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    _ => Value::uint(256, U256::ZERO),
+                },
+                mLen.clone(),
+                b.clone(),
+                e.clone(),
+                m.clone(),
+            ]));
+            {
+                let mut result: U256 = {
+                    let __bytes_data = result.to_bytes();
+                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                    let __ptr = if __ptr.is_zero() {
+                        U256::from(0x80u64)
+                    } else {
+                        __ptr
+                    };
+                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
+                    __mem.write_bytes(
+                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                        &__bytes_data,
+                    );
+                    let __new_fp =
+                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                    __ptr
+                };
+                {
+                    let mut dataPtr: U256 =
+                        yul_ops::add(result, U256::from_str_radix("20", 16).unwrap());
+                    success = Value::uint(256u16, {
+                        let __yul_arg_0 = yul_ops::gas(ctx);
+                        let __yul_arg_1 = U256::from_str_radix("05", 16).unwrap();
+                        let __yul_arg_2 = dataPtr;
+                        let __yul_arg_3 = {
+                            let __yul_arg_0 = result;
+                            yul_ops::mload(&mut __mem, __yul_arg_0)
+                        };
+                        let __yul_arg_4 = dataPtr;
+                        let __yul_arg_5 = mLen.to_u256();
+                        {
+                            let (__g, __a, __ao, __al, __ro, __rl) = (
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                                __yul_arg_3,
+                                __yul_arg_4,
+                                __yul_arg_5,
+                            );
+                            yul_ops::yul_staticcall(
+                                ctx, &mut __mem, __g, __a, __ao, __al, __ro, __rl,
+                            )
+                        }
+                    });
+                    {
+                        let __yul_arg_0 = result;
+                        let __yul_arg_1 = mLen.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        let __yul_arg_1 = yul_ops::add(dataPtr, mLen.to_u256());
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                }
+            }
+        }
+        Ok(Value::Tuple(vec![success, result]))
+    }
+    pub fn _zero_bytes_45866(ctx: &mut ExecCtx, mut byteArray: Value) -> EngineResult<Value> {
+        {
+            {
+                let mut i: Value =
+                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                loop {
+                    if !({
+                        let __c = comparison::lt(
+                            &i.clone(),
+                            &match &byteArray.clone() {
+                                Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                                Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                                Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                _ => Value::uint(256, U256::ZERO),
+                            },
+                            false,
+                        );
+                        __c.is_true()
+                    }) {
+                        break;
+                    }
+                    {
+                        if (comparison::ne(
+                            &array::value_array_get(&byteArray.clone(), &i.clone())?,
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                            ),
+                        ))
+                        .is_true()
+                        {
+                            return Ok(Value::Bool(false));
+                        }
+                    }
+                    {
+                        let __new_val = arithmetic::increment(ctx, &i.clone(), 256u16, false)?;
+                        i = __new_val.clone();
+                        __new_val
+                    };
+                }
+            }
+            return Ok(Value::Bool(true));
+        }
+    }
+    pub fn sqrt_46085(ctx: &mut ExecCtx, mut a: Value) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                if (comparison::le(
+                    &a.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    false,
+                ))
+                .is_true()
+                {
+                    return Ok(a.clone());
+                }
+                let mut aa: Value = a.clone();
+                let mut xn: Value =
+                    Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(
+                            256u16,
+                            U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
+                        ),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(
+                            256u16,
+                            U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
+                        ),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("4", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("4", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    aa = bitwise::shr(
+                        &aa.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("4", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                if (comparison::ge(
+                    &aa.clone(),
+                    &bitwise::shl(
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    ),
+                    false,
+                ))
+                .is_true()
+                {
+                    xn = bitwise::shl(
+                        &xn.clone(),
+                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        256u16,
+                    );
+                }
+                xn = bitwise::shr(
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = xn.clone();
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                xn = bitwise::shr(
+                    &{
+                        let __l = xn.clone();
+                        let __r = {
+                            let __l = a.clone();
+                            let __r = xn.clone();
+                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                );
+                return Ok({
+                    let __l = xn.clone();
+                    let __r = {
+                        let __arg_0 = comparison::gt(
+                            &xn.clone(),
+                            &{
+                                let __l = a.clone();
+                                let __r = xn.clone();
+                                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                            },
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn sqrt_46119(ctx: &mut ExecCtx, mut a: Value, mut rounding: Value) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut result: Value = {
+                    let __arg_0 = a.clone();
+                    sqrt_46085(ctx, __arg_0)?
+                };
+                return Ok({
+                    let __l = result.clone();
+                    let __r = {
+                        let __arg_0 = Value::Bool(
+                            ({
+                                let __arg_0 = rounding.clone();
+                                unsigned_rounds_up_46540(ctx, __arg_0)?
+                            })
+                            .is_true()
+                                && (comparison::lt(
+                                    &{
+                                        let __l = result.clone();
+                                        let __r = result.clone();
+                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                    },
+                                    &a.clone(),
+                                    false,
+                                ))
+                                .is_true(),
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn log2_46210(ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut r = Value::uint(256u16, U256::ZERO);
+        {
+            r = bitwise::shl(
+                &{
+                    let __arg_0 = comparison::gt(
+                        &x.clone(),
+                        &Value::uint(
+                            256u16,
+                            U256::from_str_radix("ffffffffffffffffffffffffffffffff", 16).unwrap(),
+                        ),
+                        false,
+                    );
+                    SafeCast::to_uint_48305(ctx, __arg_0)?
+                },
+                &Value::uint(256u16, U256::from_str_radix("7", 10).unwrap_or(U256::ZERO)),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("ffffffffffffffff", 16).unwrap(),
+                            ),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("6", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("ffffffff", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("5", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("ffff", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("4", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("ff", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("3", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("f", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            {
+                r = Value::uint(
+                    256u16,
+                    yul_ops::or(
+                        r.to_u256(),
+                        yul_ops::byte(
+                            yul_ops::shr(r.to_u256(), x.to_u256()),
+                            U256::from_str_radix(
+                                "0000010102020202030303030303030300000000000000000000000000000000",
+                                16,
+                            )
+                            .unwrap(),
+                        ),
+                    ),
+                );
+            }
+        }
+        Ok(r)
+    }
+    pub fn log2_46244(
+        ctx: &mut ExecCtx,
+        mut value: Value,
+        mut rounding: Value,
+    ) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut result: Value = {
+                    let __arg_0 = value.clone();
+                    log2_46210(ctx, __arg_0)?
+                };
+                return Ok({
+                    let __l = result.clone();
+                    let __r = {
+                        let __arg_0 = Value::Bool(
+                            ({
+                                let __arg_0 = rounding.clone();
+                                unsigned_rounds_up_46540(ctx, __arg_0)?
+                            })
+                            .is_true()
+                                && (comparison::lt(
+                                    &bitwise::shl(
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        &result.clone(),
+                                        256u16,
+                                    ),
+                                    &value.clone(),
+                                    false,
+                                ))
+                                .is_true(),
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn log10_46373(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        {
+            let mut result: Value =
+                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("64", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("64", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("64", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("16", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("16", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("16", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    value = {
+                        let __rhs = {
+                            let __l = Value::uint(
+                                256u16,
+                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                            );
+                            let __r = Value::uint(
+                                256u16,
+                                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                            );
+                            arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        arithmetic::div(ctx, &value.clone(), &__rhs, 256u16, false)?
+                    };
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                if (comparison::ge(
+                    &value.clone(),
+                    &{
+                        let __l = Value::uint(
+                            256u16,
+                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __r = Value::uint(
+                            256u16,
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    },
+                    false,
+                ))
+                .is_true()
+                {
+                    result = {
+                        let __rhs = Value::uint(
+                            256u16,
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        );
+                        arithmetic::add(ctx, &result.clone(), &__rhs, 256u16, false)?
+                    };
+                }
+                ctx.arith_mode = __saved_arith;
+            }
+            return Ok(result.clone());
+        }
+    }
+    pub fn log10_46407(
+        ctx: &mut ExecCtx,
+        mut value: Value,
+        mut rounding: Value,
+    ) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut result: Value = {
+                    let __arg_0 = value.clone();
+                    log10_46373(ctx, __arg_0)?
+                };
+                return Ok({
+                    let __l = result.clone();
+                    let __r = {
+                        let __arg_0 = Value::Bool(
+                            ({
+                                let __arg_0 = rounding.clone();
+                                unsigned_rounds_up_46540(ctx, __arg_0)?
+                            })
+                            .is_true()
+                                && (comparison::lt(
+                                    &{
+                                        let __l = Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                                        );
+                                        let __r = result.clone();
+                                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                                    },
+                                    &value.clone(),
+                                    false,
+                                ))
+                                .is_true(),
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn log256_46484(ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+        let mut r = Value::uint(256u16, U256::ZERO);
+        {
+            r = bitwise::shl(
+                &{
+                    let __arg_0 = comparison::gt(
+                        &x.clone(),
+                        &Value::uint(
+                            256u16,
+                            U256::from_str_radix("ffffffffffffffffffffffffffffffff", 16).unwrap(),
+                        ),
+                        false,
+                    );
+                    SafeCast::to_uint_48305(ctx, __arg_0)?
+                },
+                &Value::uint(256u16, U256::from_str_radix("7", 10).unwrap_or(U256::ZERO)),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(
+                                256u16,
+                                U256::from_str_radix("ffffffffffffffff", 16).unwrap(),
+                            ),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("6", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("ffffffff", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("5", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            r = bitwise::or(
+                &r.clone(),
+                &bitwise::shl(
+                    &{
+                        let __arg_0 = comparison::gt(
+                            &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                            &Value::uint(256u16, U256::from_str_radix("ffff", 16).unwrap()),
+                            false,
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    },
+                    &Value::uint(256u16, U256::from_str_radix("4", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                256u16,
+            );
+            return Ok(bitwise::or(
+                &bitwise::shr(
+                    &r.clone(),
+                    &Value::uint(256u16, U256::from_str_radix("3", 10).unwrap_or(U256::ZERO)),
+                    256u16,
+                ),
+                &{
+                    let __arg_0 = comparison::gt(
+                        &bitwise::shr(&x.clone(), &r.clone(), 256u16),
+                        &Value::uint(256u16, U256::from_str_radix("ff", 16).unwrap()),
+                        false,
+                    );
+                    SafeCast::to_uint_48305(ctx, __arg_0)?
+                },
+                256u16,
+            ));
+        }
+        Ok(r)
+    }
+    pub fn log256_46521(
+        ctx: &mut ExecCtx,
+        mut value: Value,
+        mut rounding: Value,
+    ) -> EngineResult<Value> {
+        {
+            {
+                let __saved_arith = ctx.arith_mode;
+                ctx.arith_mode = ArithMode::Unchecked;
+                let mut result: Value = {
+                    let __arg_0 = value.clone();
+                    log256_46484(ctx, __arg_0)?
+                };
+                return Ok({
+                    let __l = result.clone();
+                    let __r = {
+                        let __arg_0 = Value::Bool(
+                            ({
+                                let __arg_0 = rounding.clone();
+                                unsigned_rounds_up_46540(ctx, __arg_0)?
+                            })
+                            .is_true()
+                                && (comparison::lt(
+                                    &bitwise::shl(
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        &bitwise::shl(
+                                            &result.clone(),
+                                            &Value::uint(
+                                                256u16,
+                                                U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
+                                            ),
+                                            256u16,
+                                        ),
+                                        256u16,
+                                    ),
+                                    &value.clone(),
+                                    false,
+                                ))
+                                .is_true(),
+                        );
+                        SafeCast::to_uint_48305(ctx, __arg_0)?
+                    };
+                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                });
+                ctx.arith_mode = __saved_arith;
+            }
+        }
+    }
+    pub fn unsigned_rounds_up_46540(ctx: &mut ExecCtx, mut rounding: Value) -> EngineResult<Value> {
+        {
+            return Ok(comparison::eq(
+                &{
+                    let __l = cast::cast_uint(&(rounding.clone()), 8u16)?;
+                    let __r =
+                        Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                    arithmetic::modulo(ctx, &__l, &__r, 8u16, false)?
+                },
+                &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+            ));
+        }
+    }
+}
