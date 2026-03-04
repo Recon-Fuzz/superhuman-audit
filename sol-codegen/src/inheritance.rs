@@ -680,8 +680,53 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
         return TokenStream::new();
     }
 
-    let mut init_calls = Vec::new();
+    // Two-pass approach: first collect param bindings in most-derived-first order
+    // (so that derived constructor params like Governor's `name_` are declared before
+    // deeper base arg expressions like EIP712's `name = name_.clone()` reference them),
+    // then collect bodies in base-first order (C3 linearization).
 
+    // Pass 1: Collect param bindings from most-derived to least-derived.
+    // Use forward iteration of linearized_base_contracts (most-derived first).
+    let mut all_bindings = Vec::new();
+    for &base_id in &contract.linearized_base_contracts {
+        if base_id == contract_id {
+            continue;
+        }
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            let base_ctor = base.children.iter().find_map(|&child_id| {
+                if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                    if f.is_constructor { Some(f.clone()) } else { None }
+                } else { None }
+            });
+            let base_func = match base_ctor {
+                Some(c) => c,
+                None => continue,
+            };
+
+            let mut param_names: Vec<proc_macro2::Ident> = Vec::new();
+            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(base_func.parameters) {
+                for &param_id in &pl.parameters {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                        param_names.push(format_ident!("{}", names::to_rust_ident(&var.name)));
+                    }
+                }
+            }
+
+            let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, func);
+
+            for (i, param_ident) in param_names.iter().enumerate() {
+                let val_expr = if let Some(expr) = arg_exprs.get(i) {
+                    expr.clone()
+                } else {
+                    quote! { Value::Default }
+                };
+                all_bindings.push(quote! { let mut #param_ident = #val_expr; });
+            }
+        }
+    }
+
+    // Pass 2: Collect constructor bodies in base-first order (reversed linearization).
+    let mut all_bodies = Vec::new();
     for &base_id in contract.linearized_base_contracts.iter().rev() {
         if base_id == contract_id {
             continue;
@@ -697,32 +742,6 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
                 None => continue,
             };
 
-            // Get formal param names for this base constructor
-            let mut param_names: Vec<proc_macro2::Ident> = Vec::new();
-            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(base_func.parameters) {
-                for &param_id in &pl.parameters {
-                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
-                        param_names.push(format_ident!("{}", names::to_rust_ident(&var.name)));
-                    }
-                }
-            }
-
-            // Resolve actual argument expressions for this base constructor.
-            // Search the entire hierarchy for modifier invocations or inheritance specifier args.
-            let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, func);
-
-            // Generate param bindings
-            let mut bindings = Vec::new();
-            for (i, param_ident) in param_names.iter().enumerate() {
-                let val_expr = if let Some(expr) = arg_exprs.get(i) {
-                    expr.clone()
-                } else {
-                    quote! { Value::Default }
-                };
-                bindings.push(quote! { let mut #param_ident = #val_expr; });
-            }
-
-            // Generate body
             ctx.codegen_source_contract_id = Some(base_id);
             ctx.enter_function(&base_func);
             let body = if let Some(body_id) = base_func.body {
@@ -733,20 +752,18 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
             ctx.leave_function();
             ctx.codegen_source_contract_id = None;
 
-            init_calls.push(quote! {
-                {
-                    #(#bindings)*
-                    #body
-                }
-            });
+            all_bodies.push(quote! { { #body } });
         }
     }
 
-    if init_calls.is_empty() {
+    if all_bindings.is_empty() && all_bodies.is_empty() {
         return TokenStream::new();
     }
 
-    quote! { #(#init_calls)* }
+    quote! {
+        #(#all_bindings)*
+        #(#all_bodies)*
+    }
 }
 
 /// Resolve actual argument expressions for a base constructor.

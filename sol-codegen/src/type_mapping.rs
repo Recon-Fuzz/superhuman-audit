@@ -199,7 +199,7 @@ impl TypeInfo {
                 quote! { Value::int(#bits, I256::ZERO) }
             }
             TypeKind::Bool => quote! { Value::Bool(false) },
-            TypeKind::Address => quote! { Value::Address(Address::ZERO) },
+            TypeKind::Address => quote! { Value::Address(alloy_primitives::Address::ZERO) },
             TypeKind::FixedBytes(size) => {
                 let s = *size;
                 quote! { Value::fixed_bytes(#s, &[]) }

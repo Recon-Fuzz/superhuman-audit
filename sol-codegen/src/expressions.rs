@@ -776,13 +776,13 @@ fn codegen_number_literal(type_info: &type_mapping::TypeInfo, val_str: &str) -> 
             if is_hex {
                 let bytes = hex_to_bytes(hex_digits, 20);
                 let lits = byte_array_tokens(&bytes);
-                quote! { Value::Address(Address::new([#(#lits),*])) }
+                quote! { Value::Address(alloy_primitives::Address::new([#(#lits),*])) }
             } else {
                 // Decimal address literal (rare but valid)
                 let val = normalize_number_literal(val_str);
                 let val_ref = val.as_str();
                 quote! {
-                    Value::Address(Address::from_word(
+                    Value::Address(alloy_primitives::Address::from_word(
                         alloy_primitives::B256::from(U256::from_str_radix(#val_ref, 10).unwrap_or(U256::ZERO))
                     ))
                 }
@@ -940,26 +940,25 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
         // Check if this is a function pointer used as a value (e.g., passed as argument).
         // If the type_string starts with "function ", wrap it in Value::function().
         if ident.expr.type_string.starts_with("function ") {
-            let fn_name_resolved = if fd.scope > 0 {
+            if fd.scope > 0 {
                 if let Some(ASTNode::ContractDefinition(parent_cd)) = ctx.ast.locate(fd.scope) {
                     let is_same_contract = ctx.current_contract_id == Some(parent_cd.base.id);
                     if !is_same_contract && parent_cd.kind == solc_ast_rs::ContractKind::Library {
                         let lib_mod = format_ident!("{}", names::to_rust_struct_name(&parent_cd.name));
-                        let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
-                        quote! { #lib_mod::#fn_ident }
-                    } else {
-                        let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
-                        quote! { #fn_ident }
+                        let fn_ident = format_ident!("{}", ctx.resolve_fn_name(ref_id, &fd.name));
+                        return quote! { Value::function(|ctx, args| #lib_mod::#fn_ident(ctx, args[0].clone(), args[1].clone())) };
                     }
-                } else {
-                    let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
-                    quote! { #fn_ident }
                 }
-            } else {
-                let fn_ident = format_ident!("{}", names::to_rust_fn_name(&fd.name));
-                quote! { #fn_ident }
-            };
-            return quote! { Value::function(|ctx, args| #fn_name_resolved(ctx, args[0].clone(), args[1].clone())) };
+            }
+            // Same contract or base — need self. Clone self into closure.
+            let fn_ident = format_ident!("{}", ctx.resolve_fn_name(ref_id, &fd.name));
+            return quote! { Value::function({
+                let __self_mutex = std::sync::Arc::new(std::sync::Mutex::new(self.clone()));
+                move |ctx, args| {
+                    let mut __s = __self_mutex.lock().unwrap();
+                    __s.#fn_ident(ctx, args[0].clone(), args[1].clone())
+                }
+            }) };
         }
         let fn_name = format_ident!("{}", names::to_rust_fn_name(&fd.name));
         // Check if this function lives in a different library
@@ -2069,7 +2068,7 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     __buf.extend_from_slice(&__salt.to_be_bytes::<32>());
                     __buf.extend_from_slice(__code_hash.as_slice());
                     let __hash = keccak256(&__buf);
-                    let __new_addr = Address::from_slice(&__hash[12..]);
+                    let __new_addr = alloy_primitives::Address::from_slice(&__hash[12..]);
                 }
             } else {
                 quote! {
@@ -2246,12 +2245,12 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                                           else { 0u8 };
                             match sol_sym_engine::precompiles::ecrecover(&__hash, __v_byte, &__r, &__s) {
                                 Some(addr) => Value::Address(addr),
-                                None => Value::Address(Address::ZERO),
+                                None => Value::Address(alloy_primitives::Address::ZERO),
                             }
                         }
                     };
                 }
-                return quote! { Value::Address(Address::ZERO) };
+                return quote! { Value::Address(alloy_primitives::Address::ZERO) };
             }
             "addmod" => {
                 if args.len() >= 3 {
@@ -3020,6 +3019,21 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             } else { false }
         } else { false };
 
+        // Compute storage param indices for remaining args (params after the first/receiver).
+        // In using-for calls, the first param is the receiver object; the rest map to _call.arguments.
+        let remaining_storage_indices: std::collections::HashSet<usize> = if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(resolved_fn_id) {
+            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
+                pl.parameters.iter().enumerate().skip(1).filter_map(|(i, &param_id)| {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                        if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                            return Some(i - 1); // index into _call.arguments (0-based)
+                        }
+                    }
+                    None
+                }).collect()
+            } else { std::collections::HashSet::new() }
+        } else { std::collections::HashSet::new() };
+
         if first_param_is_storage {
             // Generate slot tracking for using-for storage param calls
             let (slot_pushes, slot_pops) = generate_storage_slot_tracking_using_for(
@@ -3030,6 +3044,14 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                 generate_materialize_reconcile_wrap(ctx)
             } else { (quote! {}, quote! {}) };
 
+            // Pre-eval remaining args with storage awareness
+            let (pre_stmts, arg_names, write_backs): (Vec<TokenStream>, Vec<TokenStream>, Vec<TokenStream>) = if !remaining_storage_indices.is_empty() {
+                pre_eval_args_with_storage(ctx, &args, &_call.arguments, &remaining_storage_indices)
+            } else {
+                let (ps, an) = pre_eval_args(ctx, &args);
+                (ps, an.into_iter().map(|a| quote! { #a }).collect(), vec![])
+            };
+
             // Pass object as &mut reference (storage parameter).
             // Check if the expression is a simple state var (self.field) or something more complex.
             let is_simple_field = matches!(
@@ -3038,7 +3060,6 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             );
             if is_simple_field {
                 let obj_ref = codegen_base_assign_tokens(ctx, ma.expression);
-                let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
                 return quote! { {
                     #(#pre_stmts)*
                     #mat_prologue
@@ -3046,12 +3067,12 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                     let __uf_result = #lib_mod::#func_name(ctx, #obj_ref, #(#arg_names),*)?;
                     #(#slot_pops)*
                     #mat_epilogue
+                    #(#write_backs;)*
                     __uf_result
                 } };
             } else {
                 // Complex expression (chained calls, etc.) — pre-eval into a temp var
                 // After the call, write back the modified object to its original location
-                let (pre_stmts, arg_names) = pre_eval_args(ctx, &args);
                 let writeback = generate_writeback(ctx, ma.expression, quote! { __using_for_obj });
                 if let Some(wb) = writeback {
                     return quote! { {
@@ -3063,6 +3084,7 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                         #(#slot_pops)*
                         #mat_epilogue
                         #wb;
+                        #(#write_backs;)*
                         __uf_result
                     } };
                 } else {
@@ -3074,6 +3096,7 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                         let __uf_result = #lib_mod::#func_name(ctx, &mut __using_for_obj, #(#arg_names),*)?;
                         #(#slot_pops)*
                         #mat_epilogue
+                        #(#write_backs;)*
                         __uf_result
                     } };
                 }
@@ -3081,6 +3104,18 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         } else {
             // Library function: first arg is the object by value, rest are the call args
             let all_args: Vec<TokenStream> = std::iter::once(obj.clone()).chain(args.iter().cloned()).collect();
+            // Build full storage indices (shift remaining by +1 to account for the obj being arg 0)
+            let all_storage_indices: std::collections::HashSet<usize> = remaining_storage_indices.iter().map(|i| i + 1).collect();
+            if !all_storage_indices.is_empty() {
+                let all_arg_ids: Vec<NodeId> = std::iter::once(ma.expression).chain(_call.arguments.iter().copied()).collect();
+                let (pre_stmts, call_args, write_backs) = pre_eval_args_with_storage(ctx, &all_args, &all_arg_ids, &all_storage_indices);
+                return quote! { {
+                    #(#pre_stmts)*
+                    let __uf_result = #lib_mod::#func_name(ctx, #(#call_args),*)?;
+                    #(#write_backs;)*
+                    __uf_result
+                } };
+            }
             let (pre_stmts, arg_names) = pre_eval_args(ctx, &all_args);
             return quote! { { #(#pre_stmts)* #lib_mod::#func_name(ctx, #(#arg_names),*)? } };
         }
@@ -4093,7 +4128,7 @@ fn codegen_new_expression(ctx: &mut CodegenCtx, ne: &NewExpression) -> TokenStre
         Some(ASTNode::UserDefinedTypeName(_)) => {
             quote! {
                 |_args: &[Value]| -> Value {
-                    Value::Address(Address::ZERO)
+                    Value::Address(alloy_primitives::Address::ZERO)
                 }
             }
         }

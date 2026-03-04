@@ -608,6 +608,21 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
         return quote! { U256::ZERO };
     }
 
+    // Handle `.length` suffix — returns the length of a bytes/string variable in memory.
+    // In Yul, `x.length` reads the length word from the memory pointer stored in `x`.
+    // After bytes marshaling, external vars hold memory pointers (U256), so we read
+    // the length from memory at that pointer address.
+    if let Some(base) = ident.name.strip_suffix(".length") {
+        let base_ident = format_ident!("{}", names::to_rust_ident(base));
+        if ctx.yul_external_vars.contains(base) {
+            // External variable — after marshaling it's a memory pointer (Value::uint).
+            // Read the length word from memory at the pointer address.
+            return quote! { yul_ops::mload(&mut __mem, #base_ident.to_u256()) };
+        }
+        // Yul-local variable (memory pointer) — read length word from memory
+        return quote! { yul_ops::mload(&mut __mem, #base_ident) };
+    }
+
     let name = format_ident!("{}", names::to_rust_ident(&ident.name));
     // If this identifier references an external Solidity variable (Value type),
     // convert it to U256 for Yul operations.

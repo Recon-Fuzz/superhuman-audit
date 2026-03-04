@@ -392,6 +392,8 @@ impl<'a> CodegenCtx<'a> {
     pub fn resolve_fn_name(&self, fn_node_id: NodeId, base_name: &str) -> String {
         if let Some(mangled) = self.overloaded_fn_names.get(&fn_node_id) {
             mangled.clone()
+        } else if let Some(mangled) = self.mangled_fn_names.get(&fn_node_id) {
+            mangled.clone()
         } else {
             crate::names::to_rust_fn_name(base_name)
         }
@@ -1638,7 +1640,7 @@ impl<'a> CodegenCtx<'a> {
             use sol_sym_engine::array;
             use sol_sym_engine::mapping;
             use sol_sym_engine::yul_ops;
-            use alloy_primitives::{Address, U256, I256, keccak256};
+            use alloy_primitives::{U256, I256, keccak256};
             use indexmap::IndexMap;
         }
     }

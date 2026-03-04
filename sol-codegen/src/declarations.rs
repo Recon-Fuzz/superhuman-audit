@@ -626,7 +626,11 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
     } else if !has_returns {
         quote! { Ok(()) }
     } else {
-        TokenStream::new()
+        // Fallback for functions with returns but no named return variables.
+        // All branches should explicitly return, but some (like revert/bubble_revert)
+        // always propagate errors via `?` making the code after them unreachable.
+        // This satisfies the Rust type checker for those cases.
+        quote! { Ok(Value::Default) }
     };
 
     ctx.leave_function();
@@ -787,7 +791,11 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         // Provide a default return value for this case.
         quote! { Ok(Default::default()) }
     } else {
-        TokenStream::new()
+        // Fallback for functions with returns but no named return variables.
+        // All branches should explicitly return, but some (like revert/bubble_revert)
+        // always propagate errors via `?` making the code after them unreachable.
+        // This satisfies the Rust type checker for those cases.
+        quote! { Ok(Value::Default) }
     };
 
     // Check if function body contains any InlineAssembly nodes

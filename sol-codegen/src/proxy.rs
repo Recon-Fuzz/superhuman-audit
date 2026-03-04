@@ -88,17 +88,17 @@ pub fn codegen_proxy(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
 
     quote! {
         pub struct #api_name {
-            pub addr: Address,
+            pub addr: alloy_primitives::Address,
         }
 
         impl recon_transpile::dsl::ContractApi for #api_name {
             type Handler = #struct_name;
 
-            fn at(addr: Address) -> Self {
+            fn at(addr: alloy_primitives::Address) -> Self {
                 Self { addr }
             }
 
-            fn address(&self) -> Address {
+            fn address(&self) -> alloy_primitives::Address {
                 self.addr
             }
         }
@@ -126,7 +126,7 @@ fn return_type_token_single(type_string: &str) -> Option<TokenStream> {
 
     // Address types (including contract X)
     if s == "address" || s == "address payable" || s.starts_with("contract ") {
-        return Some(quote! { Address });
+        return Some(quote! { alloy_primitives::Address });
     }
 
     // Bool
@@ -212,7 +212,15 @@ fn return_type_token_single(type_string: &str) -> Option<TokenStream> {
     if s.starts_with("struct ") {
         let struct_name = s.strip_prefix("struct ").unwrap();
         // Handle qualified names like "ContractName.StructName"
-        let short_name = struct_name.rsplit('.').next().unwrap_or(struct_name);
+        let parts: Vec<&str> = struct_name.split('.').collect();
+        if parts.len() >= 2 {
+            // Qualified: Checkpoints.Checkpoint208 → Checkpoints::Checkpoint208::Returns
+            let segments: Vec<proc_macro2::Ident> = parts.iter()
+                .map(|p| format_ident!("{}", names::to_rust_struct_name(p)))
+                .collect();
+            return Some(quote! { #(#segments)::*::Returns });
+        }
+        let short_name = parts.last().unwrap_or(&struct_name);
         let mod_name = format_ident!("{}", names::to_rust_struct_name(short_name));
         return Some(quote! { #mod_name::Returns });
     }
@@ -502,7 +510,7 @@ fn proxy_param_type_and_conversion(
     // Address types
     if s == "address" || s == "address payable" || type_string.starts_with("contract ") {
         return (
-            quote! { Address },
+            quote! { alloy_primitives::Address },
             quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
         );
     }
