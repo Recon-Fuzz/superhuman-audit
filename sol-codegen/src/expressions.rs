@@ -136,7 +136,7 @@ fn generate_writeback(ctx: &CodegenCtx, arg_node_id: NodeId, temp: TokenStream) 
             }
             None
         }
-        ASTNode::IndexAccess(ia) => {
+        ASTNode::IndexAccess(_ia) => {
             // Index access on a mapping/array — write back via set operation on the base.
             // e.g., map[key] → mapping::value_mapping_set(&mut map, &key, __arg_0)
             // For now, return None for complex index expressions.
@@ -3710,7 +3710,7 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
     }
 
     // Pure function returning storage pointer: field read → ctx.sload(slot + field_offset)
-    if let Some(ASTNode::FunctionCall(fc)) = ctx.ast.locate(ma.expression) {
+    if let Some(ASTNode::FunctionCall(_fc)) = ctx.ast.locate(ma.expression) {
         if is_pure_storage_pointer_call(ctx, ma.expression) {
             let slot_expr = codegen_expr(ctx, ma.expression);
             // Compute field offset from the function's return struct type
