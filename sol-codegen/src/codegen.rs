@@ -168,6 +168,10 @@ pub struct CodegenCtx<'a> {
     /// Set of parameter NodeIds that are storage-located (`T storage` params).
     /// These are generated as `&mut Value` and assignments use `*param = val`.
     pub storage_param_ids: HashSet<i64>,
+    /// Set of local variable NodeIds whose values are storage slot pointers
+    /// (from functions like `_unsafeAccess` that return `T storage` via assembly `.slot`).
+    /// Member access on these generates sload; member write generates sstore.
+    pub storage_pointer_vars: HashSet<i64>,
     /// Detected ERC-7201 namespaces in the current contract.
     pub namespace_infos: Vec<crate::storage_ref::NamespaceInfo>,
     /// Map of namespace getter function ID → namespace field name.
@@ -215,6 +219,7 @@ impl<'a> CodegenCtx<'a> {
             state_var_field_names: HashMap::new(),
             storage_refs: HashMap::new(),
             storage_param_ids: HashSet::new(),
+            storage_pointer_vars: HashSet::new(),
             namespace_infos: Vec::new(),
             namespace_getter_ids: HashMap::new(),
             pending_call_value: None,
@@ -421,6 +426,7 @@ impl<'a> CodegenCtx<'a> {
         self.local_scope_ids.clear();
         self.storage_refs.clear();
         self.storage_param_ids.clear();
+        self.storage_pointer_vars.clear();
         self.fn_marshaled_bytes_vars.clear();
         self.fn_mem_array_params.clear();
     }
@@ -429,6 +435,12 @@ impl<'a> CodegenCtx<'a> {
     /// These are generated as `&mut Value` and require dereference on assignment.
     pub fn is_storage_param(&self, ref_id: NodeId) -> bool {
         self.storage_param_ids.contains(&ref_id)
+    }
+
+    /// Check if a variable is a storage pointer (a slot number from assembly,
+    /// e.g. from `_unsafeAccess` which returns `T storage` via `.slot` assignment).
+    pub fn is_storage_pointer_var(&self, ref_id: NodeId) -> bool {
+        self.storage_pointer_vars.contains(&ref_id)
     }
 
     /// Get which parameter indices of a callee function have `DataLocation::Storage`.

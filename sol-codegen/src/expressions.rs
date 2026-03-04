@@ -340,6 +340,92 @@ fn compute_struct_field_offset_from_expr(ctx: &CodegenCtx, ma: &MemberAccess) ->
     None
 }
 
+/// Compute the storage slot offset for a struct field on a storage pointer variable.
+/// Given a variable declaration ID (which has a struct type) and a field name,
+/// resolves the struct definition and returns the field's slot offset.
+fn compute_storage_pointer_field_offset(ctx: &CodegenCtx, var_decl_id: NodeId, field_name: &str) -> Option<u64> {
+    // Try to resolve the struct definition from the variable declaration
+    if let Some(struct_def_id) = crate::storage_layout::resolve_struct_def_id(ctx.ast, var_decl_id) {
+        let (slot_offset, _byte_offset) = crate::storage_layout::compute_struct_field_slot_offset(
+            ctx.ast, struct_def_id, field_name,
+        )?;
+        return Some(slot_offset);
+    }
+
+    // Fallback: try by type_string
+    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(var_decl_id) {
+        let type_str = var.type_string
+            .strip_prefix("struct ")
+            .unwrap_or(&var.type_string)
+            .split_whitespace()
+            .next()
+            .unwrap_or(&var.type_string);
+
+        for (id, node) in ctx.ast.iter() {
+            if let ASTNode::StructDefinition(sd) = node {
+                let fq_name = format!("{}.{}", ctx.ast.locate(sd.scope)
+                    .map(|n| match n {
+                        ASTNode::ContractDefinition(c) => c.name.as_str(),
+                        _ => "",
+                    })
+                    .unwrap_or(""), sd.name);
+                if fq_name == type_str || sd.name == type_str {
+                    let (slot_offset, _) = crate::storage_layout::compute_struct_field_slot_offset(
+                        ctx.ast, *id, field_name,
+                    )?;
+                    return Some(slot_offset);
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// Compute the storage slot offset for a struct field on a storage pointer function call's return type.
+/// Given a function call node ID (returning a storage pointer) and a field name,
+/// resolves the return struct type and returns the field's slot offset.
+fn compute_storage_pointer_return_field_offset(ctx: &CodegenCtx, fc_node_id: NodeId, field_name: &str) -> Option<u64> {
+    let fc = match ctx.ast.locate(fc_node_id) {
+        Some(ASTNode::FunctionCall(fc)) => fc,
+        _ => return None,
+    };
+
+    // The type_string of the function call expression contains the return type
+    // e.g., "function (...) pure returns (struct Checkpoints.Checkpoint256 storage pointer)"
+    let type_str = &fc.expr.type_string;
+
+    // Extract the struct name from the return type
+    // Look for "struct X" in the type string
+    let struct_name = if let Some(pos) = type_str.find("struct ") {
+        let rest = &type_str[pos + 7..]; // skip "struct "
+        // Take until next non-identifier char (space, comma, paren, etc.)
+        rest.split(|c: char| c == ' ' || c == ',' || c == ')').next()?
+    } else {
+        return None;
+    };
+
+    // Search for the struct definition by name
+    for (id, node) in ctx.ast.iter() {
+        if let ASTNode::StructDefinition(sd) = node {
+            let fq_name = format!("{}.{}", ctx.ast.locate(sd.scope)
+                .map(|n| match n {
+                    ASTNode::ContractDefinition(c) => c.name.as_str(),
+                    _ => "",
+                })
+                .unwrap_or(""), sd.name);
+            if fq_name == struct_name || sd.name == struct_name {
+                let (slot_offset, _) = crate::storage_layout::compute_struct_field_slot_offset(
+                    ctx.ast, *id, field_name,
+                )?;
+                return Some(slot_offset);
+            }
+        }
+    }
+
+    None
+}
+
 /// Check if calling a function with storage params requires materialize/reconcile.
 /// Returns true if any storage param arg is a state variable (contract→library boundary).
 fn needs_materialize_reconcile(
@@ -1066,6 +1152,22 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                 };
             }
 
+            // Storage pointer variable: field write → ctx.sstore(slot + offset, val)
+            if ctx.is_storage_pointer_var(ref_id) {
+                if let Some(field_offset) = compute_storage_pointer_field_offset(ctx, ref_id, field) {
+                    let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
+                    let field_offset_u64 = field_offset;
+                    return quote! {
+                        {
+                            let __val = #rhs;
+                            let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                            ctx.sstore(__slot, __val.to_u256());
+                            #val_return
+                        }
+                    };
+                }
+            }
+
             if ctx.is_state_var(ref_id) {
                 let field_name = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &ident.name));
                 let member = field;
@@ -1146,14 +1248,16 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
             }
         }
         Some(ASTNode::FunctionCall(_)) => {
-            // Pure function returning storage pointer: field write → ctx.sstore
-            // Codegen the entire FunctionCall (which may compute slot + offset internally)
+            // Pure function returning storage pointer: field write → ctx.sstore(slot + offset)
             if is_pure_storage_pointer_call(ctx, obj_id) {
                 let slot_expr = codegen_expr(ctx, obj_id);
+                let field_offset = compute_storage_pointer_return_field_offset(ctx, obj_id, field)
+                    .unwrap_or(0);
+                let field_offset_u64 = field_offset;
                 return quote! {
                     {
                         let __val = #rhs;
-                        let __slot = #slot_expr.to_u256();
+                        let __slot = #slot_expr.to_u256() + U256::from(#field_offset_u64);
                         ctx.sstore(__slot, __val.to_u256());
                         #val_return
                     }
@@ -3605,17 +3709,38 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
         _ => {}
     }
 
-    // Pure function returning storage pointer: field read → ctx.sload
-    // Codegen the entire FunctionCall (which may compute slot + offset internally)
-    if let Some(ASTNode::FunctionCall(_)) = ctx.ast.locate(ma.expression) {
+    // Pure function returning storage pointer: field read → ctx.sload(slot + field_offset)
+    if let Some(ASTNode::FunctionCall(fc)) = ctx.ast.locate(ma.expression) {
         if is_pure_storage_pointer_call(ctx, ma.expression) {
             let slot_expr = codegen_expr(ctx, ma.expression);
+            // Compute field offset from the function's return struct type
+            let field_offset = compute_storage_pointer_return_field_offset(ctx, ma.expression, &ma.member_name)
+                .unwrap_or(0);
+            let field_offset_u64 = field_offset;
             return quote! {
                 {
-                    let __slot = #slot_expr.to_u256();
+                    let __slot = #slot_expr.to_u256() + U256::from(#field_offset_u64);
                     Value::uint(256u16, ctx.sload(__slot))
                 }
             };
+        }
+    }
+
+    // Storage pointer variable: field read → ctx.sload(slot + field_offset)
+    // Handles variables like `Checkpoint256 storage last = _unsafeAccess(self, pos)`.
+    // `last` holds a slot number; member access must use sload.
+    if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(ma.expression) {
+        if ctx.is_storage_pointer_var(ident.referenced_declaration) {
+            if let Some(field_offset) = compute_struct_field_offset_from_expr(ctx, ma) {
+                let var_name = format_ident!("{}", crate::names::to_rust_ident(&ident.name));
+                let field_offset_u64 = field_offset;
+                return quote! {
+                    {
+                        let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                        Value::uint(256u16, ctx.sload(__slot))
+                    }
+                };
+            }
         }
     }
 

@@ -413,6 +413,14 @@ pub fn codegen_var_decl_stmt(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStre
                     return TokenStream::new();
                 }
 
+                // Detect storage pointer variables: locals with DataLocation::Storage
+                // that aren't handled by the StoragePath system.
+                // These hold slot numbers from assembly-based functions (e.g. _unsafeAccess).
+                // Member access on them must use sload/sstore instead of get_field/set_field.
+                if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                    ctx.storage_pointer_vars.insert(*decl_id);
+                }
+
                 let var_name = format_ident!("{}", names::to_rust_ident(&var.name));
                 let type_info = type_mapping::sol_type_to_rust(&var.type_string);
                 let default_val = type_info.default_value_tokens();

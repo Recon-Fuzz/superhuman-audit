@@ -59,6 +59,27 @@ impl KeccakLog {
     }
 }
 
+/// Compute how many storage slots a single array element occupies.
+/// For struct elements, counts the number of 32-byte fields (each needing its own slot).
+/// For primitives, returns 1.
+fn element_storage_stride(elem_type: &str, sample: Option<&Value>) -> usize {
+    // If we have a sample Value::Struct, count its fields
+    if let Some(Value::Struct(fields)) = sample {
+        if !fields.is_empty() {
+            // Each uint256 field takes 1 slot; packed small fields share a slot.
+            // For now, assume each top-level field gets its own slot (matches EVM struct layout).
+            return fields.len();
+        }
+    }
+    // If the type string indicates a struct, we don't know the field count without AST.
+    // Fallback: struct types from type_string
+    if elem_type.starts_with("struct ") {
+        // Can't determine without AST — fallback to 1 (will only work for single-slot structs)
+        return 1;
+    }
+    1
+}
+
 /// Compute keccak256(slot) — the base data slot for a dynamic array.
 fn array_data_slot(slot: U256) -> U256 {
     let hash = keccak256(slot.to_be_bytes::<32>());
@@ -92,7 +113,7 @@ fn materialize_value(
     snapshot: &mut MaterializeSnapshot,
 ) {
     match value {
-        // Dynamic arrays: length at slot, elements at keccak256(slot) + i
+        // Dynamic arrays: length at slot, elements at keccak256(slot) + i * stride
         Value::Array(elements) => {
             let len_val = U256::from(elements.len());
             storage.slots.insert(slot, len_val);
@@ -100,10 +121,12 @@ fn materialize_value(
             // Log the keccak for reverse lookup
             let data_base = array_data_slot(slot);
             keccak_log.record(&slot.to_be_bytes::<32>(), data_base);
-            // Store each element
+            // Compute element stride: number of storage slots per element.
+            // For struct elements, each field occupies at least 1 slot.
             let elem_type = element_type(type_string);
+            let stride = element_storage_stride(&elem_type, elements.first());
             for (i, elem) in elements.iter().enumerate() {
-                let elem_slot = data_base.wrapping_add(U256::from(i));
+                let elem_slot = data_base.wrapping_add(U256::from(i * stride));
                 materialize_value(elem, &elem_type, elem_slot, 0, 32, storage, keccak_log, &[], snapshot);
             }
         }
@@ -184,7 +207,9 @@ pub fn materialize(
 }
 
 /// Check if a slot's value changed from the materialization snapshot.
-/// Returns true if the slot was NOT in the snapshot or its value differs (i.e., was modified by sstore).
+/// Returns true if the slot's current storage value differs from what was materialized.
+/// If the slot wasn't materialized (not in snapshot), only consider it changed if
+/// storage has a non-zero value — meaning an sstore actually wrote to it.
 fn slot_changed(slot: U256, storage: &ContractStorage, snapshot: Option<&MaterializeSnapshot>) -> bool {
     match snapshot {
         None => true, // No snapshot = always reconcile (backward compat)
@@ -192,7 +217,7 @@ fn slot_changed(slot: U256, storage: &ContractStorage, snapshot: Option<&Materia
             let current = storage.slots.get(&slot).copied().unwrap_or(U256::ZERO);
             match snap.get(&slot) {
                 Some(&materialized) => current != materialized,
-                None => true, // Slot wasn't materialized, so it may have been set externally
+                None => !current.is_zero(), // Unmaterialized slot: only changed if non-zero in storage
             }
         }
     }
@@ -217,16 +242,17 @@ fn reconcile_value(
     if type_string.contains("[]") {
         let length_changed = slot_changed(slot, storage, snapshot);
         let original_elems = if let Value::Array(a) = original { a } else { &Vec::new() };
+        let elem_type = element_type(type_string);
+        let stride = element_storage_stride(&elem_type, original_elems.first());
 
         if length_changed {
             // Length slot changed (e.g., sstore set new length) — full reconcile
             let len_u256 = storage.slots.get(&slot).copied().unwrap_or(U256::ZERO);
             let len = len_u256.as_limbs()[0] as usize;
             let data_base = array_data_slot(slot);
-            let elem_type = element_type(type_string);
             let mut elems = Vec::with_capacity(len);
             for i in 0..len {
-                let elem_slot = data_base.wrapping_add(U256::from(i));
+                let elem_slot = data_base.wrapping_add(U256::from(i * stride));
                 let orig = original_elems.get(i).unwrap_or(&Value::Default);
                 elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
             }
@@ -236,20 +262,23 @@ fn reconcile_value(
         // Length unchanged — check if any element slots were modified
         if snapshot.is_some() {
             let data_base = array_data_slot(slot);
-            let elem_type = element_type(type_string);
             let mut any_elem_changed = false;
             for i in 0..original_elems.len() {
-                let elem_slot = data_base.wrapping_add(U256::from(i));
-                if slot_changed(elem_slot, storage, snapshot) {
-                    any_elem_changed = true;
-                    break;
+                // Check all slots belonging to this element
+                for s in 0..stride {
+                    let check_slot = data_base.wrapping_add(U256::from(i * stride + s));
+                    if slot_changed(check_slot, storage, snapshot) {
+                        any_elem_changed = true;
+                        break;
+                    }
                 }
+                if any_elem_changed { break; }
             }
             if any_elem_changed {
                 // Some elements changed — reconcile element-by-element, keeping unchanged ones
                 let mut elems = Vec::with_capacity(original_elems.len());
                 for i in 0..original_elems.len() {
-                    let elem_slot = data_base.wrapping_add(U256::from(i));
+                    let elem_slot = data_base.wrapping_add(U256::from(i * stride));
                     let orig = &original_elems[i];
                     elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
                 }
@@ -263,10 +292,9 @@ fn reconcile_value(
         let len_u256 = storage.slots.get(&slot).copied().unwrap_or(U256::ZERO);
         let len = len_u256.as_limbs()[0] as usize;
         let data_base = array_data_slot(slot);
-        let elem_type = element_type(type_string);
         let mut elems = Vec::with_capacity(len);
         for i in 0..len {
-            let elem_slot = data_base.wrapping_add(U256::from(i));
+            let elem_slot = data_base.wrapping_add(U256::from(i * stride));
             let orig = original_elems.get(i).unwrap_or(&Value::Default);
             elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
         }
