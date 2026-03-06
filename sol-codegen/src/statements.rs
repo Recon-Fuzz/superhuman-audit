@@ -51,10 +51,10 @@ pub fn codegen_unchecked_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
     let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| ctx.codegen_node(s)).collect();
     quote! {
         {
-            let __saved_arith = ctx.arith_mode;
-            ctx.arith_mode = ArithMode::Unchecked;
+            // Safety: ctx is a &mut ExecCtx parameter that outlives this scope.
+            let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
             #(#stmts)*
-            ctx.arith_mode = __saved_arith;
+            // ArithGuard::drop restores arith_mode even on early return/break/?.
         }
     }
 }

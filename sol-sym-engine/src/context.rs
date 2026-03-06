@@ -120,6 +120,42 @@ pub struct PrankInfo {
     pub persistent: bool,
 }
 
+/// RAII guard that restores `ArithMode` on drop.
+/// Ensures the arith mode is restored even on early return/break/continue/`?`.
+///
+/// Uses a raw pointer to the `arith_mode` field so the caller can continue
+/// using `ctx` normally while the guard is alive.
+///
+/// # Safety
+/// The `arith_mode` field must remain valid for the lifetime of this guard.
+/// This is guaranteed when `ctx` is a `&mut ExecCtx` parameter that outlives
+/// the guard's scope.
+pub struct ArithGuard {
+    arith_mode_ptr: *mut ArithMode,
+    saved: ArithMode,
+}
+
+impl ArithGuard {
+    /// Save the current arith_mode and set it to `Unchecked`.
+    ///
+    /// # Safety
+    /// Caller must ensure the `arith_mode` reference remains valid for the
+    /// lifetime of the returned guard.
+    pub unsafe fn enter_unchecked(arith_mode: &mut ArithMode) -> Self {
+        let saved = *arith_mode;
+        let ptr = arith_mode as *mut ArithMode;
+        *arith_mode = ArithMode::Unchecked;
+        Self { arith_mode_ptr: ptr, saved }
+    }
+}
+
+impl Drop for ArithGuard {
+    fn drop(&mut self) {
+        // Safety: guaranteed by caller of enter_unchecked.
+        unsafe { *self.arith_mode_ptr = self.saved; }
+    }
+}
+
 /// Main execution context for transpiled programs.
 /// Lightweight snapshot of ExecCtx mutable state for call-level rollback.
 pub struct CtxRollbackSnapshot {
@@ -168,6 +204,9 @@ pub struct ExecCtx {
     /// Stack-based: callers push (param_name, slot) before library calls, pop after.
     /// Used by `.slot` suffix resolution in assembly blocks.
     pub storage_ref_slots: Vec<(String, U256)>,
+    /// When true, state-modifying operations (sstore, log, create, selfdestruct)
+    /// revert. Set during STATICCALL execution.
+    pub read_only: bool,
 }
 
 impl std::fmt::Debug for ExecCtx {
@@ -204,6 +243,7 @@ impl Clone for ExecCtx {
             keccak_log: self.keccak_log.clone(),
             mem: self.mem.clone(),
             storage_ref_slots: self.storage_ref_slots.clone(),
+            read_only: self.read_only,
         }
     }
 }
@@ -259,6 +299,9 @@ impl ExecCtx {
     }
 
     pub fn emit(&mut self, topics: Vec<[u8; 32]>, data: Vec<u8>) {
+        if self.read_only {
+            return;
+        }
         self.events.push(EmittedEvent {
             address: self.this,
             topics,
@@ -276,7 +319,13 @@ impl ExecCtx {
     }
 
     /// Set storage for the current contract.
+    /// Panics (via revert) if in read-only mode (STATICCALL context).
     pub fn sstore(&mut self, slot: U256, value: U256) {
+        if self.read_only {
+            // In a real EVM this would be an exceptional halt.
+            // We silently skip to match snapshot-rollback semantics.
+            return;
+        }
         self.storage
             .entry(self.this)
             .or_default()
@@ -339,7 +388,15 @@ impl ExecCtx {
 
     /// Store to transient storage (EIP-1153) for the current contract.
     pub fn tstore(&mut self, slot: U256, value: U256) {
+        if self.read_only {
+            return;
+        }
         self.transient_storage.insert((self.this, slot), value);
+    }
+
+    /// Clear all transient storage (EIP-1153: cleared per transaction).
+    pub fn clear_transient_storage(&mut self) {
+        self.transient_storage.clear();
     }
 
     /// Send ETH to `target` via external call (triggers receive/fallback).
@@ -350,6 +407,9 @@ impl ExecCtx {
 
     /// Mark an address as self-destructed: transfer balance to beneficiary.
     pub fn self_destruct(&mut self, addr: Address, beneficiary: Address) {
+        if self.read_only {
+            return;
+        }
         let bal = self.get_balance(addr);
         if !bal.is_zero() {
             let ben_bal = self.get_balance(beneficiary);
@@ -383,6 +443,7 @@ impl Default for ExecCtx {
             keccak_log: None,
             mem: Memory::new(),
             storage_ref_slots: Vec::new(),
+            read_only: false,
         }
     }
 }

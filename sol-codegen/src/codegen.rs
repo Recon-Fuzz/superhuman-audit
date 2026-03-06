@@ -1640,7 +1640,7 @@ impl<'a> CodegenCtx<'a> {
         quote! {
             #![allow(unused_variables, unused_mut, unused_imports, non_snake_case, dead_code)]
             use sol_sym_engine::value::Value;
-            use sol_sym_engine::context::{ExecCtx, ArithMode};
+            use sol_sym_engine::context::{ExecCtx, ArithMode, ArithGuard};
             use sol_sym_engine::errors::{Revert, EngineResult};
             use sol_sym_engine::arithmetic;
             use sol_sym_engine::comparison;

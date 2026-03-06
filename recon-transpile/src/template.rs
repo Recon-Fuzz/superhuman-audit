@@ -32,7 +32,7 @@ proptest-state-machine = "0.7"
 pub fn gen_lib_rs() -> &'static str {
     r#"#![allow(unused_variables, unused_mut, unused_imports, unused_assignments, unused_must_use, unreachable_code, non_snake_case, dead_code, non_camel_case_types, non_upper_case_globals, ambiguous_glob_reexports)]
 pub use sol_sym_engine::value::Value;
-pub use sol_sym_engine::context::{ExecCtx, ArithMode};
+pub use sol_sym_engine::context::{ExecCtx, ArithMode, ArithGuard};
 pub use sol_sym_engine::errors::{Revert, EngineResult};
 pub use sol_sym_engine::arithmetic;
 pub use sol_sym_engine::comparison;

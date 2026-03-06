@@ -576,6 +576,9 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
         }
     });
 
+    // Enter function scope (populate local var IDs for correct identifier resolution)
+    ctx.enter_function(&func);
+
     // Register storage params and resolve storage refs (same as codegen_function)
     if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
         for &param_id in &pl.parameters {
@@ -1017,6 +1020,8 @@ pub fn resolve_super_contract(ast: &ASTContext, derived_id: NodeId, current_id: 
 }
 
 /// Find the NodeId of a function with the given name in a contract.
+/// When multiple overloads exist, returns the first match by name only.
+/// Use `find_function_in_contract_with_params` for exact overload resolution.
 pub fn find_function_in_contract(ast: &ASTContext, contract_id: NodeId, name: &str) -> Option<NodeId> {
     if let Some(ASTNode::ContractDefinition(c)) = ast.locate(contract_id) {
         for &child_id in &c.children {
@@ -1026,6 +1031,47 @@ pub fn find_function_in_contract(ast: &ASTContext, contract_id: NodeId, name: &s
                 }
             }
         }
+    }
+    None
+}
+
+/// Find the NodeId of a function with the given name AND matching parameter types.
+/// `param_type_strings` contains the type_string for each parameter.
+/// Falls back to name-only match if no exact overload is found.
+pub fn find_function_in_contract_with_params(
+    ast: &ASTContext,
+    contract_id: NodeId,
+    name: &str,
+    param_type_strings: &[String],
+) -> Option<NodeId> {
+    if let Some(ASTNode::ContractDefinition(c)) = ast.locate(contract_id) {
+        let mut name_match = None;
+        for &child_id in &c.children {
+            if let Some(ASTNode::FunctionDefinition(f)) = ast.locate(child_id) {
+                if f.name != name {
+                    continue;
+                }
+                // Check parameter types
+                if let Some(ASTNode::ParameterList(pl)) = ast.locate(f.parameters) {
+                    let candidate_types: Vec<String> = pl.parameters.iter().filter_map(|&pid| {
+                        if let Some(ASTNode::VariableDeclaration(v)) = ast.locate(pid) {
+                            Some(v.type_string.clone())
+                        } else {
+                            None
+                        }
+                    }).collect();
+                    if candidate_types.len() == param_type_strings.len()
+                        && candidate_types.iter().zip(param_type_strings).all(|(a, b)| a == b)
+                    {
+                        return Some(child_id); // Exact match
+                    }
+                }
+                if name_match.is_none() {
+                    name_match = Some(child_id); // Fallback: first name match
+                }
+            }
+        }
+        return name_match;
     }
     None
 }

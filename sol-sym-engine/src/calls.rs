@@ -382,6 +382,12 @@ pub fn external_call(
     // must preserve normal msg.sender semantics (caller = saved_this).
     // Prank only intercepts at the top-level call boundary, matching Foundry behavior.
 
+    // Set read_only for STATICCALL — prevents state modifications during execution
+    let saved_read_only = ctx.read_only;
+    if kind == CallKind::StaticCall {
+        ctx.read_only = true;
+    }
+
     // Check precompiles first (addresses 0x01-0x09)
     let result = if let Some(precompile_result) = crate::precompiles::call_precompile(target, &calldata) {
         Ok(CallResult {
@@ -401,21 +407,23 @@ pub fn external_call(
         let is_delegatecall = kind == CallKind::DelegateCall;
         let caller_addr = saved_this;
         if is_delegatecall && caller_addr != target {
-            eprintln!("[DELEGATECALL] caller={:?} target={:?} selector={:02x?}", caller_addr, target, &calldata[..4.min(calldata.len())]);
-            // Serialize caller's storage fields
+            // EVM delegatecall: target code runs with caller's storage.
+            // Copy caller's raw storage slots into target's slot space so
+            // Yul-level sload/sstore sees the correct data.
+            let caller_slots = ctx.storage.get(&caller_addr).cloned().unwrap_or_default();
+            ctx.storage.insert(target, caller_slots);
+
+            // Also apply high-level Value-typed fields via JSON merge
+            // (for transpiled code that uses Value fields, not raw sstore).
             let caller_storage = {
                 let reg_ref = reg.borrow();
                 reg_ref.handlers.get(&caller_addr).and_then(|h| h.serialize_storage())
             };
-            // Apply caller's storage to target handler
             if let Some(ref storage) = caller_storage {
                 let mut reg_mut = reg.borrow_mut();
                 if let Some(target_handler) = reg_mut.handlers.get_mut(&target) {
-                    let ok = target_handler.apply_storage_from(storage);
-                    eprintln!("[DELEGATECALL] apply_storage_from caller→target: {}", ok);
+                    target_handler.apply_storage_from(storage);
                 }
-            } else {
-                eprintln!("[DELEGATECALL] caller serialize_storage returned None!");
             }
         }
 
@@ -493,6 +501,13 @@ pub fn external_call(
         } else if is_delegatecall && caller_addr != target {
             // DelegateCall succeeded: copy modified storage from target back to caller,
             // then restore target's original state.
+
+            // Copy back raw storage slots from target → caller
+            if let Some(target_slots) = ctx.storage.get(&target).cloned() {
+                ctx.storage.insert(caller_addr, target_slots);
+            }
+
+            // Copy back high-level Value-typed fields via JSON merge
             let modified_storage = {
                 let reg_ref = reg.borrow();
                 reg_ref.handlers.get(&target).and_then(|h| h.serialize_storage())
@@ -505,8 +520,7 @@ pub fn external_call(
             if let Some(ref storage) = modified_storage {
                 let mut reg_mut = reg.borrow_mut();
                 if let Some(caller_handler) = reg_mut.handlers.get_mut(&caller_addr) {
-                    let ok = caller_handler.apply_storage_from(storage);
-                    eprintln!("[DELEGATECALL] apply_storage_from target→caller: {}", ok);
+                    caller_handler.apply_storage_from(storage);
                 }
             }
         }
@@ -539,6 +553,7 @@ pub fn external_call(
     };
 
     // Restore context
+    ctx.read_only = saved_read_only;
     ctx.msg.sender = saved_sender;
     ctx.msg.value = saved_value;
     ctx.msg.data = saved_data;

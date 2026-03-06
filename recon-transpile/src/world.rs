@@ -256,6 +256,11 @@ impl World {
         calldata: Vec<u8>,
         value: U256,
     ) -> EngineResult<Vec<u8>> {
+        // EIP-1153: clear transient storage at start of each top-level transaction
+        if self.ctx.call_stack.is_empty() {
+            self.ctx.clear_transient_storage();
+        }
+
         // Apply prank from VM state
         let effective_sender = if let Some(ref prank) = self.ctx.vm_state.prank {
             let sender = prank.sender;
@@ -446,12 +451,19 @@ impl World {
     pub fn snapshot(&mut self) -> SnapshotId {
         let id = self.snapshots.len();
 
-        // Snapshot handler states for snapshotable contracts
-        let handler_states = HashMap::new();
-        // Note: We can't easily downcast Box<dyn CallHandler> to Snapshotable
-        // from outside. The scaffold generator will handle this by tracking
-        // snapshotable handlers separately.
-        // For now, just save the ExecCtx (covers storage, balances, events).
+        // Snapshot handler states for snapshotable contracts.
+        // Use clone_handler() on all registered handlers to capture their state.
+        let mut handler_states = HashMap::new();
+        {
+            let reg = self.registry.borrow();
+            for addr in &self.snapshotable_addrs {
+                if let Some(handler) = reg.handlers.get(addr) {
+                    if let Some(serialized) = handler.serialize_storage() {
+                        handler_states.insert(*addr, serde_json::to_vec(&serialized).unwrap_or_default());
+                    }
+                }
+            }
+        }
 
         let snap = Snapshot {
             ctx: self.ctx.clone(),
@@ -468,6 +480,16 @@ impl World {
             let registry = self.ctx.call_registry.clone();
             self.ctx = snap.ctx.clone();
             self.ctx.call_registry = registry;
+
+            // Restore handler states from snapshot
+            let mut reg = self.registry.borrow_mut();
+            for (addr, serialized) in &snap.handler_states {
+                if let Ok(json) = serde_json::from_slice::<serde_json::Value>(serialized) {
+                    if let Some(handler) = reg.handlers.get_mut(addr) {
+                        handler.apply_storage_from(&json);
+                    }
+                }
+            }
         }
     }
 

@@ -480,8 +480,8 @@ pub fn abi_decode_calldata(data: &[u8], types: &[AbiType]) -> EngineResult<Vec<V
 ///
 /// Example: `abi_decode_returns(data, "address[],uint256[],uint256[]")`
 pub fn abi_decode_returns(data: &[u8], type_list: &str) -> EngineResult<Vec<Value>> {
-    let types: Vec<AbiType> = type_list
-        .split(',')
+    let types: Vec<AbiType> = split_tuple_types(type_list)
+        .iter()
         .map(|s| parse_abi_type(s.trim()).ok_or_else(|| Revert::error(format!("unknown ABI type: {}", s.trim()))))
         .collect::<EngineResult<Vec<_>>>()?;
     abi_decode(data, &types)

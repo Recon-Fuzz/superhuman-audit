@@ -1146,8 +1146,18 @@ fn codegen_number_literal(type_info: &type_mapping::TypeInfo, val_str: &str) -> 
             } else {
                 let val = normalize_number_literal(val_str);
                 let val_ref = val.as_str();
+                // Use I256 parsing to handle values beyond i128 range.
+                // For negative values, parse absolute value and negate via two's complement.
                 quote! {
-                    Value::int(#bits, I256::try_from(#val_ref.parse::<i128>().unwrap_or(0)).unwrap())
+                    Value::int(#bits, {
+                        let __s: &str = #val_ref;
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else {
+                            I256::try_from(__s.parse::<i128>().unwrap_or(0)).unwrap()
+                        }
+                    })
                 }
             }
         }
@@ -1195,6 +1205,22 @@ fn apply_subdenomination_str(val: &str, sub: Option<Subdenomination>) -> String 
     } else {
         normalized
     }
+}
+
+/// Generate `args[0].clone(), args[1].clone(), ...` for function pointer closures.
+/// Counts the actual parameters of the referenced function definition.
+fn gen_fn_ptr_args(ctx: &CodegenCtx, fd: &FunctionDefinition) -> Vec<TokenStream> {
+    let param_count = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
+        pl.parameters.len()
+    } else {
+        0
+    };
+    (0..param_count)
+        .map(|i| {
+            let idx = syn::Index::from(i);
+            quote! { args[#idx].clone() }
+        })
+        .collect()
 }
 
 /// Generate a scope-aware identifier access.
@@ -1277,17 +1303,19 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
                     if !is_same_contract && parent_cd.kind == solc_ast_rs::ContractKind::Library {
                         let lib_mod = format_ident!("{}", names::to_rust_struct_name(&parent_cd.name));
                         let fn_ident = format_ident!("{}", ctx.resolve_fn_name(ref_id, &fd.name));
-                        return quote! { Value::function(|ctx, args| #lib_mod::#fn_ident(ctx, args[0].clone(), args[1].clone())) };
+                        let fn_args = gen_fn_ptr_args(ctx, &fd);
+                        return quote! { Value::function(|ctx, args| #lib_mod::#fn_ident(ctx, #(#fn_args),*)) };
                     }
                 }
             }
             // Same contract or base — need self. Clone self into closure.
             let fn_ident = format_ident!("{}", ctx.resolve_fn_name(ref_id, &fd.name));
+            let fn_args = gen_fn_ptr_args(ctx, &fd);
             return quote! { Value::function({
                 let __self_mutex = std::sync::Arc::new(std::sync::Mutex::new(self.clone()));
                 move |ctx, args| {
                     let mut __s = __self_mutex.lock().unwrap();
-                    __s.#fn_ident(ctx, args[0].clone(), args[1].clone())
+                    __s.#fn_ident(ctx, #(#fn_args),*)
                 }
             }) };
         }
@@ -2172,7 +2200,15 @@ fn codegen_binary_op(ctx: &mut CodegenCtx, op: &BinaryOperation) -> TokenStream 
 
     // In constant context (no ctx available), use wrapping arithmetic
     if ctx.in_constant {
+        // Use signed constructor if the expression type is signed
+        let use_signed = signed;
         return match op.operator.as_str() {
+            "+" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_add((#right).to_u256()))) },
+            "-" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_sub((#right).to_u256()))) },
+            "*" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_mul((#right).to_u256()))) },
+            "/" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256() / (#right).to_u256())) },
+            "%" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256() % (#right).to_u256())) },
+            "**" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_pow((#right).to_u256()))) },
             "+" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_add((#right).to_u256())) },
             "-" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_sub((#right).to_u256())) },
             "*" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_mul((#right).to_u256())) },
@@ -3635,8 +3671,26 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             // most-derived contract's C3 linearization.
             let current_id = ctx.codegen_source_contract_id.unwrap_or(derived_id);
             if let Some(super_id) = crate::inheritance::resolve_super_contract(ctx.ast, derived_id, current_id, &ma.member_name) {
-                // Find the actual function node in the super contract
-                let super_fn_id = crate::inheritance::find_function_in_contract(ctx.ast, super_id, &ma.member_name);
+                // Find the actual function node in the super contract.
+                // Use parameter type matching for overload disambiguation.
+                let param_types: Vec<String> = if ma.referenced_declaration > 0 {
+                    if let Some(ASTNode::FunctionDefinition(ref_fd)) = ctx.ast.locate(ma.referenced_declaration) {
+                        if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(ref_fd.parameters) {
+                            pl.parameters.iter().filter_map(|&pid| {
+                                if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pid) {
+                                    Some(v.type_string.clone())
+                                } else {
+                                    None
+                                }
+                            }).collect()
+                        } else { vec![] }
+                    } else { vec![] }
+                } else { vec![] };
+                let super_fn_id = if param_types.is_empty() {
+                    crate::inheritance::find_function_in_contract(ctx.ast, super_id, &ma.member_name)
+                } else {
+                    crate::inheritance::find_function_in_contract_with_params(ctx.ast, super_id, &ma.member_name, &param_types)
+                };
                 // Check if this function is the most-derived version in the derived contract
                 let resolved = crate::inheritance::resolve_functions(ctx.ast, derived_id);
                 let is_most_derived = super_fn_id.map_or(false, |fid| {
@@ -4025,7 +4079,8 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                             let fn_name = format_ident!("{}", fn_name_str);
                             // If the type_string is a function type, wrap as Value::function()
                             if ma.expr.type_string.starts_with("function ") {
-                                return quote! { Value::function(|ctx, args| #lib_mod::#fn_name(ctx, args[0].clone(), args[1].clone())) };
+                                let fn_args = gen_fn_ptr_args(ctx, &target_fd);
+                                return quote! { Value::function(|ctx, args| #lib_mod::#fn_name(ctx, #(#fn_args),*)) };
                             }
                             return quote! { #lib_mod::#fn_name };
                         }
