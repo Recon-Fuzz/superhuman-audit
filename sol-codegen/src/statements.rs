@@ -912,19 +912,20 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                 let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
                 quote! {
                     // Marshal bytes var into __mem as ABI memory layout: [length][data...]
-                    #var_ident = {
-                        let __bytes_data = #var_ident.to_bytes();
-                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                        // Ensure free memory pointer is initialized
-                        let __ptr = if __ptr.is_zero() { U256::from(0x80u64) } else { __ptr };
-                        // Write length at ptr
-                        yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
-                        // Write data at ptr + 32
-                        __mem.write_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, &__bytes_data);
-                        // Update free memory pointer (align to 32 bytes)
-                        let __new_fp = __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                        Value::uint(256u16, __ptr)
+                    // Skip if already a memory pointer (Value::Uint) — e.g., from array element access
+                    // where the bytes element was already allocated in memory during array marshaling.
+                    #var_ident = match &#var_ident {
+                        Value::Uint { .. } => #var_ident.clone(),
+                        _ => {
+                            let __bytes_data = #var_ident.to_bytes();
+                            let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                            let __ptr = if __ptr.is_zero() { U256::from(0x80u64) } else { __ptr };
+                            yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
+                            __mem.write_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, &__bytes_data);
+                            let __new_fp = __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                            yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                            Value::uint(256u16, __ptr)
+                        }
                     };
                 }
             }).collect();
@@ -935,27 +936,55 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
             let array_marshal_stmts: Vec<TokenStream> = array_marshal_vars.iter().map(|name| {
                 let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
                 quote! {
-                    // Marshal array var into __mem as EVM memory layout: [length][elem0][elem1]...
-                    // If already a pointer (Value::uint), skip serialization (idempotent).
+                    // Marshal array var into __mem as EVM memory layout.
+                    // For arrays of value types: [length][val0][val1]...
+                    // For arrays of dynamic types (bytes/string): [length][ptr0][ptr1]...
+                    //   where each ptr points to a separate memory allocation [len][data...]
+                    // This matches Solidity's memory layout exactly.
                     if matches!(&#var_ident, Value::Array(_)) {
                         #var_ident = {
                             let __arr_elems = match &#var_ident {
                                 Value::Array(a) => a.clone(),
                                 _ => vec![],
                             };
-                            let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                            // Ensure free memory pointer is initialized
-                            let __ptr = if __ptr.is_zero() { U256::from(0x80u64) } else { __ptr };
-                            // Write length at ptr
-                            yul_ops::mstore(&mut __mem, __ptr, U256::from(__arr_elems.len()));
-                            // Write each element at ptr + 32 + i*32
+                            let __ptr = {
+                                let fp = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                if fp.is_zero() { U256::from(0x80u64) } else { fp }
+                            };
+                            let __arr_len = __arr_elems.len();
+                            // Write array length at ptr
+                            yul_ops::mstore(&mut __mem, __ptr, U256::from(__arr_len));
+                            // Reserve header space: ptr + 32 + n*32
+                            let __header_end = __ptr + U256::from(32u64) + U256::from(__arr_len as u64) * U256::from(32u64);
+                            yul_ops::mstore(&mut __mem, U256::from(0x40u64), __header_end);
+                            // Write each element
                             for (__i, __elem) in __arr_elems.iter().enumerate() {
-                                let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
-                                yul_ops::mstore(&mut __mem, __elem_ptr, __elem.to_u256());
+                                let __slot = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                                let __elem_val = match __elem {
+                                    // Dynamic bytes: allocate in memory, store pointer
+                                    Value::Bytes(b) => {
+                                        let __fp = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                        yul_ops::mstore(&mut __mem, __fp, U256::from(b.len()));
+                                        __mem.write_bytes((__fp + U256::from(32u64)).to::<u64>() as usize, b);
+                                        let __new_fp = __fp + U256::from(32u64) + U256::from((b.len() + 31) / 32 * 32);
+                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                                        __fp
+                                    }
+                                    // Dynamic string: allocate in memory, store pointer
+                                    Value::String(s) => {
+                                        let b = s.as_bytes();
+                                        let __fp = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                        yul_ops::mstore(&mut __mem, __fp, U256::from(b.len()));
+                                        __mem.write_bytes((__fp + U256::from(32u64)).to::<u64>() as usize, b);
+                                        let __new_fp = __fp + U256::from(32u64) + U256::from((b.len() + 31) / 32 * 32);
+                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                                        __fp
+                                    }
+                                    // Value types: store directly
+                                    _ => __elem.to_u256(),
+                                };
+                                yul_ops::mstore(&mut __mem, __slot, __elem_val);
                             }
-                            // Update free memory pointer (align to 32 bytes)
-                            let __new_fp = __ptr + U256::from(32u64) + U256::from(__arr_elems.len() as u64) * U256::from(32u64);
-                            yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
                             Value::uint(256u16, __ptr)
                         };
                     }
@@ -1141,19 +1170,59 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                 })
                 .collect();
 
-            // Register marshaled bytes vars for function-level decode (before return)
-            // Don't decode here — later assembly blocks may still write to the same memory
+            // Register marshaled bytes vars for function-level decode (before return).
+            // Don't decode here — later code may still use the pointer (e.g., Strings
+            // computes `ptr = buffer + 0x20 + length` and writes digits via mstore8(ptr)).
+            // The decode happens at explicit `return` statements via
+            // `codegen_return_expr_with_bytes_decode`, and at the implicit function return
+            // for named return parameters.
             for (name, &decl_id) in &ext_vars {
                 if !bytes_vars.contains(name) { continue; }
                 if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
                     let rust_name = crate::names::to_rust_ident(name);
                     let is_string = var.type_string.contains("string");
-                    // Avoid duplicates (same var may appear in multiple assembly blocks)
                     if !ctx.fn_marshaled_bytes_vars.iter().any(|(n, _)| n == &rust_name) {
                         ctx.fn_marshaled_bytes_vars.push((rust_name, is_string));
                     }
                 }
             }
+
+            // Generate post-assembly decode for fixed-bytes (bytesN) typed variables.
+            // Assembly produces Value::uint(256, mload_result) but Solidity treats bytesN
+            // as left-aligned. Converting to Value::FixedBytes ensures correct truncation
+            // semantics (bytes32→bytes1 takes the HIGH byte, not the low byte).
+            let fixed_bytes_decode_stmts: Vec<TokenStream> = ext_vars.iter()
+                .filter_map(|(name, &decl_id)| {
+                    if bytes_vars.contains(name) { return None; } // skip bytes memory vars
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(decl_id) {
+                        // Skip constants (immutable, generated as functions)
+                        if var.constant { return None; }
+                        // Skip state variables
+                        if var.state_variable { return None; }
+                        // Skip storage refs
+                        if matches!(var.storage_location, solc_ast_rs::ast::constants::DataLocation::Storage)
+                            || var.type_string.contains("storage") { return None; }
+                        let ts = &var.type_string;
+                        // Match "bytes1" through "bytes32" (fixed-size byte arrays)
+                        if let Some(rest) = ts.strip_prefix("bytes") {
+                            if let Ok(n) = rest.parse::<u8>() {
+                                if n >= 1 && n <= 32 {
+                                    let var_ident = format_ident!("{}", crate::names::to_rust_ident(name));
+                                    let size_lit = proc_macro2::Literal::u8_unsuffixed(n);
+                                    return Some(quote! {
+                                        // Convert uint256 back to bytesN (left-aligned)
+                                        if let Value::Uint { val: __v, .. } = &#var_ident {
+                                            let __be = __v.to_be_bytes::<32>();
+                                            #var_ident = Value::FixedBytes { size: #size_lit, val: __be };
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    None
+                })
+                .collect();
 
             quote! { /* assembly */ {
                 let mut __mem = std::mem::take(&mut ctx.mem);
@@ -1164,6 +1233,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                 #mat_epilogue
                 #(#storage_param_reconcile_stmts)*
                 #(#array_decode_stmts)*
+                #(#fixed_bytes_decode_stmts)*
                 ctx.mem = __mem;
             } }
         }

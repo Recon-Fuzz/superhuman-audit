@@ -531,6 +531,13 @@ impl<'a> CodegenCtx<'a> {
         self.state_var_ids.contains(&ref_id)
     }
 
+    /// Get the storage slot number for a state variable, if known.
+    pub fn get_state_var_slot(&self, ref_id: i64) -> Option<u64> {
+        self.storage_layout.as_ref().and_then(|layout| {
+            layout.iter().find(|s| s.var_id == ref_id).map(|s| s.slot)
+        })
+    }
+
     /// Check if a referenced_declaration ID is a local variable.
     pub fn is_local_var(&self, ref_id: i64) -> bool {
         self.local_scope_ids.contains(&ref_id)

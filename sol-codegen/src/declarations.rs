@@ -457,19 +457,28 @@ fn codegen_library(ctx: &mut CodegenCtx, _node_id: NodeId, contract: &ContractDe
 
     // Nested types
     let mut nested_types = Vec::new();
+    let mut nested_type_names = Vec::new();
     for &child_id in &contract.children {
         match ctx.ast.locate(child_id) {
-            Some(ASTNode::StructDefinition(_)) => {
+            Some(ASTNode::StructDefinition(sd)) => {
                 nested_types.push(codegen_struct(ctx, child_id));
+                nested_type_names.push(format_ident!("{}", names::to_rust_struct_name(&sd.name)));
             }
-            Some(ASTNode::EnumDefinition(_)) => {
+            Some(ASTNode::EnumDefinition(ed)) => {
                 nested_types.push(codegen_enum(ctx, child_id));
+                nested_type_names.push(format_ident!("{}", names::to_rust_struct_name(&ed.name)));
             }
             _ => {}
         }
     }
 
     ctx.leave_contract();
+
+    // Re-export nested struct/enum modules at file level so they're accessible
+    // by short name from any file that does `use this_module::*`.
+    let reexports: Vec<_> = nested_type_names.iter().map(|name| {
+        quote! { pub use #mod_name::#name; }
+    }).collect();
 
     quote! {
         pub mod #mod_name {
@@ -479,6 +488,7 @@ fn codegen_library(ctx: &mut CodegenCtx, _node_id: NodeId, contract: &ContractDe
             #(#constants)*
             #(#functions)*
         }
+        #(#reexports)*
     }
 }
 
@@ -571,18 +581,45 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
             // Serialize memory array param into ctx.mem for pointer-based semantics.
             // In Solidity, memory arrays are pointers — functions that modify memory
             // through these pointers affect the same underlying data.
+            // For arrays of dynamic types (bytes/string), each element is allocated
+            // separately in memory and the array stores pointers to them.
             #var_ident = if let Value::Array(ref __arr_elems) = #var_ident {
                 let __ptr = {
                     let __fp = yul_ops::mload(&mut ctx.mem, U256::from(0x40u64));
                     if __fp.is_zero() { U256::from(0x80u64) } else { __fp }
                 };
-                yul_ops::mstore(&mut ctx.mem, __ptr, U256::from(__arr_elems.len()));
+                let __arr_len = __arr_elems.len();
+                yul_ops::mstore(&mut ctx.mem, __ptr, U256::from(__arr_len));
+                // Reserve header space first: ptr + 32 + n*32
+                let __header_end = __ptr + U256::from(32u64) + U256::from(__arr_len as u64) * U256::from(32u64);
+                yul_ops::mstore(&mut ctx.mem, U256::from(0x40u64), __header_end);
                 for (__i, __elem) in __arr_elems.iter().enumerate() {
-                    let __elem_ptr = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
-                    yul_ops::mstore(&mut ctx.mem, __elem_ptr, __elem.to_u256());
+                    let __slot = __ptr + U256::from(32u64) + U256::from(__i as u64) * U256::from(32u64);
+                    let __elem_val = match __elem {
+                        // Dynamic bytes: allocate in memory, store pointer
+                        Value::Bytes(b) => {
+                            let __fp = yul_ops::mload(&mut ctx.mem, U256::from(0x40u64));
+                            yul_ops::mstore(&mut ctx.mem, __fp, U256::from(b.len()));
+                            ctx.mem.write_bytes((__fp + U256::from(32u64)).to::<u64>() as usize, b);
+                            let __new_fp = __fp + U256::from(32u64) + U256::from((b.len() + 31) / 32 * 32);
+                            yul_ops::mstore(&mut ctx.mem, U256::from(0x40u64), __new_fp);
+                            __fp
+                        }
+                        // Dynamic string: allocate in memory, store pointer
+                        Value::String(s) => {
+                            let b = s.as_bytes();
+                            let __fp = yul_ops::mload(&mut ctx.mem, U256::from(0x40u64));
+                            yul_ops::mstore(&mut ctx.mem, __fp, U256::from(b.len()));
+                            ctx.mem.write_bytes((__fp + U256::from(32u64)).to::<u64>() as usize, b);
+                            let __new_fp = __fp + U256::from(32u64) + U256::from((b.len() + 31) / 32 * 32);
+                            yul_ops::mstore(&mut ctx.mem, U256::from(0x40u64), __new_fp);
+                            __fp
+                        }
+                        // Value types: store directly
+                        _ => __elem.to_u256(),
+                    };
+                    yul_ops::mstore(&mut ctx.mem, __slot, __elem_val);
                 }
-                let __new_fp = __ptr + U256::from(32u64) + U256::from(__arr_elems.len() as u64) * U256::from(32u64);
-                yul_ops::mstore(&mut ctx.mem, U256::from(0x40u64), __new_fp);
                 Value::uint(256u16, __ptr)
             } else {
                 // Already a pointer (e.g., passed from another function that already serialized)
@@ -616,12 +653,41 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
         }
     }
 
+    // For the implicit return, apply bytes/string decode for any named return
+    // variables that were marshaled to memory during assembly blocks.
+    // This handles the case where a function uses inline assembly to construct
+    // a `bytes memory` / `string memory` return value without an explicit return.
     let implicit_return = if !ret_var_names.is_empty() {
-        if ret_var_names.len() == 1 {
-            let name = &ret_var_names[0];
-            quote! { Ok(#name) }
+        // Generate decode wrappers for marshaled bytes/string return vars
+        let decoded_names: Vec<proc_macro2::TokenStream> = ret_var_names.iter().map(|name| {
+            let name_str = name.to_string();
+            if let Some((_, is_string)) = ctx.fn_marshaled_bytes_vars.iter().find(|(n, _)| *n == name_str) {
+                let is_string = *is_string;
+                if is_string {
+                    quote! {{
+                        let __ptr = #name.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::String(String::from_utf8_lossy(&__data).to_string())
+                    }}
+                } else {
+                    quote! {{
+                        let __ptr = #name.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::Bytes(__data)
+                    }}
+                }
+            } else {
+                quote! { #name }
+            }
+        }).collect();
+
+        if decoded_names.len() == 1 {
+            let expr = &decoded_names[0];
+            quote! { Ok(#expr) }
         } else {
-            quote! { Ok(Value::Tuple(vec![#(#ret_var_names),*])) }
+            quote! { Ok(Value::Tuple(vec![#(#decoded_names),*])) }
         }
     } else if !has_returns {
         quote! { Ok(()) }
@@ -775,13 +841,39 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         }
     }
 
-    // If named returns exist, add implicit return at end
+    // If named returns exist, add implicit return at end.
+    // Apply bytes/string decode for any named return variables that were marshaled
+    // to memory during assembly blocks (same logic as codegen_free_function).
     let implicit_return = if !ret_var_names.is_empty() {
-        if ret_var_names.len() == 1 {
-            let name = &ret_var_names[0];
-            quote! { Ok(#name) }
+        let decoded_names: Vec<proc_macro2::TokenStream> = ret_var_names.iter().map(|name| {
+            let name_str = name.to_string();
+            if let Some((_, is_string)) = ctx.fn_marshaled_bytes_vars.iter().find(|(n, _)| *n == name_str) {
+                let is_string = *is_string;
+                if is_string {
+                    quote! {{
+                        let __ptr = #name.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::String(String::from_utf8_lossy(&__data).to_string())
+                    }}
+                } else {
+                    quote! {{
+                        let __ptr = #name.to_u256();
+                        let __len = yul_ops::mload(&mut ctx.mem, __ptr).to::<u64>() as usize;
+                        let __data = ctx.mem.read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
+                        Value::Bytes(__data)
+                    }}
+                }
+            } else {
+                quote! { #name }
+            }
+        }).collect();
+
+        if decoded_names.len() == 1 {
+            let expr = &decoded_names[0];
+            quote! { Ok(#expr) }
         } else {
-            quote! { Ok(Value::Tuple(vec![#(#ret_var_names),*])) }
+            quote! { Ok(Value::Tuple(vec![#(#decoded_names),*])) }
         }
     } else if !has_returns {
         quote! { Ok(()) }

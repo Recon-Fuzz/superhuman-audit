@@ -5,68 +5,81 @@ impl ILendingPool {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn rate_min_63107(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn rate_min_64879(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rateMin")));
+        Ok(Value::Default)
     }
-    pub fn rate_optimal_63112(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn rate_optimal_64884(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rateOptimal")));
+        Ok(Value::Default)
     }
-    pub fn rate_max_63117(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn rate_max_64889(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rateMax")));
+        Ok(Value::Default)
     }
-    pub fn util_optimal_63122(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn util_optimal_64894(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "utilOptimal")));
+        Ok(Value::Default)
     }
-    pub fn index_63127(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn index_64899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "index")));
+        Ok(Value::Default)
     }
-    pub fn last_update_63132(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn last_update_64904(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "lastUpdate")));
+        Ok(Value::Default)
     }
-    pub fn total_borrow_normalized_63137(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_borrow_normalized_64909(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "totalBorrowNormalized"
         )));
+        Ok(Value::Default)
     }
-    pub fn lending_manager_63143(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn lending_manager_64915(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "lendingManager"
         )));
+        Ok(Value::Default)
     }
-    pub fn fee_beneficiary_63148(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn fee_beneficiary_64920(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "feeBeneficiary"
         )));
+        Ok(Value::Default)
     }
-    pub fn fee_percentage_63153(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn fee_percentage_64925(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "feePercentage"
         )));
+        Ok(Value::Default)
     }
-    pub fn flashloan_contract_63159(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_contract_64931(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanContract"
         )));
+        Ok(Value::Default)
     }
-    pub fn get_cash_63164(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_cash_64936(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "getCash")));
+        Ok(Value::Default)
     }
-    pub fn get_annual_rate_63169(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_annual_rate_64941(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getAnnualRate"
         )));
+        Ok(Value::Default)
     }
-    pub fn update_index_63172(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn update_index_64944(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "updateIndex")));
         Ok(())
     }
-    pub fn borrow_63179(
+    pub fn borrow_64951(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -75,11 +88,11 @@ impl ILendingPool {
         return Err(Revert::error(format!("not implemented: {}", "borrow")));
         Ok(())
     }
-    pub fn repay_63184(&mut self, ctx: &mut ExecCtx, mut amount: Value) -> EngineResult<()> {
+    pub fn repay_64956(&mut self, ctx: &mut ExecCtx, mut amount: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "repay")));
         Ok(())
     }
-    pub fn flashloan_withdraw_63191(
+    pub fn flashloan_withdraw_64963(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -88,8 +101,9 @@ impl ILendingPool {
             "not implemented: {}",
             "flashloanWithdraw"
         )));
+        Ok(Value::Default)
     }
-    pub fn flashloan_return_63196(
+    pub fn flashloan_return_64968(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -100,10 +114,11 @@ impl ILendingPool {
         )));
         Ok(())
     }
-    pub fn is_flashloan_active_63201(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn is_flashloan_active_64973(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isFlashloanActive"
         )));
+        Ok(Value::Default)
     }
 }

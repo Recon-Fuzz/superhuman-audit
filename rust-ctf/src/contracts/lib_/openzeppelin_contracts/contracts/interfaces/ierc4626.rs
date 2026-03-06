@@ -5,7 +5,7 @@ impl IERC4626 {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn emit_deposit_40071(
+    pub fn emit_deposit_40176(
         &self,
         ctx: &mut ExecCtx,
         sender: &Value,
@@ -21,7 +21,7 @@ impl IERC4626 {
             &[("assets", assets.clone()), ("shares", shares.clone())],
         );
     }
-    pub fn emit_withdraw_40083(
+    pub fn emit_withdraw_40188(
         &self,
         ctx: &mut ExecCtx,
         sender: &Value,
@@ -42,17 +42,17 @@ impl IERC4626 {
             &[("assets", assets.clone()), ("shares", shares.clone())],
         );
     }
-    pub fn asset_40089(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let mut assetTokenAddress = Value::Address(Address::ZERO);
+    pub fn asset_40194(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let mut assetTokenAddress = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "asset")));
         Ok(assetTokenAddress)
     }
-    pub fn total_assets_40095(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_assets_40200(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let mut totalManagedAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
         Ok(totalManagedAssets)
     }
-    pub fn convert_to_shares_40103(
+    pub fn convert_to_shares_40208(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -64,7 +64,7 @@ impl IERC4626 {
         )));
         Ok(shares)
     }
-    pub fn convert_to_assets_40111(
+    pub fn convert_to_assets_40216(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -76,7 +76,7 @@ impl IERC4626 {
         )));
         Ok(assets)
     }
-    pub fn max_deposit_40119(
+    pub fn max_deposit_40224(
         &mut self,
         ctx: &mut ExecCtx,
         mut receiver: Value,
@@ -85,7 +85,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "maxDeposit")));
         Ok(maxAssets)
     }
-    pub fn preview_deposit_40127(
+    pub fn preview_deposit_40232(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -97,7 +97,7 @@ impl IERC4626 {
         )));
         Ok(shares)
     }
-    pub fn deposit_40137(
+    pub fn deposit_40242(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -107,7 +107,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(shares)
     }
-    pub fn max_mint_40145(
+    pub fn max_mint_40250(
         &mut self,
         ctx: &mut ExecCtx,
         mut receiver: Value,
@@ -116,7 +116,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "maxMint")));
         Ok(maxShares)
     }
-    pub fn preview_mint_40153(
+    pub fn preview_mint_40258(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -125,7 +125,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "previewMint")));
         Ok(assets)
     }
-    pub fn mint_40163(
+    pub fn mint_40268(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -135,7 +135,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "mint")));
         Ok(assets)
     }
-    pub fn max_withdraw_40171(
+    pub fn max_withdraw_40276(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -144,7 +144,7 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "maxWithdraw")));
         Ok(maxAssets)
     }
-    pub fn preview_withdraw_40179(
+    pub fn preview_withdraw_40284(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -156,7 +156,7 @@ impl IERC4626 {
         )));
         Ok(shares)
     }
-    pub fn withdraw_40191(
+    pub fn withdraw_40296(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -167,12 +167,12 @@ impl IERC4626 {
         return Err(Revert::error(format!("not implemented: {}", "withdraw")));
         Ok(shares)
     }
-    pub fn max_redeem_40199(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+    pub fn max_redeem_40304(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
         let mut maxShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxRedeem")));
         Ok(maxShares)
     }
-    pub fn preview_redeem_40207(
+    pub fn preview_redeem_40312(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -184,7 +184,7 @@ impl IERC4626 {
         )));
         Ok(assets)
     }
-    pub fn redeem_40219(
+    pub fn redeem_40324(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,

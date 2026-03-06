@@ -11,7 +11,7 @@
     non_upper_case_globals,
     ambiguous_glob_reexports
 )]
-pub use alloy_primitives::{keccak256, Address, I256, U256};
+pub use alloy_primitives::{keccak256, I256, U256};
 pub use indexmap::IndexMap;
 pub use recon_transpile::dsl::{
     deploy, rt_contract, AddressExt, CallBuilder, Constructable, ContractApi, CreateBuilder,

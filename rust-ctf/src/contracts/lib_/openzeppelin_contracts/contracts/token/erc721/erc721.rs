@@ -31,7 +31,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn supports_interface_42235(
+    pub fn supports_interface_42371(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -68,12 +68,13 @@ impl ERC721 {
                         .is_true(),
                 ))
                 .is_true()
-                    || (self.__ERC165_supports_interface_44907(ctx, interfaceId.clone())?)
+                    || (self.__ERC165_supports_interface_46643(ctx, interfaceId.clone())?)
                         .is_true(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_42263(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+    pub fn balance_of_42399(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -98,35 +99,39 @@ impl ERC721 {
                 &owner.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn owner_of_42276(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
+    pub fn owner_of_42412(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok({
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn name_42285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_42421(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_42294(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_42430(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn token_uri_42330(
+    pub fn token_uri_42466(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -137,15 +142,18 @@ impl ERC721 {
         {
             {
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             };
-            let mut baseURI: Value = { self._base_uri_42339(ctx)? };
+            let mut baseURI: Value = { self._base_uri_42475(ctx)? };
             return Ok(
                 if (comparison::gt(
                     &match &baseURI.clone() {
                         Value::Array(a) => Value::uint(256, U256::from(a.len())),
                         Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                         Value::String(s) => Value::uint(256, U256::from(s.len())),
+                        Value::Uint { val, .. } if !val.is_zero() => {
+                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                        }
                         _ => Value::uint(256, U256::ZERO),
                     },
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -159,7 +167,7 @@ impl ERC721 {
                         __result.extend_from_slice(
                             &({
                                 let __arg_0 = tokenId.clone();
-                                Strings::to_string_43596(ctx, __arg_0)?
+                                Strings::to_string_45203(ctx, __arg_0)?
                             })
                             .to_bytes(),
                         );
@@ -170,16 +178,18 @@ impl ERC721 {
                 },
             );
         }
+        Ok(Value::Default)
     }
-    pub fn _base_uri_42339(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _base_uri_42475(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::String("".to_string()));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_42355(
+    pub fn approve_42491(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -192,13 +202,13 @@ impl ERC721 {
             {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_43343(ctx)? };
-                self._approve_42958(ctx, __arg_0, __arg_1, __arg_2)?
+                let __arg_2 = { self._msg_sender_44295(ctx)? };
+                self._approve_43094(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn get_approved_42372(
+    pub fn get_approved_42508(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -209,15 +219,16 @@ impl ERC721 {
         {
             {
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             };
             return Ok({
                 let __arg_0 = tokenId.clone();
-                self._get_approved_42525(ctx, __arg_0)?
+                self._get_approved_42661(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn set_approval_for_all_42388(
+    pub fn set_approval_for_all_42524(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -228,15 +239,15 @@ impl ERC721 {
         }
         {
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = operator.clone();
                 let __arg_2 = approved.clone();
-                self._set_approval_for_all_43061(ctx, __arg_0, __arg_1, __arg_2)?
+                self._set_approval_for_all_43212(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn is_approved_for_all_42405(
+    pub fn is_approved_for_all_42541(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -251,8 +262,9 @@ impl ERC721 {
                 &operator.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_42451(
+    pub fn transfer_from_42587(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -281,8 +293,8 @@ impl ERC721 {
             let mut previousOwner: Value = {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_43343(ctx)? };
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                let __arg_2 = { self._msg_sender_44295(ctx)? };
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
                 return Err(abi::encode_custom_error(
@@ -293,7 +305,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn safe_transfer_from_42469(
+    pub fn safe_transfer_from_42605(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -309,12 +321,12 @@ impl ERC721 {
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
                 let __arg_3 = Value::String("".to_string());
-                self.safe_transfer_from_42499(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self.safe_transfer_from_42635(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn safe_transfer_from_42499(
+    pub fn safe_transfer_from_42635(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -330,22 +342,22 @@ impl ERC721 {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
-                self.transfer_from_42451(ctx, __arg_0, __arg_1, __arg_2)?
+                self.transfer_from_42587(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = from.clone();
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _owner_of_42512(
+    pub fn _owner_of_42648(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -359,8 +371,9 @@ impl ERC721 {
                 &tokenId.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _get_approved_42525(
+    pub fn _get_approved_42661(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -374,8 +387,9 @@ impl ERC721 {
                 &tokenId.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _is_authorized_42561(
+    pub fn _is_authorized_42697(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -400,7 +414,7 @@ impl ERC721 {
                                 || ({
                                     let __arg_0 = owner.clone();
                                     let __arg_1 = spender.clone();
-                                    self.is_approved_for_all_42405(ctx, __arg_0, __arg_1)?
+                                    self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
                                 })
                                 .is_true(),
                         ))
@@ -408,7 +422,7 @@ impl ERC721 {
                             || (comparison::eq(
                                 &{
                                     let __arg_0 = tokenId.clone();
-                                    self._get_approved_42525(ctx, __arg_0)?
+                                    self._get_approved_42661(ctx, __arg_0)?
                                 },
                                 &spender.clone(),
                             ))
@@ -417,8 +431,9 @@ impl ERC721 {
                     .is_true(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _check_authorized_42598(
+    pub fn _check_authorized_42734(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -434,7 +449,7 @@ impl ERC721 {
                     let __arg_0 = owner.clone();
                     let __arg_1 = spender.clone();
                     let __arg_2 = tokenId.clone();
-                    self._is_authorized_42561(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._is_authorized_42697(ctx, __arg_0, __arg_1, __arg_2)?
                 })
                 .is_true(),
             ))
@@ -462,7 +477,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _increase_balance_42614(
+    pub fn _increase_balance_42750(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -477,14 +492,10 @@ impl ERC721 {
                 ctx.arith_mode = ArithMode::Unchecked;
                 {
                     let __val = {
+                        let __lhs =
+                            mapping::value_mapping_get(&self.balances.clone(), &account.clone());
                         let __rhs = value.clone();
-                        arithmetic::add(
-                            ctx,
-                            &mapping::value_mapping_get(&self.balances.clone(), &account.clone()),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     mapping::value_mapping_set(&mut self.balances, &account.clone(), __val.clone());
                 };
@@ -493,7 +504,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _update_42704(
+    pub fn _update_42840(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -506,7 +517,7 @@ impl ERC721 {
         {
             let mut from: Value = {
                 let __arg_0 = tokenId.clone();
-                self._owner_of_42512(ctx, __arg_0)?
+                self._owner_of_42648(ctx, __arg_0)?
             };
             if (comparison::ne(
                 &auth.clone(),
@@ -520,7 +531,7 @@ impl ERC721 {
                     let __arg_0 = from.clone();
                     let __arg_1 = auth.clone();
                     let __arg_2 = tokenId.clone();
-                    self._check_authorized_42598(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._check_authorized_42734(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             }
             if (comparison::ne(
@@ -540,24 +551,20 @@ impl ERC721 {
                         &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                     )?;
                     let __arg_3 = Value::Bool(false);
-                    self._approve_43024(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                    self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
                 {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs =
+                                mapping::value_mapping_get(&self.balances.clone(), &from.clone());
                             let __rhs = Value::uint(
                                 256u16,
                                 U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                             );
-                            arithmetic::sub(
-                                ctx,
-                                &mapping::value_mapping_get(&self.balances.clone(), &from.clone()),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.balances,
@@ -581,17 +588,13 @@ impl ERC721 {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs =
+                                mapping::value_mapping_get(&self.balances.clone(), &to.clone());
                             let __rhs = Value::uint(
                                 256u16,
                                 U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                             );
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(&self.balances.clone(), &to.clone()),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(&mut self.balances, &to.clone(), __val.clone());
                     };
@@ -602,11 +605,17 @@ impl ERC721 {
                 let __val = to.clone();
                 mapping::value_mapping_set(&mut self.owners, &tokenId.clone(), __val.clone());
             };
-            self.emit_transfer_43107(ctx, &from.clone(), &to.clone(), &tokenId.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = tokenId.clone();
+                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
             return Ok(from.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _mint_42754(
+    pub fn _mint_42890(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -637,7 +646,7 @@ impl ERC721 {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::ne(
                 &previousOwner.clone(),
@@ -657,7 +666,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _safe_mint_42769(
+    pub fn _safe_mint_42905(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -671,12 +680,12 @@ impl ERC721 {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = Value::String("".to_string());
-                self._safe_mint_42799(ctx, __arg_0, __arg_1, __arg_2)?
+                self._safe_mint_42935(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _safe_mint_42799(
+    pub fn _safe_mint_42935(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -690,24 +699,24 @@ impl ERC721 {
             {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                self._mint_42754(ctx, __arg_0, __arg_1)?
+                self._mint_42890(ctx, __arg_0, __arg_1)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _burn_42832(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<()> {
+    pub fn _burn_42968(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -720,7 +729,7 @@ impl ERC721 {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
@@ -738,7 +747,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _transfer_42892(
+    pub fn _transfer_43028(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -770,7 +779,7 @@ impl ERC721 {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
@@ -795,7 +804,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _safe_transfer_42910(
+    pub fn _safe_transfer_43046(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -811,12 +820,12 @@ impl ERC721 {
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
                 let __arg_3 = Value::String("".to_string());
-                self._safe_transfer_42940(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._safe_transfer_43076(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _safe_transfer_42940(
+    pub fn _safe_transfer_43076(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -832,22 +841,22 @@ impl ERC721 {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
-                self._transfer_42892(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_43028(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = from.clone();
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _approve_42958(
+    pub fn _approve_43094(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -863,12 +872,12 @@ impl ERC721 {
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = auth.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_43024(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_43024(
+    pub fn _approve_43160(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -897,7 +906,7 @@ impl ERC721 {
             {
                 let mut owner: Value = {
                     let __arg_0 = tokenId.clone();
-                    self._require_owned_43090(ctx, __arg_0)?
+                    self._require_owned_43241(ctx, __arg_0)?
                 };
                 if (Value::Bool(
                     (Value::Bool(
@@ -918,7 +927,7 @@ impl ERC721 {
                             !({
                                 let __arg_0 = owner.clone();
                                 let __arg_1 = auth.clone();
-                                self.is_approved_for_all_42405(ctx, __arg_0, __arg_1)?
+                                self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
                             })
                             .is_true(),
                         ))
@@ -932,7 +941,12 @@ impl ERC721 {
                     ));
                 }
                 if (emitEvent.clone()).is_true() {
-                    self.emit_approval_43116(ctx, &owner.clone(), &to.clone(), &tokenId.clone());
+                    {
+                        let __emit_arg_0 = owner.clone();
+                        let __emit_arg_1 = to.clone();
+                        let __emit_arg_2 = tokenId.clone();
+                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                    }
                 }
             }
             {
@@ -946,7 +960,7 @@ impl ERC721 {
         }
         Ok(())
     }
-    pub fn _set_approval_for_all_43061(
+    pub fn _set_approval_for_all_43212(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -957,6 +971,21 @@ impl ERC721 {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
+            if (comparison::eq(
+                &owner.clone(),
+                &cast::uint_to_address(
+                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                )?,
+            ))
+            .is_true()
+            {
+                return Err(abi::encode_custom_error(
+                    "ERC721InvalidApprover",
+                    &[cast::uint_to_address(
+                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    )?],
+                ));
+            }
             if (comparison::eq(
                 &operator.clone(),
                 &cast::uint_to_address(
@@ -971,24 +1000,24 @@ impl ERC721 {
                 ));
             }
             {
-                let __k0_25 = owner.clone();
-                let __k1_26 = operator.clone();
-                let mut __t0_27 =
-                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_25);
+                let __k0_36 = owner.clone();
+                let __k1_37 = operator.clone();
+                let mut __t0_38 =
+                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_36);
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_27, &__k1_26, __val.clone());
-                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_25, __t0_27);
+                mapping::value_mapping_set(&mut __t0_38, &__k1_37, __val.clone());
+                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_36, __t0_38);
             };
-            self.emit_approval_for_all_43125(
-                ctx,
-                &owner.clone(),
-                &operator.clone(),
-                &approved.clone(),
-            );
+            {
+                let __emit_arg_0 = owner.clone();
+                let __emit_arg_1 = operator.clone();
+                let __emit_arg_2 = approved.clone();
+                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _require_owned_43090(
+    pub fn _require_owned_43241(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -999,7 +1028,7 @@ impl ERC721 {
         {
             let mut owner: Value = {
                 let __arg_0 = tokenId.clone();
-                self._owner_of_42512(ctx, __arg_0)?
+                self._owner_of_42648(ctx, __arg_0)?
             };
             if (comparison::eq(
                 &owner.clone(),
@@ -1016,21 +1045,22 @@ impl ERC721 {
             }
             return Ok(owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn __IERC721Metadata_name_43239(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC721Metadata_name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC721Metadata_symbol_43245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC721Metadata_symbol_43396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC721Metadata_token_uri_43253(
+    pub fn __IERC721Metadata_token_uri_43404(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
     }
-    pub fn __IERC721_balance_of_43133(
+    pub fn __IERC721_balance_of_43284(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1039,16 +1069,16 @@ impl ERC721 {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
     }
-    pub fn __IERC721_owner_of_43141(
+    pub fn __IERC721_owner_of_43292(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        let mut owner = Value::Address(Address::ZERO);
+        let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
     }
-    pub fn __IERC721_safe_transfer_from_43153(
+    pub fn __IERC721_safe_transfer_from_43304(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1062,7 +1092,7 @@ impl ERC721 {
         )));
         Ok(())
     }
-    pub fn __IERC721_safe_transfer_from_43163(
+    pub fn __IERC721_safe_transfer_from_43314(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1075,7 +1105,7 @@ impl ERC721 {
         )));
         Ok(())
     }
-    pub fn __IERC721_transfer_from_43173(
+    pub fn __IERC721_transfer_from_43324(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1088,7 +1118,7 @@ impl ERC721 {
         )));
         Ok(())
     }
-    pub fn __IERC721_approve_43181(
+    pub fn __IERC721_approve_43332(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -1097,7 +1127,7 @@ impl ERC721 {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
-    pub fn __IERC721_set_approval_for_all_43189(
+    pub fn __IERC721_set_approval_for_all_43340(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -1109,16 +1139,16 @@ impl ERC721 {
         )));
         Ok(())
     }
-    pub fn __IERC721_get_approved_43197(
+    pub fn __IERC721_get_approved_43348(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        let mut operator = Value::Address(Address::ZERO);
+        let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
     }
-    pub fn __IERC721_is_approved_for_all_43207(
+    pub fn __IERC721_is_approved_for_all_43358(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1129,7 +1159,7 @@ impl ERC721 {
             "isApprovedForAll"
         )));
     }
-    pub fn __ERC165_supports_interface_44907(
+    pub fn __ERC165_supports_interface_46643(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -1148,7 +1178,7 @@ impl ERC721 {
             }));
         }
     }
-    pub fn __IERC165_supports_interface_44919(
+    pub fn __IERC165_supports_interface_46655(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -1158,23 +1188,25 @@ impl ERC721 {
             "supportsInterface"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1184,6 +1216,7 @@ impl ERC721 {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_ERC721INVALIDOWNER() -> [u8; 4] {
         abi::function_selector("ERC721InvalidOwner(address)")
@@ -1209,7 +1242,7 @@ impl ERC721 {
     pub fn ERROR_ERC721INVALIDOPERATOR() -> [u8; 4] {
         abi::function_selector("ERC721InvalidOperator(address)")
     }
-    pub fn emit_transfer_43107(
+    pub fn emit_transfer_43258(
         &self,
         ctx: &mut ExecCtx,
         from: &Value,
@@ -1228,7 +1261,7 @@ impl ERC721 {
             &[],
         );
     }
-    pub fn emit_approval_43116(
+    pub fn emit_approval_43267(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -1247,7 +1280,7 @@ impl ERC721 {
             &[],
         );
     }
-    pub fn emit_approval_for_all_43125(
+    pub fn emit_approval_for_all_43276(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,

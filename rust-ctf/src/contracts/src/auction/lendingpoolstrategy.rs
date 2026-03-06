@@ -16,7 +16,7 @@ pub struct LendingPoolStrategy {
 impl LendingPoolStrategy {
     pub fn new() -> Self {
         Self {
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             lending_pool: Value::Default,
             auction_vault: Value::Default,
             shares: mapping::value_mapping_default(),
@@ -27,8 +27,8 @@ impl LendingPoolStrategy {
         ctx: &mut ExecCtx,
         mut _lendingPool: Value,
     ) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -50,7 +50,7 @@ impl LendingPoolStrategy {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
@@ -59,7 +59,7 @@ impl LendingPoolStrategy {
         }
         Ok(())
     }
-    pub fn set_auction_vault_50465(
+    pub fn set_auction_vault_52237(
         &mut self,
         ctx: &mut ExecCtx,
         mut _vault: Value,
@@ -70,7 +70,7 @@ impl LendingPoolStrategy {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::eq(
@@ -95,7 +95,7 @@ impl LendingPoolStrategy {
         }
         Ok(())
     }
-    pub fn invest_50531(
+    pub fn invest_52303(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -159,7 +159,7 @@ impl LendingPoolStrategy {
                         let __arg_1 = ctx.msg_sender();
                         let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
                         let __arg_3 = amount.clone();
-                        SafeERC20::safe_transfer_from_41742(
+                        SafeERC20::safe_transfer_from_41895(
                             ctx, __arg_0, __arg_1, __arg_2, __arg_3,
                         )?
                     };
@@ -221,14 +221,10 @@ impl LendingPoolStrategy {
                     };
                     {
                         let __val = {
+                            let __lhs =
+                                mapping::value_mapping_get(&self.shares.clone(), &token.clone());
                             let __rhs = sharesReceived.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(&self.shares.clone(), &token.clone()),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(&mut self.shares, &token.clone(), __val.clone());
                     };
@@ -237,7 +233,7 @@ impl LendingPoolStrategy {
         }
         Ok(())
     }
-    pub fn divest_50641(
+    pub fn divest_52413(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -429,14 +425,10 @@ impl LendingPoolStrategy {
                     };
                     {
                         let __val = {
+                            let __lhs =
+                                mapping::value_mapping_get(&self.shares.clone(), &token.clone());
                             let __rhs = sharesToRedeem.clone();
-                            arithmetic::sub(
-                                ctx,
-                                &mapping::value_mapping_get(&self.shares.clone(), &token.clone()),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(&mut self.shares, &token.clone(), __val.clone());
                     };
@@ -444,7 +436,7 @@ impl LendingPoolStrategy {
                         let __arg_0 = token.clone();
                         let __arg_1 = ctx.msg_sender();
                         let __arg_2 = actualReceived.clone();
-                        SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                        SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                     return Ok(actualReceived.clone());
                 }
@@ -452,7 +444,7 @@ impl LendingPoolStrategy {
         }
         Ok(Default::default())
     }
-    pub fn get_balance_50679(
+    pub fn get_balance_52451(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -533,41 +525,43 @@ impl LendingPoolStrategy {
                 }
             });
         }
+        Ok(Value::Default)
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -577,14 +571,14 @@ impl LendingPoolStrategy {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -595,7 +589,7 @@ impl LendingPoolStrategy {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -621,14 +615,14 @@ impl LendingPoolStrategy {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -639,27 +633,33 @@ impl LendingPoolStrategy {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -669,8 +669,9 @@ impl LendingPoolStrategy {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn __IStrategy_invest_63789(
+    pub fn __IStrategy_invest_65561(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -679,7 +680,7 @@ impl LendingPoolStrategy {
         return Err(Revert::error(format!("not implemented: {}", "invest")));
         Ok(())
     }
-    pub fn __IStrategy_divest_63799(
+    pub fn __IStrategy_divest_65571(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -687,7 +688,7 @@ impl LendingPoolStrategy {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "divest")));
     }
-    pub fn __IStrategy_get_balance_63807(
+    pub fn __IStrategy_get_balance_65579(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -700,7 +701,7 @@ impl LendingPoolStrategy {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -740,7 +741,7 @@ impl LendingPoolStrategy {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.set_auction_vault_50465(ctx, __p0)?;
+                self.set_auction_vault_52237(ctx, __p0)?;
                 Ok(vec![])
             }
             [185u8, 184u8, 194u8, 70u8] => {
@@ -748,7 +749,7 @@ impl LendingPoolStrategy {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.invest_50531(ctx, __p0, __p1)?;
+                self.invest_52303(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [187u8, 80u8, 67u8, 23u8] => {
@@ -756,29 +757,29 @@ impl LendingPoolStrategy {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.divest_50641(ctx, __p0, __p1)?;
+                let __result = self.divest_52413(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [248u8, 178u8, 203u8, 79u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_balance_50679(ctx, __p0)?;
+                let __result = self.get_balance_52451(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             [165u8, 154u8, 153u8, 115u8] => {
@@ -853,24 +854,31 @@ impl Default for LendingPoolStrategy {
     }
 }
 pub struct LendingPoolStrategyApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for LendingPoolStrategyApi {
     type Handler = LendingPoolStrategy;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl LendingPoolStrategyApi {
-    pub fn set_auction_vault(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn set_auction_vault(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "setAuctionVault(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn invest(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn invest(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "invest(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -878,7 +886,11 @@ impl LendingPoolStrategyApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn divest(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn divest(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "divest(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -886,12 +898,15 @@ impl LendingPoolStrategyApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn get_balance(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn get_balance(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "getBalance(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -899,20 +914,30 @@ impl LendingPoolStrategyApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn lending_pool(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn lending_pool(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "lendingPool()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn auction_vault(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn auction_vault(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "auctionVault()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn shares(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn shares(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "shares(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)

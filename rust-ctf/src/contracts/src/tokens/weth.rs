@@ -10,14 +10,22 @@ pub struct WETH {
 impl WETH {
     pub fn new() -> Self {
         Self {
-            name: Value::String("Wrapped Ether".to_string()),
-            symbol: Value::String("WETH".to_string()),
-            decimals: Value::uint(256u16, U256::from_str_radix("18", 10).unwrap_or(U256::ZERO)),
+            name: (|| -> EngineResult<Value> { Ok(Value::String("Wrapped Ether".to_string())) })()
+                .expect("field init failed"),
+            symbol: (|| -> EngineResult<Value> { Ok(Value::String("WETH".to_string())) })()
+                .expect("field init failed"),
+            decimals: (|| -> EngineResult<Value> {
+                Ok(Value::uint(
+                    256u16,
+                    U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
+                ))
+            })()
+            .expect("field init failed"),
             balance_of: mapping::value_mapping_default(),
             allowance: mapping::value_mapping_default(),
         }
     }
-    pub fn emit_deposit_64011(&self, ctx: &mut ExecCtx, dst: &Value, wad: &Value) {
+    pub fn emit_deposit_65783(&self, ctx: &mut ExecCtx, dst: &Value, wad: &Value) {
         events::emit_event(
             ctx,
             "Deposit",
@@ -26,7 +34,7 @@ impl WETH {
             &[("wad", wad.clone())],
         );
     }
-    pub fn emit_withdrawal_64017(&self, ctx: &mut ExecCtx, src: &Value, wad: &Value) {
+    pub fn emit_withdrawal_65789(&self, ctx: &mut ExecCtx, src: &Value, wad: &Value) {
         events::emit_event(
             ctx,
             "Withdrawal",
@@ -35,7 +43,7 @@ impl WETH {
             &[("wad", wad.clone())],
         );
     }
-    pub fn emit_transfer_64025(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_65797(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -44,7 +52,7 @@ impl WETH {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_64033(
+    pub fn emit_approval_65805(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -62,39 +70,39 @@ impl WETH {
     pub fn __receive(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         {
             {
-                self.deposit_64071(ctx)?
+                self.deposit_65843(ctx)?
             };
         }
         Ok(())
     }
-    pub fn deposit_64071(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn deposit_65843(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         {
             {
                 let __val = {
+                    let __lhs =
+                        mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender());
                     let __rhs = ctx.msg_value();
-                    arithmetic::add(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &ctx.msg_sender(), __val.clone());
             };
-            self.emit_deposit_64011(ctx, &ctx.msg_sender(), &ctx.msg_value());
-            self.emit_transfer_64025(
-                ctx,
-                &cast::uint_to_address(
+            {
+                let __emit_arg_0 = ctx.msg_sender();
+                let __emit_arg_1 = ctx.msg_value();
+                self.emit_deposit_65783(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
+            {
+                let __emit_arg_0 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
-                )?,
-                &ctx.msg_sender(),
-                &ctx.msg_value(),
-            );
+                )?;
+                let __emit_arg_1 = ctx.msg_sender();
+                let __emit_arg_2 = ctx.msg_value();
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn withdraw_64120(&mut self, ctx: &mut ExecCtx, mut wad: Value) -> EngineResult<()> {
+    pub fn withdraw_65892(&mut self, ctx: &mut ExecCtx, mut wad: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -112,14 +120,10 @@ impl WETH {
             };
             {
                 let __val = {
+                    let __lhs =
+                        mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender());
                     let __rhs = wad.clone();
-                    arithmetic::sub(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &ctx.msg_sender(), __val.clone());
             };
@@ -131,19 +135,23 @@ impl WETH {
                 )?;
                 Value::Default
             };
-            self.emit_withdrawal_64017(ctx, &ctx.msg_sender(), &wad.clone());
-            self.emit_transfer_64025(
-                ctx,
-                &ctx.msg_sender(),
-                &cast::uint_to_address(
+            {
+                let __emit_arg_0 = ctx.msg_sender();
+                let __emit_arg_1 = wad.clone();
+                self.emit_withdrawal_65789(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
+            {
+                let __emit_arg_0 = ctx.msg_sender();
+                let __emit_arg_1 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
-                )?,
-                &wad.clone(),
-            );
+                )?;
+                let __emit_arg_2 = wad.clone();
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn total_supply_64133(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_65905(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -153,8 +161,9 @@ impl WETH {
                 ctx.balance_of(&(cast::uint_to_address(&(Value::Address(ctx.this)))?).to_address()),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_64176(
+    pub fn transfer_65948(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -177,35 +186,32 @@ impl WETH {
             };
             {
                 let __val = {
+                    let __lhs =
+                        mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender());
                     let __rhs = value.clone();
-                    arithmetic::sub(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &ctx.msg_sender(), __val.clone());
             };
             {
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(&self.balance_of.clone(), &to.clone());
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &to.clone()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &to.clone(), __val.clone());
             };
-            self.emit_transfer_64025(ctx, &ctx.msg_sender(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = ctx.msg_sender();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_64205(
+    pub fn approve_65977(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -216,18 +222,24 @@ impl WETH {
         }
         {
             {
-                let __k0_50 = ctx.msg_sender();
-                let __k1_51 = spender.clone();
-                let mut __t0_52 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_50);
+                let __k0_46 = ctx.msg_sender();
+                let __k1_47 = spender.clone();
+                let mut __t0_48 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_46);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_52, &__k1_51, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_50, __t0_52);
+                mapping::value_mapping_set(&mut __t0_48, &__k1_47, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_46, __t0_48);
             };
-            self.emit_approval_64033(ctx, &ctx.msg_sender(), &spender.clone(), &value.clone());
+            {
+                let __emit_arg_0 = ctx.msg_sender();
+                let __emit_arg_1 = spender.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_approval_65805(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_64268(
+    pub fn transfer_from_66040(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -265,53 +277,44 @@ impl WETH {
             };
             {
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(&self.balance_of.clone(), &from.clone());
                     let __rhs = value.clone();
-                    arithmetic::sub(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &from.clone()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &from.clone(), __val.clone());
             };
             {
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(&self.balance_of.clone(), &to.clone());
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &mapping::value_mapping_get(&self.balance_of.clone(), &to.clone()),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(&mut self.balance_of, &to.clone(), __val.clone());
             };
             {
-                let __k0_53 = from.clone();
-                let __k1_54 = ctx.msg_sender();
-                let mut __t0_55 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_53);
+                let __k0_49 = from.clone();
+                let __k1_50 = ctx.msg_sender();
+                let mut __t0_51 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_49);
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(
+                        &mapping::value_mapping_get(&self.allowance.clone(), &from.clone()),
+                        &ctx.msg_sender(),
+                    );
                     let __rhs = value.clone();
-                    arithmetic::sub(
-                        ctx,
-                        &mapping::value_mapping_get(
-                            &mapping::value_mapping_get(&self.allowance.clone(), &from.clone()),
-                            &ctx.msg_sender(),
-                        ),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_55, &__k1_54, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_53, __t0_55);
+                mapping::value_mapping_set(&mut __t0_51, &__k1_50, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_49, __t0_51);
             };
-            self.emit_transfer_64025(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
     pub fn __get_name(&self) -> Value {
         self.name.clone()
@@ -343,18 +346,18 @@ impl WETH {
         let __params = &__calldata[4..];
         match __selector {
             [208u8, 227u8, 13u8, 176u8] => {
-                self.deposit_64071(ctx)?;
+                self.deposit_65843(ctx)?;
                 Ok(vec![])
             }
             [46u8, 26u8, 125u8, 77u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.withdraw_64120(ctx, __p0)?;
+                self.withdraw_65892(ctx, __p0)?;
                 Ok(vec![])
             }
             [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_64133(ctx)?;
+                let __result = self.total_supply_65905(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [169u8, 5u8, 156u8, 187u8] => {
@@ -362,7 +365,7 @@ impl WETH {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_64176(ctx, __p0, __p1)?;
+                let __result = self.transfer_65948(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -370,7 +373,7 @@ impl WETH {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_64205(ctx, __p0, __p1)?;
+                let __result = self.approve_65977(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -383,7 +386,7 @@ impl WETH {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_64268(ctx, __p0, __p1, __p2)?;
+                let __result = self.transfer_from_66040(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [6u8, 253u8, 222u8, 3u8] => {
@@ -470,14 +473,14 @@ impl Default for WETH {
     }
 }
 pub struct WETHApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for WETHApi {
     type Handler = WETH;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -495,7 +498,11 @@ impl WETHApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "totalSupply()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn transfer(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -503,7 +510,11 @@ impl WETHApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -513,8 +524,8 @@ impl WETHApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -540,15 +551,18 @@ impl WETHApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "decimals()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn allowance(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
             .args(vec![

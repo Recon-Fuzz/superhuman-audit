@@ -212,14 +212,9 @@ fn return_type_token_single(type_string: &str) -> Option<TokenStream> {
     if s.starts_with("struct ") {
         let struct_name = s.strip_prefix("struct ").unwrap();
         // Handle qualified names like "ContractName.StructName"
+        // Use only the short struct name — the struct module is always a sibling
+        // in the same file, so ContractName:: prefix is not a valid Rust path.
         let parts: Vec<&str> = struct_name.split('.').collect();
-        if parts.len() >= 2 {
-            // Qualified: Checkpoints.Checkpoint208 → Checkpoints::Checkpoint208::Returns
-            let segments: Vec<proc_macro2::Ident> = parts.iter()
-                .map(|p| format_ident!("{}", names::to_rust_struct_name(p)))
-                .collect();
-            return Some(quote! { #(#segments)::*::Returns });
-        }
         let short_name = parts.last().unwrap_or(&struct_name);
         let mod_name = format_ident!("{}", names::to_rust_struct_name(short_name));
         return Some(quote! { #mod_name::Returns });

@@ -74,7 +74,7 @@ impl StoragePath {
             }
             StoragePath::ArrayEntry { array_field, index_expr, .. } => {
                 let f = format_ident!("{}", array_field);
-                quote! { array::value_array_get(&self.#f, &#index_expr)? }
+                quote! { array::value_array_get(&self.#f, &#index_expr, &mut sol_sym_engine::memory::Memory::default())? }
             }
             StoragePath::StructField { parent, field } => {
                 let parent_read = parent.read_tokens();

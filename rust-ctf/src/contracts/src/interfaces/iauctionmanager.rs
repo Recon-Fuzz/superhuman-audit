@@ -7,7 +7,10 @@ pub mod Auction {
     use super::*;
     pub fn default() -> Value {
         let mut map = IndexMap::new();
-        map.insert("seller".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "seller".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("nftContract".to_string(), Value::Default);
         map.insert("tokenId".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("minPrice".to_string(), Value::uint(256u16, U256::ZERO));
@@ -15,7 +18,10 @@ pub mod Auction {
         map.insert("paymentToken".to_string(), Value::Default);
         map.insert("startTime".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("endTime".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("highestBidder".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "highestBidder".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("highestBid".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("settled".to_string(), Value::Bool(false));
         map.insert("isDutch".to_string(), Value::Bool(false));
@@ -126,10 +132,11 @@ impl IAuctionManager {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn vault_61262(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn vault_63034(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "vault")));
+        Ok(Value::Default)
     }
-    pub fn auction_tokens_61271(
+    pub fn auction_tokens_63043(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -138,8 +145,9 @@ impl IAuctionManager {
             "not implemented: {}",
             "auctionTokens"
         )));
+        Ok(Value::Default)
     }
-    pub fn locked_tokens_61281(
+    pub fn locked_tokens_63053(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -149,8 +157,9 @@ impl IAuctionManager {
             "not implemented: {}",
             "lockedTokens"
         )));
+        Ok(Value::Default)
     }
-    pub fn is_token_approved_61289(
+    pub fn is_token_approved_63061(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -159,19 +168,21 @@ impl IAuctionManager {
             "not implemented: {}",
             "isTokenApproved"
         )));
+        Ok(Value::Default)
     }
-    pub fn auction_count_61294(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn auction_count_63066(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "auctionCount"
         )));
+        Ok(Value::Default)
     }
-    pub fn auctions_61325(
+    pub fn auctions_63097(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
-        let mut seller = Value::Address(Address::ZERO);
+        let mut seller = Value::Address(alloy_primitives::Address::ZERO);
         let mut nftContract = Value::Default;
         let mut tokenId = Value::uint(256u16, U256::ZERO);
         let mut minPrice = Value::uint(256u16, U256::ZERO);
@@ -179,7 +190,7 @@ impl IAuctionManager {
         let mut paymentToken = Value::Default;
         let mut startTime = Value::uint(256u16, U256::ZERO);
         let mut endTime = Value::uint(256u16, U256::ZERO);
-        let mut highestBidder = Value::Address(Address::ZERO);
+        let mut highestBidder = Value::Address(alloy_primitives::Address::ZERO);
         let mut highestBid = Value::uint(256u16, U256::ZERO);
         let mut settled = Value::Bool(false);
         let mut isDutch = Value::Bool(false);
@@ -199,7 +210,7 @@ impl IAuctionManager {
             isDutch,
         ]))
     }
-    pub fn get_current_price_61332(
+    pub fn get_current_price_63104(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -208,8 +219,9 @@ impl IAuctionManager {
             "not implemented: {}",
             "getCurrentPrice"
         )));
+        Ok(Value::Default)
     }
-    pub fn register_auction_token_61342(
+    pub fn register_auction_token_63114(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -222,7 +234,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn approve_token_61348(
+    pub fn approve_token_63120(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -233,7 +245,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn rescue_tokens_61356(
+    pub fn rescue_tokens_63128(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -245,7 +257,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn invest_in_strategy_61364(
+    pub fn invest_in_strategy_63136(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -257,7 +269,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn divest_from_strategy_61372(
+    pub fn divest_from_strategy_63144(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -269,7 +281,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn deposit_erc20_61380(
+    pub fn deposit_erc20_63152(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -281,7 +293,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn withdraw_erc20_61388(
+    pub fn withdraw_erc20_63160(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -293,7 +305,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn create_auction_61407(
+    pub fn create_auction_63179(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -310,7 +322,7 @@ impl IAuctionManager {
         )));
         Ok(auctionId)
     }
-    pub fn bid_61414(
+    pub fn bid_63186(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -319,7 +331,7 @@ impl IAuctionManager {
         return Err(Revert::error(format!("not implemented: {}", "bid")));
         Ok(())
     }
-    pub fn settle_auction_61419(
+    pub fn settle_auction_63191(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -330,7 +342,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn create_dutch_auction_61436(
+    pub fn create_dutch_auction_63208(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -346,11 +358,11 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn buy_61441(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
+    pub fn buy_63213(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "buy")));
         Ok(())
     }
-    pub fn cancel_dutch_auction_61446(
+    pub fn cancel_dutch_auction_63218(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -361,7 +373,7 @@ impl IAuctionManager {
         )));
         Ok(())
     }
-    pub fn emit_deposit_erc20_61455(
+    pub fn emit_deposit_erc20_63227(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -376,7 +388,7 @@ impl IAuctionManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_withdraw_erc20_61464(
+    pub fn emit_withdraw_erc20_63236(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -391,7 +403,7 @@ impl IAuctionManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_auction_created_61488(
+    pub fn emit_auction_created_63260(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,
@@ -423,7 +435,7 @@ impl IAuctionManager {
             ],
         );
     }
-    pub fn emit_new_bid_61496(
+    pub fn emit_new_bid_63268(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,
@@ -441,7 +453,7 @@ impl IAuctionManager {
             ],
         );
     }
-    pub fn emit_auction_settled_61504(
+    pub fn emit_auction_settled_63276(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,

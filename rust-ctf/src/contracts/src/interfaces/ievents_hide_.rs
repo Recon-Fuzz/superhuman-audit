@@ -5,7 +5,7 @@ impl Events {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn emit_ownership_transferred_61921(
+    pub fn emit_ownership_transferred_63693(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,

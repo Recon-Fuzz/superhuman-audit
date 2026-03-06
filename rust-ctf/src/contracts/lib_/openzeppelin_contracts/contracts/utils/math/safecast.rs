@@ -13,7 +13,7 @@ pub mod SafeCast {
     pub fn ERROR_SAFECASTOVERFLOWEDUINTTOINT() -> [u8; 4] {
         abi::function_selector("SafeCastOverflowedUintToInt(uint256)")
     }
-    pub fn to_uint248_46596(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint248_48368(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -35,8 +35,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 248u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint240_46624(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint240_48396(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -58,8 +59,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 240u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint232_46652(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint232_48424(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -81,8 +83,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 232u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint224_46680(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint224_48452(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -104,8 +107,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 224u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint216_46708(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint216_48480(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -127,8 +131,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 216u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint208_46736(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint208_48508(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -150,8 +155,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 208u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint200_46764(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint200_48536(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -173,8 +179,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 200u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint192_46792(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint192_48564(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -196,8 +203,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 192u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint184_46820(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint184_48592(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -219,8 +227,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 184u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint176_46848(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint176_48620(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -242,8 +251,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 176u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint168_46876(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint168_48648(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -265,8 +275,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 168u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint160_46904(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint160_48676(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -288,8 +299,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 160u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint152_46932(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint152_48704(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -311,8 +323,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 152u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint144_46960(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint144_48732(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -334,8 +347,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 144u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint136_46988(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint136_48760(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -357,8 +371,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 136u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint128_47016(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint128_48788(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -380,8 +395,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 128u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint120_47044(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint120_48816(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -403,8 +419,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 120u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint112_47072(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint112_48844(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -426,8 +443,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 112u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint104_47100(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint104_48872(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -449,8 +467,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 104u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint96_47128(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint96_48900(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -469,8 +488,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 96u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint88_47156(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint88_48928(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -489,8 +509,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 88u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint80_47184(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint80_48956(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -509,8 +530,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 80u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint72_47212(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint72_48984(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -529,8 +551,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 72u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint64_47240(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint64_49012(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -549,8 +572,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 64u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint56_47268(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint56_49040(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -569,8 +593,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 56u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint48_47296(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint48_49068(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -589,8 +614,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 48u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint40_47324(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint40_49096(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -609,8 +635,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 40u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint32_47352(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint32_49124(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -629,8 +656,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 32u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint24_47380(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint24_49152(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -649,8 +677,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 24u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint16_47408(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint16_49180(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -669,8 +698,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 16u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint8_47436(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint8_49208(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -689,8 +719,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 8u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint256_47459(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_uint256_49231(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::lt(
                 &value.clone(),
@@ -706,8 +737,9 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_uint(&(value.clone()), 256u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_int248_47485(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int248_49257(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(248u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 248u16)?;
@@ -726,7 +758,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int240_47511(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int240_49283(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(240u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 240u16)?;
@@ -745,7 +777,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int232_47537(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int232_49309(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(232u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 232u16)?;
@@ -764,7 +796,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int224_47563(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int224_49335(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(224u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 224u16)?;
@@ -783,7 +815,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int216_47589(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int216_49361(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(216u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 216u16)?;
@@ -802,7 +834,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int208_47615(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int208_49387(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(208u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 208u16)?;
@@ -821,7 +853,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int200_47641(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int200_49413(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(200u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 200u16)?;
@@ -840,7 +872,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int192_47667(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int192_49439(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(192u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 192u16)?;
@@ -859,7 +891,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int184_47693(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int184_49465(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(184u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 184u16)?;
@@ -878,7 +910,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int176_47719(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int176_49491(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(176u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 176u16)?;
@@ -897,7 +929,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int168_47745(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int168_49517(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(168u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 168u16)?;
@@ -916,7 +948,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int160_47771(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int160_49543(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(160u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 160u16)?;
@@ -935,7 +967,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int152_47797(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int152_49569(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(152u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 152u16)?;
@@ -954,7 +986,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int144_47823(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int144_49595(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(144u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 144u16)?;
@@ -973,7 +1005,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int136_47849(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int136_49621(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(136u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 136u16)?;
@@ -992,7 +1024,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int128_47875(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int128_49647(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(128u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 128u16)?;
@@ -1011,7 +1043,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int120_47901(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int120_49673(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(120u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 120u16)?;
@@ -1030,7 +1062,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int112_47927(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int112_49699(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(112u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 112u16)?;
@@ -1049,7 +1081,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int104_47953(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int104_49725(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(104u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 104u16)?;
@@ -1068,7 +1100,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int96_47979(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int96_49751(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(96u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 96u16)?;
@@ -1084,7 +1116,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int88_48005(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int88_49777(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(88u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 88u16)?;
@@ -1100,7 +1132,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int80_48031(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int80_49803(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(80u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 80u16)?;
@@ -1116,7 +1148,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int72_48057(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int72_49829(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(72u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 72u16)?;
@@ -1132,7 +1164,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int64_48083(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int64_49855(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(64u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 64u16)?;
@@ -1148,7 +1180,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int56_48109(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int56_49881(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(56u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 56u16)?;
@@ -1164,7 +1196,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int48_48135(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int48_49907(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(48u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 48u16)?;
@@ -1180,7 +1212,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int40_48161(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int40_49933(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(40u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 40u16)?;
@@ -1196,7 +1228,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int32_48187(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int32_49959(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(32u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 32u16)?;
@@ -1212,7 +1244,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int24_48213(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int24_49985(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(24u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 24u16)?;
@@ -1228,7 +1260,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int16_48239(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int16_50011(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(16u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 16u16)?;
@@ -1244,7 +1276,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int8_48265(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int8_50037(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let mut downcasted = Value::int(8u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 8u16)?;
@@ -1260,7 +1292,7 @@ pub mod SafeCast {
         }
         Ok(downcasted)
     }
-    pub fn to_int256_48295(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+    pub fn to_int256_50067(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         {
             if (comparison::gt(
                 &value.clone(),
@@ -1282,13 +1314,17 @@ pub mod SafeCast {
             }
             return Ok(cast::cast_int(&(value.clone()), 256u16)?);
         }
+        Ok(Value::Default)
     }
-    pub fn to_uint_48305(ctx: &mut ExecCtx, mut b: Value) -> EngineResult<Value> {
-        let mut __mem = sol_sym_engine::memory::Memory::new();
+    pub fn to_uint_50077(ctx: &mut ExecCtx, mut b: Value) -> EngineResult<Value> {
         let mut u = Value::uint(256u16, U256::ZERO);
         {
             {
-                u = Value::uint(256u16, yul_ops::iszero(yul_ops::iszero(b.to_u256())));
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                {
+                    u = Value::uint(256u16, yul_ops::iszero(yul_ops::iszero(b.to_u256())));
+                }
+                ctx.mem = __mem;
             }
         }
         Ok(u)

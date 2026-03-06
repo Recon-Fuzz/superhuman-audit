@@ -40,7 +40,7 @@ impl ProductPool {
         }
         Ok(())
     }
-    pub fn calculate_liquidity_addition_53953(
+    pub fn calculate_liquidity_addition_55725(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -58,6 +58,9 @@ impl ProductPool {
                         Value::Array(a) => Value::uint(256, U256::from(a.len())),
                         Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                         Value::String(s) => Value::uint(256, U256::from(s.len())),
+                        Value::Uint { val, .. } if !val.is_zero() => {
+                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                        }
                         _ => Value::uint(256, U256::ZERO),
                     },
                     &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
@@ -68,6 +71,9 @@ impl ProductPool {
                             Value::Array(a) => Value::uint(256, U256::from(a.len())),
                             Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                             Value::String(s) => Value::uint(256, U256::from(s.len())),
+                            Value::Uint { val, .. } if !val.is_zero() => {
+                                Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                            }
                             _ => Value::uint(256, U256::ZERO),
                         },
                         &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
@@ -83,18 +89,22 @@ impl ProductPool {
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             let mut amount0: Value = array::value_array_get(
                 &amountsSupplied.clone(),
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             let mut amount1: Value = array::value_array_get(
                 &amountsSupplied.clone(),
                 &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             if (Value::Bool(
                 (comparison::eq(
@@ -116,7 +126,7 @@ impl ProductPool {
                         let __r = amount1.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    self._sqrt_54194(ctx, __arg_0)?
+                    self._sqrt_55966(ctx, __arg_0)?
                 };
             } else {
                 if !(Value::Bool(
@@ -171,7 +181,7 @@ impl ProductPool {
         }
         Ok(lpMint)
     }
-    pub fn calculate_liquidity_removal_54026(
+    pub fn calculate_liquidity_removal_55798(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -188,6 +198,9 @@ impl ProductPool {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
@@ -207,10 +220,12 @@ impl ProductPool {
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             if !(comparison::gt(
                 &lpTotalSupply.clone(),
@@ -237,6 +252,7 @@ impl ProductPool {
                     &mut amountsOut,
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
                     __val.clone(),
+                    &mut ctx.mem,
                 )?;
             };
             {
@@ -253,12 +269,13 @@ impl ProductPool {
                     &mut amountsOut,
                     &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
                     __val.clone(),
+                    &mut ctx.mem,
                 )?;
             };
         }
         Ok(amountsOut)
     }
-    pub fn compute_swap_amount_54146(
+    pub fn compute_swap_amount_55918(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -276,6 +293,9 @@ impl ProductPool {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
@@ -289,10 +309,12 @@ impl ProductPool {
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
                 &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &mut ctx.mem,
             )?;
             if (Value::Bool(
                 (comparison::eq(&tokenIn.clone(), &self.token0.clone())).is_true()
@@ -368,7 +390,7 @@ impl ProductPool {
         }
         Ok(outputAmount)
     }
-    pub fn _sqrt_54194(&mut self, ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+    pub fn _sqrt_55966(&mut self, ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -419,7 +441,7 @@ impl ProductPool {
         }
         Ok(y)
     }
-    pub fn __IPool_calculate_liquidity_addition_63611(
+    pub fn __IPool_calculate_liquidity_addition_65383(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -433,7 +455,7 @@ impl ProductPool {
         )));
         Ok(lpMint)
     }
-    pub fn __IPool_calculate_liquidity_removal_63624(
+    pub fn __IPool_calculate_liquidity_removal_65396(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -447,7 +469,7 @@ impl ProductPool {
         )));
         Ok(amountsOut)
     }
-    pub fn __IPool_compute_swap_amount_63640(
+    pub fn __IPool_compute_swap_amount_65412(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -462,8 +484,9 @@ impl ProductPool {
         )));
         Ok(outputAmount)
     }
-    pub fn pool_name_63645(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pool_name_65417(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_pool_name());
+        Ok(Value::Default)
     }
     pub fn __get_token0(&self) -> Value {
         self.token0.clone()
@@ -494,7 +517,7 @@ impl ProductPool {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.calculate_liquidity_addition_53953(ctx, __p0, __p1, __p2)?;
+                let __result = self.calculate_liquidity_addition_55725(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [14u8, 41u8, 213u8, 57u8] => {
@@ -507,7 +530,7 @@ impl ProductPool {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.calculate_liquidity_removal_54026(ctx, __p0, __p1, __p2)?;
+                let __result = self.calculate_liquidity_removal_55798(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [254u8, 113u8, 244u8, 37u8] => {
@@ -522,7 +545,7 @@ impl ProductPool {
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
                 let __p3 = __decoded[3usize].clone();
-                let __result = self.compute_swap_amount_54146(ctx, __p0, __p1, __p2, __p3)?;
+                let __result = self.compute_swap_amount_55918(ctx, __p0, __p1, __p2, __p3)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [243u8, 70u8, 109u8, 250u8] => {
@@ -594,14 +617,14 @@ impl Default for ProductPool {
     }
 }
 pub struct ProductPoolApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for ProductPoolApi {
     type Handler = ProductPool;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -644,8 +667,8 @@ impl ProductPoolApi {
         &self,
         p0: Value,
         p1: U256,
-        p2: Address,
-        p3: Address,
+        p2: alloy_primitives::Address,
+        p3: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
             self.addr,
@@ -663,11 +686,11 @@ impl ProductPoolApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "poolName()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn token0(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn token0(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "token0()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn token1(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn token1(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "token1()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }

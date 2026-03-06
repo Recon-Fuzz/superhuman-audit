@@ -2,7 +2,7 @@ pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::math::
 use crate::*;
 pub mod SignedMath {
     use super::*;
-    pub fn ternary_48341(
+    pub fn ternary_50113(
         ctx: &mut ExecCtx,
         mut condition: Value,
         mut a: Value,
@@ -19,7 +19,7 @@ pub mod SignedMath {
                         let __r = cast::cast_int(
                             &({
                                 let __arg_0 = condition.clone();
-                                SafeCast::to_uint_48305(ctx, __arg_0)?
+                                SafeCast::to_uint_50077(ctx, __arg_0)?
                             }),
                             256u16,
                         )?;
@@ -30,28 +30,31 @@ pub mod SignedMath {
                 ctx.arith_mode = __saved_arith;
             }
         }
+        Ok(Value::Default)
     }
-    pub fn max_48360(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+    pub fn max_50132(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
         {
             return Ok({
                 let __arg_0 = comparison::gt(&a.clone(), &b.clone(), true);
                 let __arg_1 = a.clone();
                 let __arg_2 = b.clone();
-                ternary_48341(ctx, __arg_0, __arg_1, __arg_2)?
+                ternary_50113(ctx, __arg_0, __arg_1, __arg_2)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn min_48379(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+    pub fn min_50151(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
         {
             return Ok({
                 let __arg_0 = comparison::lt(&a.clone(), &b.clone(), true);
                 let __arg_1 = a.clone();
                 let __arg_2 = b.clone();
-                ternary_48341(ctx, __arg_0, __arg_1, __arg_2)?
+                ternary_50113(ctx, __arg_0, __arg_1, __arg_2)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn average_48423(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+    pub fn average_50195(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
         {
             let mut x: Value = {
                 let __l = bitwise::and(&a.clone(), &b.clone(), 256u16);
@@ -82,8 +85,9 @@ pub mod SignedMath {
                 arithmetic::add(ctx, &__l, &__r, 256u16, true)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn abs_48449(ctx: &mut ExecCtx, mut n: Value) -> EngineResult<Value> {
+    pub fn abs_50221(ctx: &mut ExecCtx, mut n: Value) -> EngineResult<Value> {
         {
             {
                 let __saved_arith = ctx.arith_mode;
@@ -111,5 +115,6 @@ pub mod SignedMath {
                 ctx.arith_mode = __saved_arith;
             }
         }
+        Ok(Value::Default)
     }
 }

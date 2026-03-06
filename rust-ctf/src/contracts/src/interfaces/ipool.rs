@@ -6,7 +6,7 @@ impl IPool {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn calculate_liquidity_addition_63611(
+    pub fn calculate_liquidity_addition_65383(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -20,7 +20,7 @@ impl IPool {
         )));
         Ok(lpMint)
     }
-    pub fn calculate_liquidity_removal_63624(
+    pub fn calculate_liquidity_removal_65396(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -34,7 +34,7 @@ impl IPool {
         )));
         Ok(amountsOut)
     }
-    pub fn compute_swap_amount_63640(
+    pub fn compute_swap_amount_65412(
         &mut self,
         ctx: &mut ExecCtx,
         mut currentBalances: Value,
@@ -49,7 +49,8 @@ impl IPool {
         )));
         Ok(outputAmount)
     }
-    pub fn pool_name_63645(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pool_name_65417(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "poolName")));
+        Ok(Value::Default)
     }
 }

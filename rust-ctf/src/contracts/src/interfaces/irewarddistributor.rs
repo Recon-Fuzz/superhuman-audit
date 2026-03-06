@@ -7,37 +7,43 @@ impl IRewardDistributor {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn community_insurance_63686(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn community_insurance_65458(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "communityInsurance"
         )));
+        Ok(Value::Default)
     }
-    pub fn reward_token_63692(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn reward_token_65464(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rewardToken")));
+        Ok(Value::Default)
     }
-    pub fn reward_rate_63697(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn reward_rate_65469(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rewardRate")));
+        Ok(Value::Default)
     }
-    pub fn optimal_supply_63702(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn optimal_supply_65474(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "optimalSupply"
         )));
+        Ok(Value::Default)
     }
-    pub fn last_update_time_63707(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn last_update_time_65479(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "lastUpdateTime"
         )));
+        Ok(Value::Default)
     }
-    pub fn reward_per_token_stored_63712(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn reward_per_token_stored_65484(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "rewardPerTokenStored"
         )));
+        Ok(Value::Default)
     }
-    pub fn user_reward_per_token_paid_63719(
+    pub fn user_reward_per_token_paid_65491(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -46,11 +52,13 @@ impl IRewardDistributor {
             "not implemented: {}",
             "userRewardPerTokenPaid"
         )));
+        Ok(Value::Default)
     }
-    pub fn rewards_63726(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+    pub fn rewards_65498(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "rewards")));
+        Ok(Value::Default)
     }
-    pub fn update_reward_63735(
+    pub fn update_reward_65507(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -63,7 +71,7 @@ impl IRewardDistributor {
         )));
         Ok(())
     }
-    pub fn set_reward_rate_63740(
+    pub fn set_reward_rate_65512(
         &mut self,
         ctx: &mut ExecCtx,
         mut rate: Value,
@@ -74,7 +82,7 @@ impl IRewardDistributor {
         )));
         Ok(())
     }
-    pub fn set_optimal_supply_63745(
+    pub fn set_optimal_supply_65517(
         &mut self,
         ctx: &mut ExecCtx,
         mut _optimalSupply: Value,
@@ -85,15 +93,15 @@ impl IRewardDistributor {
         )));
         Ok(())
     }
-    pub fn claim_reward_63748(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn claim_reward_65520(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "claimReward")));
         Ok(())
     }
-    pub fn fund_63753(&mut self, ctx: &mut ExecCtx, mut amount: Value) -> EngineResult<()> {
+    pub fn fund_65525(&mut self, ctx: &mut ExecCtx, mut amount: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "fund")));
         Ok(())
     }
-    pub fn emit_reward_rate_updated_63757(&self, ctx: &mut ExecCtx, newRate: &Value) {
+    pub fn emit_reward_rate_updated_65529(&self, ctx: &mut ExecCtx, newRate: &Value) {
         events::emit_event(
             ctx,
             "RewardRateUpdated",
@@ -102,7 +110,7 @@ impl IRewardDistributor {
             &[("newRate", newRate.clone())],
         );
     }
-    pub fn emit_optimal_supply_updated_63761(&self, ctx: &mut ExecCtx, newOptimalSupply: &Value) {
+    pub fn emit_optimal_supply_updated_65533(&self, ctx: &mut ExecCtx, newOptimalSupply: &Value) {
         events::emit_event(
             ctx,
             "OptimalSupplyUpdated",
@@ -111,7 +119,7 @@ impl IRewardDistributor {
             &[("newOptimalSupply", newOptimalSupply.clone())],
         );
     }
-    pub fn emit_reward_paid_63767(&self, ctx: &mut ExecCtx, user: &Value, reward: &Value) {
+    pub fn emit_reward_paid_65539(&self, ctx: &mut ExecCtx, user: &Value, reward: &Value) {
         events::emit_event(
             ctx,
             "RewardPaid",
@@ -120,7 +128,7 @@ impl IRewardDistributor {
             &[("reward", reward.clone())],
         );
     }
-    pub fn emit_community_insurance_set_63771(
+    pub fn emit_community_insurance_set_65543(
         &self,
         ctx: &mut ExecCtx,
         newCommunityInsurance: &Value,
@@ -133,7 +141,7 @@ impl IRewardDistributor {
             &[],
         );
     }
-    pub fn emit_log_uint_63777(&self, ctx: &mut ExecCtx, who: &Value, value: &Value) {
+    pub fn emit_log_uint_65549(&self, ctx: &mut ExecCtx, who: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "logUint",

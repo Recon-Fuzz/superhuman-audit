@@ -16,20 +16,20 @@ impl NISC {
             __ERC20__total_supply: Value::uint(256u16, U256::ZERO),
             __ERC20__name: Value::String(String::new()),
             __ERC20__symbol: Value::String(String::new()),
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
+        let mut name_ = Value::String("New International Stable Currency".to_string());
+        let mut symbol_ = Value::String("NISC".to_string());
         {
-            let mut name_ = Value::String("New International Stable Currency".to_string());
-            let mut symbol_ = Value::String("NISC".to_string());
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -51,14 +51,14 @@ impl NISC {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
         {}
         Ok(())
     }
-    pub fn mint_63871(
+    pub fn mint_65643(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -70,20 +70,20 @@ impl NISC {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
                         let __arg_0 = to.clone();
                         let __arg_1 = amount.clone();
-                        self._mint_40712(ctx, __arg_0, __arg_1)?
+                        self._mint_40817(ctx, __arg_0, __arg_1)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn burn_63887(
+    pub fn burn_65659(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -95,20 +95,20 @@ impl NISC {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
                         let __arg_0 = from.clone();
                         let __arg_1 = amount.clone();
-                        self._burn_40745(ctx, __arg_0, __arg_1)?
+                        self._burn_40850(ctx, __arg_0, __arg_1)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _update_63913(
+    pub fn _update_65685(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -122,44 +122,45 @@ impl NISC {
             if (comparison::eq(&from.clone(), &to.clone())).is_true() {
                 return Ok(());
             }
-            self.__ERC20__update_40679(ctx, from.clone(), to.clone(), value.clone())?;
+            self.__ERC20__update_40784(ctx, from.clone(), to.clone(), value.clone())?;
         }
         Ok(())
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -169,14 +170,14 @@ impl NISC {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -187,7 +188,7 @@ impl NISC {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -213,14 +214,14 @@ impl NISC {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -231,27 +232,33 @@ impl NISC {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn name_40418(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_40427(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn decimals_40436(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -261,16 +268,18 @@ impl NISC {
                 U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn total_supply_40445(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_40458(
+    pub fn balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -284,8 +293,9 @@ impl NISC {
                 &account.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_40482(
+    pub fn transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -295,17 +305,18 @@ impl NISC {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn allowance_40499(
+    pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -320,8 +331,9 @@ impl NISC {
                 &spender.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_40523(
+    pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -331,17 +343,18 @@ impl NISC {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._approve_40763(ctx, __arg_0, __arg_1, __arg_2)?
+                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_40555(
+    pub fn transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -352,23 +365,24 @@ impl NISC {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut spender: Value = { self._msg_sender_43343(ctx)? };
+            let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn _transfer_40602(
+    pub fn _transfer_40707(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -413,12 +427,12 @@ impl NISC {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._update_63913(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_65685(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn __ERC20__update_40679(
+    pub fn __ERC20__update_40784(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -435,14 +449,9 @@ impl NISC {
             .is_true()
             {
                 self.__ERC20__total_supply = {
+                    let __lhs = self.__ERC20__total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &self.__ERC20__total_supply.clone(),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
             } else {
                 let mut fromBalance: Value =
@@ -483,14 +492,9 @@ impl NISC {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     self.__ERC20__total_supply = {
+                        let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
-                        arithmetic::sub(
-                            ctx,
-                            &self.__ERC20__total_supply.clone(),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -500,17 +504,12 @@ impl NISC {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC20__balances.clone(),
+                                &to.clone(),
+                            );
                             let __rhs = value.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC20__balances.clone(),
-                                    &to.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC20__balances,
@@ -521,11 +520,16 @@ impl NISC {
                     ctx.arith_mode = __saved_arith;
                 }
             }
-            self.emit_transfer_40884(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _mint_40712(
+    pub fn _mint_40817(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -556,12 +560,12 @@ impl NISC {
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
-                self._update_63913(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_65685(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _burn_40745(
+    pub fn _burn_40850(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -592,12 +596,12 @@ impl NISC {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = value.clone();
-                self._update_63913(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_65685(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40763(
+    pub fn _approve_40868(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -613,12 +617,12 @@ impl NISC {
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40823(
+    pub fn _approve_40928(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -661,21 +665,26 @@ impl NISC {
                 ));
             }
             {
-                let __k0_56 = owner.clone();
-                let __k1_57 = spender.clone();
-                let mut __t0_58 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_56);
+                let __k0_139 = owner.clone();
+                let __k1_140 = spender.clone();
+                let mut __t0_141 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_139);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_58, &__k1_57, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_56, __t0_58);
+                mapping::value_mapping_set(&mut __t0_141, &__k1_140, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_139, __t0_141);
             };
             if (emitEvent.clone()).is_true() {
-                self.emit_approval_40893(ctx, &owner.clone(), &spender.clone(), &value.clone());
+                {
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = spender.clone();
+                    let __emit_arg_2 = value.clone();
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                }
             }
         }
         Ok(())
     }
-    pub fn _spend_allowance_40871(
+    pub fn _spend_allowance_40976(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -689,7 +698,7 @@ impl NISC {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
-                self.allowance_40499(ctx, __arg_0, __arg_1)?
+                self.allowance_40604(ctx, __arg_0, __arg_1)?
             };
             if (comparison::lt(
                 &currentAllowance.clone(),
@@ -716,7 +725,7 @@ impl NISC {
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __arg_3 = Value::Bool(false);
-                        self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -724,26 +733,26 @@ impl NISC {
         }
         Ok(())
     }
-    pub fn __IERC20Metadata_name_41657(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC20Metadata_symbol_41663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC20Metadata_decimals_41669(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
-    pub fn __IERC20_total_supply_40899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
-    pub fn __IERC20_balance_of_40907(
+    pub fn __IERC20_balance_of_41012(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
-    pub fn __IERC20_transfer_40917(
+    pub fn __IERC20_transfer_41022(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -751,7 +760,7 @@ impl NISC {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
-    pub fn __IERC20_allowance_40927(
+    pub fn __IERC20_allowance_41032(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -759,7 +768,7 @@ impl NISC {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
-    pub fn __IERC20_approve_40937(
+    pub fn __IERC20_approve_41042(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -767,7 +776,7 @@ impl NISC {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
-    pub fn __IERC20_transfer_from_40949(
+    pub fn __IERC20_transfer_from_41054(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -779,23 +788,25 @@ impl NISC {
             "transferFrom"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -805,6 +816,7 @@ impl NISC {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -812,7 +824,7 @@ impl NISC {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -847,7 +859,7 @@ impl NISC {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40884(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -856,7 +868,7 @@ impl NISC {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_40893(
+    pub fn emit_approval_40998(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -886,7 +898,7 @@ impl NISC {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.mint_63871(ctx, __p0, __p1)?;
+                self.mint_65643(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [157u8, 194u8, 159u8, 172u8] => {
@@ -894,45 +906,45 @@ impl NISC {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.burn_63887(ctx, __p0, __p1)?;
+                self.burn_65659(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_40418(ctx)?;
+                let __result = self.name_40523(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_40427(ctx)?;
+                let __result = self.symbol_40532(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [49u8, 60u8, 229u8, 103u8] => {
-                let __result = self.decimals_40436(ctx)?;
+                let __result = self.decimals_40541(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_40445(ctx)?;
+                let __result = self.total_supply_40550(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [112u8, 160u8, 130u8, 49u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_40458(ctx, __p0)?;
+                let __result = self.balance_of_40563(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [169u8, 5u8, 156u8, 187u8] => {
@@ -940,7 +952,7 @@ impl NISC {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_40482(ctx, __p0, __p1)?;
+                let __result = self.transfer_40587(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [221u8, 98u8, 237u8, 62u8] => {
@@ -948,7 +960,7 @@ impl NISC {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.allowance_40499(ctx, __p0, __p1)?;
+                let __result = self.allowance_40604(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -956,7 +968,7 @@ impl NISC {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_40523(ctx, __p0, __p1)?;
+                let __result = self.approve_40628(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -969,7 +981,7 @@ impl NISC {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_40555(ctx, __p0, __p1, __p2)?;
+                let __result = self.transfer_from_40660(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             _ => Err(Revert::error("unknown selector")),
@@ -1029,19 +1041,23 @@ impl Default for NISC {
     }
 }
 pub struct NISCApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for NISCApi {
     type Handler = NISC;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl NISCApi {
-    pub fn mint(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn mint(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "mint(address,uint256)").args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1049,7 +1065,11 @@ impl NISCApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn burn(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn burn(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "burn(address,uint256)").args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1057,7 +1077,7 @@ impl NISCApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1065,7 +1085,10 @@ impl NISCApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -1086,12 +1109,19 @@ impl NISCApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "totalSupply()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn transfer(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1101,8 +1131,8 @@ impl NISCApi {
     }
     pub fn allowance(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
             .args(vec![
@@ -1111,7 +1141,11 @@ impl NISCApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1121,8 +1155,8 @@ impl NISCApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(

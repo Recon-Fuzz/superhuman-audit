@@ -139,22 +139,27 @@ impl IInvestmentVault {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn dec_offset_62369(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn dec_offset_64141(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "DEC_OFFSET")));
+        Ok(Value::Default)
     }
-    pub fn wad_62374(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn wad_64146(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "WAD")));
+        Ok(Value::Default)
     }
-    pub fn min_delay_62379(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn min_delay_64151(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "MIN_DELAY")));
+        Ok(Value::Default)
     }
-    pub fn max_delay_62384(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_delay_64156(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "MAX_DELAY")));
+        Ok(Value::Default)
     }
-    pub fn delay_62389(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn delay_64161(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "delay")));
+        Ok(Value::Default)
     }
-    pub fn pending_delay_62396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pending_delay_64168(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -163,13 +168,15 @@ impl IInvestmentVault {
         )));
         Ok(Value::Tuple(vec![value, validAt]))
     }
-    pub fn markets_62404(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn markets_64176(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "markets")));
+        Ok(Value::Default)
     }
-    pub fn get_markets_62411(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_markets_64183(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "getMarkets")));
+        Ok(Value::Default)
     }
-    pub fn market_info_62423(
+    pub fn market_info_64195(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -180,7 +187,7 @@ impl IInvestmentVault {
         return Err(Revert::error(format!("not implemented: {}", "marketInfo")));
         Ok(Value::Tuple(vec![cap, enabled, pendingRemovalTimestamp]))
     }
-    pub fn pending_market_addition_62433(
+    pub fn pending_market_addition_64205(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -193,7 +200,7 @@ impl IInvestmentVault {
         )));
         Ok(Value::Tuple(vec![value, validAt]))
     }
-    pub fn pending_market_limit_62443(
+    pub fn pending_market_limit_64215(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -206,10 +213,11 @@ impl IInvestmentVault {
         )));
         Ok(Value::Tuple(vec![value, validAt]))
     }
-    pub fn idle_market_62449(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn idle_market_64221(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "idleMarket")));
+        Ok(Value::Default)
     }
-    pub fn submit_market_addition_62457(
+    pub fn submit_market_addition_64229(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -221,7 +229,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn accept_market_addition_62463(
+    pub fn accept_market_addition_64235(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -232,7 +240,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn submit_market_removal_62469(
+    pub fn submit_market_removal_64241(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -243,7 +251,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn accept_market_removal_62475(
+    pub fn accept_market_removal_64247(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -254,7 +262,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn submit_market_limit_update_62483(
+    pub fn submit_market_limit_update_64255(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -266,7 +274,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn accept_market_limit_update_62489(
+    pub fn accept_market_limit_update_64261(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -277,7 +285,7 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn submit_delay_change_62494(
+    pub fn submit_delay_change_64266(
         &mut self,
         ctx: &mut ExecCtx,
         mut newDelay: Value,
@@ -288,14 +296,14 @@ impl IInvestmentVault {
         )));
         Ok(())
     }
-    pub fn accept_delay_change_62497(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn accept_delay_change_64269(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptDelayChange"
         )));
         Ok(())
     }
-    pub fn market_balance_62507(
+    pub fn market_balance_64279(
         &mut self,
         ctx: &mut ExecCtx,
         mut market: Value,
@@ -308,7 +316,7 @@ impl IInvestmentVault {
         )));
         Ok(Value::Tuple(vec![assets, shares]))
     }
-    pub fn reallocate_62514(
+    pub fn reallocate_64286(
         &mut self,
         ctx: &mut ExecCtx,
         mut allocations: Value,
@@ -316,7 +324,7 @@ impl IInvestmentVault {
         return Err(Revert::error(format!("not implemented: {}", "reallocate")));
         Ok(())
     }
-    pub fn emit_market_addition_submitted_62523(
+    pub fn emit_market_addition_submitted_64295(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -331,7 +339,7 @@ impl IInvestmentVault {
             &[("cap", cap.clone()), ("validAt", validAt.clone())],
         );
     }
-    pub fn emit_market_addition_accepted_62530(
+    pub fn emit_market_addition_accepted_64302(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -345,7 +353,7 @@ impl IInvestmentVault {
             &[("cap", cap.clone())],
         );
     }
-    pub fn emit_market_removal_submitted_62537(
+    pub fn emit_market_removal_submitted_64309(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -359,7 +367,7 @@ impl IInvestmentVault {
             &[("validAt", validAt.clone())],
         );
     }
-    pub fn emit_market_removal_accepted_62542(&self, ctx: &mut ExecCtx, market: &Value) {
+    pub fn emit_market_removal_accepted_64314(&self, ctx: &mut ExecCtx, market: &Value) {
         events::emit_event(
             ctx,
             "MarketRemovalAccepted",
@@ -368,7 +376,7 @@ impl IInvestmentVault {
             &[],
         );
     }
-    pub fn emit_market_limit_update_submitted_62551(
+    pub fn emit_market_limit_update_submitted_64323(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -383,7 +391,7 @@ impl IInvestmentVault {
             &[("newCap", newCap.clone()), ("validAt", validAt.clone())],
         );
     }
-    pub fn emit_market_limit_update_accepted_62558(
+    pub fn emit_market_limit_update_accepted_64330(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -397,7 +405,7 @@ impl IInvestmentVault {
             &[("newCap", newCap.clone())],
         );
     }
-    pub fn emit_delay_change_submitted_62564(
+    pub fn emit_delay_change_submitted_64336(
         &self,
         ctx: &mut ExecCtx,
         newDelay: &Value,
@@ -411,7 +419,7 @@ impl IInvestmentVault {
             &[("newDelay", newDelay.clone()), ("validAt", validAt.clone())],
         );
     }
-    pub fn emit_delay_change_accepted_62568(&self, ctx: &mut ExecCtx, newDelay: &Value) {
+    pub fn emit_delay_change_accepted_64340(&self, ctx: &mut ExecCtx, newDelay: &Value) {
         events::emit_event(
             ctx,
             "DelayChangeAccepted",
@@ -420,7 +428,7 @@ impl IInvestmentVault {
             &[("newDelay", newDelay.clone())],
         );
     }
-    pub fn emit_market_reallocated_deposit_62575(
+    pub fn emit_market_reallocated_deposit_64347(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
@@ -434,7 +442,7 @@ impl IInvestmentVault {
             &[("deposited", deposited.clone())],
         );
     }
-    pub fn emit_market_reallocated_withdraw_62582(
+    pub fn emit_market_reallocated_withdraw_64354(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,

@@ -11,13 +11,13 @@ pub struct PriceOracle {
 impl PriceOracle {
     pub fn new() -> Self {
         Self {
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             prices: mapping::value_mapping_default(),
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -39,14 +39,14 @@ impl PriceOracle {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
         {}
         Ok(())
     }
-    pub fn set_price_61197(
+    pub fn set_price_62969(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -58,7 +58,7 @@ impl PriceOracle {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::ne(
@@ -91,13 +91,17 @@ impl PriceOracle {
                         let __val = price.clone();
                         mapping::value_mapping_set(&mut self.prices, &asset.clone(), __val.clone());
                     };
-                    self.emit_price_set_63675(ctx, &asset.clone(), &price.clone());
+                    {
+                        let __emit_arg_0 = asset.clone();
+                        let __emit_arg_1 = price.clone();
+                        self.emit_price_set_65447(ctx, &__emit_arg_0, &__emit_arg_1);
+                    }
                 }
             }
         }
         Ok(())
     }
-    pub fn get_price_61222(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<Value> {
+    pub fn get_price_62994(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -115,8 +119,9 @@ impl PriceOracle {
             };
             return Ok(p.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn __IPriceOracle_set_price_63659(
+    pub fn __IPriceOracle_set_price_65431(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -125,47 +130,48 @@ impl PriceOracle {
         return Err(Revert::error(format!("not implemented: {}", "setPrice")));
         Ok(())
     }
-    pub fn __IPriceOracle_get_price_63668(
+    pub fn __IPriceOracle_get_price_65440(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "getPrice")));
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -175,14 +181,14 @@ impl PriceOracle {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -193,7 +199,7 @@ impl PriceOracle {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -219,14 +225,14 @@ impl PriceOracle {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -237,27 +243,33 @@ impl PriceOracle {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -267,8 +279,9 @@ impl PriceOracle {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn emit_price_set_63675(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
+    pub fn emit_price_set_65447(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
         events::emit_event(
             ctx,
             "PriceSet",
@@ -283,7 +296,7 @@ impl PriceOracle {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -315,29 +328,29 @@ impl PriceOracle {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.set_price_61197(ctx, __p0, __p1)?;
+                self.set_price_62969(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [65u8, 151u8, 110u8, 9u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_price_61222(ctx, __p0)?;
+                let __result = self.get_price_62994(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             _ => Err(Revert::error("unknown selector")),
@@ -397,19 +410,23 @@ impl Default for PriceOracle {
     }
 }
 pub struct PriceOracleApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for PriceOracleApi {
     type Handler = PriceOracle;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl PriceOracleApi {
-    pub fn set_price(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn set_price(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "setPrice(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -417,12 +434,15 @@ impl PriceOracleApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn get_price(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn get_price(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "getPrice(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -430,7 +450,10 @@ impl PriceOracleApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)

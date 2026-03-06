@@ -215,25 +215,31 @@ impl LotteryStorage {
         })()
         .expect("constant evaluation failed")
     }
-    pub fn usdc_63508(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_usdc());
+        Ok(Value::Default)
     }
-    pub fn ticket_price_63513(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_ticket_price());
+        Ok(Value::Default)
     }
-    pub fn max_random_63518(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_random());
+        Ok(Value::Default)
     }
-    pub fn max_skill_63523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_skill());
+        Ok(Value::Default)
     }
-    pub fn max_winning_63528(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_winning());
+        Ok(Value::Default)
     }
-    pub fn redeem_delay_63533(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_redeem_delay());
+        Ok(Value::Default)
     }
-    pub fn tickets_63556(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -256,30 +262,37 @@ impl LotteryStorage {
             revealDeadline,
         ]))
     }
-    pub fn next_ticket_id_63561(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_next_ticket_id());
+        Ok(Value::Default)
     }
-    pub fn commitments_63568(
+    pub fn commitments_65340(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_commitments(index));
+        Ok(Value::Default)
     }
-    pub fn next_commit_index_63573(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_next_commit_index());
+        Ok(Value::Default)
     }
-    pub fn liquidity_63578(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_liquidity());
+        Ok(Value::Default)
     }
-    pub fn pending_withdrawal_amount_63583(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_pending_withdrawal_amount());
+        Ok(Value::Default)
     }
-    pub fn withdrawal_request_time_63588(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_withdrawal_request_time());
+        Ok(Value::Default)
     }
-    pub fn withdrawal_requested_63593(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_withdrawal_requested());
+        Ok(Value::Default)
     }
     pub fn __get_usdc(&self) -> Value {
         self.usdc.clone()
@@ -306,7 +319,12 @@ impl LotteryStorage {
         self.next_ticket_id.clone()
     }
     pub fn __get_commitments(&self, __key0: Value) -> Value {
-        array::value_array_get(&self.commitments.clone(), &__key0).unwrap_or(Value::Default)
+        array::value_array_get(
+            &self.commitments.clone(),
+            &__key0,
+            &mut sol_sym_engine::memory::Memory::default(),
+        )
+        .unwrap_or(Value::Default)
     }
     pub fn __get_next_commit_index(&self) -> Value {
         self.next_commit_index.clone()

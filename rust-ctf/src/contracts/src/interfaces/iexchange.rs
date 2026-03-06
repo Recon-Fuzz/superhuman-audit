@@ -6,20 +6,22 @@ impl IExchange {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn usdc_61931(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn usdc_63703(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "usdc")));
+        Ok(Value::Default)
     }
-    pub fn rate_61936(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn rate_63708(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "RATE")));
+        Ok(Value::Default)
     }
-    pub fn swap_et_hfor_usdc_61939(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn swap_et_hfor_usdc_63711(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "swapETHforUSDC"
         )));
         Ok(())
     }
-    pub fn swap_usd_cfor_eth_61944(
+    pub fn swap_usd_cfor_eth_63716(
         &mut self,
         ctx: &mut ExecCtx,
         mut usdcAmount: Value,

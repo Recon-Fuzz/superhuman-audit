@@ -53,29 +53,33 @@ impl IFlashLoaner {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn factory_62245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_64017(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "factory")));
+        Ok(Value::Default)
     }
-    pub fn flashloan_fee_62250(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_64022(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFee"
         )));
+        Ok(Value::Default)
     }
-    pub fn flashloan_fee_recipient_62255(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_recipient_64027(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFeeRecipient"
         )));
+        Ok(Value::Default)
     }
-    pub fn accrued_fees_62263(
+    pub fn accrued_fees_64035(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "accruedFees")));
+        Ok(Value::Default)
     }
-    pub fn get_max_flash_loan_amount_62271(
+    pub fn get_max_flash_loan_amount_64043(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -84,8 +88,9 @@ impl IFlashLoaner {
             "not implemented: {}",
             "getMaxFlashLoanAmount"
         )));
+        Ok(Value::Default)
     }
-    pub fn flashloan_62283(
+    pub fn flashloan_64055(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -96,7 +101,7 @@ impl IFlashLoaner {
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
-    pub fn withdraw_fees_62289(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<()> {
+    pub fn withdraw_fees_64061(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawFees"
@@ -110,7 +115,7 @@ impl IFlashLoanReceiver {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn on_callback_62295(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<()> {
+    pub fn on_callback_64067(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "onCallback")));
         Ok(())
     }

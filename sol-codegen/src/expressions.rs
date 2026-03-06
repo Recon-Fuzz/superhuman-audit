@@ -194,7 +194,7 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
                     } else {
                         Some(quote! { {
                             let mut __wb_inner = #base_read;
-                            array::value_array_set(&mut __wb_inner, &#key_expr, #temp)?;
+                            array::value_array_set(&mut __wb_inner, &#key_expr, #temp, &mut ctx.mem)?;
                             #inner;
                         } })
                     }
@@ -207,7 +207,7 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
                 if is_mapping {
                     Some(quote! { mapping::value_mapping_set(#base_assign, &#key_expr, #temp) })
                 } else {
-                    Some(quote! { array::value_array_set(#base_assign, &#key_expr, #temp)? })
+                    Some(quote! { array::value_array_set(#base_assign, &#key_expr, #temp, &mut ctx.mem)? })
                 }
             }
         }
@@ -653,6 +653,73 @@ fn is_state_var_expr(ctx: &CodegenCtx, node_id: NodeId) -> bool {
     }
 }
 
+/// Check if an expression refers to a storage-backed array (state var or storage param).
+fn is_storage_backed_expr(ctx: &CodegenCtx, node_id: NodeId) -> bool {
+    match ctx.ast.locate(node_id) {
+        Some(ASTNode::Identifier(ident)) => {
+            ctx.is_state_var(ident.referenced_declaration) || ctx.is_storage_param(ident.referenced_declaration)
+        }
+        Some(ASTNode::IndexAccess(ia)) => is_storage_backed_expr(ctx, ia.base_expression),
+        Some(ASTNode::MemberAccess(ma)) => is_storage_backed_expr(ctx, ma.expression),
+        _ => false,
+    }
+}
+
+/// Try to generate a TokenStream expression for the storage slot of a storage-backed array.
+/// Returns None if the array is not storage-backed or the slot cannot be determined.
+fn storage_slot_expr_for_array(ctx: &CodegenCtx, node_id: NodeId) -> Option<proc_macro2::TokenStream> {
+    match ctx.ast.locate(node_id) {
+        Some(ASTNode::Identifier(ident)) => {
+            let ref_id = ident.referenced_declaration;
+            if ctx.is_state_var(ref_id) {
+                // State variable — slot is known at compile time
+                let slot = ctx.get_state_var_slot(ref_id)?;
+                let slot_lit = proc_macro2::Literal::u64_unsuffixed(slot);
+                Some(quote! { U256::from(#slot_lit) })
+            } else if ctx.is_storage_param(ref_id) {
+                // Storage param — slot is in ctx.storage_ref_slots at runtime
+                let name = names::to_rust_ident(&ident.name);
+                let name_str = name.as_str().to_owned();
+                Some(quote! {
+                    ctx.storage_ref_slots.iter().rev()
+                        .find(|(n, _)| n == #name_str)
+                        .map(|(_, s)| *s)
+                        .unwrap_or(U256::ZERO)
+                })
+            } else {
+                None
+            }
+        }
+        Some(ASTNode::MemberAccess(ma)) => {
+            // field access on a storage-backed object — base_slot + field_offset
+            let base_slot = storage_slot_expr_for_array(ctx, ma.expression)?;
+            // Compute field offset within the struct (simple: look up the struct layout)
+            // For now, use the member's referenced_declaration to find the offset
+            let field_offset = compute_field_offset(ctx, ma.referenced_declaration);
+            let offset_lit = proc_macro2::Literal::u64_unsuffixed(field_offset);
+            Some(quote! { #base_slot + U256::from(#offset_lit) })
+        }
+        _ => None,
+    }
+}
+
+/// Compute the storage offset of a struct field from its declaration ID.
+fn compute_field_offset(ctx: &CodegenCtx, field_ref_id: i64) -> u64 {
+    // Look up the VariableDeclaration for the field
+    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(field_ref_id) {
+        // Find the containing struct to determine field ordering
+        if let Some(ASTNode::StructDefinition(sd)) = ctx.ast.locate(var.scope) {
+            for (i, &member_id) in sd.members.iter().enumerate() {
+                if member_id == field_ref_id {
+                    // Simple layout: each field takes 1 slot (for dynamic types like arrays/mappings)
+                    return i as u64;
+                }
+            }
+        }
+    }
+    0
+}
+
 /// Generate code to reconstruct a using-for object from flat storage when it's Default.
 /// This is needed when the object comes from a mapping access (e.g., `_delegateCheckpoints[account]`)
 /// and the data was written via assembly sload/sstore, not high-level Value.
@@ -744,6 +811,49 @@ fn generate_storage_reconstruction(ctx: &mut CodegenCtx, expr_id: NodeId) -> Tok
     }
 }
 
+/// Recursively generate VarSlotInfo tokens for a struct definition, including nested structs.
+fn generate_recursive_struct_fields(ast: &solc_ast_rs::ast::context::ASTContext, struct_def_id: NodeId) -> Vec<TokenStream> {
+    let fields_layout = crate::storage_layout::compute_struct_fields_layout(ast, struct_def_id);
+    let struct_def = match ast.locate(struct_def_id) {
+        Some(ASTNode::StructDefinition(sd)) => sd,
+        _ => return vec![],
+    };
+    fields_layout.iter().map(|(name, ts, s, o, sz)| {
+        let inner_sf = if ts.starts_with("struct ") {
+            // Find the member's VariableDeclaration to resolve its inner struct def
+            let inner_id = struct_def.members.iter().find_map(|&mid| {
+                if let Some(ASTNode::VariableDeclaration(v)) = ast.locate(mid) {
+                    if v.name == *name {
+                        crate::storage_layout::resolve_struct_def_id(ast, mid)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            });
+            if let Some(inner_struct_id) = inner_id {
+                let inner_items = generate_recursive_struct_fields(ast, inner_struct_id);
+                quote! { vec![#(#inner_items),*] }
+            } else {
+                quote! { vec![] }
+            }
+        } else {
+            quote! { vec![] }
+        };
+        quote! {
+            sol_sym_engine::storage_oracle::VarSlotInfo {
+                var_name: #name.into(),
+                type_string: #ts.into(),
+                base_slot: U256::from(#s),
+                offset: #o,
+                size_bytes: #sz,
+                struct_fields: #inner_sf,
+            }
+        }
+    }).collect()
+}
+
 /// Generate struct_fields tokens for a mapping value type (e.g., "struct Checkpoints.Trace208").
 /// Looks up the struct definition and computes its storage layout.
 fn generate_struct_fields_for_mapping_value_type(ctx: &mut CodegenCtx, type_string: &str) -> TokenStream {
@@ -758,19 +868,7 @@ fn generate_struct_fields_for_mapping_value_type(ctx: &mut CodegenCtx, type_stri
         for slot in layout.iter() {
             if slot.type_string == type_string {
                 if let Some(struct_def_id) = crate::storage_layout::resolve_struct_def_id(ctx.ast, slot.var_id) {
-                    let fields_layout = crate::storage_layout::compute_struct_fields_layout(ctx.ast, struct_def_id);
-                    let sf_items: Vec<_> = fields_layout.iter().map(|(name, ts, s, o, sz)| {
-                        quote! {
-                            sol_sym_engine::storage_oracle::VarSlotInfo {
-                                var_name: #name.into(),
-                                type_string: #ts.into(),
-                                base_slot: U256::from(#s),
-                                offset: #o,
-                                size_bytes: #sz,
-                                struct_fields: vec![],
-                            }
-                        }
-                    }).collect();
+                    let sf_items = generate_recursive_struct_fields(ctx.ast, struct_def_id);
                     return quote! { vec![#(#sf_items),*] };
                 }
             }
@@ -786,19 +884,7 @@ fn generate_struct_fields_for_mapping_value_type(ctx: &mut CodegenCtx, type_stri
     for (&id, node) in ctx.ast.iter() {
         if let ASTNode::StructDefinition(sd) = node {
             if sd.name == struct_name {
-                let fields_layout = crate::storage_layout::compute_struct_fields_layout(ctx.ast, id);
-                let sf_items: Vec<_> = fields_layout.iter().map(|(name, ts, s, o, sz)| {
-                    quote! {
-                        sol_sym_engine::storage_oracle::VarSlotInfo {
-                            var_name: #name.into(),
-                            type_string: #ts.into(),
-                            base_slot: U256::from(#s),
-                            offset: #o,
-                            size_bytes: #sz,
-                            struct_fields: vec![],
-                        }
-                    }
-                }).collect();
+                let sf_items = generate_recursive_struct_fields(ctx.ast, id);
                 return quote! { vec![#(#sf_items),*] };
             }
         }
@@ -831,19 +917,7 @@ fn generate_materialize_reconcile_wrap(ctx: &CodegenCtx) -> (TokenStream, TokenS
         // Generate struct_fields for struct-typed state vars
         let struct_fields_tokens = if type_str.starts_with("struct ") {
             if let Some(struct_def_id) = crate::storage_layout::resolve_struct_def_id(ctx.ast, slot.var_id) {
-                let fields_layout = crate::storage_layout::compute_struct_fields_layout(ctx.ast, struct_def_id);
-                let sf_items: Vec<_> = fields_layout.iter().map(|(name, ts, s, o, sz)| {
-                    quote! {
-                        sol_sym_engine::storage_oracle::VarSlotInfo {
-                            var_name: #name.into(),
-                            type_string: #ts.into(),
-                            base_slot: U256::from(#s),
-                            offset: #o,
-                            size_bytes: #sz,
-                            struct_fields: vec![],
-                        }
-                    }
-                }).collect();
+                let sf_items = generate_recursive_struct_fields(ctx.ast, struct_def_id);
                 quote! { vec![#(#sf_items),*] }
             } else {
                 quote! { vec![] }
@@ -1502,9 +1576,9 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                     {
                         let __val = #rhs;
                         let __idx = #index;
-                        let mut __elem = array::value_array_get(&#base_read, &__idx)?;
+                        let mut __elem = array::value_array_get(&#base_read, &__idx, &mut ctx.mem)?;
                         __elem.set_field(#member, __val.clone());
-                        array::value_array_set(#base_assign, &__idx, __elem)?;
+                        array::value_array_set(#base_assign, &__idx, __elem, &mut ctx.mem)?;
                         #val_return
                     }
                 }
@@ -1540,12 +1614,25 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                 let (slot_off, byte_off, size) = compute_storage_pointer_return_field_offset(ctx, obj_id, field)
                     .unwrap_or((0, 0, 32));
                 let field_offset_u64 = slot_off;
+
+                // Generate write-back to storage ref arguments of the pure function call.
+                // The returned storage pointer aliases the storage ref argument's slot,
+                // so writing through the pointer must also update the &mut Value parameter.
+                // Only for full-slot writes at offset 0 (field aliases the entire storage variable).
+                let is_full_base_slot_write = slot_off == 0 && byte_off == 0 && size == 32;
+                let storage_ref_writeback = if is_full_base_slot_write {
+                    generate_storage_pointer_arg_writeback(ctx, obj_id)
+                } else {
+                    quote! {}
+                };
+
                 if byte_off == 0 && size == 32 {
                     return quote! {
                         {
                             let __val = #rhs;
                             let __slot = #slot_expr.to_u256() + U256::from(#field_offset_u64);
                             ctx.sstore(__slot, __val.to_u256());
+                            #storage_ref_writeback
                             #val_return
                         }
                     };
@@ -1649,7 +1736,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             let mutate = if is_mapping {
                 quote! { mapping::value_mapping_set(&mut __field_val, &#key, __val.clone()); }
             } else {
-                quote! { array::value_array_set(&mut __field_val, &#key, __val.clone())?; }
+                quote! { array::value_array_set(&mut __field_val, &#key, __val.clone(), &mut ctx.mem)?; }
             };
             let val_return = if stmt { quote! {} } else { quote! { __val } };
             return quote! {
@@ -1678,7 +1765,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
                     let mutate = if is_mapping {
                         quote! { mapping::value_mapping_set(&mut __sub_field, &#key, __val.clone()); }
                     } else {
-                        quote! { array::value_array_set(&mut __sub_field, &#key, __val.clone())?; }
+                        quote! { array::value_array_set(&mut __sub_field, &#key, __val.clone(), &mut ctx.mem)?; }
                     };
                     return quote! {
                         {
@@ -1704,7 +1791,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             let mutate = if is_mapping {
                 quote! { mapping::value_mapping_set(&mut __storage_local, &#key, __val.clone()); }
             } else {
-                quote! { array::value_array_set(&mut __storage_local, &#key, __val.clone())?; }
+                quote! { array::value_array_set(&mut __storage_local, &#key, __val.clone(), &mut ctx.mem)?; }
             };
             let val_return = if stmt { quote! {} } else { quote! { __val } };
             return quote! {
@@ -1733,7 +1820,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             quote! {
                 {
                     let __val = #rhs;
-                    array::value_array_set(#base_tokens, &#key, __val.clone())?;
+                    array::value_array_set(#base_tokens, &#key, __val.clone(), &mut ctx.mem)?;
                     #val_return
                 }
             }
@@ -1769,7 +1856,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[0].1 {
                 stmts.push(quote! { let mut #t0 = mapping::value_mapping_get(&__root_field, &#kt0); });
             } else {
-                stmts.push(quote! { let mut #t0 = array::value_array_get(&__root_field, &#kt0)?; });
+                stmts.push(quote! { let mut #t0 = array::value_array_get(&__root_field, &#kt0, &mut ctx.mem)?; });
             }
         } else if let Some(ref storage_path) = storage_ref_root {
             // Root is a storage ref (e.g., `storageRefLocal[k1][k2] = v`)
@@ -1778,14 +1865,14 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[0].1 {
                 stmts.push(quote! { let mut #t0 = mapping::value_mapping_get(&__storage_local, &#kt0); });
             } else {
-                stmts.push(quote! { let mut #t0 = array::value_array_get(&__storage_local, &#kt0)?; });
+                stmts.push(quote! { let mut #t0 = array::value_array_get(&__storage_local, &#kt0, &mut ctx.mem)?; });
             }
         } else {
             let root_read = codegen_expr(ctx, root_id);
             if keys[0].1 {
                 stmts.push(quote! { let mut #t0 = mapping::value_mapping_get(&#root_read, &#kt0); });
             } else {
-                stmts.push(quote! { let mut #t0 = array::value_array_get(&#root_read, &#kt0)?; });
+                stmts.push(quote! { let mut #t0 = array::value_array_get(&#root_read, &#kt0, &mut ctx.mem)?; });
             }
         }
 
@@ -1797,7 +1884,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[i].1 {
                 stmts.push(quote! { let mut #cur = mapping::value_mapping_get(&#prev, &#kt); });
             } else {
-                stmts.push(quote! { let mut #cur = array::value_array_get(&#prev, &#kt)?; });
+                stmts.push(quote! { let mut #cur = array::value_array_get(&#prev, &#kt, &mut ctx.mem)?; });
             }
         }
 
@@ -1810,7 +1897,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
         if keys[n-1].1 {
             stmts.push(quote! { mapping::value_mapping_set(&mut #deepest_temp, &#last_key, __val.clone()); });
         } else {
-            stmts.push(quote! { array::value_array_set(&mut #deepest_temp, &#last_key, __val.clone())?; });
+            stmts.push(quote! { array::value_array_set(&mut #deepest_temp, &#last_key, __val.clone(), &mut ctx.mem)?; });
         }
 
         // Write-back chain (from deepest-1 back to root)
@@ -1821,7 +1908,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[i].1 {
                 stmts.push(quote! { mapping::value_mapping_set(&mut #parent, &#kt, #child); });
             } else {
-                stmts.push(quote! { array::value_array_set(&mut #parent, &#kt, #child)?; });
+                stmts.push(quote! { array::value_array_set(&mut #parent, &#kt, #child, &mut ctx.mem)?; });
             }
         }
 
@@ -1834,7 +1921,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[0].1 {
                 stmts.push(quote! { mapping::value_mapping_set(&mut __root_field, &#first_key, #first_temp); });
             } else {
-                stmts.push(quote! { array::value_array_set(&mut __root_field, &#first_key, #first_temp)?; });
+                stmts.push(quote! { array::value_array_set(&mut __root_field, &#first_key, #first_temp, &mut ctx.mem)?; });
             }
             let write_back = storage_path.set_field_tokens(field_name, quote! { __root_field });
             stmts.push(quote! { #write_back; });
@@ -1843,7 +1930,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[0].1 {
                 stmts.push(quote! { mapping::value_mapping_set(&mut __storage_local, &#first_key, #first_temp); });
             } else {
-                stmts.push(quote! { array::value_array_set(&mut __storage_local, &#first_key, #first_temp)?; });
+                stmts.push(quote! { array::value_array_set(&mut __storage_local, &#first_key, #first_temp, &mut ctx.mem)?; });
             }
             let write_back = storage_path.write_tokens(quote! { __storage_local });
             stmts.push(quote! { #write_back; });
@@ -1852,7 +1939,7 @@ fn codegen_index_assign(ctx: &mut CodegenCtx, ia: &IndexAccess, rhs: TokenStream
             if keys[0].1 {
                 stmts.push(quote! { mapping::value_mapping_set(#root_assign, &#first_key, #first_temp); });
             } else {
-                stmts.push(quote! { array::value_array_set(#root_assign, &#first_key, #first_temp)?; });
+                stmts.push(quote! { array::value_array_set(#root_assign, &#first_key, #first_temp, &mut ctx.mem)?; });
             }
         }
 
@@ -2008,6 +2095,70 @@ fn is_pure_storage_pointer_call(ctx: &CodegenCtx, fc_node_id: NodeId) -> bool {
         }
         _ => false,
     }
+}
+
+/// Generate write-back code for storage ref arguments of a pure storage pointer function call.
+///
+/// When `StorageSlot.getXxxSlot(store).value = rhs` is transpiled, the sstore writes to EVM
+/// storage but doesn't update the `&mut Value` parameter `store`. This function generates
+/// a write-back to keep the Rust-level variable in sync.
+///
+/// Only called for full-slot writes at base offset (slot_off==0, byte_off==0, size==32),
+/// where the written field aliases the entire storage ref argument.
+///
+/// Handles all argument types:
+/// - Storage ref aliases → uses StoragePath.write_tokens (handles state vars, mappings, etc.)
+/// - State variables → `self.field = __val.clone()`
+/// - Local variables/parameters → `*ident = __val.clone()`
+fn generate_storage_pointer_arg_writeback(ctx: &mut CodegenCtx, fc_node_id: NodeId) -> TokenStream {
+    let fc = match ctx.ast.locate(fc_node_id).cloned() {
+        Some(ASTNode::FunctionCall(fc)) => fc,
+        _ => return quote! {},
+    };
+
+    let mut writebacks = Vec::new();
+
+    for arg_id in &fc.arguments {
+        let arg_type = get_expr_type_string(ctx, *arg_id);
+        // Storage ref arguments have types like "string storage ref", "uint256 storage ref",
+        // "struct X storage ref", etc.
+        if !arg_type.contains("storage ref") && !arg_type.contains("storage pointer") {
+            continue;
+        }
+
+        let arg_node = ctx.ast.locate(*arg_id).cloned();
+        match arg_node.as_ref() {
+            Some(ASTNode::Identifier(id)) => {
+                let ref_id = id.referenced_declaration;
+                let name = id.name.clone();
+
+                if let Some(storage_path) = ctx.get_storage_ref(ref_id) {
+                    // Storage ref alias — use StoragePath.write_tokens which handles
+                    // StateVar (self.x), MappingEntry, ArrayEntry, StorageParam (*x), etc.
+                    let wb = storage_path.write_tokens(quote! { __val.clone() });
+                    writebacks.push(quote! { #wb; });
+                } else if ctx.is_state_var(ref_id) {
+                    // Direct state variable
+                    let field_name = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &name));
+                    if ctx.in_library {
+                        writebacks.push(quote! { *#field_name = __val.clone(); });
+                    } else {
+                        writebacks.push(quote! { self.#field_name = __val.clone(); });
+                    }
+                } else {
+                    // Local variable or &mut Value parameter
+                    let ident = format_ident!("{}", crate::names::to_rust_ident(&name));
+                    writebacks.push(quote! { *#ident = __val.clone(); });
+                }
+            }
+            _ => {
+                // Non-identifier arguments (MemberAccess, IndexAccess, etc.) are uncommon
+                // in StorageSlot patterns. Skip for safety — sstore still updates EVM storage.
+            }
+        }
+    }
+
+    quote! { #(#writebacks)* }
 }
 
 fn codegen_binary_op(ctx: &mut CodegenCtx, op: &BinaryOperation) -> TokenStream {
@@ -2436,8 +2587,17 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
         if !args.is_empty() {
             let size_arg = &args[0];
             // Check the type_name of the NewExpression to determine the type
-            let type_str = ne.expr.type_string.as_str();
-            if type_str.contains("bytes") || type_str.contains("string") {
+            // Determine if this is `new bytes(N)` / `new string(N)` (bare byte array)
+            // vs `new T[](N)` (dynamic element array) by inspecting the typeName AST node.
+            // ElementaryTypeName with name "bytes"/"string" → Value::Bytes
+            // ArrayTypeName → Value::Array
+            let is_bare_bytes = match ctx.ast.locate(ne.type_name) {
+                Some(ASTNode::ElementaryTypeName(etn)) => {
+                    etn.name == "bytes" || etn.name == "string"
+                }
+                _ => false,
+            };
+            if is_bare_bytes {
                 // bytes/string are dynamic byte arrays — zero-initialized
                 return quote! { Value::Bytes(vec![0u8; (#size_arg).to_u256().as_limbs()[0] as usize]) };
             } else {
@@ -3085,17 +3245,28 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         "push" if !is_library_call => {
             if args.is_empty() {
                 let base = codegen_base_assign_tokens(ctx, ma.expression);
+                let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
+                    let base_read = codegen_expr(ctx, ma.expression);
+                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr); }
+                } else { quote! {} };
                 return quote! {
                     {
-                        array::value_array_push_default(#base)
+                        let __push_result = array::value_array_push_default(#base);
+                        #sync
+                        __push_result
                     }
                 };
             } else {
                 let arg = &args[0];
                 let base = codegen_base_assign_tokens(ctx, ma.expression);
+                let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
+                    let base_read = codegen_expr(ctx, ma.expression);
+                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr); }
+                } else { quote! {} };
                 return quote! {
                     {
                         let _ = array::value_array_push(#base, #arg);
+                        #sync
                         Value::Default
                     }
                 };
@@ -3103,8 +3274,16 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         }
         "pop" if !is_library_call => {
             let base = codegen_base_assign_tokens(ctx, ma.expression);
+            let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
+                let base_read = codegen_expr(ctx, ma.expression);
+                quote! { array::sync_pop_to_storage(ctx, &#base_read, #slot_expr); }
+            } else { quote! {} };
             return quote! {
-                array::value_array_pop(#base)?
+                {
+                    let __pop_result = array::value_array_pop(#base)?;
+                    #sync
+                    __pop_result
+                }
             };
         }
 
@@ -4377,7 +4556,7 @@ fn codegen_index_access(ctx: &mut CodegenCtx, ia: &IndexAccess) -> TokenStream {
         }
     } else {
         quote! {
-            array::value_array_get(&#base, &#index)?
+            array::value_array_get(&#base, &#index, &mut ctx.mem)?
         }
     }
 }

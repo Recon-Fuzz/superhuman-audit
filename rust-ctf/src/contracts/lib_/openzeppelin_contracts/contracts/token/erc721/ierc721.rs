@@ -6,7 +6,7 @@ impl IERC721 {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn emit_transfer_43107(
+    pub fn emit_transfer_43258(
         &self,
         ctx: &mut ExecCtx,
         from: &Value,
@@ -25,7 +25,7 @@ impl IERC721 {
             &[],
         );
     }
-    pub fn emit_approval_43116(
+    pub fn emit_approval_43267(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -44,7 +44,7 @@ impl IERC721 {
             &[],
         );
     }
-    pub fn emit_approval_for_all_43125(
+    pub fn emit_approval_for_all_43276(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -59,17 +59,17 @@ impl IERC721 {
             &[("approved", approved.clone())],
         );
     }
-    pub fn balance_of_43133(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+    pub fn balance_of_43284(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
         let mut balance = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
     }
-    pub fn owner_of_43141(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
-        let mut owner = Value::Address(Address::ZERO);
+    pub fn owner_of_43292(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
+        let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
     }
-    pub fn safe_transfer_from_43153(
+    pub fn safe_transfer_from_43304(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -83,7 +83,7 @@ impl IERC721 {
         )));
         Ok(())
     }
-    pub fn safe_transfer_from_43163(
+    pub fn safe_transfer_from_43314(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -96,7 +96,7 @@ impl IERC721 {
         )));
         Ok(())
     }
-    pub fn transfer_from_43173(
+    pub fn transfer_from_43324(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -109,7 +109,7 @@ impl IERC721 {
         )));
         Ok(())
     }
-    pub fn approve_43181(
+    pub fn approve_43332(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -118,7 +118,7 @@ impl IERC721 {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
-    pub fn set_approval_for_all_43189(
+    pub fn set_approval_for_all_43340(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -130,16 +130,16 @@ impl IERC721 {
         )));
         Ok(())
     }
-    pub fn get_approved_43197(
+    pub fn get_approved_43348(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        let mut operator = Value::Address(Address::ZERO);
+        let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
     }
-    pub fn is_approved_for_all_43207(
+    pub fn is_approved_for_all_43358(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -149,5 +149,6 @@ impl IERC721 {
             "not implemented: {}",
             "isApprovedForAll"
         )));
+        Ok(Value::Default)
     }
 }

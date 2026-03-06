@@ -172,7 +172,10 @@ pub mod FeeInfo {
     use super::*;
     pub fn default() -> Value {
         let mut map = IndexMap::new();
-        map.insert("feeBeneficiary".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "feeBeneficiary".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("feePercentage".to_string(), Value::uint(256u16, U256::ZERO));
         Value::Struct(map)
     }
@@ -272,14 +275,14 @@ pub struct LendingFactory {
 impl LendingFactory {
     pub fn new() -> Self {
         Self {
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             flash_loaner: Value::Default,
             trios: Value::Array(Vec::new()),
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -301,14 +304,14 @@ impl LendingFactory {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
         {}
         Ok(())
     }
-    pub fn set_flash_loaner_56951(
+    pub fn set_flash_loaner_58723(
         &mut self,
         ctx: &mut ExecCtx,
         mut _flashLoaner: Value,
@@ -319,7 +322,7 @@ impl LendingFactory {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::ne(
@@ -346,7 +349,7 @@ impl LendingFactory {
         }
         Ok(())
     }
-    pub fn create_trio_57072(
+    pub fn create_trio_58844(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetInfo: Value,
@@ -361,7 +364,7 @@ impl LendingFactory {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::ne(
@@ -384,7 +387,7 @@ impl LendingFactory {
                         let __arg_0 = rateInfo.clone();
                         let __arg_1 = policyInfo.clone();
                         let __arg_2 = feeInfo.clone();
-                        self._validate_trio_params_57194(ctx, __arg_0, __arg_1, __arg_2)?
+                        self._validate_trio_params_58966(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                     let mut lendingManager: Value = {
                         let __sender = ctx.this;
@@ -420,7 +423,7 @@ impl LendingFactory {
                         let __arg_3 = rateInfo.clone();
                         let __arg_4 = feeInfo.clone();
                         let __arg_5 = lendingManager.clone();
-                        self._create_pool_57117(
+                        self._create_pool_58889(
                             ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4, __arg_5,
                         )?
                     };
@@ -431,7 +434,7 @@ impl LendingFactory {
                         let __arg_3 = rateInfo.clone();
                         let __arg_4 = feeInfo.clone();
                         let __arg_5 = lendingManager.clone();
-                        self._create_pool_57117(
+                        self._create_pool_58889(
                             ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4, __arg_5,
                         )?
                     };
@@ -461,14 +464,20 @@ impl LendingFactory {
                             __map.insert("poolB".to_string(), poolB.clone());
                             Value::Struct(__map)
                         });
+                        array::sync_push_to_storage(ctx, &self.trios.clone(), U256::from(2));
                         Value::Default
                     };
-                    self.emit_trio_created_62804(
-                        ctx,
-                        &lendingManager.clone(),
-                        &poolA.clone(),
-                        &poolB.clone(),
-                    );
+                    {
+                        let __emit_arg_0 = lendingManager.clone();
+                        let __emit_arg_1 = poolA.clone();
+                        let __emit_arg_2 = poolB.clone();
+                        self.emit_trio_created_64576(
+                            ctx,
+                            &__emit_arg_0,
+                            &__emit_arg_1,
+                            &__emit_arg_2,
+                        );
+                    }
                     return Ok(Value::Tuple(vec![
                         lendingManager.clone(),
                         poolA.clone(),
@@ -479,7 +488,7 @@ impl LendingFactory {
         }
         Ok(Default::default())
     }
-    pub fn _create_pool_57117(
+    pub fn _create_pool_58889(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -532,8 +541,9 @@ impl LendingFactory {
                 Value::Address(__new_addr)
             });
         }
+        Ok(Value::Default)
     }
-    pub fn _validate_trio_params_57194(
+    pub fn _validate_trio_params_58966(
         &mut self,
         ctx: &mut ExecCtx,
         mut rateInfo: Value,
@@ -640,14 +650,14 @@ impl LendingFactory {
         }
         Ok(())
     }
-    pub fn remove_trio_57244(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<()> {
+    pub fn remove_trio_59016(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::lt(
@@ -656,6 +666,9 @@ impl LendingFactory {
                             Value::Array(a) => Value::uint(256, U256::from(a.len())),
                             Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                             Value::String(s) => Value::uint(256, U256::from(s.len())),
+                            Value::Uint { val, .. } if !val.is_zero() => {
+                                Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                            }
                             _ => Value::uint(256, U256::ZERO),
                         },
                         false,
@@ -668,37 +681,59 @@ impl LendingFactory {
                         ));
                     };
                     let mut removed: Value =
-                        array::value_array_get(&self.trios.clone(), &index.clone())?;
+                        array::value_array_get(&self.trios.clone(), &index.clone(), &mut ctx.mem)?;
                     {
-                        let __val = array::value_array_get(&self.trios.clone(), &{
-                            let __l = match &self.trios.clone() {
-                                Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                _ => Value::uint(256, U256::ZERO),
-                            };
-                            let __r = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
-                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                        })?;
-                        array::value_array_set(&mut self.trios, &index.clone(), __val.clone())?;
+                        let __val = array::value_array_get(
+                            &self.trios.clone(),
+                            &{
+                                let __l = match &self.trios.clone() {
+                                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                    Value::Uint { val, .. } if !val.is_zero() => {
+                                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                    }
+                                    _ => Value::uint(256, U256::ZERO),
+                                };
+                                let __r = Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                );
+                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                            },
+                            &mut ctx.mem,
+                        )?;
+                        array::value_array_set(
+                            &mut self.trios,
+                            &index.clone(),
+                            __val.clone(),
+                            &mut ctx.mem,
+                        )?;
                     };
-                    array::value_array_pop(&mut self.trios)?;
-                    self.emit_trio_removed_62817(
-                        ctx,
-                        &index.clone(),
-                        &(removed.clone()).get_field("lendingManager"),
-                        &(removed.clone()).get_field("poolA"),
-                        &(removed.clone()).get_field("poolB"),
-                    );
+                    {
+                        let __pop_result = array::value_array_pop(&mut self.trios)?;
+                        array::sync_pop_to_storage(ctx, &self.trios.clone(), U256::from(2));
+                        __pop_result
+                    };
+                    {
+                        let __emit_arg_0 = index.clone();
+                        let __emit_arg_1 = (removed.clone()).get_field("lendingManager");
+                        let __emit_arg_2 = (removed.clone()).get_field("poolA");
+                        let __emit_arg_3 = (removed.clone()).get_field("poolB");
+                        self.emit_trio_removed_64589(
+                            ctx,
+                            &__emit_arg_0,
+                            &__emit_arg_1,
+                            &__emit_arg_2,
+                            &__emit_arg_3,
+                        );
+                    }
                 }
             }
         }
         Ok(())
     }
-    pub fn get_trio_count_57254(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_trio_count_59026(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -707,11 +742,15 @@ impl LendingFactory {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                Value::Uint { val, .. } if !val.is_zero() => {
+                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                }
                 _ => Value::uint(256, U256::ZERO),
             });
         }
+        Ok(Value::Default)
     }
-    pub fn get_trio_57293(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn get_trio_59065(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -725,6 +764,9 @@ impl LendingFactory {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 false,
@@ -735,7 +777,8 @@ impl LendingFactory {
                     Value::String("LendingFactory: Index out of range".to_string()).to_string_val(),
                 ));
             };
-            let mut trio: Value = array::value_array_get(&self.trios.clone(), &index.clone())?;
+            let mut trio: Value =
+                array::value_array_get(&self.trios.clone(), &index.clone(), &mut ctx.mem)?;
             return Ok(Value::Tuple(vec![
                 (trio.clone()).get_field("lendingManager"),
                 (trio.clone()).get_field("poolA"),
@@ -744,17 +787,18 @@ impl LendingFactory {
         }
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn flash_loaner_62717(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flash_loaner_64489(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_flash_loaner());
+        Ok(Value::Default)
     }
-    pub fn trios_62732(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn trios_64504(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
         return Ok(self.__get_trios(index));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn __ILendingFactory_get_trio_count_62738(
+    pub fn __ILendingFactory_get_trio_count_64510(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
@@ -763,7 +807,7 @@ impl LendingFactory {
             "getTrioCount"
         )));
     }
-    pub fn __ILendingFactory_get_trio_62753(
+    pub fn __ILendingFactory_get_trio_64525(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
@@ -774,7 +818,7 @@ impl LendingFactory {
         return Err(Revert::error(format!("not implemented: {}", "getTrio")));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn __ILendingFactory_set_flash_loaner_62759(
+    pub fn __ILendingFactory_set_flash_loaner_64531(
         &mut self,
         ctx: &mut ExecCtx,
         mut flashLoaner_: Value,
@@ -785,7 +829,7 @@ impl LendingFactory {
         )));
         Ok(())
     }
-    pub fn __ILendingFactory_remove_trio_62765(
+    pub fn __ILendingFactory_remove_trio_64537(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
@@ -793,7 +837,7 @@ impl LendingFactory {
         return Err(Revert::error(format!("not implemented: {}", "removeTrio")));
         Ok(())
     }
-    pub fn __ILendingFactory_create_trio_62793(
+    pub fn __ILendingFactory_create_trio_64565(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetInfo: Value,
@@ -808,40 +852,41 @@ impl LendingFactory {
         return Err(Revert::error(format!("not implemented: {}", "createTrio")));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -851,14 +896,14 @@ impl LendingFactory {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -869,7 +914,7 @@ impl LendingFactory {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -895,14 +940,14 @@ impl LendingFactory {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -913,27 +958,33 @@ impl LendingFactory {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -943,8 +994,9 @@ impl LendingFactory {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn emit_trio_created_62804(
+    pub fn emit_trio_created_64576(
         &self,
         ctx: &mut ExecCtx,
         lendingManager: &Value,
@@ -959,7 +1011,7 @@ impl LendingFactory {
             &[("poolA", poolA.clone()), ("poolB", poolB.clone())],
         );
     }
-    pub fn emit_trio_removed_62817(
+    pub fn emit_trio_removed_64589(
         &self,
         ctx: &mut ExecCtx,
         index: &Value,
@@ -985,7 +1037,7 @@ impl LendingFactory {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -1006,7 +1058,12 @@ impl LendingFactory {
         self.flash_loaner.clone()
     }
     pub fn __get_trios(&self, __key0: Value) -> Value {
-        array::value_array_get(&self.trios.clone(), &__key0).unwrap_or(Value::Default)
+        array::value_array_get(
+            &self.trios.clone(),
+            &__key0,
+            &mut sol_sym_engine::memory::Memory::default(),
+        )
+        .unwrap_or(Value::Default)
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
@@ -1022,7 +1079,7 @@ impl LendingFactory {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.set_flash_loaner_56951(ctx, __p0)?;
+                self.set_flash_loaner_58723(ctx, __p0)?;
                 Ok(vec![])
             }
             [104u8, 183u8, 127u8, 131u8] => {
@@ -1065,25 +1122,25 @@ impl LendingFactory {
                     .clone()
                     .wrap_tuples_as_structs(&["feeBeneficiary", "feePercentage"]);
                 let __p4 = __decoded[4usize].clone();
-                let __result = self.create_trio_57072(ctx, __p0, __p1, __p2, __p3, __p4)?;
+                let __result = self.create_trio_58844(ctx, __p0, __p1, __p2, __p3, __p4)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [55u8, 222u8, 62u8, 239u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.remove_trio_57244(ctx, __p0)?;
+                self.remove_trio_59016(ctx, __p0)?;
                 Ok(vec![])
             }
             [41u8, 186u8, 13u8, 26u8] => {
-                let __result = self.get_trio_count_57254(ctx)?;
+                let __result = self.get_trio_count_59026(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [109u8, 123u8, 96u8, 88u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_trio_57293(ctx, __p0)?;
+                let __result = self.get_trio_59065(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [179u8, 64u8, 159u8, 170u8] => {
@@ -1098,18 +1155,18 @@ impl LendingFactory {
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             _ => Err(Revert::error("unknown selector")),
@@ -1169,19 +1226,22 @@ impl Default for LendingFactory {
     }
 }
 pub struct LendingFactoryApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for LendingFactoryApi {
     type Handler = LendingFactory;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl LendingFactoryApi {
-    pub fn set_flash_loaner(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn set_flash_loaner(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "setFlashLoaner(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -1192,8 +1252,12 @@ impl LendingFactoryApi {
         p1: Value,
         p2: Value,
         p3: Value,
-        p4: Address,
-    ) -> recon_transpile::dsl::TypedCallBuilder<(Address, Address, Address)> {
+        p4: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<(
+        alloy_primitives::Address,
+        alloy_primitives::Address,
+        alloy_primitives::Address,
+    )> {
         let __cb = recon_transpile :: dsl :: CallBuilder :: new (self . addr , "createTrio((address,address,string,string,string,string),(uint256,uint256,uint256,uint256),(uint256,uint256),(address,uint256),address)") . args (vec ! [p0 , p1 , p2 , p3 , sol_sym_engine :: value :: IntoValue :: into_value (p4)]) ;
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1209,12 +1273,18 @@ impl LendingFactoryApi {
     pub fn get_trio(
         &self,
         p0: U256,
-    ) -> recon_transpile::dsl::TypedCallBuilder<(Address, Address, Address)> {
+    ) -> recon_transpile::dsl::TypedCallBuilder<(
+        alloy_primitives::Address,
+        alloy_primitives::Address,
+        alloy_primitives::Address,
+    )> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "getTrio(uint256)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn flash_loaner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn flash_loaner(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashLoaner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1223,7 +1293,7 @@ impl LendingFactoryApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1231,7 +1301,10 @@ impl LendingFactoryApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)

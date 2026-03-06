@@ -29,23 +29,25 @@ impl ERC20 {
         }
         Ok(())
     }
-    pub fn name_40418(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_40427(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn decimals_40436(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -55,16 +57,18 @@ impl ERC20 {
                 U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn total_supply_40445(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.total_supply.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_40458(
+    pub fn balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -78,8 +82,9 @@ impl ERC20 {
                 &account.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_40482(
+    pub fn transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -89,17 +94,18 @@ impl ERC20 {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn allowance_40499(
+    pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -114,8 +120,9 @@ impl ERC20 {
                 &spender.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_40523(
+    pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -125,17 +132,18 @@ impl ERC20 {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._approve_40763(ctx, __arg_0, __arg_1, __arg_2)?
+                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_40555(
+    pub fn transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -146,23 +154,24 @@ impl ERC20 {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut spender: Value = { self._msg_sender_43343(ctx)? };
+            let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn _transfer_40602(
+    pub fn _transfer_40707(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -207,12 +216,12 @@ impl ERC20 {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _update_40679(
+    pub fn _update_40784(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -232,8 +241,9 @@ impl ERC20 {
             .is_true()
             {
                 self.total_supply = {
+                    let __lhs = self.total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(ctx, &self.total_supply.clone(), &__rhs, 256u16, false)?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
             } else {
                 let mut fromBalance: Value =
@@ -274,8 +284,9 @@ impl ERC20 {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     self.total_supply = {
+                        let __lhs = self.total_supply.clone();
                         let __rhs = value.clone();
-                        arithmetic::sub(ctx, &self.total_supply.clone(), &__rhs, 256u16, false)?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -285,25 +296,26 @@ impl ERC20 {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs =
+                                mapping::value_mapping_get(&self.balances.clone(), &to.clone());
                             let __rhs = value.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(&self.balances.clone(), &to.clone()),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(&mut self.balances, &to.clone(), __val.clone());
                     };
                     ctx.arith_mode = __saved_arith;
                 }
             }
-            self.emit_transfer_40884(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _mint_40712(
+    pub fn _mint_40817(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -334,12 +346,12 @@ impl ERC20 {
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _burn_40745(
+    pub fn _burn_40850(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -370,12 +382,12 @@ impl ERC20 {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40763(
+    pub fn _approve_40868(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -391,12 +403,12 @@ impl ERC20 {
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40823(
+    pub fn _approve_40928(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -439,20 +451,25 @@ impl ERC20 {
                 ));
             }
             {
-                let __k0_42 = owner.clone();
-                let __k1_43 = spender.clone();
-                let mut __t0_44 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_42);
+                let __k0_127 = owner.clone();
+                let __k1_128 = spender.clone();
+                let mut __t0_129 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_127);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_44, &__k1_43, __val.clone());
-                mapping::value_mapping_set(&mut self.allowances, &__k0_42, __t0_44);
+                mapping::value_mapping_set(&mut __t0_129, &__k1_128, __val.clone());
+                mapping::value_mapping_set(&mut self.allowances, &__k0_127, __t0_129);
             };
             if (emitEvent.clone()).is_true() {
-                self.emit_approval_40893(ctx, &owner.clone(), &spender.clone(), &value.clone());
+                {
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = spender.clone();
+                    let __emit_arg_2 = value.clone();
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                }
             }
         }
         Ok(())
     }
-    pub fn _spend_allowance_40871(
+    pub fn _spend_allowance_40976(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -466,7 +483,7 @@ impl ERC20 {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
-                self.allowance_40499(ctx, __arg_0, __arg_1)?
+                self.allowance_40604(ctx, __arg_0, __arg_1)?
             };
             if (comparison::lt(
                 &currentAllowance.clone(),
@@ -493,7 +510,7 @@ impl ERC20 {
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __arg_3 = Value::Bool(false);
-                        self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -501,26 +518,26 @@ impl ERC20 {
         }
         Ok(())
     }
-    pub fn __IERC20Metadata_name_41657(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC20Metadata_symbol_41663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC20Metadata_decimals_41669(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
-    pub fn __IERC20_total_supply_40899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
-    pub fn __IERC20_balance_of_40907(
+    pub fn __IERC20_balance_of_41012(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
-    pub fn __IERC20_transfer_40917(
+    pub fn __IERC20_transfer_41022(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -528,7 +545,7 @@ impl ERC20 {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
-    pub fn __IERC20_allowance_40927(
+    pub fn __IERC20_allowance_41032(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -536,7 +553,7 @@ impl ERC20 {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
-    pub fn __IERC20_approve_40937(
+    pub fn __IERC20_approve_41042(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -544,7 +561,7 @@ impl ERC20 {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
-    pub fn __IERC20_transfer_from_40949(
+    pub fn __IERC20_transfer_from_41054(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -556,23 +573,25 @@ impl ERC20 {
             "transferFrom"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -582,6 +601,7 @@ impl ERC20 {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_ERC20INSUFFICIENTBALANCE() -> [u8; 4] {
         abi::function_selector("ERC20InsufficientBalance(address,uint256,uint256)")
@@ -601,7 +621,7 @@ impl ERC20 {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40884(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -610,7 +630,7 @@ impl ERC20 {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_40893(
+    pub fn emit_approval_40998(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,

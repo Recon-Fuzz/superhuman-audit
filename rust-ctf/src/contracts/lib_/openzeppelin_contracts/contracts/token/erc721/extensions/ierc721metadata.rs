@@ -7,17 +7,20 @@ impl IERC721Metadata {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn name_43239(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
+        Ok(Value::Default)
     }
-    pub fn symbol_43245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_43396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
+        Ok(Value::Default)
     }
-    pub fn token_uri_43253(
+    pub fn token_uri_43404(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
+        Ok(Value::Default)
     }
 }

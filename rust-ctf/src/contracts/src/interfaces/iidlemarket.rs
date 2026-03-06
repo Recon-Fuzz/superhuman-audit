@@ -5,16 +5,18 @@ impl IIdleMarket {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn flashloan_fee_62309(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_64081(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFee"
         )));
+        Ok(Value::Default)
     }
-    pub fn factory_62315(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_64087(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "factory")));
+        Ok(Value::Default)
     }
-    pub fn set_flashloan_fee_62320(
+    pub fn set_flashloan_fee_64092(
         &mut self,
         ctx: &mut ExecCtx,
         mut _fee: Value,
@@ -25,7 +27,7 @@ impl IIdleMarket {
         )));
         Ok(())
     }
-    pub fn flashloan_62329(
+    pub fn flashloan_64101(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -35,7 +37,7 @@ impl IIdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
-    pub fn emit_flashloan_executed_62337(
+    pub fn emit_flashloan_executed_64109(
         &self,
         ctx: &mut ExecCtx,
         receiver: &Value,

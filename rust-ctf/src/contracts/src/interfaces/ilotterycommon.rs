@@ -7,7 +7,7 @@ impl ILotteryCommon {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn get_base_prize_63439(
+    pub fn get_base_prize_65211(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -16,5 +16,6 @@ impl ILotteryCommon {
             "not implemented: {}",
             "getBasePrize"
         )));
+        Ok(Value::Default)
     }
 }

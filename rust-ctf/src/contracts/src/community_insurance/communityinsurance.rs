@@ -85,9 +85,9 @@ impl CommunityInsurance {
         mut withdrawDelay_: Value,
         mut minimalWithdraw_: Value,
     ) -> EngineResult<()> {
+        let mut name_ = name_.clone();
+        let mut symbol_ = symbol_.clone();
         {
-            let mut name_ = name_.clone();
-            let mut symbol_ = symbol_.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
@@ -99,6 +99,9 @@ impl CommunityInsurance {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -125,6 +128,9 @@ impl CommunityInsurance {
                                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                Value::Uint { val, .. } if !val.is_zero() => {
+                                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                }
                                 _ => Value::uint(256, U256::ZERO),
                             },
                             false,
@@ -135,7 +141,7 @@ impl CommunityInsurance {
                     }
                     {
                         let mut asset: Value =
-                            array::value_array_get(&assets_.clone(), &i.clone())?;
+                            array::value_array_get(&assets_.clone(), &i.clone(), &mut ctx.mem)?;
                         if !(Value::Bool(
                             (comparison::ne(
                                 &cast::uint_to_address(&(asset.clone()))?,
@@ -174,6 +180,11 @@ impl CommunityInsurance {
                         {
                             let _ =
                                 array::value_array_push(&mut self.supported_assets, asset.clone());
+                            array::sync_push_to_storage(
+                                ctx,
+                                &self.supported_assets.clone(),
+                                U256::from(10),
+                            );
                             Value::Default
                         };
                         {
@@ -219,7 +230,7 @@ impl CommunityInsurance {
         }
         Ok(())
     }
-    pub fn total_assets_50891(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_assets_52663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -228,6 +239,9 @@ impl CommunityInsurance {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                Value::Uint { val, .. } if !val.is_zero() => {
+                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                }
                 _ => Value::uint(256, U256::ZERO),
             };
             let mut arr: Value = Value::Array(vec![
@@ -251,9 +265,15 @@ impl CommunityInsurance {
                                 &array::value_array_get(
                                     &self.supported_assets.clone(),
                                     &i.clone(),
+                                    &mut ctx.mem,
                                 )?,
                             );
-                            array::value_array_set(&mut arr, &i.clone(), __val.clone())?;
+                            array::value_array_set(
+                                &mut arr,
+                                &i.clone(),
+                                __val.clone(),
+                                &mut ctx.mem,
+                            )?;
                         };
                     }
                     {
@@ -266,8 +286,9 @@ impl CommunityInsurance {
             }
             return Ok(arr.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn deposit_51034(&mut self, ctx: &mut ExecCtx, mut amounts: Value) -> EngineResult<()> {
+    pub fn deposit_52806(&mut self, ctx: &mut ExecCtx, mut amounts: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -276,6 +297,9 @@ impl CommunityInsurance {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                Value::Uint { val, .. } if !val.is_zero() => {
+                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                }
                 _ => Value::uint(256, U256::ZERO),
             };
             if !(comparison::eq(
@@ -283,6 +307,9 @@ impl CommunityInsurance {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &n.clone(),
@@ -293,8 +320,8 @@ impl CommunityInsurance {
                     Value::String("Bad length".to_string()).to_string_val(),
                 ));
             };
-            let mut supply: Value = { self.total_supply_40445(ctx)? };
-            let mut preBal: Value = { self.total_assets_50891(ctx)? };
+            let mut supply: Value = { self.total_supply_40550(ctx)? };
+            let mut preBal: Value = { self.total_assets_52663(ctx)? };
             let mut mintShares: Value = Value::uint(256u16, U256::ZERO);
             if (comparison::eq(
                 &supply.clone(),
@@ -319,7 +346,7 @@ impl CommunityInsurance {
                         }
                         {
                             if !(comparison::gt(
-                                &array::value_array_get(&preBal.clone(), &i.clone())?,
+                                &array::value_array_get(&preBal.clone(), &i.clone(), &mut ctx.mem)?,
                                 &Value::uint(
                                     256u16,
                                     U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
@@ -334,11 +361,19 @@ impl CommunityInsurance {
                             };
                             let mut candidate: Value = {
                                 let __l = {
-                                    let __l = array::value_array_get(&amounts.clone(), &i.clone())?;
+                                    let __l = array::value_array_get(
+                                        &amounts.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?;
                                     let __r = supply.clone();
                                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                 };
-                                let __r = array::value_array_get(&preBal.clone(), &i.clone())?;
+                                let __r = array::value_array_get(
+                                    &preBal.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
                                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                             };
                             if (comparison::eq(
@@ -381,30 +416,33 @@ impl CommunityInsurance {
                         break;
                     }
                     {
-                        let mut asset: Value =
-                            array::value_array_get(&self.supported_assets.clone(), &i.clone())?;
+                        let mut asset: Value = array::value_array_get(
+                            &self.supported_assets.clone(),
+                            &i.clone(),
+                            &mut ctx.mem,
+                        )?;
                         {
                             let __arg_0 = asset.clone();
                             let __arg_1 = ctx.msg_sender();
                             let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                            let __arg_3 = array::value_array_get(&amounts.clone(), &i.clone())?;
-                            SafeERC20::safe_transfer_from_41742(
+                            let __arg_3 =
+                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
+                            SafeERC20::safe_transfer_from_41895(
                                 ctx, __arg_0, __arg_1, __arg_2, __arg_3,
                             )?
                         };
                         {
                             let __val = {
-                                let __rhs = array::value_array_get(&amounts.clone(), &i.clone())?;
-                                arithmetic::add(
-                                    ctx,
-                                    &mapping::value_mapping_get(
-                                        &self.internal_balance.clone(),
-                                        &asset.clone(),
-                                    ),
-                                    &__rhs,
-                                    256u16,
-                                    false,
-                                )?
+                                let __lhs = mapping::value_mapping_get(
+                                    &self.internal_balance.clone(),
+                                    &asset.clone(),
+                                );
+                                let __rhs = array::value_array_get(
+                                    &amounts.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
+                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                             };
                             mapping::value_mapping_set(
                                 &mut self.internal_balance,
@@ -424,12 +462,12 @@ impl CommunityInsurance {
             {
                 let __arg_0 = ctx.msg_sender();
                 let __arg_1 = mintShares.clone();
-                self._mint_40712(ctx, __arg_0, __arg_1)?
+                self._mint_40817(ctx, __arg_0, __arg_1)?
             };
         }
         Ok(())
     }
-    pub fn request_withdraw_51094(
+    pub fn request_withdraw_52866(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -452,7 +490,7 @@ impl CommunityInsurance {
             if !(comparison::ge(
                 &{
                     let __arg_0 = ctx.msg_sender();
-                    self.balance_of_40458(ctx, __arg_0)?
+                    self.balance_of_40563(ctx, __arg_0)?
                 },
                 &{
                     let __l =
@@ -471,15 +509,11 @@ impl CommunityInsurance {
             };
             {
                 let __val = {
+                    let __lhs =
+                        (mapping::value_mapping_get(&self.withdraw_requests, &ctx.msg_sender()))
+                            .get_field("shares");
                     let __rhs = shares.clone();
-                    arithmetic::add(
-                        ctx,
-                        &(mapping::value_mapping_get(&self.withdraw_requests, &ctx.msg_sender()))
-                            .get_field("shares"),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 {
                     let mut __storage_val =
@@ -506,14 +540,9 @@ impl CommunityInsurance {
                 };
             };
             self.total_locked_shares = {
+                let __lhs = self.total_locked_shares.clone();
                 let __rhs = shares.clone();
-                arithmetic::add(
-                    ctx,
-                    &self.total_locked_shares.clone(),
-                    &__rhs,
-                    256u16,
-                    false,
-                )?
+                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
             };
             if !(comparison::ge(
                 &(mapping::value_mapping_get(&self.withdraw_requests, &ctx.msg_sender()))
@@ -530,7 +559,7 @@ impl CommunityInsurance {
         }
         Ok(())
     }
-    pub fn complete_withdraw_51207(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn complete_withdraw_52979(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -566,7 +595,7 @@ impl CommunityInsurance {
             let mut shares: Value = (req.clone()).get_field("shares");
             {
                 {
-                    let __val = Value::Tuple(Vec::new());
+                    let __val = Value::Default;
                     mapping::value_mapping_set(
                         &mut self.withdraw_requests,
                         &ctx.msg_sender(),
@@ -576,26 +605,24 @@ impl CommunityInsurance {
                 Value::Default
             };
             self.total_locked_shares = {
+                let __lhs = self.total_locked_shares.clone();
                 let __rhs = shares.clone();
-                arithmetic::sub(
-                    ctx,
-                    &self.total_locked_shares.clone(),
-                    &__rhs,
-                    256u16,
-                    false,
-                )?
+                arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
             };
-            let mut supply: Value = { self.total_supply_40445(ctx)? };
+            let mut supply: Value = { self.total_supply_40550(ctx)? };
             let mut n: Value = match &self.supported_assets.clone() {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                Value::Uint { val, .. } if !val.is_zero() => {
+                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                }
                 _ => Value::uint(256, U256::ZERO),
             };
             {
                 let __arg_0 = ctx.msg_sender();
                 let __arg_1 = shares.clone();
-                self._burn_40745(ctx, __arg_0, __arg_1)?
+                self._burn_40850(ctx, __arg_0, __arg_1)?
             };
             {
                 let mut i: Value =
@@ -608,8 +635,11 @@ impl CommunityInsurance {
                         break;
                     }
                     {
-                        let mut asset: Value =
-                            array::value_array_get(&self.supported_assets.clone(), &i.clone())?;
+                        let mut asset: Value = array::value_array_get(
+                            &self.supported_assets.clone(),
+                            &i.clone(),
+                            &mut ctx.mem,
+                        )?;
                         let mut prev: Value = mapping::value_mapping_get(
                             &self.internal_balance.clone(),
                             &asset.clone(),
@@ -639,7 +669,7 @@ impl CommunityInsurance {
                             let __arg_0 = asset.clone();
                             let __arg_1 = ctx.msg_sender();
                             let __arg_2 = out.clone();
-                            SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                            SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
                         };
                     }
                     {
@@ -653,7 +683,7 @@ impl CommunityInsurance {
         }
         Ok(())
     }
-    pub fn liquidate_bad_debt_51425(
+    pub fn liquidate_bad_debt_53197(
         &mut self,
         ctx: &mut ExecCtx,
         mut manager: Value,
@@ -701,7 +731,7 @@ impl CommunityInsurance {
                         break;
                     }
                     {
-                        let __tup_114 = {
+                        let __tup_55 = {
                             let __target = (fac.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -735,7 +765,7 @@ impl CommunityInsurance {
                                 }
                             }
                         };
-                        let mut m = __tup_114.tuple_get(0usize);
+                        let mut m = __tup_55.tuple_get(0usize);
                         if (comparison::eq(
                             &cast::uint_to_address(&(m.clone()))?,
                             &cast::uint_to_address(&(manager.clone()))?,
@@ -1011,7 +1041,7 @@ impl CommunityInsurance {
                 let __arg_0 = debtToken.clone();
                 let __arg_1 = cast::uint_to_address(&(manager.clone()))?;
                 let __arg_2 = debtAmount.clone();
-                SafeERC20::force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                SafeERC20::force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
             };
             collateralShares = {
                 let __target = (lm.clone()).to_address();
@@ -1039,17 +1069,12 @@ impl CommunityInsurance {
             };
             {
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(
+                        &self.internal_balance.clone(),
+                        &debtToken.clone(),
+                    );
                     let __rhs = debtAmount.clone();
-                    arithmetic::sub(
-                        ctx,
-                        &mapping::value_mapping_get(
-                            &self.internal_balance.clone(),
-                            &debtToken.clone(),
-                        ),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(
                     &mut self.internal_balance,
@@ -1087,17 +1112,12 @@ impl CommunityInsurance {
             };
             {
                 let __val = {
+                    let __lhs = mapping::value_mapping_get(
+                        &self.internal_balance.clone(),
+                        &collateralToken.clone(),
+                    );
                     let __rhs = receivedAmount.clone();
-                    arithmetic::add(
-                        ctx,
-                        &mapping::value_mapping_get(
-                            &self.internal_balance.clone(),
-                            &collateralToken.clone(),
-                        ),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
                 mapping::value_mapping_set(
                     &mut self.internal_balance,
@@ -1112,7 +1132,7 @@ impl CommunityInsurance {
         }
         Ok(Value::Tuple(vec![collateralShares, receivedAmount]))
     }
-    pub fn free_balance_of_51443(
+    pub fn free_balance_of_53215(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -1124,7 +1144,7 @@ impl CommunityInsurance {
             return Ok({
                 let __l = {
                     let __arg_0 = user.clone();
-                    self.balance_of_40458(ctx, __arg_0)?
+                    self.balance_of_40563(ctx, __arg_0)?
                 };
                 let __r =
                     (mapping::value_mapping_get(&self.withdraw_requests.clone(), &user.clone()))
@@ -1132,20 +1152,22 @@ impl CommunityInsurance {
                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn free_supply_51455(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn free_supply_53227(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok({
-                let __l = { self.total_supply_40445(ctx)? };
+                let __l = { self.total_supply_40550(ctx)? };
                 let __r = self.total_locked_shares.clone();
                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn _update_51659(
+    pub fn _update_53431(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1170,7 +1192,7 @@ impl CommunityInsurance {
                 if !(comparison::ge(
                     &{
                         let __arg_0 = from.clone();
-                        self.balance_of_40458(ctx, __arg_0)?
+                        self.balance_of_40563(ctx, __arg_0)?
                     },
                     &{
                         let __l = locked.clone();
@@ -1186,8 +1208,8 @@ impl CommunityInsurance {
                     ));
                 };
             }
-            self.__ERC20__update_40679(ctx, from.clone(), to.clone(), value.clone())?;
-            let mut totalFree: Value = { self.free_supply_51455(ctx)? };
+            self.__ERC20__update_40784(ctx, from.clone(), to.clone(), value.clone())?;
+            let mut totalFree: Value = { self.free_supply_53227(ctx)? };
             if (Value::Bool(
                 (comparison::eq(&from.clone(), &to.clone())).is_true()
                     && (comparison::ne(
@@ -1206,7 +1228,7 @@ impl CommunityInsurance {
                 let mut free: Value = {
                     let __l = {
                         let __arg_0 = from.clone();
-                        self.balance_of_40458(ctx, __arg_0)?
+                        self.balance_of_40563(ctx, __arg_0)?
                     };
                     let __r = (mapping::value_mapping_get(
                         &self.withdraw_requests.clone(),
@@ -1257,7 +1279,7 @@ impl CommunityInsurance {
                     &originalShares.clone(),
                     &{
                         let __arg_0 = from.clone();
-                        self.balance_of_40458(ctx, __arg_0)?
+                        self.balance_of_40563(ctx, __arg_0)?
                     },
                     false,
                 ))
@@ -1267,34 +1289,24 @@ impl CommunityInsurance {
                         let __l = originalShares.clone();
                         let __r = {
                             let __arg_0 = from.clone();
-                            self.balance_of_40458(ctx, __arg_0)?
+                            self.balance_of_40563(ctx, __arg_0)?
                         };
                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                     };
                     self.total_locked_shares = {
+                        let __lhs = self.total_locked_shares.clone();
                         let __rhs = delta.clone();
-                        arithmetic::sub(
-                            ctx,
-                            &self.total_locked_shares.clone(),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     {
                         let __val = {
+                            let __lhs = (mapping::value_mapping_get(
+                                &self.withdraw_requests,
+                                &from.clone(),
+                            ))
+                            .get_field("shares");
                             let __rhs = delta.clone();
-                            arithmetic::sub(
-                                ctx,
-                                &(mapping::value_mapping_get(
-                                    &self.withdraw_requests,
-                                    &from.clone(),
-                                ))
-                                .get_field("shares"),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         {
                             let mut __storage_val =
@@ -1316,7 +1328,7 @@ impl CommunityInsurance {
                     {
                         {
                             {
-                                let __val = Value::Tuple(Vec::new());
+                                let __val = Value::Default;
                                 mapping::value_mapping_set(
                                     &mut self.withdraw_requests,
                                     &from.clone(),
@@ -1331,7 +1343,7 @@ impl CommunityInsurance {
                     let __l = {
                         let __l = {
                             let __arg_0 = from.clone();
-                            self.balance_of_40458(ctx, __arg_0)?
+                            self.balance_of_40563(ctx, __arg_0)?
                         };
                         let __r = value.clone();
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
@@ -1375,7 +1387,7 @@ impl CommunityInsurance {
                     let __l = {
                         let __l = {
                             let __arg_0 = to.clone();
-                            self.balance_of_40458(ctx, __arg_0)?
+                            self.balance_of_40563(ctx, __arg_0)?
                         };
                         let __r = (mapping::value_mapping_get(
                             &self.withdraw_requests.clone(),
@@ -1414,33 +1426,39 @@ impl CommunityInsurance {
         }
         Ok(())
     }
-    pub fn factory_61694(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_63466(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_factory());
+        Ok(Value::Default)
     }
-    pub fn reward_distributor_61700(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn reward_distributor_63472(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_reward_distributor());
+        Ok(Value::Default)
     }
-    pub fn withdraw_delay_61705(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdraw_delay_63477(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_withdraw_delay());
+        Ok(Value::Default)
     }
-    pub fn minimal_withdraw_61710(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn minimal_withdraw_63482(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_minimal_withdraw());
+        Ok(Value::Default)
     }
-    pub fn supported_assets_61718(
+    pub fn supported_assets_63490(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_supported_assets(index));
+        Ok(Value::Default)
     }
-    pub fn is_supported_61726(
+    pub fn is_supported_63498(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_is_supported(token));
+        Ok(Value::Default)
     }
-    pub fn withdraw_requests_61735(
+    pub fn withdraw_requests_63507(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -1450,23 +1468,25 @@ impl CommunityInsurance {
         return Ok(self.__get_withdraw_requests(user));
         Ok(Value::Tuple(vec![shares, timestamp]))
     }
-    pub fn total_locked_shares_61740(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_locked_shares_63512(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_total_locked_shares());
+        Ok(Value::Default)
     }
-    pub fn internal_balance_61748(
+    pub fn internal_balance_63520(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_internal_balance(token));
+        Ok(Value::Default)
     }
-    pub fn __ICommunityInsurance_total_assets_61754(
+    pub fn __ICommunityInsurance_total_assets_63526(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
     }
-    pub fn __ICommunityInsurance_free_balance_of_61761(
+    pub fn __ICommunityInsurance_free_balance_of_63533(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -1476,13 +1496,13 @@ impl CommunityInsurance {
             "freeBalanceOf"
         )));
     }
-    pub fn __ICommunityInsurance_free_supply_61766(
+    pub fn __ICommunityInsurance_free_supply_63538(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "freeSupply")));
     }
-    pub fn __ICommunityInsurance_deposit_61772(
+    pub fn __ICommunityInsurance_deposit_63544(
         &mut self,
         ctx: &mut ExecCtx,
         mut amounts: Value,
@@ -1490,7 +1510,7 @@ impl CommunityInsurance {
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(())
     }
-    pub fn __ICommunityInsurance_request_withdraw_61777(
+    pub fn __ICommunityInsurance_request_withdraw_63549(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1501,7 +1521,7 @@ impl CommunityInsurance {
         )));
         Ok(())
     }
-    pub fn __ICommunityInsurance_complete_withdraw_61780(
+    pub fn __ICommunityInsurance_complete_withdraw_63552(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
@@ -1511,7 +1531,7 @@ impl CommunityInsurance {
         )));
         Ok(())
     }
-    pub fn __ICommunityInsurance_liquidate_bad_debt_61795(
+    pub fn __ICommunityInsurance_liquidate_bad_debt_63567(
         &mut self,
         ctx: &mut ExecCtx,
         mut manager: Value,
@@ -1526,23 +1546,25 @@ impl CommunityInsurance {
         )));
         Ok(Value::Tuple(vec![collateralShares, receivedAmount]))
     }
-    pub fn name_40418(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_40427(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn decimals_40436(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1552,16 +1574,18 @@ impl CommunityInsurance {
                 U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn total_supply_40445(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_40458(
+    pub fn balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -1575,8 +1599,9 @@ impl CommunityInsurance {
                 &account.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_40482(
+    pub fn transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -1586,17 +1611,18 @@ impl CommunityInsurance {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn allowance_40499(
+    pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1611,8 +1637,9 @@ impl CommunityInsurance {
                 &spender.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_40523(
+    pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -1622,17 +1649,18 @@ impl CommunityInsurance {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._approve_40763(ctx, __arg_0, __arg_1, __arg_2)?
+                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_40555(
+    pub fn transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1643,23 +1671,24 @@ impl CommunityInsurance {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut spender: Value = { self._msg_sender_43343(ctx)? };
+            let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn _transfer_40602(
+    pub fn _transfer_40707(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1704,12 +1733,12 @@ impl CommunityInsurance {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._update_51659(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_53431(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn __ERC20__update_40679(
+    pub fn __ERC20__update_40784(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1726,14 +1755,9 @@ impl CommunityInsurance {
             .is_true()
             {
                 self.__ERC20__total_supply = {
+                    let __lhs = self.__ERC20__total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &self.__ERC20__total_supply.clone(),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
             } else {
                 let mut fromBalance: Value =
@@ -1774,14 +1798,9 @@ impl CommunityInsurance {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     self.__ERC20__total_supply = {
+                        let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
-                        arithmetic::sub(
-                            ctx,
-                            &self.__ERC20__total_supply.clone(),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -1791,17 +1810,12 @@ impl CommunityInsurance {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC20__balances.clone(),
+                                &to.clone(),
+                            );
                             let __rhs = value.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC20__balances.clone(),
-                                    &to.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC20__balances,
@@ -1812,11 +1826,16 @@ impl CommunityInsurance {
                     ctx.arith_mode = __saved_arith;
                 }
             }
-            self.emit_transfer_40884(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _mint_40712(
+    pub fn _mint_40817(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -1847,12 +1866,12 @@ impl CommunityInsurance {
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
-                self._update_51659(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_53431(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _burn_40745(
+    pub fn _burn_40850(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -1883,12 +1902,12 @@ impl CommunityInsurance {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = value.clone();
-                self._update_51659(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_53431(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40763(
+    pub fn _approve_40868(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1904,12 +1923,12 @@ impl CommunityInsurance {
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40823(
+    pub fn _approve_40928(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1952,21 +1971,26 @@ impl CommunityInsurance {
                 ));
             }
             {
-                let __k0_115 = owner.clone();
-                let __k1_116 = spender.clone();
-                let mut __t0_117 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_115);
+                let __k0_56 = owner.clone();
+                let __k1_57 = spender.clone();
+                let mut __t0_58 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_56);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_117, &__k1_116, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_115, __t0_117);
+                mapping::value_mapping_set(&mut __t0_58, &__k1_57, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_56, __t0_58);
             };
             if (emitEvent.clone()).is_true() {
-                self.emit_approval_40893(ctx, &owner.clone(), &spender.clone(), &value.clone());
+                {
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = spender.clone();
+                    let __emit_arg_2 = value.clone();
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                }
             }
         }
         Ok(())
     }
-    pub fn _spend_allowance_40871(
+    pub fn _spend_allowance_40976(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1980,7 +2004,7 @@ impl CommunityInsurance {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
-                self.allowance_40499(ctx, __arg_0, __arg_1)?
+                self.allowance_40604(ctx, __arg_0, __arg_1)?
             };
             if (comparison::lt(
                 &currentAllowance.clone(),
@@ -2007,7 +2031,7 @@ impl CommunityInsurance {
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __arg_3 = Value::Bool(false);
-                        self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -2015,26 +2039,26 @@ impl CommunityInsurance {
         }
         Ok(())
     }
-    pub fn __IERC20Metadata_name_41657(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC20Metadata_symbol_41663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC20Metadata_decimals_41669(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
-    pub fn __IERC20_total_supply_40899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
-    pub fn __IERC20_balance_of_40907(
+    pub fn __IERC20_balance_of_41012(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
-    pub fn __IERC20_transfer_40917(
+    pub fn __IERC20_transfer_41022(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2042,7 +2066,7 @@ impl CommunityInsurance {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
-    pub fn __IERC20_allowance_40927(
+    pub fn __IERC20_allowance_41032(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2050,7 +2074,7 @@ impl CommunityInsurance {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
-    pub fn __IERC20_approve_40937(
+    pub fn __IERC20_approve_41042(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -2058,7 +2082,7 @@ impl CommunityInsurance {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
-    pub fn __IERC20_transfer_from_40949(
+    pub fn __IERC20_transfer_from_41054(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2070,23 +2094,25 @@ impl CommunityInsurance {
             "transferFrom"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -2096,6 +2122,7 @@ impl CommunityInsurance {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_ERC20INSUFFICIENTBALANCE() -> [u8; 4] {
         abi::function_selector("ERC20InsufficientBalance(address,uint256,uint256)")
@@ -2115,7 +2142,7 @@ impl CommunityInsurance {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40884(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -2124,7 +2151,7 @@ impl CommunityInsurance {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_40893(
+    pub fn emit_approval_40998(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -2155,7 +2182,12 @@ impl CommunityInsurance {
         self.total_locked_shares.clone()
     }
     pub fn __get_supported_assets(&self, __key0: Value) -> Value {
-        array::value_array_get(&self.supported_assets.clone(), &__key0).unwrap_or(Value::Default)
+        array::value_array_get(
+            &self.supported_assets.clone(),
+            &__key0,
+            &mut sol_sym_engine::memory::Memory::default(),
+        )
+        .unwrap_or(Value::Default)
     }
     pub fn __get_is_supported(&self, __key0: Value) -> Value {
         mapping::value_mapping_get(&self.is_supported.clone(), &__key0)
@@ -2177,25 +2209,25 @@ impl CommunityInsurance {
         let __params = &__calldata[4..];
         match __selector {
             [1u8, 225u8, 209u8, 20u8] => {
-                let __result = self.total_assets_50891(ctx)?;
+                let __result = self.total_assets_52663(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [89u8, 139u8, 142u8, 113u8] => {
                 let __types = vec![abi::AbiType::Array(Box::new(abi::AbiType::Uint(256u16)))];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.deposit_51034(ctx, __p0)?;
+                self.deposit_52806(ctx, __p0)?;
                 Ok(vec![])
             }
             [116u8, 84u8, 0u8, 201u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.request_withdraw_51094(ctx, __p0)?;
+                self.request_withdraw_52866(ctx, __p0)?;
                 Ok(vec![])
             }
             [247u8, 86u8, 250u8, 33u8] => {
-                self.complete_withdraw_51207(ctx)?;
+                self.complete_withdraw_52979(ctx)?;
                 Ok(vec![])
             }
             [2u8, 100u8, 99u8, 243u8] => {
@@ -2208,18 +2240,18 @@ impl CommunityInsurance {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.liquidate_bad_debt_51425(ctx, __p0, __p1, __p2)?;
+                let __result = self.liquidate_bad_debt_53197(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [84u8, 62u8, 153u8, 84u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.free_balance_of_51443(ctx, __p0)?;
+                let __result = self.free_balance_of_53215(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [36u8, 166u8, 171u8, 12u8] => {
-                let __result = self.free_supply_51455(ctx)?;
+                let __result = self.free_supply_53227(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [196u8, 90u8, 1u8, 85u8] => {
@@ -2271,26 +2303,26 @@ impl CommunityInsurance {
                 Ok(abi::abi_encode_return(&__result))
             }
             [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_40418(ctx)?;
+                let __result = self.name_40523(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_40427(ctx)?;
+                let __result = self.symbol_40532(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [49u8, 60u8, 229u8, 103u8] => {
-                let __result = self.decimals_40436(ctx)?;
+                let __result = self.decimals_40541(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_40445(ctx)?;
+                let __result = self.total_supply_40550(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [112u8, 160u8, 130u8, 49u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_40458(ctx, __p0)?;
+                let __result = self.balance_of_40563(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [169u8, 5u8, 156u8, 187u8] => {
@@ -2298,7 +2330,7 @@ impl CommunityInsurance {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_40482(ctx, __p0, __p1)?;
+                let __result = self.transfer_40587(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [221u8, 98u8, 237u8, 62u8] => {
@@ -2306,7 +2338,7 @@ impl CommunityInsurance {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.allowance_40499(ctx, __p0, __p1)?;
+                let __result = self.allowance_40604(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -2314,7 +2346,7 @@ impl CommunityInsurance {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_40523(ctx, __p0, __p1)?;
+                let __result = self.approve_40628(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -2327,7 +2359,7 @@ impl CommunityInsurance {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_40555(ctx, __p0, __p1, __p2)?;
+                let __result = self.transfer_from_40660(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             _ => Err(Revert::error("unknown selector")),
@@ -2396,14 +2428,14 @@ impl Default for CommunityInsurance {
     }
 }
 pub struct CommunityInsuranceApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for CommunityInsuranceApi {
     type Handler = CommunityInsurance;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -2428,8 +2460,8 @@ impl CommunityInsuranceApi {
     }
     pub fn liquidate_bad_debt(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<(U256, U256)> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -2443,7 +2475,10 @@ impl CommunityInsuranceApi {
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn free_balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn free_balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "freeBalanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -2452,11 +2487,13 @@ impl CommunityInsuranceApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "freeSupply()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "factory()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn reward_distributor(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn reward_distributor(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "rewardDistributor()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -2468,19 +2505,25 @@ impl CommunityInsuranceApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "minimalWithdraw()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn supported_assets(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn supported_assets(
+        &self,
+        p0: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "supportedAssets(uint256)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn is_supported(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn is_supported(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "isSupported(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn withdraw_requests(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<WithdrawRequest::Returns> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "withdrawRequests(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
@@ -2490,7 +2533,10 @@ impl CommunityInsuranceApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "totalLockedShares()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn internal_balance(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn internal_balance(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "internalBalance(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -2511,12 +2557,19 @@ impl CommunityInsuranceApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "totalSupply()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn transfer(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2526,8 +2579,8 @@ impl CommunityInsuranceApi {
     }
     pub fn allowance(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
             .args(vec![
@@ -2536,7 +2589,11 @@ impl CommunityInsuranceApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2546,8 +2603,8 @@ impl CommunityInsuranceApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(

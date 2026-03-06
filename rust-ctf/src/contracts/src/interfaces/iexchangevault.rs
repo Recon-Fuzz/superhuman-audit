@@ -51,38 +51,44 @@ impl IExchangeVault {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn fee_recipient_61965(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn fee_recipient_63737(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "feeRecipient"
         )));
+        Ok(Value::Default)
     }
-    pub fn fee_61970(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn fee_63742(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "fee")));
+        Ok(Value::Default)
     }
-    pub fn global_swap_fee_61975(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn global_swap_fee_63747(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "globalSwapFee"
         )));
+        Ok(Value::Default)
     }
-    pub fn percent_divisor_61980(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn percent_divisor_63752(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "PERCENT_DIVISOR"
         )));
+        Ok(Value::Default)
     }
-    pub fn max_fee_61985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_fee_63757(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "MAX_FEE")));
+        Ok(Value::Default)
     }
-    pub fn accrued_fees_61993(
+    pub fn accrued_fees_63765(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "accruedFees")));
+        Ok(Value::Default)
     }
-    pub fn is_pool_registered_62001(
+    pub fn is_pool_registered_63773(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -91,8 +97,9 @@ impl IExchangeVault {
             "not implemented: {}",
             "isPoolRegistered"
         )));
+        Ok(Value::Default)
     }
-    pub fn get_pool_tokens_62011(
+    pub fn get_pool_tokens_63783(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -101,8 +108,9 @@ impl IExchangeVault {
             "not implemented: {}",
             "getPoolTokens"
         )));
+        Ok(Value::Default)
     }
-    pub fn pool_balances_62022(
+    pub fn pool_balances_63794(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -112,23 +120,26 @@ impl IExchangeVault {
             "not implemented: {}",
             "poolBalances"
         )));
+        Ok(Value::Default)
     }
-    pub fn total_supply_62030(
+    pub fn total_supply_63802(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
+        Ok(Value::Default)
     }
-    pub fn balance_of_62040(
+    pub fn balance_of_63812(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
+        Ok(Value::Default)
     }
-    pub fn allowance_62052(
+    pub fn allowance_63824(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -136,27 +147,30 @@ impl IExchangeVault {
         mut spender: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
+        Ok(Value::Default)
     }
-    pub fn token_delta_62060(
+    pub fn token_delta_63832(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "tokenDelta")));
+        Ok(Value::Default)
     }
-    pub fn set_fee_62065(&mut self, ctx: &mut ExecCtx, mut newFee: Value) -> EngineResult<()> {
+    pub fn set_fee_63837(&mut self, ctx: &mut ExecCtx, mut newFee: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "setFee")));
         Ok(())
     }
-    pub fn settle_62075(
+    pub fn settle_63847(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
         mut credit: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "settle")));
+        Ok(Value::Default)
     }
-    pub fn send_to_62085(
+    pub fn send_to_63857(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -166,7 +180,7 @@ impl IExchangeVault {
         return Err(Revert::error(format!("not implemented: {}", "sendTo")));
         Ok(())
     }
-    pub fn register_pool_62095(
+    pub fn register_pool_63867(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -178,7 +192,7 @@ impl IExchangeVault {
         )));
         Ok(())
     }
-    pub fn add_liquidity_to_pool_62106(
+    pub fn add_liquidity_to_pool_63878(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -191,7 +205,7 @@ impl IExchangeVault {
         )));
         Ok(())
     }
-    pub fn remove_liquidity_from_pool_62116(
+    pub fn remove_liquidity_from_pool_63888(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -204,7 +218,7 @@ impl IExchangeVault {
         )));
         Ok(())
     }
-    pub fn swap_in_pool_62134(
+    pub fn swap_in_pool_63906(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -217,7 +231,7 @@ impl IExchangeVault {
         return Err(Revert::error(format!("not implemented: {}", "swapInPool")));
         Ok(outputAmount)
     }
-    pub fn approve_62146(
+    pub fn approve_63918(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -225,8 +239,9 @@ impl IExchangeVault {
         mut amount: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
+        Ok(Value::Default)
     }
-    pub fn transfer_62158(
+    pub fn transfer_63930(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -234,8 +249,9 @@ impl IExchangeVault {
         mut amount: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
+        Ok(Value::Default)
     }
-    pub fn transfer_from_62172(
+    pub fn transfer_from_63944(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -247,13 +263,14 @@ impl IExchangeVault {
             "not implemented: {}",
             "transferFrom"
         )));
+        Ok(Value::Default)
     }
-    pub fn unlock_62179(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<Value> {
+    pub fn unlock_63951(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<Value> {
         let mut result = Value::Bytes(Vec::new());
         return Err(Revert::error(format!("not implemented: {}", "unlock")));
         Ok(result)
     }
-    pub fn redeem_fees_62187(
+    pub fn redeem_fees_63959(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -262,7 +279,7 @@ impl IExchangeVault {
         return Err(Revert::error(format!("not implemented: {}", "redeemFees")));
         Ok(())
     }
-    pub fn emit_lp_minted_62196(
+    pub fn emit_lp_minted_63968(
         &self,
         ctx: &mut ExecCtx,
         pool: &Value,
@@ -277,7 +294,7 @@ impl IExchangeVault {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_lp_burned_62205(
+    pub fn emit_lp_burned_63977(
         &self,
         ctx: &mut ExecCtx,
         pool: &Value,
@@ -292,7 +309,7 @@ impl IExchangeVault {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_lp_transfer_62216(
+    pub fn emit_lp_transfer_63988(
         &self,
         ctx: &mut ExecCtx,
         pool: &Value,
@@ -312,7 +329,7 @@ impl IExchangeVault {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_lp_approval_62227(
+    pub fn emit_lp_approval_63999(
         &self,
         ctx: &mut ExecCtx,
         pool: &Value,

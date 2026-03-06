@@ -143,7 +143,7 @@ impl Lottery {
             withdrawal_request_time: Value::uint(256u16, U256::ZERO),
             withdrawal_requested: Value::Bool(false),
             solved_challenges: mapping::value_mapping_default(),
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             __ERC721__name: Value::String(String::new()),
             __ERC721__symbol: Value::String(String::new()),
             __ERC721__owners: mapping::value_mapping_default(),
@@ -235,8 +235,13 @@ impl Lottery {
         mut _usdc: Value,
         mut _extension: Value,
     ) -> EngineResult<()> {
+        let mut name_ = Value::String("Lottery Ticket".to_string());
+        let mut symbol_ = Value::String("LOTTERY".to_string());
+        let mut owner_ = ctx.msg_sender();
+        let mut name_ = Value::String("Lottery Ticket".to_string());
+        let mut symbol_ = Value::String("LOTTERY".to_string());
+        let mut initialOwner = ctx.msg_sender();
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -258,22 +263,17 @@ impl Lottery {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
         {
-            let mut name_ = Value::String("Lottery Ticket".to_string());
-            let mut symbol_ = Value::String("LOTTERY".to_string());
             {
                 self.__ERC721__name = name_.clone();
                 self.__ERC721__symbol = symbol_.clone();
             }
         }
         {
-            let mut name_ = Value::String("Lottery Ticket".to_string());
-            let mut symbol_ = Value::String("LOTTERY".to_string());
-            let mut owner_ = ctx.msg_sender();
             {}
         }
         {
@@ -296,7 +296,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn deposit_liquidity_60021(
+    pub fn deposit_liquidity_61793(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -307,7 +307,7 @@ impl Lottery {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !({
@@ -346,15 +346,16 @@ impl Lottery {
                         ));
                     };
                     self.liquidity = {
+                        let __lhs = self.liquidity.clone();
                         let __rhs = amount.clone();
-                        arithmetic::add(ctx, &self.liquidity.clone(), &__rhs, 256u16, false)?
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn request_withdrawal_60042(
+    pub fn request_withdrawal_61814(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -365,7 +366,7 @@ impl Lottery {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     self.pending_withdrawal_amount = amount.clone();
@@ -376,14 +377,14 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn execute_withdrawal_60089(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn execute_withdrawal_61861(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(self.withdrawal_requested.clone()).is_true() {
@@ -415,8 +416,9 @@ impl Lottery {
                         Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
                     self.withdrawal_requested = Value::Bool(false);
                     self.liquidity = {
+                        let __lhs = self.liquidity.clone();
                         let __rhs = amount.clone();
-                        arithmetic::sub(ctx, &self.liquidity.clone(), &__rhs, 256u16, false)?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     if !({
                         let __target = (self.usdc.clone()).to_address();
@@ -454,7 +456,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn add_commitment_60103(
+    pub fn add_commitment_61875(
         &mut self,
         ctx: &mut ExecCtx,
         mut commitment: Value,
@@ -465,11 +467,12 @@ impl Lottery {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
                         let _ = array::value_array_push(&mut self.commitments, commitment.clone());
+                        array::sync_push_to_storage(ctx, &self.commitments.clone(), U256::from(4));
                         Value::Default
                     };
                 }
@@ -477,7 +480,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn get_available_tickets_60114(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_available_tickets_61886(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -487,14 +490,18 @@ impl Lottery {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 };
                 let __r = self.next_commit_index.clone();
                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn purchase_ticket_60201(
+    pub fn purchase_ticket_61973(
         &mut self,
         ctx: &mut ExecCtx,
         mut userRandom: Value,
@@ -507,7 +514,7 @@ impl Lottery {
             if !(comparison::ge(
                 &self.liquidity.clone(),
                 &{
-                    let __l = { self.pending_max_winnings_60326(ctx)? };
+                    let __l = { self.pending_max_winnings_62098(ctx)? };
                     let __r = LotteryStorage::MAX_WINNING();
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 },
@@ -554,8 +561,9 @@ impl Lottery {
                 ));
             };
             self.liquidity = {
+                let __lhs = self.liquidity.clone();
                 let __rhs = self.ticket_price.clone();
-                arithmetic::add(ctx, &self.liquidity.clone(), &__rhs, 256u16, false)?
+                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
             };
             if !(comparison::lt(
                 &self.next_commit_index.clone(),
@@ -563,6 +571,9 @@ impl Lottery {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 false,
@@ -573,8 +584,11 @@ impl Lottery {
                     Value::String("No available commitments".to_string()).to_string_val(),
                 ));
             };
-            let mut commit: Value =
-                array::value_array_get(&self.commitments.clone(), &self.next_commit_index.clone())?;
+            let mut commit: Value = array::value_array_get(
+                &self.commitments.clone(),
+                &self.next_commit_index.clone(),
+                &mut ctx.mem,
+            )?;
             {
                 let __old_val = self.next_commit_index.clone();
                 let __new_val = arithmetic::increment(ctx, &__old_val, 256u16, false)?;
@@ -623,12 +637,12 @@ impl Lottery {
             {
                 let __arg_0 = ctx.msg_sender();
                 let __arg_1 = ticketId.clone();
-                self._mint_42754(ctx, __arg_0, __arg_1)?
+                self._mint_42890(ctx, __arg_0, __arg_1)?
             };
         }
         Ok(ticketId)
     }
-    pub fn reveal_random_60282(
+    pub fn reveal_random_62054(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -640,7 +654,7 @@ impl Lottery {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(Value::Bool(
@@ -738,7 +752,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn pending_max_winnings_60326(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pending_max_winnings_62098(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -799,8 +813,9 @@ impl Lottery {
                 arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn solve_mulmod15053_60341(
+    pub fn solve_mulmod15053_62113(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -818,12 +833,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("15053", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod18015_60356(
+    pub fn solve_mulmod18015_62128(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -841,12 +856,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("18015", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod19248_60371(
+    pub fn solve_mulmod19248_62143(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -864,12 +879,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("19248", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod25536_60386(
+    pub fn solve_mulmod25536_62158(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -887,12 +902,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("25536", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod28111_60401(
+    pub fn solve_mulmod28111_62173(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -910,12 +925,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("28111", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod30726_60416(
+    pub fn solve_mulmod30726_62188(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -933,12 +948,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("30726", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod34651_60431(
+    pub fn solve_mulmod34651_62203(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -956,12 +971,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("34651", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod38257_60446(
+    pub fn solve_mulmod38257_62218(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -979,12 +994,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("38257", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod44864_60461(
+    pub fn solve_mulmod44864_62233(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1002,12 +1017,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("44864", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod48351_60476(
+    pub fn solve_mulmod48351_62248(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1025,12 +1040,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("48351", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod53568_60491(
+    pub fn solve_mulmod53568_62263(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1048,12 +1063,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("53568", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod53604_60506(
+    pub fn solve_mulmod53604_62278(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1071,12 +1086,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("53604", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod61073_60521(
+    pub fn solve_mulmod61073_62293(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1094,12 +1109,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("61073", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod63592_60536(
+    pub fn solve_mulmod63592_62308(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1117,12 +1132,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("63592", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod68324_60551(
+    pub fn solve_mulmod68324_62323(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1140,12 +1155,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("68324", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod69175_60566(
+    pub fn solve_mulmod69175_62338(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1163,12 +1178,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("69175", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod72570_60581(
+    pub fn solve_mulmod72570_62353(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1186,12 +1201,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("72570", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod74676_60596(
+    pub fn solve_mulmod74676_62368(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1209,12 +1224,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("74676", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod77566_60611(
+    pub fn solve_mulmod77566_62383(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1232,12 +1247,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("77566", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod79137_60626(
+    pub fn solve_mulmod79137_62398(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1255,12 +1270,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("79137", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod79579_60641(
+    pub fn solve_mulmod79579_62413(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1278,12 +1293,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("79579", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod81474_60656(
+    pub fn solve_mulmod81474_62428(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1301,12 +1316,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("81474", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod82984_60671(
+    pub fn solve_mulmod82984_62443(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1324,12 +1339,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("82984", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn solve_mulmod85887_60686(
+    pub fn solve_mulmod85887_62458(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1347,13 +1362,12 @@ impl Lottery {
                     256u16,
                     U256::from_str_radix("85887", 10).unwrap_or(U256::ZERO),
                 );
-                self._solve_mulmod_internal_60912(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
     pub fn __fallback(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        let mut __mem = sol_sym_engine::memory::Memory::new();
         {
             if !(comparison::ne(
                 &cast::uint_to_address(&(self.extension.clone()))?,
@@ -1367,7 +1381,7 @@ impl Lottery {
                     Value::String("Extension not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_142 = {
+            let __tup_15 = {
                 let __target = (cast::uint_to_address(&(self.extension.clone()))?).to_address();
                 let __calldata = (Value::Bytes(ctx.msg.data.clone())).to_bytes();
                 let __result = calls::external_call(
@@ -1382,37 +1396,44 @@ impl Lottery {
                     Value::Bytes(__result.return_data),
                 ])
             };
-            let mut success = __tup_142.tuple_get(0usize);
-            let mut returnData = __tup_142.tuple_get(1usize);
+            let mut success = __tup_15.tuple_get(0usize);
+            let mut returnData = __tup_15.tuple_get(1usize);
             {
-                let mut returnData: U256 = {
-                    let __bytes_data = returnData.to_bytes();
-                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                    let __ptr = if __ptr.is_zero() {
-                        U256::from(0x80u64)
-                    } else {
-                        __ptr
-                    };
-                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
-                    __mem.write_bytes(
-                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                        &__bytes_data,
-                    );
-                    let __new_fp =
-                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                    __ptr
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                returnData = match &returnData {
+                    Value::Uint { .. } => returnData.clone(),
+                    _ => {
+                        let __bytes_data = returnData.to_bytes();
+                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                        let __ptr = if __ptr.is_zero() {
+                            U256::from(0x80u64)
+                        } else {
+                            __ptr
+                        };
+                        yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
+                        __mem.write_bytes(
+                            (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                            &__bytes_data,
+                        );
+                        let __new_fp = __ptr
+                            + U256::from(32u64)
+                            + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                        Value::uint(256u16, __ptr)
+                    }
                 };
                 {
                     let mut size: U256 = {
-                        let __yul_arg_0 = returnData;
+                        let __yul_arg_0 = returnData.to_u256();
                         yul_ops::mload(&mut __mem, __yul_arg_0)
                     };
-                    let mut ptr: U256 =
-                        yul_ops::add(returnData, U256::from_str_radix("20", 16).unwrap());
+                    let mut ptr: U256 = yul_ops::add(
+                        returnData.to_u256(),
+                        U256::from_str_radix("20", 16).unwrap(),
+                    );
                     {
-                        let __sw_144 = success.to_u256();
-                        if __sw_144 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
+                        let __sw_17 = success.to_u256();
+                        if __sw_17 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
                             {
                                 let __yul_arg_0 = ptr;
                                 let __yul_arg_1 = size;
@@ -1428,17 +1449,19 @@ impl Lottery {
                                 {
                                     let _ =
                                         yul_ops::yul_return(&mut __mem, __yul_arg_0, __yul_arg_1);
+                                    ctx.mem = __mem;
                                     return Ok(());
                                 }
                             };
                         }
                     }
                 }
+                ctx.mem = __mem;
             }
         }
         Ok(())
     }
-    pub fn __ILottery_deposit_liquidity_63217(
+    pub fn __ILottery_deposit_liquidity_64989(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -1449,7 +1472,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_request_withdrawal_63222(
+    pub fn __ILottery_request_withdrawal_64994(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -1460,14 +1483,14 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_execute_withdrawal_63225(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn __ILottery_execute_withdrawal_64997(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "executeWithdrawal"
         )));
         Ok(())
     }
-    pub fn __ILottery_add_commitment_63230(
+    pub fn __ILottery_add_commitment_65002(
         &mut self,
         ctx: &mut ExecCtx,
         mut commitment: Value,
@@ -1478,7 +1501,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_purchase_ticket_63237(
+    pub fn __ILottery_purchase_ticket_65009(
         &mut self,
         ctx: &mut ExecCtx,
         mut userRandom: Value,
@@ -1490,7 +1513,7 @@ impl Lottery {
         )));
         Ok(ticketId)
     }
-    pub fn __ILottery_reveal_random_63244(
+    pub fn __ILottery_reveal_random_65016(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1502,7 +1525,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_pending_max_winnings_63249(
+    pub fn __ILottery_pending_max_winnings_65021(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
@@ -1511,7 +1534,7 @@ impl Lottery {
             "pendingMaxWinnings"
         )));
     }
-    pub fn __ILottery_get_available_tickets_63254(
+    pub fn __ILottery_get_available_tickets_65026(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
@@ -1520,7 +1543,7 @@ impl Lottery {
             "getAvailableTickets"
         )));
     }
-    pub fn __ILottery_solve_mulmod15053_63261(
+    pub fn __ILottery_solve_mulmod15053_65033(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1532,7 +1555,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod18015_63268(
+    pub fn __ILottery_solve_mulmod18015_65040(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1544,7 +1567,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod19248_63275(
+    pub fn __ILottery_solve_mulmod19248_65047(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1556,7 +1579,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod25536_63282(
+    pub fn __ILottery_solve_mulmod25536_65054(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1568,7 +1591,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod28111_63289(
+    pub fn __ILottery_solve_mulmod28111_65061(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1580,7 +1603,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod30726_63296(
+    pub fn __ILottery_solve_mulmod30726_65068(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1592,7 +1615,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod34651_63303(
+    pub fn __ILottery_solve_mulmod34651_65075(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1604,7 +1627,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod38257_63310(
+    pub fn __ILottery_solve_mulmod38257_65082(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1616,7 +1639,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod44864_63317(
+    pub fn __ILottery_solve_mulmod44864_65089(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1628,7 +1651,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod48351_63324(
+    pub fn __ILottery_solve_mulmod48351_65096(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1640,7 +1663,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod53568_63331(
+    pub fn __ILottery_solve_mulmod53568_65103(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1652,7 +1675,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod53604_63338(
+    pub fn __ILottery_solve_mulmod53604_65110(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1664,7 +1687,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod61073_63345(
+    pub fn __ILottery_solve_mulmod61073_65117(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1676,7 +1699,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod63592_63352(
+    pub fn __ILottery_solve_mulmod63592_65124(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1688,7 +1711,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod68324_63359(
+    pub fn __ILottery_solve_mulmod68324_65131(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1700,7 +1723,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod69175_63366(
+    pub fn __ILottery_solve_mulmod69175_65138(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1712,7 +1735,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod72570_63373(
+    pub fn __ILottery_solve_mulmod72570_65145(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1724,7 +1747,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod74676_63380(
+    pub fn __ILottery_solve_mulmod74676_65152(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1736,7 +1759,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod77566_63387(
+    pub fn __ILottery_solve_mulmod77566_65159(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1748,7 +1771,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod79137_63394(
+    pub fn __ILottery_solve_mulmod79137_65166(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1760,7 +1783,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod79579_63401(
+    pub fn __ILottery_solve_mulmod79579_65173(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1772,7 +1795,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod81474_63408(
+    pub fn __ILottery_solve_mulmod81474_65180(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1784,7 +1807,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod82984_63415(
+    pub fn __ILottery_solve_mulmod82984_65187(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1796,7 +1819,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery_solve_mulmod85887_63422(
+    pub fn __ILottery_solve_mulmod85887_65194(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1808,11 +1831,11 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __ILottery__unnamed_63425(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn __ILottery__unnamed_65197(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "")));
         Ok(())
     }
-    pub fn get_base_prize_60782(
+    pub fn get_base_prize_62554(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1845,8 +1868,9 @@ impl Lottery {
                     .get_field("randomComponent"),
             );
         }
+        Ok(Value::Default)
     }
-    pub fn _solve_mulmod_internal_60912(
+    pub fn _solve_mulmod_internal_62684(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -1861,7 +1885,7 @@ impl Lottery {
             if !(comparison::eq(
                 &{
                     let __arg_0 = ticketId.clone();
-                    self.owner_of_42276(ctx, __arg_0)?
+                    self.owner_of_42412(ctx, __arg_0)?
                 },
                 &ctx.msg_sender(),
             ))
@@ -1922,7 +1946,7 @@ impl Lottery {
             };
             let mut basePrize: Value = {
                 let __arg_0 = ticketId.clone();
-                self.get_base_prize_60782(ctx, __arg_0)?
+                self.get_base_prize_62554(ctx, __arg_0)?
             };
             let mut skillBonus: Value = if (comparison::eq(
                 &{
@@ -1988,8 +2012,9 @@ impl Lottery {
                 };
             };
             self.liquidity = {
+                let __lhs = self.liquidity.clone();
                 let __rhs = prize.clone();
-                arithmetic::sub(ctx, &self.liquidity.clone(), &__rhs, 256u16, false)?
+                arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
             };
             if !({
                 let __target = (self.usdc.clone()).to_address();
@@ -2023,12 +2048,12 @@ impl Lottery {
             };
             {
                 let __arg_0 = ticketId.clone();
-                self._burn_42832(ctx, __arg_0)?
+                self._burn_42968(ctx, __arg_0)?
             };
         }
         Ok(())
     }
-    pub fn __ILotteryCommon_get_base_prize_63439(
+    pub fn __ILotteryCommon_get_base_prize_65211(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -2038,7 +2063,7 @@ impl Lottery {
             "getBasePrize"
         )));
     }
-    pub fn supports_interface_42235(
+    pub fn supports_interface_42371(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -2075,12 +2100,13 @@ impl Lottery {
                         .is_true(),
                 ))
                 .is_true()
-                    || (self.__ERC165_supports_interface_44907(ctx, interfaceId.clone())?)
+                    || (self.__ERC165_supports_interface_46643(ctx, interfaceId.clone())?)
                         .is_true(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_42263(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+    pub fn balance_of_42399(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -2105,35 +2131,39 @@ impl Lottery {
                 &owner.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn owner_of_42276(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
+    pub fn owner_of_42412(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok({
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn name_42285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_42421(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC721__name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_42294(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_42430(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC721__symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn token_uri_42330(
+    pub fn token_uri_42466(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -2144,15 +2174,18 @@ impl Lottery {
         {
             {
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             };
-            let mut baseURI: Value = { self._base_uri_42339(ctx)? };
+            let mut baseURI: Value = { self._base_uri_42475(ctx)? };
             return Ok(
                 if (comparison::gt(
                     &match &baseURI.clone() {
                         Value::Array(a) => Value::uint(256, U256::from(a.len())),
                         Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                         Value::String(s) => Value::uint(256, U256::from(s.len())),
+                        Value::Uint { val, .. } if !val.is_zero() => {
+                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                        }
                         _ => Value::uint(256, U256::ZERO),
                     },
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -2166,7 +2199,7 @@ impl Lottery {
                         __result.extend_from_slice(
                             &({
                                 let __arg_0 = tokenId.clone();
-                                Strings::to_string_43596(ctx, __arg_0)?
+                                Strings::to_string_45203(ctx, __arg_0)?
                             })
                             .to_bytes(),
                         );
@@ -2177,16 +2210,18 @@ impl Lottery {
                 },
             );
         }
+        Ok(Value::Default)
     }
-    pub fn _base_uri_42339(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _base_uri_42475(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::String("".to_string()));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_42355(
+    pub fn approve_42491(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2199,13 +2234,13 @@ impl Lottery {
             {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_43343(ctx)? };
-                self._approve_42958(ctx, __arg_0, __arg_1, __arg_2)?
+                let __arg_2 = { self._msg_sender_44295(ctx)? };
+                self._approve_43094(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn get_approved_42372(
+    pub fn get_approved_42508(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -2216,15 +2251,16 @@ impl Lottery {
         {
             {
                 let __arg_0 = tokenId.clone();
-                self._require_owned_43090(ctx, __arg_0)?
+                self._require_owned_43241(ctx, __arg_0)?
             };
             return Ok({
                 let __arg_0 = tokenId.clone();
-                self._get_approved_42525(ctx, __arg_0)?
+                self._get_approved_42661(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn set_approval_for_all_42388(
+    pub fn set_approval_for_all_42524(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -2235,15 +2271,15 @@ impl Lottery {
         }
         {
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = operator.clone();
                 let __arg_2 = approved.clone();
-                self._set_approval_for_all_43061(ctx, __arg_0, __arg_1, __arg_2)?
+                self._set_approval_for_all_43212(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn is_approved_for_all_42405(
+    pub fn is_approved_for_all_42541(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2261,8 +2297,9 @@ impl Lottery {
                 &operator.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_42451(
+    pub fn transfer_from_42587(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2291,8 +2328,8 @@ impl Lottery {
             let mut previousOwner: Value = {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_43343(ctx)? };
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                let __arg_2 = { self._msg_sender_44295(ctx)? };
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
                 return Err(abi::encode_custom_error(
@@ -2303,7 +2340,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn safe_transfer_from_42469(
+    pub fn safe_transfer_from_42605(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2319,12 +2356,12 @@ impl Lottery {
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
                 let __arg_3 = Value::String("".to_string());
-                self.safe_transfer_from_42499(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self.safe_transfer_from_42635(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn safe_transfer_from_42499(
+    pub fn safe_transfer_from_42635(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2340,22 +2377,22 @@ impl Lottery {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
-                self.transfer_from_42451(ctx, __arg_0, __arg_1, __arg_2)?
+                self.transfer_from_42587(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = from.clone();
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _owner_of_42512(
+    pub fn _owner_of_42648(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -2369,8 +2406,9 @@ impl Lottery {
                 &tokenId.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _get_approved_42525(
+    pub fn _get_approved_42661(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -2384,8 +2422,9 @@ impl Lottery {
                 &tokenId.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _is_authorized_42561(
+    pub fn _is_authorized_42697(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2410,7 +2449,7 @@ impl Lottery {
                                 || ({
                                     let __arg_0 = owner.clone();
                                     let __arg_1 = spender.clone();
-                                    self.is_approved_for_all_42405(ctx, __arg_0, __arg_1)?
+                                    self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
                                 })
                                 .is_true(),
                         ))
@@ -2418,7 +2457,7 @@ impl Lottery {
                             || (comparison::eq(
                                 &{
                                     let __arg_0 = tokenId.clone();
-                                    self._get_approved_42525(ctx, __arg_0)?
+                                    self._get_approved_42661(ctx, __arg_0)?
                                 },
                                 &spender.clone(),
                             ))
@@ -2427,8 +2466,9 @@ impl Lottery {
                     .is_true(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn _check_authorized_42598(
+    pub fn _check_authorized_42734(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2444,7 +2484,7 @@ impl Lottery {
                     let __arg_0 = owner.clone();
                     let __arg_1 = spender.clone();
                     let __arg_2 = tokenId.clone();
-                    self._is_authorized_42561(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._is_authorized_42697(ctx, __arg_0, __arg_1, __arg_2)?
                 })
                 .is_true(),
             ))
@@ -2472,7 +2512,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _increase_balance_42614(
+    pub fn _increase_balance_42750(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -2487,17 +2527,12 @@ impl Lottery {
                 ctx.arith_mode = ArithMode::Unchecked;
                 {
                     let __val = {
+                        let __lhs = mapping::value_mapping_get(
+                            &self.__ERC721__balances.clone(),
+                            &account.clone(),
+                        );
                         let __rhs = value.clone();
-                        arithmetic::add(
-                            ctx,
-                            &mapping::value_mapping_get(
-                                &self.__ERC721__balances.clone(),
-                                &account.clone(),
-                            ),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     mapping::value_mapping_set(
                         &mut self.__ERC721__balances,
@@ -2510,7 +2545,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _update_42704(
+    pub fn _update_42840(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2523,7 +2558,7 @@ impl Lottery {
         {
             let mut from: Value = {
                 let __arg_0 = tokenId.clone();
-                self._owner_of_42512(ctx, __arg_0)?
+                self._owner_of_42648(ctx, __arg_0)?
             };
             if (comparison::ne(
                 &auth.clone(),
@@ -2537,7 +2572,7 @@ impl Lottery {
                     let __arg_0 = from.clone();
                     let __arg_1 = auth.clone();
                     let __arg_2 = tokenId.clone();
-                    self._check_authorized_42598(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._check_authorized_42734(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             }
             if (comparison::ne(
@@ -2557,27 +2592,22 @@ impl Lottery {
                         &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                     )?;
                     let __arg_3 = Value::Bool(false);
-                    self._approve_43024(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                    self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
                 {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC721__balances.clone(),
+                                &from.clone(),
+                            );
                             let __rhs = Value::uint(
                                 256u16,
                                 U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                             );
-                            arithmetic::sub(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC721__balances.clone(),
-                                    &from.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC721__balances,
@@ -2601,20 +2631,15 @@ impl Lottery {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC721__balances.clone(),
+                                &to.clone(),
+                            );
                             let __rhs = Value::uint(
                                 256u16,
                                 U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                             );
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC721__balances.clone(),
-                                    &to.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC721__balances,
@@ -2633,11 +2658,17 @@ impl Lottery {
                     __val.clone(),
                 );
             };
-            self.emit_transfer_43107(ctx, &from.clone(), &to.clone(), &tokenId.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = tokenId.clone();
+                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
             return Ok(from.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _mint_42754(
+    pub fn _mint_42890(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2668,7 +2699,7 @@ impl Lottery {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::ne(
                 &previousOwner.clone(),
@@ -2688,7 +2719,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _safe_mint_42769(
+    pub fn _safe_mint_42905(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2702,12 +2733,12 @@ impl Lottery {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = Value::String("".to_string());
-                self._safe_mint_42799(ctx, __arg_0, __arg_1, __arg_2)?
+                self._safe_mint_42935(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _safe_mint_42799(
+    pub fn _safe_mint_42935(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2721,24 +2752,24 @@ impl Lottery {
             {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
-                self._mint_42754(ctx, __arg_0, __arg_1)?
+                self._mint_42890(ctx, __arg_0, __arg_1)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _burn_42832(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<()> {
+    pub fn _burn_42968(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -2751,7 +2782,7 @@ impl Lottery {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
@@ -2769,7 +2800,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _transfer_42892(
+    pub fn _transfer_43028(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2801,7 +2832,7 @@ impl Lottery {
                 let __arg_2 = cast::uint_to_address(
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
-                self._update_42704(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
@@ -2826,7 +2857,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _safe_transfer_42910(
+    pub fn _safe_transfer_43046(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2842,12 +2873,12 @@ impl Lottery {
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
                 let __arg_3 = Value::String("".to_string());
-                self._safe_transfer_42940(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._safe_transfer_43076(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _safe_transfer_42940(
+    pub fn _safe_transfer_43076(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2863,22 +2894,22 @@ impl Lottery {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = tokenId.clone();
-                self._transfer_42892(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_43028(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = from.clone();
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
                 let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43330(
+                ERC721Utils::check_on_erc721_received_43481(
                     ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
                 )?
             };
         }
         Ok(())
     }
-    pub fn _approve_42958(
+    pub fn _approve_43094(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2894,12 +2925,12 @@ impl Lottery {
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = auth.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_43024(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_43024(
+    pub fn _approve_43160(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2928,7 +2959,7 @@ impl Lottery {
             {
                 let mut owner: Value = {
                     let __arg_0 = tokenId.clone();
-                    self._require_owned_43090(ctx, __arg_0)?
+                    self._require_owned_43241(ctx, __arg_0)?
                 };
                 if (Value::Bool(
                     (Value::Bool(
@@ -2949,7 +2980,7 @@ impl Lottery {
                             !({
                                 let __arg_0 = owner.clone();
                                 let __arg_1 = auth.clone();
-                                self.is_approved_for_all_42405(ctx, __arg_0, __arg_1)?
+                                self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
                             })
                             .is_true(),
                         ))
@@ -2963,7 +2994,12 @@ impl Lottery {
                     ));
                 }
                 if (emitEvent.clone()).is_true() {
-                    self.emit_approval_43116(ctx, &owner.clone(), &to.clone(), &tokenId.clone());
+                    {
+                        let __emit_arg_0 = owner.clone();
+                        let __emit_arg_1 = to.clone();
+                        let __emit_arg_2 = tokenId.clone();
+                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                    }
                 }
             }
             {
@@ -2977,7 +3013,7 @@ impl Lottery {
         }
         Ok(())
     }
-    pub fn _set_approval_for_all_43061(
+    pub fn _set_approval_for_all_43212(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2988,6 +3024,21 @@ impl Lottery {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
+            if (comparison::eq(
+                &owner.clone(),
+                &cast::uint_to_address(
+                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                )?,
+            ))
+            .is_true()
+            {
+                return Err(abi::encode_custom_error(
+                    "ERC721InvalidApprover",
+                    &[cast::uint_to_address(
+                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    )?],
+                ));
+            }
             if (comparison::eq(
                 &operator.clone(),
                 &cast::uint_to_address(
@@ -3002,30 +3053,30 @@ impl Lottery {
                 ));
             }
             {
-                let __k0_145 = owner.clone();
-                let __k1_146 = operator.clone();
-                let mut __t0_147 = mapping::value_mapping_get(
+                let __k0_18 = owner.clone();
+                let __k1_19 = operator.clone();
+                let mut __t0_20 = mapping::value_mapping_get(
                     &self.__ERC721__operator_approvals.clone(),
-                    &__k0_145,
+                    &__k0_18,
                 );
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_147, &__k1_146, __val.clone());
+                mapping::value_mapping_set(&mut __t0_20, &__k1_19, __val.clone());
                 mapping::value_mapping_set(
                     &mut self.__ERC721__operator_approvals,
-                    &__k0_145,
-                    __t0_147,
+                    &__k0_18,
+                    __t0_20,
                 );
             };
-            self.emit_approval_for_all_43125(
-                ctx,
-                &owner.clone(),
-                &operator.clone(),
-                &approved.clone(),
-            );
+            {
+                let __emit_arg_0 = owner.clone();
+                let __emit_arg_1 = operator.clone();
+                let __emit_arg_2 = approved.clone();
+                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _require_owned_43090(
+    pub fn _require_owned_43241(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
@@ -3036,7 +3087,7 @@ impl Lottery {
         {
             let mut owner: Value = {
                 let __arg_0 = tokenId.clone();
-                self._owner_of_42512(ctx, __arg_0)?
+                self._owner_of_42648(ctx, __arg_0)?
             };
             if (comparison::eq(
                 &owner.clone(),
@@ -3053,21 +3104,22 @@ impl Lottery {
             }
             return Ok(owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn __IERC721Metadata_name_43239(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC721Metadata_name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC721Metadata_symbol_43245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC721Metadata_symbol_43396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC721Metadata_token_uri_43253(
+    pub fn __IERC721Metadata_token_uri_43404(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
     }
-    pub fn __IERC721_balance_of_43133(
+    pub fn __IERC721_balance_of_43284(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -3076,16 +3128,16 @@ impl Lottery {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
     }
-    pub fn __IERC721_owner_of_43141(
+    pub fn __IERC721_owner_of_43292(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        let mut owner = Value::Address(Address::ZERO);
+        let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
     }
-    pub fn __IERC721_safe_transfer_from_43153(
+    pub fn __IERC721_safe_transfer_from_43304(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -3099,7 +3151,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __IERC721_safe_transfer_from_43163(
+    pub fn __IERC721_safe_transfer_from_43314(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -3112,7 +3164,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __IERC721_transfer_from_43173(
+    pub fn __IERC721_transfer_from_43324(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -3125,7 +3177,7 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __IERC721_approve_43181(
+    pub fn __IERC721_approve_43332(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -3134,7 +3186,7 @@ impl Lottery {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
-    pub fn __IERC721_set_approval_for_all_43189(
+    pub fn __IERC721_set_approval_for_all_43340(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -3146,16 +3198,16 @@ impl Lottery {
         )));
         Ok(())
     }
-    pub fn __IERC721_get_approved_43197(
+    pub fn __IERC721_get_approved_43348(
         &mut self,
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        let mut operator = Value::Address(Address::ZERO);
+        let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
     }
-    pub fn __IERC721_is_approved_for_all_43207(
+    pub fn __IERC721_is_approved_for_all_43358(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -3166,7 +3218,7 @@ impl Lottery {
             "isApprovedForAll"
         )));
     }
-    pub fn __ERC165_supports_interface_44907(
+    pub fn __ERC165_supports_interface_46643(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -3185,7 +3237,7 @@ impl Lottery {
             }));
         }
     }
-    pub fn __IERC165_supports_interface_44919(
+    pub fn __IERC165_supports_interface_46655(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -3195,40 +3247,41 @@ impl Lottery {
             "supportsInterface"
         )));
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -3238,14 +3291,14 @@ impl Lottery {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -3256,7 +3309,7 @@ impl Lottery {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -3282,14 +3335,14 @@ impl Lottery {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -3300,27 +3353,33 @@ impl Lottery {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -3330,26 +3389,33 @@ impl Lottery {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn usdc_63508(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_usdc());
+        Ok(Value::Default)
     }
-    pub fn ticket_price_63513(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_ticket_price());
+        Ok(Value::Default)
     }
-    pub fn max_random_63518(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_random());
+        Ok(Value::Default)
     }
-    pub fn max_skill_63523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_skill());
+        Ok(Value::Default)
     }
-    pub fn max_winning_63528(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_max_winning());
+        Ok(Value::Default)
     }
-    pub fn redeem_delay_63533(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_redeem_delay());
+        Ok(Value::Default)
     }
-    pub fn tickets_63556(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -3372,30 +3438,37 @@ impl Lottery {
             revealDeadline,
         ]))
     }
-    pub fn next_ticket_id_63561(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_next_ticket_id());
+        Ok(Value::Default)
     }
-    pub fn commitments_63568(
+    pub fn commitments_65340(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_commitments(index));
+        Ok(Value::Default)
     }
-    pub fn next_commit_index_63573(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_next_commit_index());
+        Ok(Value::Default)
     }
-    pub fn liquidity_63578(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_liquidity());
+        Ok(Value::Default)
     }
-    pub fn pending_withdrawal_amount_63583(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_pending_withdrawal_amount());
+        Ok(Value::Default)
     }
-    pub fn withdrawal_request_time_63588(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_withdrawal_request_time());
+        Ok(Value::Default)
     }
-    pub fn withdrawal_requested_63593(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_withdrawal_requested());
+        Ok(Value::Default)
     }
     pub fn ERROR_ERC721INVALIDOWNER() -> [u8; 4] {
         abi::function_selector("ERC721InvalidOwner(address)")
@@ -3421,7 +3494,7 @@ impl Lottery {
     pub fn ERROR_ERC721INVALIDOPERATOR() -> [u8; 4] {
         abi::function_selector("ERC721InvalidOperator(address)")
     }
-    pub fn emit_transfer_43107(
+    pub fn emit_transfer_43258(
         &self,
         ctx: &mut ExecCtx,
         from: &Value,
@@ -3440,7 +3513,7 @@ impl Lottery {
             &[],
         );
     }
-    pub fn emit_approval_43116(
+    pub fn emit_approval_43267(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -3459,7 +3532,7 @@ impl Lottery {
             &[],
         );
     }
-    pub fn emit_approval_for_all_43125(
+    pub fn emit_approval_for_all_43276(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -3480,7 +3553,7 @@ impl Lottery {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -3522,7 +3595,12 @@ impl Lottery {
         self.next_ticket_id.clone()
     }
     pub fn __get_commitments(&self, __key0: Value) -> Value {
-        array::value_array_get(&self.commitments.clone(), &__key0).unwrap_or(Value::Default)
+        array::value_array_get(
+            &self.commitments.clone(),
+            &__key0,
+            &mut sol_sym_engine::memory::Memory::default(),
+        )
+        .unwrap_or(Value::Default)
     }
     pub fn __get_next_commit_index(&self) -> Value {
         self.next_commit_index.clone()
@@ -3558,36 +3636,36 @@ impl Lottery {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.deposit_liquidity_60021(ctx, __p0)?;
+                self.deposit_liquidity_61793(ctx, __p0)?;
                 Ok(vec![])
             }
             [158u8, 230u8, 121u8, 232u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.request_withdrawal_60042(ctx, __p0)?;
+                self.request_withdrawal_61814(ctx, __p0)?;
                 Ok(vec![])
             }
             [250u8, 69u8, 170u8, 0u8] => {
-                self.execute_withdrawal_60089(ctx)?;
+                self.execute_withdrawal_61861(ctx)?;
                 Ok(vec![])
             }
             [159u8, 122u8, 209u8, 209u8] => {
                 let __types = vec![abi::AbiType::FixedBytes(32u8)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.add_commitment_60103(ctx, __p0)?;
+                self.add_commitment_61875(ctx, __p0)?;
                 Ok(vec![])
             }
             [90u8, 138u8, 202u8, 204u8] => {
-                let __result = self.get_available_tickets_60114(ctx)?;
+                let __result = self.get_available_tickets_61886(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [166u8, 176u8, 27u8, 69u8] => {
                 let __types = vec![abi::AbiType::String];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.purchase_ticket_60201(ctx, __p0)?;
+                let __result = self.purchase_ticket_61973(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [182u8, 138u8, 35u8, 16u8] => {
@@ -3595,11 +3673,11 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.reveal_random_60282(ctx, __p0, __p1)?;
+                self.reveal_random_62054(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [210u8, 92u8, 81u8, 44u8] => {
-                let __result = self.pending_max_winnings_60326(ctx)?;
+                let __result = self.pending_max_winnings_62098(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [31u8, 156u8, 159u8, 46u8] => {
@@ -3607,7 +3685,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod15053_60341(ctx, __p0, __p1)?;
+                self.solve_mulmod15053_62113(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [232u8, 154u8, 108u8, 79u8] => {
@@ -3615,7 +3693,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod18015_60356(ctx, __p0, __p1)?;
+                self.solve_mulmod18015_62128(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [125u8, 66u8, 51u8, 71u8] => {
@@ -3623,7 +3701,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod19248_60371(ctx, __p0, __p1)?;
+                self.solve_mulmod19248_62143(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [186u8, 49u8, 147u8, 191u8] => {
@@ -3631,7 +3709,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod25536_60386(ctx, __p0, __p1)?;
+                self.solve_mulmod25536_62158(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [82u8, 162u8, 32u8, 85u8] => {
@@ -3639,7 +3717,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod28111_60401(ctx, __p0, __p1)?;
+                self.solve_mulmod28111_62173(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [172u8, 243u8, 63u8, 253u8] => {
@@ -3647,7 +3725,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod30726_60416(ctx, __p0, __p1)?;
+                self.solve_mulmod30726_62188(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [37u8, 182u8, 181u8, 94u8] => {
@@ -3655,7 +3733,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod34651_60431(ctx, __p0, __p1)?;
+                self.solve_mulmod34651_62203(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [183u8, 62u8, 128u8, 209u8] => {
@@ -3663,7 +3741,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod38257_60446(ctx, __p0, __p1)?;
+                self.solve_mulmod38257_62218(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [92u8, 89u8, 123u8, 185u8] => {
@@ -3671,7 +3749,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod44864_60461(ctx, __p0, __p1)?;
+                self.solve_mulmod44864_62233(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [43u8, 70u8, 44u8, 173u8] => {
@@ -3679,7 +3757,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod48351_60476(ctx, __p0, __p1)?;
+                self.solve_mulmod48351_62248(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [13u8, 181u8, 21u8, 241u8] => {
@@ -3687,7 +3765,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod53568_60491(ctx, __p0, __p1)?;
+                self.solve_mulmod53568_62263(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [200u8, 194u8, 59u8, 228u8] => {
@@ -3695,7 +3773,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod53604_60506(ctx, __p0, __p1)?;
+                self.solve_mulmod53604_62278(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [32u8, 200u8, 103u8, 158u8] => {
@@ -3703,7 +3781,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod61073_60521(ctx, __p0, __p1)?;
+                self.solve_mulmod61073_62293(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [95u8, 196u8, 235u8, 41u8] => {
@@ -3711,7 +3789,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod63592_60536(ctx, __p0, __p1)?;
+                self.solve_mulmod63592_62308(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [236u8, 201u8, 78u8, 67u8] => {
@@ -3719,7 +3797,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod68324_60551(ctx, __p0, __p1)?;
+                self.solve_mulmod68324_62323(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [142u8, 35u8, 184u8, 116u8] => {
@@ -3727,7 +3805,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod69175_60566(ctx, __p0, __p1)?;
+                self.solve_mulmod69175_62338(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [70u8, 149u8, 184u8, 63u8] => {
@@ -3735,7 +3813,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod72570_60581(ctx, __p0, __p1)?;
+                self.solve_mulmod72570_62353(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [65u8, 26u8, 212u8, 215u8] => {
@@ -3743,7 +3821,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod74676_60596(ctx, __p0, __p1)?;
+                self.solve_mulmod74676_62368(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [42u8, 224u8, 210u8, 39u8] => {
@@ -3751,7 +3829,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod77566_60611(ctx, __p0, __p1)?;
+                self.solve_mulmod77566_62383(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [255u8, 236u8, 54u8, 184u8] => {
@@ -3759,7 +3837,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod79137_60626(ctx, __p0, __p1)?;
+                self.solve_mulmod79137_62398(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [203u8, 130u8, 63u8, 19u8] => {
@@ -3767,7 +3845,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod79579_60641(ctx, __p0, __p1)?;
+                self.solve_mulmod79579_62413(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [210u8, 128u8, 1u8, 81u8] => {
@@ -3775,7 +3853,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod81474_60656(ctx, __p0, __p1)?;
+                self.solve_mulmod81474_62428(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [5u8, 227u8, 75u8, 160u8] => {
@@ -3783,7 +3861,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod82984_60671(ctx, __p0, __p1)?;
+                self.solve_mulmod82984_62443(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [158u8, 70u8, 101u8, 55u8] => {
@@ -3791,50 +3869,50 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.solve_mulmod85887_60686(ctx, __p0, __p1)?;
+                self.solve_mulmod85887_62458(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [103u8, 199u8, 226u8, 37u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_base_prize_60782(ctx, __p0)?;
+                let __result = self.get_base_prize_62554(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [1u8, 255u8, 201u8, 167u8] => {
                 let __types = vec![abi::AbiType::FixedBytes(4u8)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.supports_interface_42235(ctx, __p0)?;
+                let __result = self.supports_interface_42371(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [112u8, 160u8, 130u8, 49u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_42263(ctx, __p0)?;
+                let __result = self.balance_of_42399(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [99u8, 82u8, 33u8, 30u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.owner_of_42276(ctx, __p0)?;
+                let __result = self.owner_of_42412(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_42285(ctx)?;
+                let __result = self.name_42421(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_42294(ctx)?;
+                let __result = self.symbol_42430(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [200u8, 123u8, 86u8, 221u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.token_uri_42330(ctx, __p0)?;
+                let __result = self.token_uri_42466(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -3842,14 +3920,14 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.approve_42355(ctx, __p0, __p1)?;
+                self.approve_42491(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [8u8, 24u8, 18u8, 252u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_approved_42372(ctx, __p0)?;
+                let __result = self.get_approved_42508(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [162u8, 44u8, 180u8, 101u8] => {
@@ -3857,7 +3935,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.set_approval_for_all_42388(ctx, __p0, __p1)?;
+                self.set_approval_for_all_42524(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [233u8, 133u8, 233u8, 197u8] => {
@@ -3865,7 +3943,7 @@ impl Lottery {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.is_approved_for_all_42405(ctx, __p0, __p1)?;
+                let __result = self.is_approved_for_all_42541(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -3878,7 +3956,7 @@ impl Lottery {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.transfer_from_42451(ctx, __p0, __p1, __p2)?;
+                self.transfer_from_42587(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [66u8, 132u8, 46u8, 14u8] => {
@@ -3891,7 +3969,7 @@ impl Lottery {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.safe_transfer_from_42469(ctx, __p0, __p1, __p2)?;
+                self.safe_transfer_from_42605(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [184u8, 141u8, 79u8, 222u8] => {
@@ -3906,22 +3984,22 @@ impl Lottery {
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
                 let __p3 = __decoded[3usize].clone();
-                self.safe_transfer_from_42499(ctx, __p0, __p1, __p2, __p3)?;
+                self.safe_transfer_from_42635(ctx, __p0, __p1, __p2, __p3)?;
                 Ok(vec![])
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             [62u8, 65u8, 59u8, 238u8] => {
@@ -4053,14 +4131,14 @@ impl Default for Lottery {
     }
 }
 pub struct LotteryApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for LotteryApi {
     type Handler = Lottery;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -4436,12 +4514,18 @@ impl LotteryApi {
             .args(vec![sol_sym_engine::value::Value::fixed_bytes(4u8, &p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner_of(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner_of(
+        &self,
+        p0: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "ownerOf(uint256)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -4459,7 +4543,11 @@ impl LotteryApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -4467,14 +4555,17 @@ impl LotteryApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn get_approved(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn get_approved(
+        &self,
+        p0: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "getApproved(uint256)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn set_approval_for_all(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: bool,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -4487,8 +4578,8 @@ impl LotteryApi {
     }
     pub fn is_approved_for_all(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "isApprovedForAll(address,address)")
@@ -4500,8 +4591,8 @@ impl LotteryApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -4517,8 +4608,8 @@ impl LotteryApi {
     }
     pub fn safe_transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -4534,8 +4625,8 @@ impl LotteryApi {
     }
     pub fn safe_transfer_from_4(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
         p3: Vec<u8>,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
@@ -4551,7 +4642,7 @@ impl LotteryApi {
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -4559,12 +4650,15 @@ impl LotteryApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn usdc(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn usdc(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "usdc()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }

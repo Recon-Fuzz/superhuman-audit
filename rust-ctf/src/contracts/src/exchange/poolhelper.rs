@@ -22,7 +22,7 @@ impl PoolHelper {
         }
         Ok(())
     }
-    pub fn supply_liquidity_53565(
+    pub fn supply_liquidity_55337(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -68,6 +68,9 @@ impl PoolHelper {
                                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                Value::Uint { val, .. } if !val.is_zero() => {
+                                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                }
                                 _ => Value::uint(256, U256::ZERO),
                             },
                             false,
@@ -79,7 +82,11 @@ impl PoolHelper {
                     {
                         let mut feeAmount: Value = {
                             let __l = {
-                                let __l = array::value_array_get(&amounts.clone(), &i.clone())?;
+                                let __l = array::value_array_get(
+                                    &amounts.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
                                 let __r = {
                                     let __target = (self.exchange_vault.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
@@ -134,15 +141,19 @@ impl PoolHelper {
                             arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                         };
                         let mut totalAmount: Value = {
-                            let __l = array::value_array_get(&amounts.clone(), &i.clone())?;
+                            let __l =
+                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
                             let __r = feeAmount.clone();
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
                         if !(comparison::ge(
                             &{
-                                let __target =
-                                    (array::value_array_get(&tokens.clone(), &i.clone())?)
-                                        .to_address();
+                                let __target = (array::value_array_get(
+                                    &tokens.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?)
+                                .to_address();
                                 let __calldata = abi::abi_encode_with_selector(
                                     abi::function_selector("balanceOf(address)"),
                                     &[ctx.msg_sender()],
@@ -176,8 +187,12 @@ impl PoolHelper {
                             ));
                         };
                         if !({
-                            let __target =
-                                (array::value_array_get(&tokens.clone(), &i.clone())?).to_address();
+                            let __target = (array::value_array_get(
+                                &tokens.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?)
+                            .to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("transferFrom(address,address,uint256)"),
                                 &[
@@ -212,8 +227,12 @@ impl PoolHelper {
                             ));
                         };
                         if !({
-                            let __target =
-                                (array::value_array_get(&tokens.clone(), &i.clone())?).to_address();
+                            let __target = (array::value_array_get(
+                                &tokens.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?)
+                            .to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("approve(address,uint256)"),
                                 &[
@@ -292,7 +311,7 @@ impl PoolHelper {
         }
         Ok(())
     }
-    pub fn add_liquidity_to_pool_53640(
+    pub fn add_liquidity_to_pool_55412(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -338,6 +357,9 @@ impl PoolHelper {
                                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                 Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                 Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                Value::Uint { val, .. } if !val.is_zero() => {
+                                    Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                }
                                 _ => Value::uint(256, U256::ZERO),
                             },
                             false,
@@ -349,7 +371,11 @@ impl PoolHelper {
                     {
                         let mut feeAmount: Value = {
                             let __l = {
-                                let __l = array::value_array_get(&amounts.clone(), &i.clone())?;
+                                let __l = array::value_array_get(
+                                    &amounts.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
                                 let __r = {
                                     let __target = (self.exchange_vault.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
@@ -404,7 +430,8 @@ impl PoolHelper {
                             arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                         };
                         let mut totalAmount: Value = {
-                            let __l = array::value_array_get(&amounts.clone(), &i.clone())?;
+                            let __l =
+                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
                             let __r = feeAmount.clone();
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
@@ -413,7 +440,11 @@ impl PoolHelper {
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("settle(address,uint256)"),
                                 &[
-                                    array::value_array_get(&tokens.clone(), &i.clone())?,
+                                    array::value_array_get(
+                                        &tokens.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?,
                                     totalAmount.clone(),
                                 ],
                             );
@@ -465,7 +496,7 @@ impl PoolHelper {
         }
         Ok(())
     }
-    pub fn swap_53735(
+    pub fn swap_55507(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -681,7 +712,7 @@ impl PoolHelper {
         }
         Ok(())
     }
-    pub fn swap_in_pool_callback_53788(
+    pub fn swap_in_pool_callback_55560(
         &mut self,
         ctx: &mut ExecCtx,
         mut pool: Value,
@@ -797,7 +828,7 @@ impl PoolHelper {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.supply_liquidity_53565(ctx, __p0, __p1, __p2)?;
+                self.supply_liquidity_55337(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [183u8, 77u8, 21u8, 248u8] => {
@@ -810,7 +841,7 @@ impl PoolHelper {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.add_liquidity_to_pool_53640(ctx, __p0, __p1, __p2)?;
+                self.add_liquidity_to_pool_55412(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [124u8, 108u8, 132u8, 175u8] => {
@@ -829,7 +860,7 @@ impl PoolHelper {
                 let __p3 = __decoded[3usize].clone();
                 let __p4 = __decoded[4usize].clone();
                 let __p5 = __decoded[5usize].clone();
-                self.swap_53735(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
+                self.swap_55507(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
                 Ok(vec![])
             }
             [145u8, 139u8, 128u8, 50u8] => {
@@ -850,7 +881,7 @@ impl PoolHelper {
                 let __p4 = __decoded[4usize].clone();
                 let __p5 = __decoded[5usize].clone();
                 let __p6 = __decoded[6usize].clone();
-                self.swap_in_pool_callback_53788(ctx, __p0, __p1, __p2, __p3, __p4, __p5, __p6)?;
+                self.swap_in_pool_callback_55560(ctx, __p0, __p1, __p2, __p3, __p4, __p5, __p6)?;
                 Ok(vec![])
             }
             [41u8, 178u8, 231u8, 140u8] => {
@@ -914,23 +945,23 @@ impl Default for PoolHelper {
     }
 }
 pub struct PoolHelperApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for PoolHelperApi {
     type Handler = PoolHelper;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl PoolHelperApi {
     pub fn supply_liquidity(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: Value,
-        p2: Address,
+        p2: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
             self.addr,
@@ -945,9 +976,9 @@ impl PoolHelperApi {
     }
     pub fn add_liquidity_to_pool(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: Value,
-        p2: Address,
+        p2: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
             self.addr,
@@ -962,12 +993,12 @@ impl PoolHelperApi {
     }
     pub fn swap(
         &self,
-        p0: Address,
-        p1: Address,
-        p2: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
+        p2: alloy_primitives::Address,
         p3: U256,
         p4: U256,
-        p5: Address,
+        p5: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
             self.addr,
@@ -985,13 +1016,13 @@ impl PoolHelperApi {
     }
     pub fn swap_in_pool_callback(
         &self,
-        p0: Address,
-        p1: Address,
-        p2: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
+        p2: alloy_primitives::Address,
         p3: U256,
         p4: U256,
         p5: U256,
-        p6: Address,
+        p6: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
             self.addr,
@@ -1008,7 +1039,9 @@ impl PoolHelperApi {
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn exchange_vault(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn exchange_vault(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "exchangeVault()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }

@@ -6,7 +6,7 @@ impl IPriceOracle {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn set_price_63659(
+    pub fn set_price_65431(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -15,10 +15,11 @@ impl IPriceOracle {
         return Err(Revert::error(format!("not implemented: {}", "setPrice")));
         Ok(())
     }
-    pub fn get_price_63668(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<Value> {
+    pub fn get_price_65440(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "getPrice")));
+        Ok(Value::Default)
     }
-    pub fn emit_price_set_63675(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
+    pub fn emit_price_set_65447(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
         events::emit_event(
             ctx,
             "PriceSet",

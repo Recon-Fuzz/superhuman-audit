@@ -45,7 +45,7 @@ impl Memory {
     pub fn mstore8(&mut self, offset: U256, value: U256) {
         let off = offset.to::<u64>() as usize;
         self.ensure_size(off, 1);
-        self.data[off] = value.to::<u64>() as u8;
+        self.data[off] = value.to_be_bytes::<32>()[31];
     }
 
     /// MSIZE: current memory size in bytes (rounded up to 32-byte words).

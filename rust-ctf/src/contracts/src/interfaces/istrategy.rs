@@ -6,7 +6,7 @@ impl IStrategy {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn invest_63789(
+    pub fn invest_65561(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -15,19 +15,21 @@ impl IStrategy {
         return Err(Revert::error(format!("not implemented: {}", "invest")));
         Ok(())
     }
-    pub fn divest_63799(
+    pub fn divest_65571(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "divest")));
+        Ok(Value::Default)
     }
-    pub fn get_balance_63807(
+    pub fn get_balance_65579(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "getBalance")));
+        Ok(Value::Default)
     }
 }

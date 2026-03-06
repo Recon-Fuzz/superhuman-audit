@@ -19,7 +19,7 @@ impl AuctionToken {
             __ERC20__total_supply: Value::uint(256u16, U256::ZERO),
             __ERC20__name: Value::String(String::new()),
             __ERC20__symbol: Value::String(String::new()),
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             underlying: Value::Default,
             vault: Value::Default,
             auction_manager: Value::Default,
@@ -43,16 +43,16 @@ impl AuctionToken {
         mut _vault: Value,
         mut _auctionManager: Value,
     ) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
+        let mut name_ = name_.clone();
+        let mut symbol_ = symbol_.clone();
         {
-            let mut name_ = name_.clone();
-            let mut symbol_ = symbol_.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -74,7 +74,7 @@ impl AuctionToken {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
@@ -85,12 +85,12 @@ impl AuctionToken {
         }
         Ok(())
     }
-    pub fn current_scaling_factor_49775(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn current_scaling_factor_51547(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut totalInternal: Value = { self.total_supply_40445(ctx)? };
+            let mut totalInternal: Value = { self.total_supply_40550(ctx)? };
             if (comparison::eq(
                 &totalInternal.clone(),
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -128,11 +128,12 @@ impl AuctionToken {
                 let __arg_1 = Self::BASE();
                 let __arg_2 = totalInternal.clone();
                 let __arg_3 = Value::Enum(Math::Rounding::Floor);
-                Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_49801(
+    pub fn balance_of_51573(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -141,19 +142,20 @@ impl AuctionToken {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut internalBalance: Value = self.__ERC20_balance_of_40458(ctx, account.clone())?;
+            let mut internalBalance: Value = self.__ERC20_balance_of_40563(ctx, account.clone())?;
             return Ok({
                 let __l = {
                     let __l = internalBalance.clone();
-                    let __r = { self.current_scaling_factor_49775(ctx)? };
+                    let __r = { self.current_scaling_factor_51547(ctx)? };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = Self::BASE();
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn mint_49833(
+    pub fn mint_51605(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -165,28 +167,28 @@ impl AuctionToken {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
-                    let mut factor: Value = { self.current_scaling_factor_49775(ctx)? };
+                    let mut factor: Value = { self.current_scaling_factor_51547(ctx)? };
                     let mut internalAmount: Value = {
                         let __arg_0 = externalAmount.clone();
                         let __arg_1 = Self::BASE();
                         let __arg_2 = factor.clone();
                         let __arg_3 = Value::Enum(Math::Rounding::Floor);
-                        Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     {
                         let __arg_0 = to.clone();
                         let __arg_1 = internalAmount.clone();
-                        self._mint_40712(ctx, __arg_0, __arg_1)?
+                        self._mint_40817(ctx, __arg_0, __arg_1)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn burn_49865(
+    pub fn burn_51637(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -198,28 +200,28 @@ impl AuctionToken {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
-                    let mut factor: Value = { self.current_scaling_factor_49775(ctx)? };
+                    let mut factor: Value = { self.current_scaling_factor_51547(ctx)? };
                     let mut internalAmount: Value = {
                         let __arg_0 = externalAmount.clone();
                         let __arg_1 = Self::BASE();
                         let __arg_2 = factor.clone();
                         let __arg_3 = Value::Enum(Math::Rounding::Ceil);
-                        Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     {
                         let __arg_0 = from.clone();
                         let __arg_1 = internalAmount.clone();
-                        self._burn_40745(ctx, __arg_0, __arg_1)?
+                        self._burn_40850(ctx, __arg_0, __arg_1)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_49929(
+    pub fn transfer_51701(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -229,23 +231,23 @@ impl AuctionToken {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut factor: Value = { self.current_scaling_factor_49775(ctx)? };
+            let mut factor: Value = { self.current_scaling_factor_51547(ctx)? };
             let mut internalAmount: Value = {
                 let __arg_0 = externalAmount.clone();
                 let __arg_1 = Self::BASE();
                 let __arg_2 = factor.clone();
                 let __arg_3 = Value::Enum(Math::Rounding::Ceil);
-                Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
             let mut senderExternalBalance: Value = {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
-                self.balance_of_49801(ctx, __arg_0)?
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
+                self.balance_of_51573(ctx, __arg_0)?
             };
             let mut locked: Value = {
                 let __target = (self.auction_manager.clone()).to_address();
                 let __calldata = abi::abi_encode_with_selector(
                     abi::function_selector("lockedTokens(address,address)"),
-                    &[{ self._msg_sender_43343(ctx)? }, self.underlying.clone()],
+                    &[{ self._msg_sender_44295(ctx)? }, self.underlying.clone()],
                 );
                 let __result = calls::external_call(
                     ctx,
@@ -284,15 +286,16 @@ impl AuctionToken {
                 ));
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = to.clone();
                 let __arg_2 = internalAmount.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_50005(
+    pub fn transfer_from_51777(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -303,17 +306,17 @@ impl AuctionToken {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut factor: Value = { self.current_scaling_factor_49775(ctx)? };
+            let mut factor: Value = { self.current_scaling_factor_51547(ctx)? };
             let mut internalAmount: Value = {
                 let __arg_0 = externalAmount.clone();
                 let __arg_1 = Self::BASE();
                 let __arg_2 = factor.clone();
                 let __arg_3 = Value::Enum(Math::Rounding::Ceil);
-                Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
             let mut senderExternalBalance: Value = {
                 let __arg_0 = from.clone();
-                self.balance_of_49801(ctx, __arg_0)?
+                self.balance_of_51573(ctx, __arg_0)?
             };
             let mut locked: Value = {
                 let __target = (self.auction_manager.clone()).to_address();
@@ -357,40 +360,45 @@ impl AuctionToken {
                     .to_string_val(),
                 ));
             };
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 {
                     let __arg_0 = from.clone();
-                    let __arg_1 = { self._msg_sender_43343(ctx)? };
+                    let __arg_1 = { self._msg_sender_44295(ctx)? };
                     let __arg_2 = internalAmount.clone();
-                    self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             }
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = internalAmount.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn base_61517(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn base_63289(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_base());
+        Ok(Value::Default)
     }
-    pub fn underlying_61523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn underlying_63295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_underlying());
+        Ok(Value::Default)
     }
-    pub fn vault_61529(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn vault_63301(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_vault());
+        Ok(Value::Default)
     }
-    pub fn auction_manager_61535(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn auction_manager_63307(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_auction_manager());
+        Ok(Value::Default)
     }
-    pub fn __IAuctionToken_current_scaling_factor_61540(
+    pub fn __IAuctionToken_current_scaling_factor_63312(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
@@ -399,7 +407,7 @@ impl AuctionToken {
             "currentScalingFactor"
         )));
     }
-    pub fn __IAuctionToken_mint_61547(
+    pub fn __IAuctionToken_mint_63319(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -408,7 +416,7 @@ impl AuctionToken {
         return Err(Revert::error(format!("not implemented: {}", "mint")));
         Ok(())
     }
-    pub fn __IAuctionToken_burn_61554(
+    pub fn __IAuctionToken_burn_63326(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -417,40 +425,41 @@ impl AuctionToken {
         return Err(Revert::error(format!("not implemented: {}", "burn")));
         Ok(())
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -460,14 +469,14 @@ impl AuctionToken {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -478,7 +487,7 @@ impl AuctionToken {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -504,14 +513,14 @@ impl AuctionToken {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -522,27 +531,33 @@ impl AuctionToken {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn name_40418(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_40427(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn decimals_40436(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -552,16 +567,18 @@ impl AuctionToken {
                 U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn total_supply_40445(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC20_balance_of_40458(
+    pub fn __ERC20_balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -573,24 +590,24 @@ impl AuctionToken {
             ));
         }
     }
-    pub fn __ERC20_transfer_40482(
+    pub fn __ERC20_transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
     }
-    pub fn allowance_40499(
+    pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -605,8 +622,9 @@ impl AuctionToken {
                 &spender.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_40523(
+    pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -616,17 +634,18 @@ impl AuctionToken {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._approve_40763(ctx, __arg_0, __arg_1, __arg_2)?
+                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC20_transfer_from_40555(
+    pub fn __ERC20_transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -634,23 +653,23 @@ impl AuctionToken {
         mut value: Value,
     ) -> EngineResult<Value> {
         {
-            let mut spender: Value = { self._msg_sender_43343(ctx)? };
+            let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
     }
-    pub fn _transfer_40602(
+    pub fn _transfer_40707(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -695,12 +714,12 @@ impl AuctionToken {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _update_40679(
+    pub fn _update_40784(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -720,14 +739,9 @@ impl AuctionToken {
             .is_true()
             {
                 self.__ERC20__total_supply = {
+                    let __lhs = self.__ERC20__total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &self.__ERC20__total_supply.clone(),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
             } else {
                 let mut fromBalance: Value =
@@ -768,14 +782,9 @@ impl AuctionToken {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     self.__ERC20__total_supply = {
+                        let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
-                        arithmetic::sub(
-                            ctx,
-                            &self.__ERC20__total_supply.clone(),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -785,17 +794,12 @@ impl AuctionToken {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC20__balances.clone(),
+                                &to.clone(),
+                            );
                             let __rhs = value.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC20__balances.clone(),
-                                    &to.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC20__balances,
@@ -806,11 +810,16 @@ impl AuctionToken {
                     ctx.arith_mode = __saved_arith;
                 }
             }
-            self.emit_transfer_40884(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _mint_40712(
+    pub fn _mint_40817(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -841,12 +850,12 @@ impl AuctionToken {
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _burn_40745(
+    pub fn _burn_40850(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -877,12 +886,12 @@ impl AuctionToken {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40763(
+    pub fn _approve_40868(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -898,12 +907,12 @@ impl AuctionToken {
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40823(
+    pub fn _approve_40928(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -946,21 +955,26 @@ impl AuctionToken {
                 ));
             }
             {
-                let __k0_148 = owner.clone();
-                let __k1_149 = spender.clone();
-                let mut __t0_150 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_148);
+                let __k0_26 = owner.clone();
+                let __k1_27 = spender.clone();
+                let mut __t0_28 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_26);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_150, &__k1_149, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_148, __t0_150);
+                mapping::value_mapping_set(&mut __t0_28, &__k1_27, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_26, __t0_28);
             };
             if (emitEvent.clone()).is_true() {
-                self.emit_approval_40893(ctx, &owner.clone(), &spender.clone(), &value.clone());
+                {
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = spender.clone();
+                    let __emit_arg_2 = value.clone();
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                }
             }
         }
         Ok(())
     }
-    pub fn _spend_allowance_40871(
+    pub fn _spend_allowance_40976(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -974,7 +988,7 @@ impl AuctionToken {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
-                self.allowance_40499(ctx, __arg_0, __arg_1)?
+                self.allowance_40604(ctx, __arg_0, __arg_1)?
             };
             if (comparison::lt(
                 &currentAllowance.clone(),
@@ -1001,7 +1015,7 @@ impl AuctionToken {
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __arg_3 = Value::Bool(false);
-                        self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -1009,26 +1023,26 @@ impl AuctionToken {
         }
         Ok(())
     }
-    pub fn __IERC20Metadata_name_41657(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC20Metadata_symbol_41663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC20Metadata_decimals_41669(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
-    pub fn __IERC20_total_supply_40899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
-    pub fn __IERC20_balance_of_40907(
+    pub fn __IERC20_balance_of_41012(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
-    pub fn __IERC20_transfer_40917(
+    pub fn __IERC20_transfer_41022(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -1036,7 +1050,7 @@ impl AuctionToken {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
-    pub fn __IERC20_allowance_40927(
+    pub fn __IERC20_allowance_41032(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1044,7 +1058,7 @@ impl AuctionToken {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
-    pub fn __IERC20_approve_40937(
+    pub fn __IERC20_approve_41042(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -1052,7 +1066,7 @@ impl AuctionToken {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
-    pub fn __IERC20_transfer_from_40949(
+    pub fn __IERC20_transfer_from_41054(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1064,23 +1078,25 @@ impl AuctionToken {
             "transferFrom"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1090,6 +1106,7 @@ impl AuctionToken {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -1097,7 +1114,7 @@ impl AuctionToken {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -1132,7 +1149,7 @@ impl AuctionToken {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40884(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -1141,7 +1158,7 @@ impl AuctionToken {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_40893(
+    pub fn emit_approval_40998(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -1179,14 +1196,14 @@ impl AuctionToken {
         let __params = &__calldata[4..];
         match __selector {
             [105u8, 73u8, 73u8, 178u8] => {
-                let __result = self.current_scaling_factor_49775(ctx)?;
+                let __result = self.current_scaling_factor_51547(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [112u8, 160u8, 130u8, 49u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_49801(ctx, __p0)?;
+                let __result = self.balance_of_51573(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [64u8, 193u8, 15u8, 25u8] => {
@@ -1194,7 +1211,7 @@ impl AuctionToken {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.mint_49833(ctx, __p0, __p1)?;
+                self.mint_51605(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [157u8, 194u8, 159u8, 172u8] => {
@@ -1202,7 +1219,7 @@ impl AuctionToken {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.burn_49865(ctx, __p0, __p1)?;
+                self.burn_51637(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [169u8, 5u8, 156u8, 187u8] => {
@@ -1210,7 +1227,7 @@ impl AuctionToken {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_49929(ctx, __p0, __p1)?;
+                let __result = self.transfer_51701(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -1223,7 +1240,7 @@ impl AuctionToken {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_50005(ctx, __p0, __p1, __p2)?;
+                let __result = self.transfer_from_51777(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [236u8, 52u8, 42u8, 208u8] => {
@@ -1243,34 +1260,34 @@ impl AuctionToken {
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_40418(ctx)?;
+                let __result = self.name_40523(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_40427(ctx)?;
+                let __result = self.symbol_40532(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [49u8, 60u8, 229u8, 103u8] => {
-                let __result = self.decimals_40436(ctx)?;
+                let __result = self.decimals_40541(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_40445(ctx)?;
+                let __result = self.total_supply_40550(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [221u8, 98u8, 237u8, 62u8] => {
@@ -1278,7 +1295,7 @@ impl AuctionToken {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.allowance_40499(ctx, __p0, __p1)?;
+                let __result = self.allowance_40604(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -1286,7 +1303,7 @@ impl AuctionToken {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_40523(ctx, __p0, __p1)?;
+                let __result = self.approve_40628(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             _ => Err(Revert::error("unknown selector")),
@@ -1353,14 +1370,14 @@ impl Default for AuctionToken {
     }
 }
 pub struct AuctionTokenApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for AuctionTokenApi {
     type Handler = AuctionToken;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -1369,12 +1386,19 @@ impl AuctionTokenApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "currentScalingFactor()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn mint(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn mint(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "mint(address,uint256)").args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1382,7 +1406,11 @@ impl AuctionTokenApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn burn(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn burn(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "burn(address,uint256)").args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1390,7 +1418,11 @@ impl AuctionTokenApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn transfer(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -1400,8 +1432,8 @@ impl AuctionTokenApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -1419,19 +1451,21 @@ impl AuctionTokenApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "BASE()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn underlying(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn underlying(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "underlying()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn vault(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn vault(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "vault()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn auction_manager(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn auction_manager(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "auctionManager()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1439,7 +1473,10 @@ impl AuctionTokenApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -1462,8 +1499,8 @@ impl AuctionTokenApi {
     }
     pub fn allowance(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
             .args(vec![
@@ -1472,7 +1509,11 @@ impl AuctionTokenApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),

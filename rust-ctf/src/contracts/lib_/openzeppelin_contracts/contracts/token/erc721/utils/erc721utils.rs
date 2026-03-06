@@ -3,7 +3,7 @@ pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc721
 use crate::*;
 pub mod ERC721Utils {
     use super::*;
-    pub fn check_on_erc721_received_43330(
+    pub fn check_on_erc721_received_43481(
         ctx: &mut ExecCtx,
         mut operator: Value,
         mut from: Value,
@@ -11,13 +11,15 @@ pub mod ERC721Utils {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
-        let mut __mem = sol_sym_engine::memory::Memory::new();
         {
             if (comparison::gt(
                 &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -83,7 +85,7 @@ pub mod ERC721Utils {
                         }
                     }
                     Err(__e) => {
-                        let reason = match &__e {
+                        let mut reason = match &__e {
                             Revert::Error { message } => {
                                 Value::Bytes(abi::encode_error_string(message))
                             }
@@ -101,6 +103,9 @@ pub mod ERC721Utils {
                                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                    Value::Uint { val, .. } if !val.is_zero() => {
+                                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                    }
                                     _ => Value::uint(256, U256::ZERO),
                                 },
                                 &Value::uint(
@@ -116,38 +121,46 @@ pub mod ERC721Utils {
                                 ));
                             } else {
                                 {
-                                    let mut reason: U256 = {
-                                        let __bytes_data = reason.to_bytes();
-                                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                                        let __ptr = if __ptr.is_zero() {
-                                            U256::from(0x80u64)
-                                        } else {
-                                            __ptr
-                                        };
-                                        yul_ops::mstore(
-                                            &mut __mem,
-                                            __ptr,
-                                            U256::from(__bytes_data.len()),
-                                        );
-                                        __mem.write_bytes(
-                                            (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                                            &__bytes_data,
-                                        );
-                                        let __new_fp = __ptr
-                                            + U256::from(32u64)
-                                            + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                                        __ptr
+                                    let mut __mem = std::mem::take(&mut ctx.mem);
+                                    reason = match &reason {
+                                        Value::Uint { .. } => reason.clone(),
+                                        _ => {
+                                            let __bytes_data = reason.to_bytes();
+                                            let __ptr =
+                                                yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                            let __ptr = if __ptr.is_zero() {
+                                                U256::from(0x80u64)
+                                            } else {
+                                                __ptr
+                                            };
+                                            yul_ops::mstore(
+                                                &mut __mem,
+                                                __ptr,
+                                                U256::from(__bytes_data.len()),
+                                            );
+                                            __mem.write_bytes(
+                                                (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                                                &__bytes_data,
+                                            );
+                                            let __new_fp = __ptr
+                                                + U256::from(32u64)
+                                                + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                                            yul_ops::mstore(
+                                                &mut __mem,
+                                                U256::from(0x40u64),
+                                                __new_fp,
+                                            );
+                                            Value::uint(256u16, __ptr)
+                                        }
                                     };
                                     {
                                         {
                                             let __yul_arg_0 = yul_ops::add(
-                                                U256::from_str_radix("32", 10)
-                                                    .unwrap_or(U256::ZERO),
-                                                reason,
+                                                reason.to_u256(),
+                                                U256::from_str_radix("20", 16).unwrap(),
                                             );
                                             let __yul_arg_1 = {
-                                                let __yul_arg_0 = reason;
+                                                let __yul_arg_0 = reason.to_u256();
                                                 yul_ops::mload(&mut __mem, __yul_arg_0)
                                             };
                                             {
@@ -158,6 +171,7 @@ pub mod ERC721Utils {
                                             }
                                         };
                                     }
+                                    ctx.mem = __mem;
                                 }
                             }
                         }

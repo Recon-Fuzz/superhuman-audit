@@ -5,7 +5,7 @@ impl IERC165 {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn supports_interface_44919(
+    pub fn supports_interface_46655(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -14,5 +14,6 @@ impl IERC165 {
             "not implemented: {}",
             "supportsInterface"
         )));
+        Ok(Value::Default)
     }
 }

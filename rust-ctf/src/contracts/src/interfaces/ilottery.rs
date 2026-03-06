@@ -11,7 +11,7 @@ impl ILottery {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn deposit_liquidity_63217(
+    pub fn deposit_liquidity_64989(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -22,7 +22,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn request_withdrawal_63222(
+    pub fn request_withdrawal_64994(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -33,14 +33,14 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn execute_withdrawal_63225(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn execute_withdrawal_64997(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "executeWithdrawal"
         )));
         Ok(())
     }
-    pub fn add_commitment_63230(
+    pub fn add_commitment_65002(
         &mut self,
         ctx: &mut ExecCtx,
         mut commitment: Value,
@@ -51,7 +51,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn purchase_ticket_63237(
+    pub fn purchase_ticket_65009(
         &mut self,
         ctx: &mut ExecCtx,
         mut userRandom: Value,
@@ -63,7 +63,7 @@ impl ILottery {
         )));
         Ok(ticketId)
     }
-    pub fn reveal_random_63244(
+    pub fn reveal_random_65016(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -75,19 +75,21 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn pending_max_winnings_63249(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pending_max_winnings_65021(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "pendingMaxWinnings"
         )));
+        Ok(Value::Default)
     }
-    pub fn get_available_tickets_63254(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_available_tickets_65026(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getAvailableTickets"
         )));
+        Ok(Value::Default)
     }
-    pub fn solve_mulmod15053_63261(
+    pub fn solve_mulmod15053_65033(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -99,7 +101,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod18015_63268(
+    pub fn solve_mulmod18015_65040(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -111,7 +113,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod19248_63275(
+    pub fn solve_mulmod19248_65047(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -123,7 +125,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod25536_63282(
+    pub fn solve_mulmod25536_65054(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -135,7 +137,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod28111_63289(
+    pub fn solve_mulmod28111_65061(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -147,7 +149,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod30726_63296(
+    pub fn solve_mulmod30726_65068(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -159,7 +161,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod34651_63303(
+    pub fn solve_mulmod34651_65075(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -171,7 +173,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod38257_63310(
+    pub fn solve_mulmod38257_65082(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -183,7 +185,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod44864_63317(
+    pub fn solve_mulmod44864_65089(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -195,7 +197,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod48351_63324(
+    pub fn solve_mulmod48351_65096(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -207,7 +209,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod53568_63331(
+    pub fn solve_mulmod53568_65103(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -219,7 +221,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod53604_63338(
+    pub fn solve_mulmod53604_65110(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -231,7 +233,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod61073_63345(
+    pub fn solve_mulmod61073_65117(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -243,7 +245,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod63592_63352(
+    pub fn solve_mulmod63592_65124(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -255,7 +257,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod68324_63359(
+    pub fn solve_mulmod68324_65131(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -267,7 +269,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod69175_63366(
+    pub fn solve_mulmod69175_65138(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -279,7 +281,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod72570_63373(
+    pub fn solve_mulmod72570_65145(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -291,7 +293,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod74676_63380(
+    pub fn solve_mulmod74676_65152(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -303,7 +305,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod77566_63387(
+    pub fn solve_mulmod77566_65159(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -315,7 +317,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod79137_63394(
+    pub fn solve_mulmod79137_65166(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -327,7 +329,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod79579_63401(
+    pub fn solve_mulmod79579_65173(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -339,7 +341,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod81474_63408(
+    pub fn solve_mulmod81474_65180(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -351,7 +353,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod82984_63415(
+    pub fn solve_mulmod82984_65187(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,
@@ -363,7 +365,7 @@ impl ILottery {
         )));
         Ok(())
     }
-    pub fn solve_mulmod85887_63422(
+    pub fn solve_mulmod85887_65194(
         &mut self,
         ctx: &mut ExecCtx,
         mut ticketId: Value,

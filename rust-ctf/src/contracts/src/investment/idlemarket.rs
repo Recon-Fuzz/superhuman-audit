@@ -1,4 +1,4 @@
-use crate :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: extensions :: erc4626 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: access :: ownable :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: reentrancyguard :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: math :: math :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: erc20 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: ierc20 :: * ; pub use crate :: contracts :: src :: interfaces :: iidlemarket :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: ierc4626 :: * ; use crate :: contracts :: src :: interfaces :: iinvestmentvaultfactory :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: context :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: utils :: safeerc20 :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: extensions :: ierc20metadata :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: draft_ierc6093 :: * ;
+use crate :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: extensions :: erc4626 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: access :: ownable :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: reentrancyguard :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: math :: math :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: erc20 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: ierc20 :: * ; pub use crate :: contracts :: src :: interfaces :: iidlemarket :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: ierc4626 :: * ; use crate :: contracts :: src :: interfaces :: iinvestmentvaultfactory :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: storageslot :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: context :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: utils :: safeerc20 :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: lowlevelcall :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: memory :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: extensions :: ierc20metadata :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: draft_ierc6093 :: * ;
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct IdleMarket {
     pub __ERC20__balances: Value,
@@ -9,7 +9,6 @@ pub struct IdleMarket {
     pub __ERC4626__asset: Value,
     pub __ERC4626__underlying_decimals: Value,
     pub __Ownable__owner: Value,
-    pub __ReentrancyGuard__status: Value,
     pub total_assets_internal: Value,
     pub flashloan_fee: Value,
     pub factory: Value,
@@ -24,12 +23,33 @@ impl IdleMarket {
             __ERC20__symbol: Value::String(String::new()),
             __ERC4626__asset: Value::Default,
             __ERC4626__underlying_decimals: Value::uint(8u16, U256::ZERO),
-            __Ownable__owner: Value::Address(Address::ZERO),
-            __ReentrancyGuard__status: Value::uint(256u16, U256::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             total_assets_internal: Value::uint(256u16, U256::ZERO),
             flashloan_fee: Value::uint(256u16, U256::ZERO),
             factory: Value::Default,
         }
+    }
+    pub fn REENTRANCY_GUARD_STORAGE() -> Value {
+        (|| -> EngineResult<Value> {
+            Ok({
+                let __v = Value::uint(
+                    256u16,
+                    U256::from_str_radix(
+                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                        16,
+                    )
+                    .unwrap(),
+                );
+                match &__v {
+                    Value::FixedBytes { .. } => __v,
+                    _ => {
+                        let __b = __v.to_u256().to_be_bytes::<32>();
+                        Value::fixed_bytes(32u8, &__b[..32u8 as usize])
+                    }
+                }
+            })
+        })()
+        .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
@@ -49,7 +69,7 @@ impl IdleMarket {
         })()
         .expect("constant evaluation failed")
     }
-    pub fn _is_authorized_protocol_54245(
+    pub fn _is_authorized_protocol_56017(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -86,9 +106,10 @@ impl IdleMarket {
                         }
                     }),
                 )?,
-                &{ self.asset_41132(ctx)? },
+                &{ self.asset_41252(ctx)? },
             ));
         }
+        Ok(Value::Default)
     }
     pub fn __constructor(
         &mut self,
@@ -99,23 +120,24 @@ impl IdleMarket {
         mut _name: Value,
         mut _symbol: Value,
     ) -> EngineResult<()> {
+        let mut initialOwner = _owner.clone();
+        let mut asset_ = _asset.clone();
+        let mut name_ = _name.clone();
+        let mut symbol_ = _symbol.clone();
         {
-            let mut name_ = _name.clone();
-            let mut symbol_ = _symbol.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
-            let mut asset_ = _asset.clone();
             {
-                let __tup_36 = {
+                let __tup_111 = {
                     let __arg_0 = asset_.clone();
-                    self.__ERC4626__try_get_asset_decimals_41105(ctx, __arg_0)?
+                    self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_36.tuple_get(0usize);
-                let mut assetDecimals = __tup_36.tuple_get(1usize);
+                let mut success = __tup_111.tuple_get(0usize);
+                let mut assetDecimals = __tup_111.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
@@ -125,7 +147,6 @@ impl IdleMarket {
             }
         }
         {
-            let mut initialOwner = _owner.clone();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -147,13 +168,22 @@ impl IdleMarket {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
         {
             {
-                self.__ReentrancyGuard__status = ReentrancyGuard::NOT_ENTERED();
+                {
+                    let __val = ReentrancyGuard::NOT_ENTERED();
+                    let __slot = {
+                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                    }
+                    .to_u256()
+                        + U256::from(0u64);
+                    ctx.sstore(__slot, __val.to_u256());
+                };
             }
         }
         {
@@ -197,15 +227,16 @@ impl IdleMarket {
         }
         Ok(())
     }
-    pub fn total_assets_54323(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_assets_56095(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.total_assets_internal.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn set_flashloan_fee_54336(
+    pub fn set_flashloan_fee_56108(
         &mut self,
         ctx: &mut ExecCtx,
         mut _fee: Value,
@@ -216,7 +247,7 @@ impl IdleMarket {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     self.flashloan_fee = _fee.clone();
@@ -225,7 +256,7 @@ impl IdleMarket {
         }
         Ok(())
     }
-    pub fn max_deposit_54359(
+    pub fn max_deposit_56131(
         &mut self,
         ctx: &mut ExecCtx,
         mut depositor: Value,
@@ -237,7 +268,7 @@ impl IdleMarket {
             if (Value::Bool(
                 !({
                     let __arg_0 = depositor.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true(),
             ))
@@ -248,10 +279,11 @@ impl IdleMarket {
                     U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                 ));
             }
-            return Ok(self.__ERC4626_max_deposit_41197(ctx, depositor.clone())?);
+            return Ok(self.__ERC4626_max_deposit_41317(ctx, depositor.clone())?);
         }
+        Ok(Value::Default)
     }
-    pub fn max_mint_54382(
+    pub fn max_mint_56154(
         &mut self,
         ctx: &mut ExecCtx,
         mut depositor: Value,
@@ -263,7 +295,7 @@ impl IdleMarket {
             if (Value::Bool(
                 !({
                     let __arg_0 = depositor.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true(),
             ))
@@ -274,10 +306,11 @@ impl IdleMarket {
                     U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                 ));
             }
-            return Ok(self.__ERC4626_max_mint_41212(ctx, depositor.clone())?);
+            return Ok(self.__ERC4626_max_mint_41332(ctx, depositor.clone())?);
         }
+        Ok(Value::Default)
     }
-    pub fn deposit_54413(
+    pub fn deposit_56185(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -288,11 +321,11 @@ impl IdleMarket {
         }
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
-            let account: Value = ctx.msg_sender();
+            let __mod_112_account: Value = ctx.msg_sender();
             {
                 if !({
-                    let __arg_0 = account.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    let __arg_0 = __mod_112_account.clone();
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true()
                 {
@@ -303,31 +336,26 @@ impl IdleMarket {
                 {
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                         };
                         #[allow(unreachable_code)]
                         let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                shares = self.__ERC4626_deposit_41351(
+                                shares = self.__ERC4626_deposit_41468(
                                     ctx,
                                     assets.clone(),
                                     receiver.clone(),
                                 )?;
                                 self.total_assets_internal = {
+                                    let __lhs = self.total_assets_internal.clone();
                                     let __rhs = assets.clone();
-                                    arithmetic::add(
-                                        ctx,
-                                        &self.total_assets_internal.clone(),
-                                        &__rhs,
-                                        256u16,
-                                        false,
-                                    )?
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
                             }
                             None
                         };
                         {
-                            self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                         };
                         if let Some(__rv) = __mod_result {
                             return __rv;
@@ -338,7 +366,7 @@ impl IdleMarket {
         }
         Ok(shares)
     }
-    pub fn mint_54444(
+    pub fn mint_56216(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -349,11 +377,11 @@ impl IdleMarket {
         }
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
-            let account: Value = ctx.msg_sender();
+            let __mod_113_account: Value = ctx.msg_sender();
             {
                 if !({
-                    let __arg_0 = account.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    let __arg_0 = __mod_113_account.clone();
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true()
                 {
@@ -364,31 +392,26 @@ impl IdleMarket {
                 {
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                         };
                         #[allow(unreachable_code)]
                         let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                assets = self.__ERC4626_mint_41395(
+                                assets = self.__ERC4626_mint_41512(
                                     ctx,
                                     shares.clone(),
                                     receiver.clone(),
                                 )?;
                                 self.total_assets_internal = {
+                                    let __lhs = self.total_assets_internal.clone();
                                     let __rhs = assets.clone();
-                                    arithmetic::add(
-                                        ctx,
-                                        &self.total_assets_internal.clone(),
-                                        &__rhs,
-                                        256u16,
-                                        false,
-                                    )?
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
                             }
                             None
                         };
                         {
-                            self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                         };
                         if let Some(__rv) = __mod_result {
                             return __rv;
@@ -399,7 +422,7 @@ impl IdleMarket {
         }
         Ok(assets)
     }
-    pub fn withdraw_54481(
+    pub fn withdraw_56253(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -411,11 +434,11 @@ impl IdleMarket {
         }
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
-            let account: Value = ctx.msg_sender();
+            let __mod_114_account: Value = ctx.msg_sender();
             {
                 if !({
-                    let __arg_0 = account.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    let __arg_0 = __mod_114_account.clone();
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true()
                 {
@@ -426,12 +449,12 @@ impl IdleMarket {
                 {
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                         };
                         #[allow(unreachable_code)]
                         let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                shares = self.__ERC4626_withdraw_41442(
+                                shares = self.__ERC4626_withdraw_41559(
                                     ctx,
                                     assets.clone(),
                                     receiver.clone(),
@@ -440,13 +463,13 @@ impl IdleMarket {
                                 self.total_assets_internal = {
                                     let __arg_0 = self.total_assets_internal.clone();
                                     let __arg_1 = assets.clone();
-                                    self._zero_floor_sub_54648(ctx, __arg_0, __arg_1)?
+                                    self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
                                 };
                             }
                             None
                         };
                         {
-                            self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                         };
                         if let Some(__rv) = __mod_result {
                             return __rv;
@@ -457,7 +480,7 @@ impl IdleMarket {
         }
         Ok(shares)
     }
-    pub fn redeem_54518(
+    pub fn redeem_56290(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -469,11 +492,11 @@ impl IdleMarket {
         }
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
-            let account: Value = ctx.msg_sender();
+            let __mod_115_account: Value = ctx.msg_sender();
             {
                 if !({
-                    let __arg_0 = account.clone();
-                    self._is_authorized_protocol_54245(ctx, __arg_0)?
+                    let __arg_0 = __mod_115_account.clone();
+                    self._is_authorized_protocol_56017(ctx, __arg_0)?
                 })
                 .is_true()
                 {
@@ -484,12 +507,12 @@ impl IdleMarket {
                 {
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                         };
                         #[allow(unreachable_code)]
                         let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                assets = self.__ERC4626_redeem_41489(
+                                assets = self.__ERC4626_redeem_41606(
                                     ctx,
                                     shares.clone(),
                                     receiver.clone(),
@@ -498,13 +521,13 @@ impl IdleMarket {
                                 self.total_assets_internal = {
                                     let __arg_0 = self.total_assets_internal.clone();
                                     let __arg_1 = assets.clone();
-                                    self._zero_floor_sub_54648(ctx, __arg_0, __arg_1)?
+                                    self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
                                 };
                             }
                             None
                         };
                         {
-                            self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                         };
                         if let Some(__rv) = __mod_result {
                             return __rv;
@@ -515,7 +538,7 @@ impl IdleMarket {
         }
         Ok(assets)
     }
-    pub fn flashloan_54629(
+    pub fn flashloan_56401(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -525,17 +548,16 @@ impl IdleMarket {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
-        let mut __mem = sol_sym_engine::memory::Memory::new();
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                     {
                         let mut initialBalance: Value = {
-                            let __target = ({ self.asset_41132(ctx)? }).to_address();
+                            let __target = ({ self.asset_41252(ctx)? }).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("balanceOf(address)"),
                                 &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
@@ -566,7 +588,7 @@ impl IdleMarket {
                             ));
                         };
                         {
-                            let __target = ({ self.asset_41132(ctx)? }).to_address();
+                            let __target = ({ self.asset_41252(ctx)? }).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("transfer(address,uint256)"),
                                 &[receiver.clone(), amount.clone()],
@@ -590,7 +612,7 @@ impl IdleMarket {
                                 __vals.into_iter().next().unwrap_or(Value::Default)
                             }
                         };
-                        let __tup_37 = {
+                        let __tup_116 = {
                             let __target = (receiver.clone()).to_address();
                             let __calldata = (data.clone()).to_bytes();
                             let __result = calls::external_call(
@@ -605,14 +627,17 @@ impl IdleMarket {
                                 Value::Bytes(__result.return_data),
                             ])
                         };
-                        let mut success = __tup_37.tuple_get(0usize);
-                        let mut returnData = __tup_37.tuple_get(1usize);
+                        let mut success = __tup_116.tuple_get(0usize);
+                        let mut returnData = __tup_116.tuple_get(1usize);
                         if (Value::Bool(!(success.clone()).is_true())).is_true() {
                             if (comparison::gt(
                                 &match &returnData.clone() {
                                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                    Value::Uint { val, .. } if !val.is_zero() => {
+                                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                    }
                                     _ => Value::uint(256, U256::ZERO),
                                 },
                                 &Value::uint(
@@ -624,39 +649,48 @@ impl IdleMarket {
                             .is_true()
                             {
                                 {
-                                    let mut returnData: U256 = {
-                                        let __bytes_data = returnData.to_bytes();
-                                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                                        let __ptr = if __ptr.is_zero() {
-                                            U256::from(0x80u64)
-                                        } else {
-                                            __ptr
-                                        };
-                                        yul_ops::mstore(
-                                            &mut __mem,
-                                            __ptr,
-                                            U256::from(__bytes_data.len()),
-                                        );
-                                        __mem.write_bytes(
-                                            (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                                            &__bytes_data,
-                                        );
-                                        let __new_fp = __ptr
-                                            + U256::from(32u64)
-                                            + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                                        __ptr
+                                    let mut __mem = std::mem::take(&mut ctx.mem);
+                                    returnData = match &returnData {
+                                        Value::Uint { .. } => returnData.clone(),
+                                        _ => {
+                                            let __bytes_data = returnData.to_bytes();
+                                            let __ptr =
+                                                yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                            let __ptr = if __ptr.is_zero() {
+                                                U256::from(0x80u64)
+                                            } else {
+                                                __ptr
+                                            };
+                                            yul_ops::mstore(
+                                                &mut __mem,
+                                                __ptr,
+                                                U256::from(__bytes_data.len()),
+                                            );
+                                            __mem.write_bytes(
+                                                (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                                                &__bytes_data,
+                                            );
+                                            let __new_fp = __ptr
+                                                + U256::from(32u64)
+                                                + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                                            yul_ops::mstore(
+                                                &mut __mem,
+                                                U256::from(0x40u64),
+                                                __new_fp,
+                                            );
+                                            Value::uint(256u16, __ptr)
+                                        }
                                     };
                                     {
                                         let mut returndata_size: U256 = {
-                                            let __yul_arg_0 = returnData;
+                                            let __yul_arg_0 = returnData.to_u256();
                                             yul_ops::mload(&mut __mem, __yul_arg_0)
                                         };
                                         {
                                             let __yul_arg_0 = yul_ops::add(
                                                 U256::from_str_radix("32", 10)
                                                     .unwrap_or(U256::ZERO),
-                                                returnData,
+                                                returnData.to_u256(),
                                             );
                                             let __yul_arg_1 = returndata_size;
                                             {
@@ -667,6 +701,7 @@ impl IdleMarket {
                                             }
                                         };
                                     }
+                                    ctx.mem = __mem;
                                 }
                             } else {
                                 return Err(Revert::error(
@@ -698,7 +733,7 @@ impl IdleMarket {
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
                         let mut finalBalance: Value = {
-                            let __target = ({ self.asset_41132(ctx)? }).to_address();
+                            let __target = ({ self.asset_41252(ctx)? }).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("balanceOf(address)"),
                                 &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
@@ -738,26 +773,26 @@ impl IdleMarket {
                             ));
                         };
                         self.total_assets_internal = {
+                            let __lhs = self.total_assets_internal.clone();
                             let __rhs = feeAmount.clone();
-                            arithmetic::add(
-                                ctx,
-                                &self.total_assets_internal.clone(),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
-                        self.emit_flashloan_executed_62337(
-                            ctx,
-                            &ctx.msg_sender(),
-                            &amount.clone(),
-                            &feeAmount.clone(),
-                        );
+                        {
+                            let __emit_arg_0 = ctx.msg_sender();
+                            let __emit_arg_1 = amount.clone();
+                            let __emit_arg_2 = feeAmount.clone();
+                            self.emit_flashloan_executed_64109(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -766,7 +801,7 @@ impl IdleMarket {
         }
         Ok(())
     }
-    pub fn _zero_floor_sub_54648(
+    pub fn _zero_floor_sub_56420(
         &mut self,
         ctx: &mut ExecCtx,
         mut a: Value,
@@ -788,14 +823,17 @@ impl IdleMarket {
                 },
             );
         }
+        Ok(Value::Default)
     }
-    pub fn flashloan_fee_62309(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_64081(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_flashloan_fee());
+        Ok(Value::Default)
     }
-    pub fn factory_62315(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_64087(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_factory());
+        Ok(Value::Default)
     }
-    pub fn __IIdleMarket_set_flashloan_fee_62320(
+    pub fn __IIdleMarket_set_flashloan_fee_64092(
         &mut self,
         ctx: &mut ExecCtx,
         mut _fee: Value,
@@ -806,7 +844,7 @@ impl IdleMarket {
         )));
         Ok(())
     }
-    pub fn __IIdleMarket_flashloan_62329(
+    pub fn __IIdleMarket_flashloan_64101(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
@@ -816,80 +854,126 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
-    pub fn __ReentrancyGuard__non_reentrant_before_43462(
+    pub fn __ReentrancyGuard__non_reentrant_before_view_44935(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
         {
-            if (comparison::eq(
-                &self.__ReentrancyGuard__status.clone(),
-                &ReentrancyGuard::ENTERED(),
-            ))
-            .is_true()
-            {
+            if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
                     "ReentrancyGuardReentrantCall",
                     &[],
                 ));
             }
-            self.__ReentrancyGuard__status = ReentrancyGuard::ENTERED();
         }
         Ok(())
     }
-    pub fn __ReentrancyGuard__non_reentrant_after_43470(
+    pub fn __ReentrancyGuard__non_reentrant_before_44950(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
         {
-            self.__ReentrancyGuard__status = ReentrancyGuard::NOT_ENTERED();
+            {
+                self.__ReentrancyGuard__non_reentrant_before_view_44935(ctx)?
+            };
+            {
+                let __val = ReentrancyGuard::ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
         }
         Ok(())
     }
-    pub fn _reentrancy_guard_entered_43481(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __ReentrancyGuard__non_reentrant_after_44962(
+        &mut self,
+        ctx: &mut ExecCtx,
+    ) -> EngineResult<()> {
+        {
+            {
+                let __val = ReentrancyGuard::NOT_ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
+        }
+        Ok(())
+    }
+    pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(comparison::eq(
-                &self.__ReentrancyGuard__status.clone(),
+                &{
+                    let __slot = {
+                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                    }
+                    .to_u256()
+                        + U256::from(0u64);
+                    Value::uint(256u16, ctx.sload(__slot))
+                },
                 &ReentrancyGuard::ENTERED(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _reentrancy_guard_storage_slot_44985(
+        &mut self,
+        ctx: &mut ExecCtx,
+    ) -> EngineResult<Value> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
+        }
+        Ok(Value::Default)
+    }
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -899,14 +983,14 @@ impl IdleMarket {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -917,7 +1001,7 @@ impl IdleMarket {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -943,14 +1027,14 @@ impl IdleMarket {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -961,11 +1045,15 @@ impl IdleMarket {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn __ERC4626__try_get_asset_decimals_41105(
+    pub fn __ERC4626__try_get_asset_decimals_41225(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset_: Value,
@@ -973,9 +1061,10 @@ impl IdleMarket {
         let mut ok = Value::Bool(false);
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
-            let __tup_38 = {
-                let __target = (cast::uint_to_address(&(asset_.clone()))?).to_address();
-                let __calldata = ({
+            let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
+            let __tup_117 = {
+                let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
+                let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
                     let __args = Value::Tuple(vec![]);
                     let __spread = match &__args {
@@ -983,95 +1072,82 @@ impl IdleMarket {
                         other => vec![other.clone()],
                     };
                     Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                })
-                .to_bytes();
-                let __result = calls::external_call(
-                    ctx,
-                    calls::CallKind::StaticCall,
-                    __target,
-                    U256::ZERO,
-                    __calldata,
-                )?;
-                Value::Tuple(vec![
-                    Value::Bool(__result.success),
-                    Value::Bytes(__result.return_data),
-                ])
-            };
-            let mut success = __tup_38.tuple_get(0usize);
-            let mut encodedDecimals = __tup_38.tuple_get(1usize);
-            if (Value::Bool(
-                (success.clone()).is_true()
-                    && (comparison::ge(
-                        &match &encodedDecimals.clone() {
-                            Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                            Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                            Value::String(s) => Value::uint(256, U256::from(s.len())),
-                            _ => Value::uint(256, U256::ZERO),
-                        },
-                        &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
-                        false,
-                    ))
-                    .is_true(),
-            ))
-            .is_true()
-            {
-                let mut returnedDecimals: Value = {
-                    let __types: Vec<abi::AbiType> =
-                        vec![abi::parse_abi_type("uint256").unwrap_or(abi::AbiType::Uint(256))];
-                    let __values =
-                        abi::abi_decode(&(encodedDecimals.clone()).to_bytes(), &__types)?;
-                    if __values.len() == 1 {
-                        __values.into_iter().next().unwrap()
-                    } else if __values.is_empty() {
-                        Value::Default
-                    } else {
-                        Value::Tuple(__values)
-                    }
                 };
-                if (comparison::le(
-                    &returnedDecimals.clone(),
-                    &Value::uint(8u16, (U256::from(1u64) << 8u16) - U256::from(1u64)),
-                    false,
+                LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
+            };
+            let mut success = __tup_117.tuple_get(0usize);
+            let mut returnedDecimals = __tup_117.tuple_get(1usize);
+            {
+                let __arg_0 = ptr.clone();
+                Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
+            };
+            return Ok(
+                if (Value::Bool(
+                    (Value::Bool(
+                        (success.clone()).is_true()
+                            && (comparison::ge(
+                                &{ LowLevelCall::return_data_size_44450(ctx)? },
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
+                                ),
+                                false,
+                            ))
+                            .is_true(),
+                    ))
+                    .is_true()
+                        && (comparison::le(
+                            &cast::cast_uint(&(returnedDecimals.clone()), 256u16)?,
+                            &Value::uint(8u16, (U256::from(1u64) << 8u16) - U256::from(1u64)),
+                            false,
+                        ))
+                        .is_true(),
                 ))
                 .is_true()
                 {
-                    return Ok(Value::Tuple(vec![
+                    Value::Tuple(vec![
                         Value::Bool(true),
-                        cast::cast_uint(&(returnedDecimals.clone()), 8u16)?,
-                    ]));
-                }
-            }
-            return Ok(Value::Tuple(vec![
-                Value::Bool(false),
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
-            ]));
+                        cast::cast_uint(
+                            &(cast::cast_uint(&(returnedDecimals.clone()), 256u16)?),
+                            8u16,
+                        )?,
+                    ])
+                } else {
+                    Value::Tuple(vec![
+                        Value::Bool(false),
+                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    ])
+                },
+            );
         }
         Ok(Value::Tuple(vec![ok, assetDecimals]))
     }
-    pub fn decimals_41120(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn decimals_41240(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok({
                 let __l = self.__ERC4626__underlying_decimals.clone();
-                let __r = { self._decimals_offset_41643(ctx)? };
+                let __r = { self._decimals_offset_41788(ctx)? };
                 arithmetic::add(ctx, &__l, &__r, 8u16, false)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn asset_41132(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn asset_41252(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(cast::uint_to_address(&(self.__ERC4626__asset.clone()))?);
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC4626_total_assets_41150(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __ERC4626_total_assets_41270(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         {
             return Ok({
-                let __target = ({ self.asset_41132(ctx)? }).to_address();
+                let __target = ({ self.asset_41252(ctx)? }).to_address();
                 let __calldata = abi::abi_encode_with_selector(
                     abi::function_selector("balanceOf(address)"),
                     &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
@@ -1096,7 +1172,7 @@ impl IdleMarket {
             });
         }
     }
-    pub fn convert_to_shares_41166(
+    pub fn convert_to_shares_41286(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1108,11 +1184,12 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = assets.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_shares_41517(ctx, __arg_0, __arg_1)?
+                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn convert_to_assets_41182(
+    pub fn convert_to_assets_41302(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1124,29 +1201,30 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = shares.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_assets_41545(ctx, __arg_0, __arg_1)?
+                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC4626_max_deposit_41197(
+    pub fn __ERC4626_max_deposit_41317(
         &mut self,
         ctx: &mut ExecCtx,
-        mut _param_41185: Value,
+        mut _param_41305: Value,
     ) -> EngineResult<Value> {
         {
             return Ok(Value::uint(256, U256::MAX));
         }
     }
-    pub fn __ERC4626_max_mint_41212(
+    pub fn __ERC4626_max_mint_41332(
         &mut self,
         ctx: &mut ExecCtx,
-        mut _param_41200: Value,
+        mut _param_41320: Value,
     ) -> EngineResult<Value> {
         {
             return Ok(Value::uint(256, U256::MAX));
         }
     }
-    pub fn max_withdraw_41230(
+    pub fn max_withdraw_41347(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1158,25 +1236,26 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = {
                     let __arg_0 = owner.clone();
-                    self.balance_of_40458(ctx, __arg_0)?
+                    self.max_redeem_41360(ctx, __arg_0)?
                 };
-                let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_assets_41545(ctx, __arg_0, __arg_1)?
+                self.preview_redeem_41424(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn max_redeem_41243(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+    pub fn max_redeem_41360(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok({
                 let __arg_0 = owner.clone();
-                self.balance_of_40458(ctx, __arg_0)?
+                self.balance_of_40563(ctx, __arg_0)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn preview_deposit_41259(
+    pub fn preview_deposit_41376(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1188,11 +1267,12 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = assets.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_shares_41517(ctx, __arg_0, __arg_1)?
+                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn preview_mint_41275(
+    pub fn preview_mint_41392(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1204,11 +1284,12 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = shares.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Ceil);
-                self._convert_to_assets_41545(ctx, __arg_0, __arg_1)?
+                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn preview_withdraw_41291(
+    pub fn preview_withdraw_41408(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1220,11 +1301,12 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = assets.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Ceil);
-                self._convert_to_shares_41517(ctx, __arg_0, __arg_1)?
+                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn preview_redeem_41307(
+    pub fn preview_redeem_41424(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1236,11 +1318,12 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = shares.clone();
                 let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_assets_41545(ctx, __arg_0, __arg_1)?
+                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC4626_deposit_41351(
+    pub fn __ERC4626_deposit_41468(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1249,7 +1332,7 @@ impl IdleMarket {
         {
             let mut maxAssets: Value = {
                 let __arg_0 = receiver.clone();
-                self.max_deposit_54359(ctx, __arg_0)?
+                self.max_deposit_56131(ctx, __arg_0)?
             };
             if (comparison::gt(&assets.clone(), &maxAssets.clone(), false)).is_true() {
                 return Err(abi::encode_custom_error(
@@ -1259,19 +1342,19 @@ impl IdleMarket {
             }
             let mut shares: Value = {
                 let __arg_0 = assets.clone();
-                self.preview_deposit_41259(ctx, __arg_0)?
+                self.preview_deposit_41376(ctx, __arg_0)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = receiver.clone();
                 let __arg_2 = assets.clone();
                 let __arg_3 = shares.clone();
-                self._deposit_41585(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._deposit_41692(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
             return Ok(shares.clone());
         }
     }
-    pub fn __ERC4626_mint_41395(
+    pub fn __ERC4626_mint_41512(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1280,7 +1363,7 @@ impl IdleMarket {
         {
             let mut maxShares: Value = {
                 let __arg_0 = receiver.clone();
-                self.max_mint_54382(ctx, __arg_0)?
+                self.max_mint_56154(ctx, __arg_0)?
             };
             if (comparison::gt(&shares.clone(), &maxShares.clone(), false)).is_true() {
                 return Err(abi::encode_custom_error(
@@ -1290,19 +1373,19 @@ impl IdleMarket {
             }
             let mut assets: Value = {
                 let __arg_0 = shares.clone();
-                self.preview_mint_41275(ctx, __arg_0)?
+                self.preview_mint_41392(ctx, __arg_0)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = receiver.clone();
                 let __arg_2 = assets.clone();
                 let __arg_3 = shares.clone();
-                self._deposit_41585(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._deposit_41692(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
             return Ok(assets.clone());
         }
     }
-    pub fn __ERC4626_withdraw_41442(
+    pub fn __ERC4626_withdraw_41559(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1312,7 +1395,7 @@ impl IdleMarket {
         {
             let mut maxAssets: Value = {
                 let __arg_0 = owner.clone();
-                self.max_withdraw_41230(ctx, __arg_0)?
+                self.max_withdraw_41347(ctx, __arg_0)?
             };
             if (comparison::gt(&assets.clone(), &maxAssets.clone(), false)).is_true() {
                 return Err(abi::encode_custom_error(
@@ -1322,20 +1405,20 @@ impl IdleMarket {
             }
             let mut shares: Value = {
                 let __arg_0 = assets.clone();
-                self.preview_withdraw_41291(ctx, __arg_0)?
+                self.preview_withdraw_41408(ctx, __arg_0)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = receiver.clone();
                 let __arg_2 = owner.clone();
                 let __arg_3 = assets.clone();
                 let __arg_4 = shares.clone();
-                self._withdraw_41635(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
+                self._withdraw_41736(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
             };
             return Ok(shares.clone());
         }
     }
-    pub fn __ERC4626_redeem_41489(
+    pub fn __ERC4626_redeem_41606(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1345,7 +1428,7 @@ impl IdleMarket {
         {
             let mut maxShares: Value = {
                 let __arg_0 = owner.clone();
-                self.max_redeem_41243(ctx, __arg_0)?
+                self.max_redeem_41360(ctx, __arg_0)?
             };
             if (comparison::gt(&shares.clone(), &maxShares.clone(), false)).is_true() {
                 return Err(abi::encode_custom_error(
@@ -1355,20 +1438,20 @@ impl IdleMarket {
             }
             let mut assets: Value = {
                 let __arg_0 = shares.clone();
-                self.preview_redeem_41307(ctx, __arg_0)?
+                self.preview_redeem_41424(ctx, __arg_0)?
             };
             {
-                let __arg_0 = { self._msg_sender_43343(ctx)? };
+                let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = receiver.clone();
                 let __arg_2 = owner.clone();
                 let __arg_3 = assets.clone();
                 let __arg_4 = shares.clone();
-                self._withdraw_41635(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
+                self._withdraw_41736(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
             };
             return Ok(assets.clone());
         }
     }
-    pub fn _convert_to_shares_41517(
+    pub fn _convert_to_shares_41634(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1381,29 +1464,30 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = assets.clone();
                 let __arg_1 = {
-                    let __l = { self.total_supply_40445(ctx)? };
+                    let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
                         let __l = Value::uint(
                             256u16,
                             U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
                         );
-                        let __r = { self._decimals_offset_41643(ctx)? };
+                        let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_2 = {
-                    let __l = { self.total_assets_54323(ctx)? };
+                    let __l = { self.total_assets_56095(ctx)? };
                     let __r =
                         Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_3 = rounding.clone();
-                Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn _convert_to_assets_41545(
+    pub fn _convert_to_assets_41662(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1416,29 +1500,30 @@ impl IdleMarket {
             return Ok({
                 let __arg_0 = shares.clone();
                 let __arg_1 = {
-                    let __l = { self.total_assets_54323(ctx)? };
+                    let __l = { self.total_assets_56095(ctx)? };
                     let __r =
                         Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_2 = {
-                    let __l = { self.total_supply_40445(ctx)? };
+                    let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
                         let __l = Value::uint(
                             256u16,
                             U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
                         );
-                        let __r = { self._decimals_offset_41643(ctx)? };
+                        let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_3 = rounding.clone();
-                Math::mul_div_45484(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn _deposit_41585(
+    pub fn _deposit_41692(
         &mut self,
         ctx: &mut ExecCtx,
         mut caller: Value,
@@ -1451,28 +1536,32 @@ impl IdleMarket {
         }
         {
             {
-                let __arg_0 = { self.asset_41132(ctx)? };
-                let __arg_1 = caller.clone();
-                let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                let __arg_3 = assets.clone();
-                SafeERC20::safe_transfer_from_41742(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                let __arg_0 = caller.clone();
+                let __arg_1 = assets.clone();
+                self._transfer_in_41760(ctx, __arg_0, __arg_1)?
             };
             {
                 let __arg_0 = receiver.clone();
                 let __arg_1 = shares.clone();
-                self._mint_40712(ctx, __arg_0, __arg_1)?
+                self._mint_40817(ctx, __arg_0, __arg_1)?
             };
-            self.emit_deposit_40071(
-                ctx,
-                &caller.clone(),
-                &receiver.clone(),
-                &assets.clone(),
-                &shares.clone(),
-            );
+            {
+                let __emit_arg_0 = caller.clone();
+                let __emit_arg_1 = receiver.clone();
+                let __emit_arg_2 = assets.clone();
+                let __emit_arg_3 = shares.clone();
+                self.emit_deposit_40176(
+                    ctx,
+                    &__emit_arg_0,
+                    &__emit_arg_1,
+                    &__emit_arg_2,
+                    &__emit_arg_3,
+                );
+            }
         }
         Ok(())
     }
-    pub fn _withdraw_41635(
+    pub fn _withdraw_41736(
         &mut self,
         ctx: &mut ExecCtx,
         mut caller: Value,
@@ -1490,32 +1579,77 @@ impl IdleMarket {
                     let __arg_0 = owner.clone();
                     let __arg_1 = caller.clone();
                     let __arg_2 = shares.clone();
-                    self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                    self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             }
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = shares.clone();
-                self._burn_40745(ctx, __arg_0, __arg_1)?
+                self._burn_40850(ctx, __arg_0, __arg_1)?
             };
             {
-                let __arg_0 = { self.asset_41132(ctx)? };
-                let __arg_1 = receiver.clone();
-                let __arg_2 = assets.clone();
-                SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                let __arg_0 = receiver.clone();
+                let __arg_1 = assets.clone();
+                self._transfer_out_41780(ctx, __arg_0, __arg_1)?
             };
-            self.emit_withdraw_40083(
-                ctx,
-                &caller.clone(),
-                &receiver.clone(),
-                &owner.clone(),
-                &assets.clone(),
-                &shares.clone(),
-            );
+            {
+                let __emit_arg_0 = caller.clone();
+                let __emit_arg_1 = receiver.clone();
+                let __emit_arg_2 = owner.clone();
+                let __emit_arg_3 = assets.clone();
+                let __emit_arg_4 = shares.clone();
+                self.emit_withdraw_40188(
+                    ctx,
+                    &__emit_arg_0,
+                    &__emit_arg_1,
+                    &__emit_arg_2,
+                    &__emit_arg_3,
+                    &__emit_arg_4,
+                );
+            }
         }
         Ok(())
     }
-    pub fn _decimals_offset_41643(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _transfer_in_41760(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut from: Value,
+        mut assets: Value,
+    ) -> EngineResult<()> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            {
+                let __arg_0 = { self.asset_41252(ctx)? };
+                let __arg_1 = from.clone();
+                let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
+                let __arg_3 = assets.clone();
+                SafeERC20::safe_transfer_from_41895(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+            };
+        }
+        Ok(())
+    }
+    pub fn _transfer_out_41780(
+        &mut self,
+        ctx: &mut ExecCtx,
+        mut to: Value,
+        mut assets: Value,
+    ) -> EngineResult<()> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            {
+                let __arg_0 = { self.asset_41252(ctx)? };
+                let __arg_1 = to.clone();
+                let __arg_2 = assets.clone();
+                SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
+            };
+        }
+        Ok(())
+    }
+    pub fn _decimals_offset_41788(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1525,18 +1659,19 @@ impl IdleMarket {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn __IERC4626_asset_40089(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let mut assetTokenAddress = Value::Address(Address::ZERO);
+    pub fn __IERC4626_asset_40194(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let mut assetTokenAddress = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "asset")));
         Ok(assetTokenAddress)
     }
-    pub fn __IERC4626_total_assets_40095(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC4626_total_assets_40200(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let mut totalManagedAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
         Ok(totalManagedAssets)
     }
-    pub fn __IERC4626_convert_to_shares_40103(
+    pub fn __IERC4626_convert_to_shares_40208(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1548,7 +1683,7 @@ impl IdleMarket {
         )));
         Ok(shares)
     }
-    pub fn __IERC4626_convert_to_assets_40111(
+    pub fn __IERC4626_convert_to_assets_40216(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1560,7 +1695,7 @@ impl IdleMarket {
         )));
         Ok(assets)
     }
-    pub fn __IERC4626_max_deposit_40119(
+    pub fn __IERC4626_max_deposit_40224(
         &mut self,
         ctx: &mut ExecCtx,
         mut receiver: Value,
@@ -1569,7 +1704,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "maxDeposit")));
         Ok(maxAssets)
     }
-    pub fn __IERC4626_preview_deposit_40127(
+    pub fn __IERC4626_preview_deposit_40232(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1581,7 +1716,7 @@ impl IdleMarket {
         )));
         Ok(shares)
     }
-    pub fn __IERC4626_deposit_40137(
+    pub fn __IERC4626_deposit_40242(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1591,7 +1726,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(shares)
     }
-    pub fn __IERC4626_max_mint_40145(
+    pub fn __IERC4626_max_mint_40250(
         &mut self,
         ctx: &mut ExecCtx,
         mut receiver: Value,
@@ -1600,7 +1735,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "maxMint")));
         Ok(maxShares)
     }
-    pub fn __IERC4626_preview_mint_40153(
+    pub fn __IERC4626_preview_mint_40258(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1609,7 +1744,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "previewMint")));
         Ok(assets)
     }
-    pub fn __IERC4626_mint_40163(
+    pub fn __IERC4626_mint_40268(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1619,7 +1754,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "mint")));
         Ok(assets)
     }
-    pub fn __IERC4626_max_withdraw_40171(
+    pub fn __IERC4626_max_withdraw_40276(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1628,7 +1763,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "maxWithdraw")));
         Ok(maxAssets)
     }
-    pub fn __IERC4626_preview_withdraw_40179(
+    pub fn __IERC4626_preview_withdraw_40284(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1640,7 +1775,7 @@ impl IdleMarket {
         )));
         Ok(shares)
     }
-    pub fn __IERC4626_withdraw_40191(
+    pub fn __IERC4626_withdraw_40296(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
@@ -1651,7 +1786,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "withdraw")));
         Ok(shares)
     }
-    pub fn __IERC4626_max_redeem_40199(
+    pub fn __IERC4626_max_redeem_40304(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1660,7 +1795,7 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "maxRedeem")));
         Ok(maxShares)
     }
-    pub fn __IERC4626_preview_redeem_40207(
+    pub fn __IERC4626_preview_redeem_40312(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1672,7 +1807,7 @@ impl IdleMarket {
         )));
         Ok(assets)
     }
-    pub fn __IERC4626_redeem_40219(
+    pub fn __IERC4626_redeem_40324(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -1683,23 +1818,25 @@ impl IdleMarket {
         return Err(Revert::error(format!("not implemented: {}", "redeem")));
         Ok(assets)
     }
-    pub fn name_40418(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__name.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn symbol_40427(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__symbol.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn __ERC20_decimals_40436(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         {
             return Ok(Value::uint(
                 256u16,
@@ -1707,15 +1844,16 @@ impl IdleMarket {
             ));
         }
     }
-    pub fn total_supply_40445(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn balance_of_40458(
+    pub fn balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -1729,8 +1867,9 @@ impl IdleMarket {
                 &account.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_40482(
+    pub fn transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -1740,17 +1879,18 @@ impl IdleMarket {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn allowance_40499(
+    pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -1765,8 +1905,9 @@ impl IdleMarket {
                 &spender.clone(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn approve_40523(
+    pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -1776,17 +1917,18 @@ impl IdleMarket {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut owner: Value = { self._msg_sender_43343(ctx)? };
+            let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._approve_40763(ctx, __arg_0, __arg_1, __arg_2)?
+                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn transfer_from_40555(
+    pub fn transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1797,23 +1939,24 @@ impl IdleMarket {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let mut spender: Value = { self._msg_sender_43343(ctx)? };
+            let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
-                self._spend_allowance_40871(ctx, __arg_0, __arg_1, __arg_2)?
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
             {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._transfer_40602(ctx, __arg_0, __arg_1, __arg_2)?
+                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
             };
             return Ok(Value::Bool(true));
         }
+        Ok(Value::Default)
     }
-    pub fn _transfer_40602(
+    pub fn _transfer_40707(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1858,12 +2001,12 @@ impl IdleMarket {
                 let __arg_0 = from.clone();
                 let __arg_1 = to.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _update_40679(
+    pub fn _update_40784(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -1883,14 +2026,9 @@ impl IdleMarket {
             .is_true()
             {
                 self.__ERC20__total_supply = {
+                    let __lhs = self.__ERC20__total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(
-                        ctx,
-                        &self.__ERC20__total_supply.clone(),
-                        &__rhs,
-                        256u16,
-                        false,
-                    )?
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
             } else {
                 let mut fromBalance: Value =
@@ -1931,14 +2069,9 @@ impl IdleMarket {
                     let __saved_arith = ctx.arith_mode;
                     ctx.arith_mode = ArithMode::Unchecked;
                     self.__ERC20__total_supply = {
+                        let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
-                        arithmetic::sub(
-                            ctx,
-                            &self.__ERC20__total_supply.clone(),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -1948,17 +2081,12 @@ impl IdleMarket {
                     ctx.arith_mode = ArithMode::Unchecked;
                     {
                         let __val = {
+                            let __lhs = mapping::value_mapping_get(
+                                &self.__ERC20__balances.clone(),
+                                &to.clone(),
+                            );
                             let __rhs = value.clone();
-                            arithmetic::add(
-                                ctx,
-                                &mapping::value_mapping_get(
-                                    &self.__ERC20__balances.clone(),
-                                    &to.clone(),
-                                ),
-                                &__rhs,
-                                256u16,
-                                false,
-                            )?
+                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
                             &mut self.__ERC20__balances,
@@ -1969,11 +2097,16 @@ impl IdleMarket {
                     ctx.arith_mode = __saved_arith;
                 }
             }
-            self.emit_transfer_40884(ctx, &from.clone(), &to.clone(), &value.clone());
+            {
+                let __emit_arg_0 = from.clone();
+                let __emit_arg_1 = to.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn _mint_40712(
+    pub fn _mint_40817(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -2004,12 +2137,12 @@ impl IdleMarket {
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _burn_40745(
+    pub fn _burn_40850(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
@@ -2040,12 +2173,12 @@ impl IdleMarket {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __arg_2 = value.clone();
-                self._update_40679(ctx, __arg_0, __arg_1, __arg_2)?
+                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40763(
+    pub fn _approve_40868(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2061,12 +2194,12 @@ impl IdleMarket {
                 let __arg_1 = spender.clone();
                 let __arg_2 = value.clone();
                 let __arg_3 = Value::Bool(true);
-                self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
         Ok(())
     }
-    pub fn _approve_40823(
+    pub fn _approve_40928(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2109,21 +2242,26 @@ impl IdleMarket {
                 ));
             }
             {
-                let __k0_39 = owner.clone();
-                let __k1_40 = spender.clone();
-                let mut __t0_41 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_39);
+                let __k0_118 = owner.clone();
+                let __k1_119 = spender.clone();
+                let mut __t0_120 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_118);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_41, &__k1_40, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_39, __t0_41);
+                mapping::value_mapping_set(&mut __t0_120, &__k1_119, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_118, __t0_120);
             };
             if (emitEvent.clone()).is_true() {
-                self.emit_approval_40893(ctx, &owner.clone(), &spender.clone(), &value.clone());
+                {
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = spender.clone();
+                    let __emit_arg_2 = value.clone();
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                }
             }
         }
         Ok(())
     }
-    pub fn _spend_allowance_40871(
+    pub fn _spend_allowance_40976(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2137,7 +2275,7 @@ impl IdleMarket {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
                 let __arg_1 = spender.clone();
-                self.allowance_40499(ctx, __arg_0, __arg_1)?
+                self.allowance_40604(ctx, __arg_0, __arg_1)?
             };
             if (comparison::lt(
                 &currentAllowance.clone(),
@@ -2164,7 +2302,7 @@ impl IdleMarket {
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __arg_3 = Value::Bool(false);
-                        self._approve_40823(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
                     ctx.arith_mode = __saved_arith;
                 }
@@ -2172,26 +2310,26 @@ impl IdleMarket {
         }
         Ok(())
     }
-    pub fn __IERC20Metadata_name_41657(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
-    pub fn __IERC20Metadata_symbol_41663(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
-    pub fn __IERC20Metadata_decimals_41669(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
-    pub fn __IERC20_total_supply_40899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
-    pub fn __IERC20_balance_of_40907(
+    pub fn __IERC20_balance_of_41012(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
-    pub fn __IERC20_transfer_40917(
+    pub fn __IERC20_transfer_41022(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -2199,7 +2337,7 @@ impl IdleMarket {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
-    pub fn __IERC20_allowance_40927(
+    pub fn __IERC20_allowance_41032(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
@@ -2207,7 +2345,7 @@ impl IdleMarket {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
-    pub fn __IERC20_approve_40937(
+    pub fn __IERC20_approve_41042(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -2215,7 +2353,7 @@ impl IdleMarket {
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
-    pub fn __IERC20_transfer_from_40949(
+    pub fn __IERC20_transfer_from_41054(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -2227,23 +2365,25 @@ impl IdleMarket {
             "transferFrom"
         )));
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -2253,8 +2393,9 @@ impl IdleMarket {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn emit_flashloan_executed_62337(
+    pub fn emit_flashloan_executed_64109(
         &self,
         ctx: &mut ExecCtx,
         receiver: &Value,
@@ -2278,7 +2419,7 @@ impl IdleMarket {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -2307,7 +2448,7 @@ impl IdleMarket {
     pub fn ERROR_ERC4626EXCEEDEDMAXREDEEM() -> [u8; 4] {
         abi::function_selector("ERC4626ExceededMaxRedeem(address,uint256,uint256)")
     }
-    pub fn emit_deposit_40071(
+    pub fn emit_deposit_40176(
         &self,
         ctx: &mut ExecCtx,
         sender: &Value,
@@ -2323,7 +2464,7 @@ impl IdleMarket {
             &[("assets", assets.clone()), ("shares", shares.clone())],
         );
     }
-    pub fn emit_withdraw_40083(
+    pub fn emit_withdraw_40188(
         &self,
         ctx: &mut ExecCtx,
         sender: &Value,
@@ -2362,7 +2503,7 @@ impl IdleMarket {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40884(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
         events::emit_event(
             ctx,
             "Transfer",
@@ -2371,7 +2512,7 @@ impl IdleMarket {
             &[("value", value.clone())],
         );
     }
-    pub fn emit_approval_40893(
+    pub fn emit_approval_40998(
         &self,
         ctx: &mut ExecCtx,
         owner: &Value,
@@ -2403,28 +2544,28 @@ impl IdleMarket {
         let __params = &__calldata[4..];
         match __selector {
             [1u8, 225u8, 209u8, 20u8] => {
-                let __result = self.total_assets_54323(ctx)?;
+                let __result = self.total_assets_56095(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [49u8, 31u8, 70u8, 63u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.set_flashloan_fee_54336(ctx, __p0)?;
+                self.set_flashloan_fee_56108(ctx, __p0)?;
                 Ok(vec![])
             }
             [64u8, 45u8, 38u8, 125u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.max_deposit_54359(ctx, __p0)?;
+                let __result = self.max_deposit_56131(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [198u8, 61u8, 117u8, 182u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.max_mint_54382(ctx, __p0)?;
+                let __result = self.max_mint_56154(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [110u8, 85u8, 63u8, 101u8] => {
@@ -2432,7 +2573,7 @@ impl IdleMarket {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.deposit_54413(ctx, __p0, __p1)?;
+                let __result = self.deposit_56185(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [148u8, 191u8, 128u8, 77u8] => {
@@ -2440,7 +2581,7 @@ impl IdleMarket {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.mint_54444(ctx, __p0, __p1)?;
+                let __result = self.mint_56216(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [180u8, 96u8, 175u8, 148u8] => {
@@ -2453,7 +2594,7 @@ impl IdleMarket {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.withdraw_54481(ctx, __p0, __p1, __p2)?;
+                let __result = self.withdraw_56253(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [186u8, 8u8, 118u8, 82u8] => {
@@ -2466,7 +2607,7 @@ impl IdleMarket {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.redeem_54518(ctx, __p0, __p1, __p2)?;
+                let __result = self.redeem_56290(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [76u8, 22u8, 239u8, 52u8] => {
@@ -2479,7 +2620,7 @@ impl IdleMarket {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.flashloan_54629(ctx, __p0, __p1, __p2)?;
+                self.flashloan_56401(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [91u8, 160u8, 246u8, 232u8] => {
@@ -2491,101 +2632,101 @@ impl IdleMarket {
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             [49u8, 60u8, 229u8, 103u8] => {
-                let __result = self.decimals_41120(ctx)?;
+                let __result = self.decimals_41240(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [56u8, 213u8, 46u8, 15u8] => {
-                let __result = self.asset_41132(ctx)?;
+                let __result = self.asset_41252(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [198u8, 230u8, 245u8, 146u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.convert_to_shares_41166(ctx, __p0)?;
+                let __result = self.convert_to_shares_41286(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [7u8, 162u8, 209u8, 58u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.convert_to_assets_41182(ctx, __p0)?;
+                let __result = self.convert_to_assets_41302(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [206u8, 150u8, 203u8, 119u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.max_withdraw_41230(ctx, __p0)?;
+                let __result = self.max_withdraw_41347(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [217u8, 5u8, 119u8, 126u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.max_redeem_41243(ctx, __p0)?;
+                let __result = self.max_redeem_41360(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [239u8, 139u8, 48u8, 247u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_deposit_41259(ctx, __p0)?;
+                let __result = self.preview_deposit_41376(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [179u8, 215u8, 246u8, 185u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_mint_41275(ctx, __p0)?;
+                let __result = self.preview_mint_41392(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [10u8, 40u8, 164u8, 119u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_withdraw_41291(ctx, __p0)?;
+                let __result = self.preview_withdraw_41408(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [76u8, 218u8, 213u8, 6u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_redeem_41307(ctx, __p0)?;
+                let __result = self.preview_redeem_41424(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_40418(ctx)?;
+                let __result = self.name_40523(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_40427(ctx)?;
+                let __result = self.symbol_40532(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_40445(ctx)?;
+                let __result = self.total_supply_40550(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [112u8, 160u8, 130u8, 49u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_40458(ctx, __p0)?;
+                let __result = self.balance_of_40563(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [169u8, 5u8, 156u8, 187u8] => {
@@ -2593,7 +2734,7 @@ impl IdleMarket {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_40482(ctx, __p0, __p1)?;
+                let __result = self.transfer_40587(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [221u8, 98u8, 237u8, 62u8] => {
@@ -2601,7 +2742,7 @@ impl IdleMarket {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.allowance_40499(ctx, __p0, __p1)?;
+                let __result = self.allowance_40604(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [9u8, 94u8, 167u8, 179u8] => {
@@ -2609,7 +2750,7 @@ impl IdleMarket {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_40523(ctx, __p0, __p1)?;
+                let __result = self.approve_40628(ctx, __p0, __p1)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [35u8, 184u8, 114u8, 221u8] => {
@@ -2622,7 +2763,7 @@ impl IdleMarket {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_40555(ctx, __p0, __p1, __p2)?;
+                let __result = self.transfer_from_40660(ctx, __p0, __p1, __p2)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             _ => Err(Revert::error("unknown selector")),
@@ -2689,14 +2830,14 @@ impl Default for IdleMarket {
     }
 }
 pub struct IdleMarketApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for IdleMarketApi {
     type Handler = IdleMarket;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
@@ -2710,17 +2851,27 @@ impl IdleMarketApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn max_deposit(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn max_deposit(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxDeposit(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn max_mint(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn max_mint(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxMint(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn deposit(&self, p0: U256, p1: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn deposit(
+        &self,
+        p0: U256,
+        p1: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "deposit(uint256,address)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2728,7 +2879,11 @@ impl IdleMarketApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn mint(&self, p0: U256, p1: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn mint(
+        &self,
+        p0: U256,
+        p1: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "mint(uint256,address)").args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2739,8 +2894,8 @@ impl IdleMarketApi {
     pub fn withdraw(
         &self,
         p0: U256,
-        p1: Address,
-        p2: Address,
+        p1: alloy_primitives::Address,
+        p2: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "withdraw(uint256,address,address)")
@@ -2754,8 +2909,8 @@ impl IdleMarketApi {
     pub fn redeem(
         &self,
         p0: U256,
-        p1: Address,
-        p2: Address,
+        p1: alloy_primitives::Address,
+        p2: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "redeem(uint256,address,address)")
@@ -2769,7 +2924,7 @@ impl IdleMarketApi {
     pub fn flashloan(
         &self,
         p0: U256,
-        p1: Address,
+        p1: alloy_primitives::Address,
         p2: Vec<u8>,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -2785,11 +2940,11 @@ impl IdleMarketApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashloanFee()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "factory()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -2797,7 +2952,10 @@ impl IdleMarketApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -2806,7 +2964,7 @@ impl IdleMarketApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "decimals()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn asset(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn asset(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "asset()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -2820,12 +2978,18 @@ impl IdleMarketApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn max_withdraw(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn max_withdraw(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxWithdraw(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn max_redeem(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn max_redeem(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxRedeem(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -2862,12 +3026,19 @@ impl IdleMarketApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "totalSupply()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn balance_of(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn balance_of(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn transfer(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2877,8 +3048,8 @@ impl IdleMarketApi {
     }
     pub fn allowance(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
             .args(vec![
@@ -2887,7 +3058,11 @@ impl IdleMarketApi {
             ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve(&self, p0: Address, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn approve(
+        &self,
+        p0: alloy_primitives::Address,
+        p1: U256,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
             .args(vec![
                 sol_sym_engine::value::IntoValue::into_value(p0),
@@ -2897,8 +3072,8 @@ impl IdleMarketApi {
     }
     pub fn transfer_from(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
         p2: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(

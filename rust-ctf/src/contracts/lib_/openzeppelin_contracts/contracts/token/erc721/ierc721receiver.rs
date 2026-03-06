@@ -5,7 +5,7 @@ impl IERC721Receiver {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn on_erc721_received_43225(
+    pub fn on_erc721_received_43376(
         &mut self,
         ctx: &mut ExecCtx,
         mut operator: Value,
@@ -17,5 +17,6 @@ impl IERC721Receiver {
             "not implemented: {}",
             "onERC721Received"
         )));
+        Ok(Value::Default)
     }
 }

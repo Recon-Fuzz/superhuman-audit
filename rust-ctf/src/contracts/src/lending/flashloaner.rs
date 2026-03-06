@@ -63,10 +63,10 @@ pub struct FlashLoaner {
 impl FlashLoaner {
     pub fn new() -> Self {
         Self {
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             factory: Value::Default,
             flashloan_fee: Value::uint(256u16, U256::ZERO),
-            flashloan_fee_recipient: Value::Address(Address::ZERO),
+            flashloan_fee_recipient: Value::Address(alloy_primitives::Address::ZERO),
             accrued_fees: mapping::value_mapping_default(),
         }
     }
@@ -77,8 +77,8 @@ impl FlashLoaner {
         mut _flashloanFee: Value,
         mut _flashloanFeeRecipient: Value,
     ) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -100,7 +100,7 @@ impl FlashLoaner {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
@@ -123,7 +123,7 @@ impl FlashLoaner {
         }
         Ok(())
     }
-    pub fn flashloan_56784(
+    pub fn flashloan_58556(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -134,7 +134,6 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
-        let mut __mem = sol_sym_engine::memory::Memory::new();
         {
             let mut trioCount: Value = {
                 let __target = (self.factory.clone()).to_address();
@@ -192,7 +191,7 @@ impl FlashLoaner {
                         break;
                     }
                     {
-                        let __tup_151 = {
+                        let __tup_44 = {
                             let __target = (self.factory.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -226,8 +225,8 @@ impl FlashLoaner {
                                 }
                             }
                         };
-                        let mut poolA = __tup_151.tuple_get(1usize);
-                        let mut poolB = __tup_151.tuple_get(2usize);
+                        let mut poolA = __tup_44.tuple_get(1usize);
+                        let mut poolB = __tup_44.tuple_get(2usize);
                         if (comparison::eq(
                             &cast::uint_to_address(
                                 &({
@@ -336,14 +335,9 @@ impl FlashLoaner {
                                     }
                                 };
                                 totalWithdrawn = {
+                                    let __lhs = totalWithdrawn.clone();
                                     let __rhs = withdrawn.clone();
-                                    arithmetic::add(
-                                        ctx,
-                                        &totalWithdrawn.clone(),
-                                        &__rhs,
-                                        256u16,
-                                        false,
-                                    )?
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
                                 {
                                     let __val = {
@@ -359,6 +353,7 @@ impl FlashLoaner {
                                         &mut withdrawals,
                                         &wIndex.clone(),
                                         __val.clone(),
+                                        &mut ctx.mem,
                                     )?;
                                 };
                                 {
@@ -482,14 +477,9 @@ impl FlashLoaner {
                                         }
                                     };
                                     totalWithdrawn = {
+                                        let __lhs = totalWithdrawn.clone();
                                         let __rhs = withdrawn.clone();
-                                        arithmetic::add(
-                                            ctx,
-                                            &totalWithdrawn.clone(),
-                                            &__rhs,
-                                            256u16,
-                                            false,
-                                        )?
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
                                     {
                                         let __val = {
@@ -505,6 +495,7 @@ impl FlashLoaner {
                                             &mut withdrawals,
                                             &wIndex.clone(),
                                             __val.clone(),
+                                            &mut ctx.mem,
                                         )?;
                                     };
                                     {
@@ -577,7 +568,7 @@ impl FlashLoaner {
                 let __arg_0 = token.clone();
                 let __arg_1 = receiver.clone();
                 let __arg_2 = amount.clone();
-                SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
             };
             match (|| -> EngineResult<Value> {
                 Ok({
@@ -602,7 +593,7 @@ impl FlashLoaner {
                 Ok(_) => {}
                 Err(__e) => {
                     if let Revert::Error { message: ref __msg } = __e {
-                        let reason = Value::String(__msg.clone());
+                        let mut reason = Value::String(__msg.clone());
                         {
                             return Err(Revert::error(
                                 {
@@ -620,7 +611,7 @@ impl FlashLoaner {
                             ));
                         }
                     } else {
-                        let lowLevelData = match &__e {
+                        let mut lowLevelData = match &__e {
                             Revert::Error { message } => {
                                 Value::Bytes(abi::encode_error_string(message))
                             }
@@ -634,37 +625,41 @@ impl FlashLoaner {
                         };
                         {
                             {
-                                let mut lowLevelData: U256 = {
-                                    let __bytes_data = lowLevelData.to_bytes();
-                                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                                    let __ptr = if __ptr.is_zero() {
-                                        U256::from(0x80u64)
-                                    } else {
-                                        __ptr
-                                    };
-                                    yul_ops::mstore(
-                                        &mut __mem,
-                                        __ptr,
-                                        U256::from(__bytes_data.len()),
-                                    );
-                                    __mem.write_bytes(
-                                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                                        &__bytes_data,
-                                    );
-                                    let __new_fp = __ptr
-                                        + U256::from(32u64)
-                                        + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                                    __ptr
+                                let mut __mem = std::mem::take(&mut ctx.mem);
+                                lowLevelData = match &lowLevelData {
+                                    Value::Uint { .. } => lowLevelData.clone(),
+                                    _ => {
+                                        let __bytes_data = lowLevelData.to_bytes();
+                                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                        let __ptr = if __ptr.is_zero() {
+                                            U256::from(0x80u64)
+                                        } else {
+                                            __ptr
+                                        };
+                                        yul_ops::mstore(
+                                            &mut __mem,
+                                            __ptr,
+                                            U256::from(__bytes_data.len()),
+                                        );
+                                        __mem.write_bytes(
+                                            (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                                            &__bytes_data,
+                                        );
+                                        let __new_fp = __ptr
+                                            + U256::from(32u64)
+                                            + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                                        Value::uint(256u16, __ptr)
+                                    }
                                 };
                                 {
                                     let mut returndata_size: U256 = {
-                                        let __yul_arg_0 = lowLevelData;
+                                        let __yul_arg_0 = lowLevelData.to_u256();
                                         yul_ops::mload(&mut __mem, __yul_arg_0)
                                     };
                                     {
                                         let __yul_arg_0 = yul_ops::add(
-                                            lowLevelData,
+                                            lowLevelData.to_u256(),
                                             U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
                                         );
                                         let __yul_arg_1 = returndata_size;
@@ -674,6 +669,7 @@ impl FlashLoaner {
                                         }
                                     };
                                 }
+                                ctx.mem = __mem;
                             }
                         }
                     }
@@ -732,23 +728,37 @@ impl FlashLoaner {
                         {
                             let __arg_0 = token.clone();
                             let __arg_1 = cast::uint_to_address(
-                                &((array::value_array_get(&withdrawals.clone(), &j.clone())?)
-                                    .get_field("pool")),
+                                &((array::value_array_get(
+                                    &withdrawals.clone(),
+                                    &j.clone(),
+                                    &mut ctx.mem,
+                                )?)
+                                .get_field("pool")),
                             )?;
-                            let __arg_2 =
-                                (array::value_array_get(&withdrawals.clone(), &j.clone())?)
-                                    .get_field("withdrawnAmount");
-                            SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                            let __arg_2 = (array::value_array_get(
+                                &withdrawals.clone(),
+                                &j.clone(),
+                                &mut ctx.mem,
+                            )?)
+                            .get_field("withdrawnAmount");
+                            SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
                         };
                         {
-                            let __target =
-                                ((array::value_array_get(&withdrawals.clone(), &j.clone())?)
-                                    .get_field("pool"))
-                                .to_address();
+                            let __target = ((array::value_array_get(
+                                &withdrawals.clone(),
+                                &j.clone(),
+                                &mut ctx.mem,
+                            )?)
+                            .get_field("pool"))
+                            .to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("flashloanReturn(uint256)"),
-                                &[(array::value_array_get(&withdrawals.clone(), &j.clone())?)
-                                    .get_field("withdrawnAmount")],
+                                &[(array::value_array_get(
+                                    &withdrawals.clone(),
+                                    &j.clone(),
+                                    &mut ctx.mem,
+                                )?)
+                                .get_field("withdrawnAmount")],
                             );
                             let __result = calls::external_call(
                                 ctx,
@@ -804,14 +814,10 @@ impl FlashLoaner {
             {
                 {
                     let __val = {
+                        let __lhs =
+                            mapping::value_mapping_get(&self.accrued_fees.clone(), &asset.clone());
                         let __rhs = feeBalance.clone();
-                        arithmetic::add(
-                            ctx,
-                            &mapping::value_mapping_get(&self.accrued_fees.clone(), &asset.clone()),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                     mapping::value_mapping_set(
                         &mut self.accrued_fees,
@@ -823,7 +829,7 @@ impl FlashLoaner {
         }
         Ok(())
     }
-    pub fn get_max_flash_loan_amount_56863(
+    pub fn get_max_flash_loan_amount_58635(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -866,7 +872,7 @@ impl FlashLoaner {
                         break;
                     }
                     {
-                        let __tup_152 = {
+                        let __tup_45 = {
                             let __target = (self.factory.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -900,8 +906,8 @@ impl FlashLoaner {
                                 }
                             }
                         };
-                        let mut poolA = __tup_152.tuple_get(1usize);
-                        let mut poolB = __tup_152.tuple_get(2usize);
+                        let mut poolA = __tup_45.tuple_get(1usize);
+                        let mut poolB = __tup_45.tuple_get(2usize);
                         if (comparison::eq(
                             &cast::uint_to_address(
                                 &({
@@ -935,6 +941,7 @@ impl FlashLoaner {
                         .is_true()
                         {
                             maxAmount = {
+                                let __lhs = maxAmount.clone();
                                 let __rhs = {
                                     let __target = (poolA.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
@@ -960,7 +967,7 @@ impl FlashLoaner {
                                         __vals.into_iter().next().unwrap_or(Value::Default)
                                     }
                                 };
-                                arithmetic::add(ctx, &maxAmount.clone(), &__rhs, 256u16, false)?
+                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                             };
                         }
                         if (comparison::eq(
@@ -996,6 +1003,7 @@ impl FlashLoaner {
                         .is_true()
                         {
                             maxAmount = {
+                                let __lhs = maxAmount.clone();
                                 let __rhs = {
                                     let __target = (poolB.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
@@ -1021,7 +1029,7 @@ impl FlashLoaner {
                                         __vals.into_iter().next().unwrap_or(Value::Default)
                                     }
                                 };
-                                arithmetic::add(ctx, &maxAmount.clone(), &__rhs, 256u16, false)?
+                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                             };
                         }
                     }
@@ -1037,7 +1045,7 @@ impl FlashLoaner {
         }
         Ok(maxAmount)
     }
-    pub fn withdraw_fees_56899(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<()> {
+    pub fn withdraw_fees_58671(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1081,30 +1089,34 @@ impl FlashLoaner {
                         let __arg_0 = asset.clone();
                         let __arg_1 = self.flashloan_fee_recipient.clone();
                         let __arg_2 = fees.clone();
-                        SafeERC20::safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                        SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn factory_62245(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_64017(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_factory());
+        Ok(Value::Default)
     }
-    pub fn flashloan_fee_62250(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_64022(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_flashloan_fee());
+        Ok(Value::Default)
     }
-    pub fn flashloan_fee_recipient_62255(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flashloan_fee_recipient_64027(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_flashloan_fee_recipient());
+        Ok(Value::Default)
     }
-    pub fn accrued_fees_62263(
+    pub fn accrued_fees_64035(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_accrued_fees(asset));
+        Ok(Value::Default)
     }
-    pub fn __IFlashLoaner_get_max_flash_loan_amount_62271(
+    pub fn __IFlashLoaner_get_max_flash_loan_amount_64043(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -1114,7 +1126,7 @@ impl FlashLoaner {
             "getMaxFlashLoanAmount"
         )));
     }
-    pub fn __IFlashLoaner_flashloan_62283(
+    pub fn __IFlashLoaner_flashloan_64055(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -1125,7 +1137,7 @@ impl FlashLoaner {
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
-    pub fn __IFlashLoaner_withdraw_fees_62289(
+    pub fn __IFlashLoaner_withdraw_fees_64061(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -1136,40 +1148,41 @@ impl FlashLoaner {
         )));
         Ok(())
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -1179,14 +1192,14 @@ impl FlashLoaner {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -1197,7 +1210,7 @@ impl FlashLoaner {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -1223,14 +1236,14 @@ impl FlashLoaner {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -1241,27 +1254,33 @@ impl FlashLoaner {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -1271,6 +1290,7 @@ impl FlashLoaner {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -1278,7 +1298,7 @@ impl FlashLoaner {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -1329,21 +1349,21 @@ impl FlashLoaner {
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
                 let __p3 = __decoded[3usize].clone();
-                self.flashloan_56784(ctx, __p0, __p1, __p2, __p3)?;
+                self.flashloan_58556(ctx, __p0, __p1, __p2, __p3)?;
                 Ok(vec![])
             }
             [144u8, 235u8, 175u8, 95u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_max_flash_loan_amount_56863(ctx, __p0)?;
+                let __result = self.get_max_flash_loan_amount_58635(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [22u8, 78u8, 104u8, 222u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.withdraw_fees_56899(ctx, __p0)?;
+                self.withdraw_fees_58671(ctx, __p0)?;
                 Ok(vec![])
             }
             [196u8, 90u8, 1u8, 85u8] => {
@@ -1366,18 +1386,18 @@ impl FlashLoaner {
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             _ => Err(Revert::error("unknown selector")),
@@ -1437,23 +1457,23 @@ impl Default for FlashLoaner {
     }
 }
 pub struct FlashLoanerApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for FlashLoanerApi {
     type Handler = FlashLoaner;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl FlashLoanerApi {
     pub fn flashloan(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
-        p2: Address,
+        p2: alloy_primitives::Address,
         p3: Vec<u8>,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -1470,19 +1490,22 @@ impl FlashLoanerApi {
     }
     pub fn get_max_flash_loan_amount(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "getMaxFlashLoanAmount(address)")
                 .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn withdraw_fees(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn withdraw_fees(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "withdrawFees(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn factory(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "factory()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1490,16 +1513,21 @@ impl FlashLoanerApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashloanFee()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn flashloan_fee_recipient(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn flashloan_fee_recipient(
+        &self,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashloanFeeRecipient()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn accrued_fees(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<U256> {
+    pub fn accrued_fees(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "accruedFees(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -1507,7 +1535,10 @@ impl FlashLoanerApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)

@@ -6,7 +6,7 @@ impl ERC165 {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn supports_interface_44907(
+    pub fn supports_interface_46643(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
@@ -27,8 +27,9 @@ impl ERC165 {
                 }
             }));
         }
+        Ok(Value::Default)
     }
-    pub fn __IERC165_supports_interface_44919(
+    pub fn __IERC165_supports_interface_46655(
         &mut self,
         ctx: &mut ExecCtx,
         mut interfaceId: Value,

@@ -1,6 +1,7 @@
 use alloy_primitives::U256;
 use crate::errors::{EngineResult, Revert};
 use crate::keccak;
+use crate::memory::Memory;
 use crate::storage::Storage;
 use crate::value::Value;
 
@@ -143,7 +144,9 @@ pub fn memory_array_length(arr: &[Value]) -> Value {
 // --- Value-level array helpers (operate on Value::Array directly) ---
 
 /// Get element from a Value::Array by index.
-pub fn value_array_get(arr: &Value, index: &Value) -> EngineResult<Value> {
+/// When `arr` is a `Value::Uint` (non-zero memory pointer), reads the element
+/// from EVM memory at `ptr + 32 + index * 32` (skipping the length word).
+pub fn value_array_get(arr: &Value, index: &Value, mem: &mut Memory) -> EngineResult<Value> {
     match arr {
         Value::Array(a) => memory_array_get(a, index),
         Value::Bytes(b) => {
@@ -154,12 +157,36 @@ pub fn value_array_get(arr: &Value, index: &Value) -> EngineResult<Value> {
             let idx = i.to::<u64>() as usize;
             Ok(Value::Uint { bits: 8, val: U256::from(b[idx]) })
         }
+        Value::String(s) => {
+            let bytes = s.as_bytes();
+            let i = index.to_u256();
+            if i >= U256::from(bytes.len()) {
+                return Err(Revert::out_of_bounds());
+            }
+            let idx = i.to::<u64>() as usize;
+            // String indexing returns bytes1 in Solidity (same as bytes indexing)
+            let mut val = [0u8; 32];
+            val[0] = bytes[idx];
+            Ok(Value::FixedBytes { size: 1, val })
+        }
+        Value::Uint { val, .. } if !val.is_zero() => {
+            let i = index.to_u256();
+            let len = mem.mload(*val);
+            if i >= len {
+                return Err(Revert::out_of_bounds());
+            }
+            let elem_ptr = *val + U256::from(32) + i * U256::from(32);
+            Ok(Value::uint(256, mem.mload(elem_ptr)))
+        }
+        Value::Default => Err(Revert::out_of_bounds()),
         _ => Ok(Value::Default),
     }
 }
 
 /// Set element in a Value::Array or Value::Bytes by index.
-pub fn value_array_set(arr: &mut Value, index: &Value, val: Value) -> EngineResult<()> {
+/// When `arr` is a `Value::Uint` (non-zero memory pointer), writes the element
+/// to EVM memory at `ptr + 32 + index * 32` (skipping the length word).
+pub fn value_array_set(arr: &mut Value, index: &Value, val: Value, mem: &mut Memory) -> EngineResult<()> {
     match arr {
         Value::Array(ref mut a) => memory_array_set(a, index, val),
         Value::Bytes(ref mut b) => {
@@ -175,6 +202,16 @@ pub fn value_array_set(arr: &mut Value, index: &Value, val: Value) -> EngineResu
                 Value::FixedBytes { val: v, .. } => v[0],
                 _ => val.to_u256().to::<u64>() as u8,
             };
+            Ok(())
+        }
+        Value::Uint { val: ptr, .. } if !ptr.is_zero() => {
+            let i = index.to_u256();
+            let len = mem.mload(*ptr);
+            if i >= len {
+                return Err(Revert::out_of_bounds());
+            }
+            let elem_ptr = *ptr + U256::from(32) + i * U256::from(32);
+            mem.mstore(elem_ptr, val.to_u256());
             Ok(())
         }
         _ => Ok(()),
@@ -216,6 +253,64 @@ pub fn value_array_pop(arr: &mut Value) -> EngineResult<Value> {
     } else {
         Err(Revert::pop_empty())
     }
+}
+
+/// Full synchronize a Value::Array to EVM storage.
+/// Writes ALL elements + length. Use targeted sync functions when possible.
+pub fn sync_array_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+    if let Value::Array(elems) = arr {
+        let base = keccak::keccak256_u256(slot);
+        for (i, elem) in elems.iter().enumerate() {
+            ctx.sstore(base + U256::from(i), elem.to_u256());
+        }
+        ctx.sstore(slot, U256::from(elems.len()));
+    }
+}
+
+/// Sync after push: update the length AND write the newly pushed element to storage.
+/// Struct elements are skipped (they span multiple slots and need reconcile).
+/// Only the LAST element is written — existing elements are NOT overwritten,
+/// preserving any sstore modifications (e.g., from _sift_up swaps).
+pub fn sync_push_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+    if let Value::Array(elems) = arr {
+        let new_len = elems.len();
+        ctx.sstore(slot, U256::from(new_len));
+        if new_len > 0 {
+            let last_elem = &elems[new_len - 1];
+            // Only write primitive (single-slot) elements.
+            // Struct elements span multiple slots; reconcile handles them.
+            if !matches!(last_elem, Value::Struct(_)) {
+                let base = keccak::keccak256_u256(slot);
+                ctx.sstore(base + U256::from(new_len - 1), last_elem.to_u256());
+            }
+        }
+    }
+}
+
+/// Sync after pop: update ONLY the storage length.
+/// Element positions are NOT overwritten, preserving sstore modifications
+/// (e.g., from _swap / _sift_down that ran before the pop).
+pub fn sync_pop_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+    if let Value::Array(elems) = arr {
+        ctx.sstore(slot, U256::from(elems.len()));
+    }
+}
+
+/// Reverse sync: read array data from storage back into a Value::Array.
+/// This ensures the Value::Array reflects any changes made via sstore (e.g., swaps).
+pub fn sync_storage_to_array(ctx: &crate::context::ExecCtx, arr: &mut Value, slot: U256) {
+    let len = ctx.sload(slot);
+    if len.is_zero() {
+        *arr = Value::Array(Vec::new());
+        return;
+    }
+    let n = len.to::<u64>() as usize;
+    let base = keccak::keccak256_u256(slot);
+    let mut elems = Vec::with_capacity(n);
+    for i in 0..n {
+        elems.push(Value::uint(256, ctx.sload(base + U256::from(i))));
+    }
+    *arr = Value::Array(elems);
 }
 
 /// Get length of a Value::Array.
@@ -300,17 +395,18 @@ mod tests {
 
     #[test]
     fn test_value_array_get_set() {
+        let mut mem = Memory::new();
         let mut arr = Value::Array(vec![
             Value::uint(256, U256::from(10)),
             Value::uint(256, U256::from(20)),
         ]);
         assert_eq!(
-            value_array_get(&arr, &Value::uint(256, U256::from(0))).unwrap().to_u256(),
+            value_array_get(&arr, &Value::uint(256, U256::from(0)), &mut mem).unwrap().to_u256(),
             U256::from(10)
         );
-        value_array_set(&mut arr, &Value::uint(256, U256::from(1)), Value::uint(256, U256::from(99))).unwrap();
+        value_array_set(&mut arr, &Value::uint(256, U256::from(1)), Value::uint(256, U256::from(99)), &mut mem).unwrap();
         assert_eq!(
-            value_array_get(&arr, &Value::uint(256, U256::from(1))).unwrap().to_u256(),
+            value_array_get(&arr, &Value::uint(256, U256::from(1)), &mut mem).unwrap().to_u256(),
             U256::from(99)
         );
     }
@@ -323,5 +419,46 @@ mod tests {
         let popped = value_array_pop(&mut arr).unwrap();
         assert_eq!(popped.to_u256(), U256::from(42));
         assert_eq!(value_array_length(&arr).to_u256(), U256::ZERO);
+    }
+
+    #[test]
+    fn test_value_array_get_set_memory_pointer() {
+        let mut mem = Memory::new();
+        // Simulate a memory array at pointer 0x100:
+        // mem[0x100] = length (3)
+        // mem[0x120] = element 0 (100)
+        // mem[0x140] = element 1 (200)
+        // mem[0x160] = element 2 (300)
+        let ptr = U256::from(0x100);
+        mem.mstore(ptr, U256::from(3)); // length
+        mem.mstore(ptr + U256::from(32), U256::from(100));
+        mem.mstore(ptr + U256::from(64), U256::from(200));
+        mem.mstore(ptr + U256::from(96), U256::from(300));
+
+        let arr = Value::uint(256, ptr);
+
+        // Read elements
+        assert_eq!(
+            value_array_get(&arr, &Value::uint(256, U256::from(0)), &mut mem).unwrap().to_u256(),
+            U256::from(100)
+        );
+        assert_eq!(
+            value_array_get(&arr, &Value::uint(256, U256::from(2)), &mut mem).unwrap().to_u256(),
+            U256::from(300)
+        );
+
+        // Out of bounds
+        assert!(value_array_get(&arr, &Value::uint(256, U256::from(3)), &mut mem).is_err());
+
+        // Write element
+        let mut arr_mut = arr.clone();
+        value_array_set(&mut arr_mut, &Value::uint(256, U256::from(1)), Value::uint(256, U256::from(999)), &mut mem).unwrap();
+        assert_eq!(
+            value_array_get(&arr, &Value::uint(256, U256::from(1)), &mut mem).unwrap().to_u256(),
+            U256::from(999)
+        );
+
+        // Out of bounds write
+        assert!(value_array_set(&mut arr_mut, &Value::uint(256, U256::from(3)), Value::uint(256, U256::from(0)), &mut mem).is_err());
     }
 }

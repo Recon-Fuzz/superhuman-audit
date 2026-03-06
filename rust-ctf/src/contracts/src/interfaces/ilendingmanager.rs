@@ -148,43 +148,54 @@ impl ILendingManager {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn pool_a_62859(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pool_a_64631(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "poolA")));
+        Ok(Value::Default)
     }
-    pub fn pool_b_62865(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pool_b_64637(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "poolB")));
+        Ok(Value::Default)
     }
-    pub fn asset_a_62871(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn asset_a_64643(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "assetA")));
+        Ok(Value::Default)
     }
-    pub fn asset_b_62877(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn asset_b_64649(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "assetB")));
+        Ok(Value::Default)
     }
-    pub fn ltv_62882(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn ltv_64654(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "LTV")));
+        Ok(Value::Default)
     }
-    pub fn lt_62887(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn lt_64659(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "LT")));
+        Ok(Value::Default)
     }
-    pub fn price_oracle_62893(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn price_oracle_64665(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "priceOracle")));
+        Ok(Value::Default)
     }
-    pub fn pools_set_62898(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn pools_set_64670(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "poolsSet")));
+        Ok(Value::Default)
     }
-    pub fn min_collateral_usd_62903(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn min_collateral_usd_64675(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "MIN_COLLATERAL_USD"
         )));
+        Ok(Value::Default)
     }
-    pub fn debtors_a_62910(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn debtors_a_64682(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "debtorsA")));
+        Ok(Value::Default)
     }
-    pub fn debtors_b_62917(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn debtors_b_64689(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "debtorsB")));
+        Ok(Value::Default)
     }
-    pub fn positions_62930(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+    pub fn positions_64702(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
         let mut collateralAShares = Value::uint(256u16, U256::ZERO);
         let mut normalizedBorrowB = Value::uint(256u16, U256::ZERO);
         let mut collateralBShares = Value::uint(256u16, U256::ZERO);
@@ -197,13 +208,15 @@ impl ILendingManager {
             normalizedBorrowA,
         ]))
     }
-    pub fn is_debtor_a_62937(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+    pub fn is_debtor_a_64709(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "isDebtorA")));
+        Ok(Value::Default)
     }
-    pub fn is_debtor_b_62944(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+    pub fn is_debtor_b_64716(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "isDebtorB")));
+        Ok(Value::Default)
     }
-    pub fn get_debt_62954(
+    pub fn get_debt_64726(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -213,7 +226,7 @@ impl ILendingManager {
         return Err(Revert::error(format!("not implemented: {}", "getDebt")));
         Ok(actualDebt)
     }
-    pub fn can_liquidate_62964(
+    pub fn can_liquidate_64736(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -223,16 +236,18 @@ impl ILendingManager {
             "not implemented: {}",
             "canLiquidate"
         )));
+        Ok(Value::Default)
     }
-    pub fn is_bad_debt_62974(
+    pub fn is_bad_debt_64746(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "isBadDebt")));
+        Ok(Value::Default)
     }
-    pub fn get_liquidatable_62989(
+    pub fn get_liquidatable_64761(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -246,7 +261,7 @@ impl ILendingManager {
         )));
         Ok(Value::Tuple(vec![users, collateralShares, debtAmounts]))
     }
-    pub fn set_pools_62998(
+    pub fn set_pools_64770(
         &mut self,
         ctx: &mut ExecCtx,
         mut poolA_: Value,
@@ -255,7 +270,7 @@ impl ILendingManager {
         return Err(Revert::error(format!("not implemented: {}", "setPools")));
         Ok(())
     }
-    pub fn lock_collateral_63006(
+    pub fn lock_collateral_64778(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -267,7 +282,7 @@ impl ILendingManager {
         )));
         Ok(())
     }
-    pub fn unlock_collateral_63014(
+    pub fn unlock_collateral_64786(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -279,7 +294,7 @@ impl ILendingManager {
         )));
         Ok(())
     }
-    pub fn borrow_63022(
+    pub fn borrow_64794(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -288,7 +303,7 @@ impl ILendingManager {
         return Err(Revert::error(format!("not implemented: {}", "borrow")));
         Ok(())
     }
-    pub fn repay_63030(
+    pub fn repay_64802(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -297,7 +312,7 @@ impl ILendingManager {
         return Err(Revert::error(format!("not implemented: {}", "repay")));
         Ok(())
     }
-    pub fn liquidate_63040(
+    pub fn liquidate_64812(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetType: Value,
@@ -307,7 +322,7 @@ impl ILendingManager {
         return Err(Revert::error(format!("not implemented: {}", "liquidate")));
         Ok(collateralShares)
     }
-    pub fn emit_locked_collateral_63049(
+    pub fn emit_locked_collateral_64821(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -322,7 +337,7 @@ impl ILendingManager {
             &[("shares", shares.clone())],
         );
     }
-    pub fn emit_unlocked_collateral_63058(
+    pub fn emit_unlocked_collateral_64830(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -337,7 +352,7 @@ impl ILendingManager {
             &[("shares", shares.clone())],
         );
     }
-    pub fn emit_borrowed_63067(
+    pub fn emit_borrowed_64839(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -352,7 +367,7 @@ impl ILendingManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_repaid_63076(
+    pub fn emit_repaid_64848(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -367,7 +382,7 @@ impl ILendingManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_liquidation_63092(
+    pub fn emit_liquidation_64864(
         &self,
         ctx: &mut ExecCtx,
         liquidator: &Value,

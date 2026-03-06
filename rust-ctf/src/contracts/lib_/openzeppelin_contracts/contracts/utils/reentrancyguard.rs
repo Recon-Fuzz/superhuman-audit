@@ -1,13 +1,32 @@
+pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::storageslot::StorageSlot;
 use crate::*;
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
-pub struct ReentrancyGuard {
-    pub status: Value,
-}
+pub struct ReentrancyGuard {}
 impl ReentrancyGuard {
     pub fn new() -> Self {
-        Self {
-            status: Value::uint(256u16, U256::ZERO),
-        }
+        Self {}
+    }
+    pub fn REENTRANCY_GUARD_STORAGE() -> Value {
+        (|| -> EngineResult<Value> {
+            Ok({
+                let __v = Value::uint(
+                    256u16,
+                    U256::from_str_radix(
+                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                        16,
+                    )
+                    .unwrap(),
+                );
+                match &__v {
+                    Value::FixedBytes { .. } => __v,
+                    _ => {
+                        let __b = __v.to_u256().to_be_bytes::<32>();
+                        Value::fixed_bytes(32u8, &__b[..32u8 as usize])
+                    }
+                }
+            })
+        })()
+        .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
@@ -32,40 +51,102 @@ impl ReentrancyGuard {
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         {
-            self.status = Self::NOT_ENTERED();
+            {
+                let __val = Self::NOT_ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
         }
         Ok(())
     }
-    pub fn _non_reentrant_before_43462(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _non_reentrant_before_view_44935(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::eq(&self.status.clone(), &Self::ENTERED())).is_true() {
+            if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
                     "ReentrancyGuardReentrantCall",
                     &[],
                 ));
             }
-            self.status = Self::ENTERED();
         }
         Ok(())
     }
-    pub fn _non_reentrant_after_43470(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _non_reentrant_before_44950(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            self.status = Self::NOT_ENTERED();
+            {
+                self._non_reentrant_before_view_44935(ctx)?
+            };
+            {
+                let __val = Self::ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
         }
         Ok(())
     }
-    pub fn _reentrancy_guard_entered_43481(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _non_reentrant_after_44962(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            return Ok(comparison::eq(&self.status.clone(), &Self::ENTERED()));
+            {
+                let __val = Self::NOT_ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
         }
+        Ok(())
+    }
+    pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            return Ok(comparison::eq(
+                &{
+                    let __slot = {
+                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                    }
+                    .to_u256()
+                        + U256::from(0u64);
+                    Value::uint(256u16, ctx.sload(__slot))
+                },
+                &Self::ENTERED(),
+            ));
+        }
+        Ok(Value::Default)
+    }
+    pub fn _reentrancy_guard_storage_slot_44985(
+        &mut self,
+        ctx: &mut ExecCtx,
+    ) -> EngineResult<Value> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            return Ok(Self::REENTRANCY_GUARD_STORAGE());
+        }
+        Ok(Value::Default)
     }
 }

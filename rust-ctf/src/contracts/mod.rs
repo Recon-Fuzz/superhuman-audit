@@ -5,7 +5,7 @@
     non_snake_case,
     dead_code
 )]
-use alloy_primitives::{keccak256, Address, I256, U256};
+use alloy_primitives::{keccak256, I256, U256};
 use indexmap::IndexMap;
 use sol_sym_engine::abi;
 use sol_sym_engine::arithmetic;

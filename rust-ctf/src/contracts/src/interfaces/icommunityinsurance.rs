@@ -48,28 +48,32 @@ impl ICommunityInsurance {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn factory_61694(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn factory_63466(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "factory")));
+        Ok(Value::Default)
     }
-    pub fn reward_distributor_61700(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn reward_distributor_63472(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "rewardDistributor"
         )));
+        Ok(Value::Default)
     }
-    pub fn withdraw_delay_61705(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn withdraw_delay_63477(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawDelay"
         )));
+        Ok(Value::Default)
     }
-    pub fn minimal_withdraw_61710(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn minimal_withdraw_63482(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "minimalWithdraw"
         )));
+        Ok(Value::Default)
     }
-    pub fn supported_assets_61718(
+    pub fn supported_assets_63490(
         &mut self,
         ctx: &mut ExecCtx,
         mut index: Value,
@@ -78,15 +82,17 @@ impl ICommunityInsurance {
             "not implemented: {}",
             "supportedAssets"
         )));
+        Ok(Value::Default)
     }
-    pub fn is_supported_61726(
+    pub fn is_supported_63498(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "isSupported")));
+        Ok(Value::Default)
     }
-    pub fn withdraw_requests_61735(
+    pub fn withdraw_requests_63507(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -99,13 +105,14 @@ impl ICommunityInsurance {
         )));
         Ok(Value::Tuple(vec![shares, timestamp]))
     }
-    pub fn total_locked_shares_61740(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_locked_shares_63512(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "totalLockedShares"
         )));
+        Ok(Value::Default)
     }
-    pub fn internal_balance_61748(
+    pub fn internal_balance_63520(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -114,11 +121,13 @@ impl ICommunityInsurance {
             "not implemented: {}",
             "internalBalance"
         )));
+        Ok(Value::Default)
     }
-    pub fn total_assets_61754(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn total_assets_63526(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
+        Ok(Value::Default)
     }
-    pub fn free_balance_of_61761(
+    pub fn free_balance_of_63533(
         &mut self,
         ctx: &mut ExecCtx,
         mut user: Value,
@@ -127,15 +136,17 @@ impl ICommunityInsurance {
             "not implemented: {}",
             "freeBalanceOf"
         )));
+        Ok(Value::Default)
     }
-    pub fn free_supply_61766(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn free_supply_63538(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "freeSupply")));
+        Ok(Value::Default)
     }
-    pub fn deposit_61772(&mut self, ctx: &mut ExecCtx, mut amounts: Value) -> EngineResult<()> {
+    pub fn deposit_63544(&mut self, ctx: &mut ExecCtx, mut amounts: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(())
     }
-    pub fn request_withdraw_61777(
+    pub fn request_withdraw_63549(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
@@ -146,14 +157,14 @@ impl ICommunityInsurance {
         )));
         Ok(())
     }
-    pub fn complete_withdraw_61780(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn complete_withdraw_63552(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "completeWithdraw"
         )));
         Ok(())
     }
-    pub fn liquidate_bad_debt_61795(
+    pub fn liquidate_bad_debt_63567(
         &mut self,
         ctx: &mut ExecCtx,
         mut manager: Value,

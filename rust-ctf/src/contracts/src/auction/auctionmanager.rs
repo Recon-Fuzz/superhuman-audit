@@ -4,6 +4,7 @@ pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc20:
 pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc721::ierc721::*;
 use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::context::*;
 pub use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::reentrancyguard::*;
+use crate::contracts::lib_::openzeppelin_contracts::contracts::utils::storageslot::*;
 pub use crate::contracts::src::auction::auctiontoken::*;
 pub use crate::contracts::src::auction::auctionvault::*;
 pub use crate::contracts::src::interfaces::iauctionmanager::*;
@@ -14,7 +15,10 @@ pub mod Auction {
     use super::*;
     pub fn default() -> Value {
         let mut map = IndexMap::new();
-        map.insert("seller".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "seller".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("nftContract".to_string(), Value::Default);
         map.insert("tokenId".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("minPrice".to_string(), Value::uint(256u16, U256::ZERO));
@@ -22,7 +26,10 @@ pub mod Auction {
         map.insert("paymentToken".to_string(), Value::Default);
         map.insert("startTime".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("endTime".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("highestBidder".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "highestBidder".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("highestBid".to_string(), Value::uint(256u16, U256::ZERO));
         map.insert("settled".to_string(), Value::Bool(false));
         map.insert("isDutch".to_string(), Value::Bool(false));
@@ -129,7 +136,6 @@ pub mod Auction {
 }
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct AuctionManager {
-    pub __ReentrancyGuard__status: Value,
     pub __Ownable__owner: Value,
     pub vault: Value,
     pub auction_tokens: Value,
@@ -141,8 +147,7 @@ pub struct AuctionManager {
 impl AuctionManager {
     pub fn new() -> Self {
         Self {
-            __ReentrancyGuard__status: Value::uint(256u16, U256::ZERO),
-            __Ownable__owner: Value::Address(Address::ZERO),
+            __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             vault: Value::Default,
             auction_tokens: mapping::value_mapping_default(),
             locked_tokens: mapping::value_mapping_default(),
@@ -150,6 +155,28 @@ impl AuctionManager {
             auction_count: Value::uint(256u16, U256::ZERO),
             auctions: mapping::value_mapping_default(),
         }
+    }
+    pub fn REENTRANCY_GUARD_STORAGE() -> Value {
+        (|| -> EngineResult<Value> {
+            Ok({
+                let __v = Value::uint(
+                    256u16,
+                    U256::from_str_radix(
+                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                        16,
+                    )
+                    .unwrap(),
+                );
+                match &__v {
+                    Value::FixedBytes { .. } => __v,
+                    _ => {
+                        let __b = __v.to_u256().to_be_bytes::<32>();
+                        Value::fixed_bytes(32u8, &__b[..32u8 as usize])
+                    }
+                }
+            })
+        })()
+        .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
@@ -174,13 +201,22 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<()> {
+        let mut initialOwner = ctx.msg_sender();
         {
             {
-                self.__ReentrancyGuard__status = ReentrancyGuard::NOT_ENTERED();
+                {
+                    let __val = ReentrancyGuard::NOT_ENTERED();
+                    let __slot = {
+                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                    }
+                    .to_u256()
+                        + U256::from(0u64);
+                    ctx.sstore(__slot, __val.to_u256());
+                };
             }
         }
         {
-            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
@@ -202,7 +238,7 @@ impl AuctionManager {
                 }
                 {
                     let __arg_0 = initialOwner.clone();
-                    self._transfer_ownership_39959(ctx, __arg_0)?
+                    self._transfer_ownership_40064(ctx, __arg_0)?
                 };
             }
         }
@@ -211,7 +247,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn register_auction_token_48573(
+    pub fn register_auction_token_50345(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -297,7 +333,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn approve_token_48602(
+    pub fn approve_token_50374(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -308,7 +344,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(Value::Bool(
@@ -355,7 +391,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn rescue_tokens_48647(
+    pub fn rescue_tokens_50419(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -367,7 +403,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if !(comparison::eq(
@@ -406,7 +442,7 @@ impl AuctionManager {
                         let __arg_1 = cast::uint_to_address(&(self.vault.clone()))?;
                         let __arg_2 = ctx.msg_sender();
                         let __arg_3 = amount.clone();
-                        SafeERC20::safe_transfer_from_41742(
+                        SafeERC20::safe_transfer_from_41895(
                             ctx, __arg_0, __arg_1, __arg_2, __arg_3,
                         )?
                     };
@@ -415,7 +451,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn invest_in_strategy_48665(
+    pub fn invest_in_strategy_50437(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -427,7 +463,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -453,7 +489,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn divest_from_strategy_48683(
+    pub fn divest_from_strategy_50455(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -465,7 +501,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -498,7 +534,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn deposit_erc20_48748(
+    pub fn deposit_erc20_50520(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -510,7 +546,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -573,21 +609,26 @@ impl AuctionManager {
                             let __arg_1 = ctx.msg_sender();
                             let __arg_2 = cast::uint_to_address(&(self.vault.clone()))?;
                             let __arg_3 = amount.clone();
-                            SafeERC20::safe_transfer_from_41742(
+                            SafeERC20::safe_transfer_from_41895(
                                 ctx, __arg_0, __arg_1, __arg_2, __arg_3,
                             )?
                         };
-                        self.emit_deposit_erc20_61455(
-                            ctx,
-                            &ctx.msg_sender(),
-                            &underlying.clone(),
-                            &amount.clone(),
-                        );
+                        {
+                            let __emit_arg_0 = ctx.msg_sender();
+                            let __emit_arg_1 = underlying.clone();
+                            let __emit_arg_2 = amount.clone();
+                            self.emit_deposit_erc20_63227(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -596,7 +637,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn withdraw_erc20_48867(
+    pub fn withdraw_erc20_50639(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -608,7 +649,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -763,21 +804,26 @@ impl AuctionManager {
                             let __arg_1 = cast::uint_to_address(&(self.vault.clone()))?;
                             let __arg_2 = ctx.msg_sender();
                             let __arg_3 = amount.clone();
-                            SafeERC20::safe_transfer_from_41742(
+                            SafeERC20::safe_transfer_from_41895(
                                 ctx, __arg_0, __arg_1, __arg_2, __arg_3,
                             )?
                         };
-                        self.emit_withdraw_erc20_61464(
-                            ctx,
-                            &ctx.msg_sender(),
-                            &underlying.clone(),
-                            &amount.clone(),
-                        );
+                        {
+                            let __emit_arg_0 = ctx.msg_sender();
+                            let __emit_arg_1 = underlying.clone();
+                            let __emit_arg_2 = amount.clone();
+                            self.emit_withdraw_erc20_63236(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -786,7 +832,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn create_auction_48977(
+    pub fn create_auction_50749(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -803,7 +849,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -907,19 +953,31 @@ impl AuctionManager {
                                 __val.clone(),
                             );
                         };
-                        self.emit_auction_created_61488(
-                            ctx,
-                            &self.auction_count.clone(),
-                            &ctx.msg_sender(),
-                            &nftContract.clone(),
-                            &tokenId.clone(),
-                            &minPrice.clone(),
-                            &askingPrice.clone(),
-                            &paymentToken.clone(),
-                            &startTime.clone(),
-                            &endTime.clone(),
-                            &Value::Bool(false),
-                        );
+                        {
+                            let __emit_arg_0 = self.auction_count.clone();
+                            let __emit_arg_1 = ctx.msg_sender();
+                            let __emit_arg_2 = nftContract.clone();
+                            let __emit_arg_3 = tokenId.clone();
+                            let __emit_arg_4 = minPrice.clone();
+                            let __emit_arg_5 = askingPrice.clone();
+                            let __emit_arg_6 = paymentToken.clone();
+                            let __emit_arg_7 = startTime.clone();
+                            let __emit_arg_8 = endTime.clone();
+                            let __emit_arg_9 = Value::Bool(false);
+                            self.emit_auction_created_63260(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                                &__emit_arg_3,
+                                &__emit_arg_4,
+                                &__emit_arg_5,
+                                &__emit_arg_6,
+                                &__emit_arg_7,
+                                &__emit_arg_8,
+                                &__emit_arg_9,
+                            );
+                        }
                         {
                             let __old_val = self.auction_count.clone();
                             let __new_val = arithmetic::increment(ctx, &__old_val, 256u16, false)?;
@@ -930,7 +988,7 @@ impl AuctionManager {
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -939,7 +997,7 @@ impl AuctionManager {
         }
         Ok(auctionId)
     }
-    pub fn bid_49189(
+    pub fn bid_50961(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -951,7 +1009,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -1104,33 +1162,28 @@ impl AuctionManager {
                                 ));
                             };
                             {
-                                let __k0_121 = ctx.msg_sender();
-                                let __k1_122 = underlying.clone();
-                                let mut __t0_123 = mapping::value_mapping_get(
+                                let __k0_3 = ctx.msg_sender();
+                                let __k1_4 = underlying.clone();
+                                let mut __t0_5 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_121,
+                                    &__k0_3,
                                 );
                                 let __val = {
-                                    let __rhs = additionalRequired.clone();
-                                    arithmetic::add(
-                                        ctx,
+                                    let __lhs = mapping::value_mapping_get(
                                         &mapping::value_mapping_get(
-                                            &mapping::value_mapping_get(
-                                                &self.locked_tokens.clone(),
-                                                &ctx.msg_sender(),
-                                            ),
-                                            &underlying.clone(),
+                                            &self.locked_tokens.clone(),
+                                            &ctx.msg_sender(),
                                         ),
-                                        &__rhs,
-                                        256u16,
-                                        false,
-                                    )?
+                                        &underlying.clone(),
+                                    );
+                                    let __rhs = additionalRequired.clone();
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_123, &__k1_122, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_5, &__k1_4, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_121,
-                                    __t0_123,
+                                    &__k0_3,
+                                    __t0_5,
                                 );
                             };
                             {
@@ -1170,80 +1223,66 @@ impl AuctionManager {
                             .is_true()
                             {
                                 {
-                                    let __k0_124 = (mapping::value_mapping_get(
+                                    let __k0_6 = (mapping::value_mapping_get(
                                         &self.auctions,
                                         &auctionId.clone(),
                                     ))
                                     .get_field("highestBidder");
-                                    let __k1_125 = underlying.clone();
-                                    let mut __t0_126 = mapping::value_mapping_get(
+                                    let __k1_7 = underlying.clone();
+                                    let mut __t0_8 = mapping::value_mapping_get(
                                         &self.locked_tokens.clone(),
-                                        &__k0_124,
+                                        &__k0_6,
                                     );
                                     let __val = {
+                                        let __lhs = mapping::value_mapping_get(
+                                            &mapping::value_mapping_get(
+                                                &self.locked_tokens.clone(),
+                                                &(mapping::value_mapping_get(
+                                                    &self.auctions,
+                                                    &auctionId.clone(),
+                                                ))
+                                                .get_field("highestBidder"),
+                                            ),
+                                            &underlying.clone(),
+                                        );
                                         let __rhs = (mapping::value_mapping_get(
                                             &self.auctions,
                                             &auctionId.clone(),
                                         ))
                                         .get_field("highestBid");
-                                        arithmetic::sub(
-                                            ctx,
-                                            &mapping::value_mapping_get(
-                                                &mapping::value_mapping_get(
-                                                    &self.locked_tokens.clone(),
-                                                    &(mapping::value_mapping_get(
-                                                        &self.auctions,
-                                                        &auctionId.clone(),
-                                                    ))
-                                                    .get_field("highestBidder"),
-                                                ),
-                                                &underlying.clone(),
-                                            ),
-                                            &__rhs,
-                                            256u16,
-                                            false,
-                                        )?
+                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
-                                    mapping::value_mapping_set(
-                                        &mut __t0_126,
-                                        &__k1_125,
-                                        __val.clone(),
-                                    );
+                                    mapping::value_mapping_set(&mut __t0_8, &__k1_7, __val.clone());
                                     mapping::value_mapping_set(
                                         &mut self.locked_tokens,
-                                        &__k0_124,
-                                        __t0_126,
+                                        &__k0_6,
+                                        __t0_8,
                                     );
                                 };
                             }
                             {
-                                let __k0_127 = ctx.msg_sender();
-                                let __k1_128 = underlying.clone();
-                                let mut __t0_129 = mapping::value_mapping_get(
+                                let __k0_9 = ctx.msg_sender();
+                                let __k1_10 = underlying.clone();
+                                let mut __t0_11 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_127,
+                                    &__k0_9,
                                 );
                                 let __val = {
-                                    let __rhs = bidAmount.clone();
-                                    arithmetic::add(
-                                        ctx,
+                                    let __lhs = mapping::value_mapping_get(
                                         &mapping::value_mapping_get(
-                                            &mapping::value_mapping_get(
-                                                &self.locked_tokens.clone(),
-                                                &ctx.msg_sender(),
-                                            ),
-                                            &underlying.clone(),
+                                            &self.locked_tokens.clone(),
+                                            &ctx.msg_sender(),
                                         ),
-                                        &__rhs,
-                                        256u16,
-                                        false,
-                                    )?
+                                        &underlying.clone(),
+                                    );
+                                    let __rhs = bidAmount.clone();
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_129, &__k1_128, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_11, &__k1_10, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_127,
-                                    __t0_129,
+                                    &__k0_9,
+                                    __t0_11,
                                 );
                             };
                             {
@@ -1277,12 +1316,17 @@ impl AuctionManager {
                                 };
                             };
                         }
-                        self.emit_new_bid_61496(
-                            ctx,
-                            &auctionId.clone(),
-                            &ctx.msg_sender(),
-                            &bidAmount.clone(),
-                        );
+                        {
+                            let __emit_arg_0 = auctionId.clone();
+                            let __emit_arg_1 = ctx.msg_sender();
+                            let __emit_arg_2 = bidAmount.clone();
+                            self.emit_new_bid_63268(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                         if (comparison::ge(
                             &bidAmount.clone(),
                             &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
@@ -1308,14 +1352,14 @@ impl AuctionManager {
                             };
                             {
                                 let __arg_0 = auctionId.clone();
-                                self._settle_auction_49315(ctx, __arg_0)?
+                                self._settle_auction_51087(ctx, __arg_0)?
                             };
                         }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -1324,7 +1368,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn _settle_auction_49315(
+    pub fn _settle_auction_51087(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -1434,35 +1478,27 @@ impl AuctionManager {
                     Value::Default
                 };
                 {
-                    let __k0_130 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    let __k0_12 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                         .get_field("highestBidder");
-                    let __k1_131 = underlying.clone();
-                    let mut __t0_132 =
-                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_130);
+                    let __k1_13 = underlying.clone();
+                    let mut __t0_14 =
+                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_12);
                     let __val = {
+                        let __lhs = mapping::value_mapping_get(
+                            &mapping::value_mapping_get(
+                                &self.locked_tokens.clone(),
+                                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                                    .get_field("highestBidder"),
+                            ),
+                            &underlying.clone(),
+                        );
                         let __rhs =
                             (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                                 .get_field("highestBid");
-                        arithmetic::sub(
-                            ctx,
-                            &mapping::value_mapping_get(
-                                &mapping::value_mapping_get(
-                                    &self.locked_tokens.clone(),
-                                    &(mapping::value_mapping_get(
-                                        &self.auctions,
-                                        &auctionId.clone(),
-                                    ))
-                                    .get_field("highestBidder"),
-                                ),
-                                &underlying.clone(),
-                            ),
-                            &__rhs,
-                            256u16,
-                            false,
-                        )?
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    mapping::value_mapping_set(&mut __t0_132, &__k1_131, __val.clone());
-                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_130, __t0_132);
+                    mapping::value_mapping_set(&mut __t0_14, &__k1_13, __val.clone());
+                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_12, __t0_14);
                 };
                 {
                     let __target = (token.clone()).to_address();
@@ -1524,18 +1560,18 @@ impl AuctionManager {
                     Value::Default
                 };
             }
-            self.emit_auction_settled_61504(
-                ctx,
-                &auctionId.clone(),
-                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("highestBidder"),
-                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("highestBid"),
-            );
+            {
+                let __emit_arg_0 = auctionId.clone();
+                let __emit_arg_1 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("highestBidder");
+                let __emit_arg_2 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("highestBid");
+                self.emit_auction_settled_63276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+            }
         }
         Ok(())
     }
-    pub fn settle_auction_49327(
+    pub fn settle_auction_51099(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -1546,20 +1582,20 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                     {
                         {
                             let __arg_0 = auctionId.clone();
-                            self._settle_auction_49315(ctx, __arg_0)?
+                            self._settle_auction_51087(ctx, __arg_0)?
                         };
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -1568,7 +1604,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn create_dutch_auction_49438(
+    pub fn create_dutch_auction_51210(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -1584,7 +1620,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -1707,19 +1743,31 @@ impl AuctionManager {
                                 __val.clone(),
                             );
                         };
-                        self.emit_auction_created_61488(
-                            ctx,
-                            &self.auction_count.clone(),
-                            &ctx.msg_sender(),
-                            &nftContract.clone(),
-                            &tokenId.clone(),
-                            &minPrice.clone(),
-                            &startingPrice.clone(),
-                            &paymentToken.clone(),
-                            &startTime.clone(),
-                            &endTime.clone(),
-                            &Value::Bool(true),
-                        );
+                        {
+                            let __emit_arg_0 = self.auction_count.clone();
+                            let __emit_arg_1 = ctx.msg_sender();
+                            let __emit_arg_2 = nftContract.clone();
+                            let __emit_arg_3 = tokenId.clone();
+                            let __emit_arg_4 = minPrice.clone();
+                            let __emit_arg_5 = startingPrice.clone();
+                            let __emit_arg_6 = paymentToken.clone();
+                            let __emit_arg_7 = startTime.clone();
+                            let __emit_arg_8 = endTime.clone();
+                            let __emit_arg_9 = Value::Bool(true);
+                            self.emit_auction_created_63260(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                                &__emit_arg_3,
+                                &__emit_arg_4,
+                                &__emit_arg_5,
+                                &__emit_arg_6,
+                                &__emit_arg_7,
+                                &__emit_arg_8,
+                                &__emit_arg_9,
+                            );
+                        }
                         {
                             let __old_val = self.auction_count.clone();
                             let __new_val = arithmetic::increment(ctx, &__old_val, 256u16, false)?;
@@ -1730,7 +1778,7 @@ impl AuctionManager {
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -1739,7 +1787,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn get_current_price_49505(
+    pub fn get_current_price_51277(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -1805,15 +1853,16 @@ impl AuctionManager {
                 });
             }
         }
+        Ok(Value::Default)
     }
-    pub fn buy_49611(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
+    pub fn buy_51383(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -1840,7 +1889,7 @@ impl AuctionManager {
                         };
                         let mut currentPrice: Value = {
                             let __arg_0 = auctionId.clone();
-                            self.get_current_price_49505(ctx, __arg_0)?
+                            self.get_current_price_51277(ctx, __arg_0)?
                         };
                         {
                             let __target =
@@ -1964,17 +2013,22 @@ impl AuctionManager {
                                 );
                             };
                         };
-                        self.emit_auction_settled_61504(
-                            ctx,
-                            &auctionId.clone(),
-                            &ctx.msg_sender(),
-                            &currentPrice.clone(),
-                        );
+                        {
+                            let __emit_arg_0 = auctionId.clone();
+                            let __emit_arg_1 = ctx.msg_sender();
+                            let __emit_arg_2 = currentPrice.clone();
+                            self.emit_auction_settled_63276(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -1983,7 +2037,7 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn cancel_dutch_auction_49676(
+    pub fn cancel_dutch_auction_51448(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -1994,7 +2048,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self.__ReentrancyGuard__non_reentrant_before_43462(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body: {
@@ -2076,21 +2130,27 @@ impl AuctionManager {
                             }
                             Value::Default
                         };
-                        self.emit_auction_settled_61504(
-                            ctx,
-                            &auctionId.clone(),
-                            &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("seller"),
-                            &Value::uint(
+                        {
+                            let __emit_arg_0 = auctionId.clone();
+                            let __emit_arg_1 =
+                                (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                                    .get_field("seller");
+                            let __emit_arg_2 = Value::uint(
                                 256u16,
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        );
+                            );
+                            self.emit_auction_settled_63276(
+                                ctx,
+                                &__emit_arg_0,
+                                &__emit_arg_1,
+                                &__emit_arg_2,
+                            );
+                        }
                     }
                     None
                 };
                 {
-                    self.__ReentrancyGuard__non_reentrant_after_43470(ctx)?
+                    self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
                 };
                 if let Some(__rv) = __mod_result {
                     return __rv;
@@ -2099,40 +2159,45 @@ impl AuctionManager {
         }
         Ok(())
     }
-    pub fn vault_61262(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn vault_63034(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_vault());
+        Ok(Value::Default)
     }
-    pub fn auction_tokens_61271(
+    pub fn auction_tokens_63043(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_auction_tokens(underlying));
+        Ok(Value::Default)
     }
-    pub fn locked_tokens_61281(
+    pub fn locked_tokens_63053(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
         mut underlying: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_locked_tokens(account, underlying));
+        Ok(Value::Default)
     }
-    pub fn is_token_approved_61289(
+    pub fn is_token_approved_63061(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
         return Ok(self.__get_is_token_approved(underlying));
+        Ok(Value::Default)
     }
-    pub fn auction_count_61294(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn auction_count_63066(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Ok(self.__get_auction_count());
+        Ok(Value::Default)
     }
-    pub fn auctions_61325(
+    pub fn auctions_63097(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
-        let mut seller = Value::Address(Address::ZERO);
+        let mut seller = Value::Address(alloy_primitives::Address::ZERO);
         let mut nftContract = Value::Default;
         let mut tokenId = Value::uint(256u16, U256::ZERO);
         let mut minPrice = Value::uint(256u16, U256::ZERO);
@@ -2140,7 +2205,7 @@ impl AuctionManager {
         let mut paymentToken = Value::Default;
         let mut startTime = Value::uint(256u16, U256::ZERO);
         let mut endTime = Value::uint(256u16, U256::ZERO);
-        let mut highestBidder = Value::Address(Address::ZERO);
+        let mut highestBidder = Value::Address(alloy_primitives::Address::ZERO);
         let mut highestBid = Value::uint(256u16, U256::ZERO);
         let mut settled = Value::Bool(false);
         let mut isDutch = Value::Bool(false);
@@ -2160,7 +2225,7 @@ impl AuctionManager {
             isDutch,
         ]))
     }
-    pub fn __IAuctionManager_get_current_price_61332(
+    pub fn __IAuctionManager_get_current_price_63104(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -2170,7 +2235,7 @@ impl AuctionManager {
             "getCurrentPrice"
         )));
     }
-    pub fn __IAuctionManager_register_auction_token_61342(
+    pub fn __IAuctionManager_register_auction_token_63114(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -2183,7 +2248,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_approve_token_61348(
+    pub fn __IAuctionManager_approve_token_63120(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -2194,7 +2259,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_rescue_tokens_61356(
+    pub fn __IAuctionManager_rescue_tokens_63128(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -2206,7 +2271,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_invest_in_strategy_61364(
+    pub fn __IAuctionManager_invest_in_strategy_63136(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -2218,7 +2283,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_divest_from_strategy_61372(
+    pub fn __IAuctionManager_divest_from_strategy_63144(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
@@ -2230,7 +2295,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_deposit_erc20_61380(
+    pub fn __IAuctionManager_deposit_erc20_63152(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -2242,7 +2307,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_withdraw_erc20_61388(
+    pub fn __IAuctionManager_withdraw_erc20_63160(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
@@ -2254,7 +2319,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_create_auction_61407(
+    pub fn __IAuctionManager_create_auction_63179(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -2271,7 +2336,7 @@ impl AuctionManager {
         )));
         Ok(auctionId)
     }
-    pub fn __IAuctionManager_bid_61414(
+    pub fn __IAuctionManager_bid_63186(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -2280,7 +2345,7 @@ impl AuctionManager {
         return Err(Revert::error(format!("not implemented: {}", "bid")));
         Ok(())
     }
-    pub fn __IAuctionManager_settle_auction_61419(
+    pub fn __IAuctionManager_settle_auction_63191(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -2291,7 +2356,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_create_dutch_auction_61436(
+    pub fn __IAuctionManager_create_dutch_auction_63208(
         &mut self,
         ctx: &mut ExecCtx,
         mut nftContract: Value,
@@ -2307,7 +2372,7 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn __IAuctionManager_buy_61441(
+    pub fn __IAuctionManager_buy_63213(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -2315,7 +2380,7 @@ impl AuctionManager {
         return Err(Revert::error(format!("not implemented: {}", "buy")));
         Ok(())
     }
-    pub fn __IAuctionManager_cancel_dutch_auction_61446(
+    pub fn __IAuctionManager_cancel_dutch_auction_63218(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
@@ -2326,40 +2391,41 @@ impl AuctionManager {
         )));
         Ok(())
     }
-    pub fn owner_39880(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(self.__Ownable__owner.clone());
         }
+        Ok(Value::Default)
     }
-    pub fn _check_owner_39897(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            if (comparison::ne(&{ self.owner_39880(ctx)? }, &{
-                self._msg_sender_43343(ctx)?
+            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+                self._msg_sender_44295(ctx)?
             }))
             .is_true()
             {
                 return Err(abi::encode_custom_error(
                     "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_43343(ctx)? }],
+                    &[{ self._msg_sender_44295(ctx)? }],
                 ));
             }
         }
         Ok(())
     }
-    pub fn renounce_ownership_39911(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+    pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     {
@@ -2369,14 +2435,14 @@ impl AuctionManager {
                                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                             )),
                         )?;
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn transfer_ownership_39939(
+    pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -2387,7 +2453,7 @@ impl AuctionManager {
         {
             {
                 {
-                    self._check_owner_39897(ctx)?
+                    self._check_owner_40002(ctx)?
                 };
                 {
                     if (comparison::eq(
@@ -2413,14 +2479,14 @@ impl AuctionManager {
                     }
                     {
                         let __arg_0 = newOwner.clone();
-                        self._transfer_ownership_39959(ctx, __arg_0)?
+                        self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
             }
         }
         Ok(())
     }
-    pub fn _transfer_ownership_39959(
+    pub fn _transfer_ownership_40064(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
@@ -2431,27 +2497,33 @@ impl AuctionManager {
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
-            self.emit_ownership_transferred_39837(ctx, &oldOwner.clone(), &newOwner.clone());
+            {
+                let __emit_arg_0 = oldOwner.clone();
+                let __emit_arg_1 = newOwner.clone();
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+            }
         }
         Ok(())
     }
-    pub fn _msg_sender_43343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(ctx.msg_sender());
         }
+        Ok(Value::Default)
     }
-    pub fn _msg_data_43352(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
+        Ok(Value::Default)
     }
-    pub fn _context_suffix_length_43360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
@@ -2461,48 +2533,94 @@ impl AuctionManager {
                 U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn __ReentrancyGuard__non_reentrant_before_43462(
+    pub fn __ReentrancyGuard__non_reentrant_before_view_44935(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
         {
-            if (comparison::eq(
-                &self.__ReentrancyGuard__status.clone(),
-                &ReentrancyGuard::ENTERED(),
-            ))
-            .is_true()
-            {
+            if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
                     "ReentrancyGuardReentrantCall",
                     &[],
                 ));
             }
-            self.__ReentrancyGuard__status = ReentrancyGuard::ENTERED();
         }
         Ok(())
     }
-    pub fn __ReentrancyGuard__non_reentrant_after_43470(
+    pub fn __ReentrancyGuard__non_reentrant_before_44950(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
         {
-            self.__ReentrancyGuard__status = ReentrancyGuard::NOT_ENTERED();
+            {
+                self.__ReentrancyGuard__non_reentrant_before_view_44935(ctx)?
+            };
+            {
+                let __val = ReentrancyGuard::ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
         }
         Ok(())
     }
-    pub fn _reentrancy_guard_entered_43481(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn __ReentrancyGuard__non_reentrant_after_44962(
+        &mut self,
+        ctx: &mut ExecCtx,
+    ) -> EngineResult<()> {
+        {
+            {
+                let __val = ReentrancyGuard::NOT_ENTERED();
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                ctx.sstore(__slot, __val.to_u256());
+            };
+        }
+        Ok(())
+    }
+    pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
             return Ok(comparison::eq(
-                &self.__ReentrancyGuard__status.clone(),
+                &{
+                    let __slot = {
+                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                    }
+                    .to_u256()
+                        + U256::from(0u64);
+                    Value::uint(256u16, ctx.sload(__slot))
+                },
                 &ReentrancyGuard::ENTERED(),
             ));
         }
+        Ok(Value::Default)
     }
-    pub fn emit_deposit_erc20_61455(
+    pub fn _reentrancy_guard_storage_slot_44985(
+        &mut self,
+        ctx: &mut ExecCtx,
+    ) -> EngineResult<Value> {
+        if ctx.msg_value().to_u256() > U256::ZERO {
+            return Err(Revert::error("non-payable function received ether"));
+        }
+        {
+            return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
+        }
+        Ok(Value::Default)
+    }
+    pub fn emit_deposit_erc20_63227(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -2517,7 +2635,7 @@ impl AuctionManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_withdraw_erc20_61464(
+    pub fn emit_withdraw_erc20_63236(
         &self,
         ctx: &mut ExecCtx,
         user: &Value,
@@ -2532,7 +2650,7 @@ impl AuctionManager {
             &[("amount", amount.clone())],
         );
     }
-    pub fn emit_auction_created_61488(
+    pub fn emit_auction_created_63260(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,
@@ -2564,7 +2682,7 @@ impl AuctionManager {
             ],
         );
     }
-    pub fn emit_new_bid_61496(
+    pub fn emit_new_bid_63268(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,
@@ -2582,7 +2700,7 @@ impl AuctionManager {
             ],
         );
     }
-    pub fn emit_auction_settled_61504(
+    pub fn emit_auction_settled_63276(
         &self,
         ctx: &mut ExecCtx,
         auctionId: &Value,
@@ -2607,7 +2725,7 @@ impl AuctionManager {
     pub fn ERROR_OWNABLEINVALIDOWNER() -> [u8; 4] {
         abi::function_selector("OwnableInvalidOwner(address)")
     }
-    pub fn emit_ownership_transferred_39837(
+    pub fn emit_ownership_transferred_39942(
         &self,
         ctx: &mut ExecCtx,
         previousOwner: &Value,
@@ -2668,14 +2786,14 @@ impl AuctionManager {
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
                 let __p2 = __decoded[2usize].clone();
-                self.register_auction_token_48573(ctx, __p0, __p1, __p2)?;
+                self.register_auction_token_50345(ctx, __p0, __p1, __p2)?;
                 Ok(vec![])
             }
             [128u8, 178u8, 237u8, 216u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.approve_token_48602(ctx, __p0)?;
+                self.approve_token_50374(ctx, __p0)?;
                 Ok(vec![])
             }
             [87u8, 55u8, 97u8, 152u8] => {
@@ -2683,7 +2801,7 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.rescue_tokens_48647(ctx, __p0, __p1)?;
+                self.rescue_tokens_50419(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [35u8, 80u8, 176u8, 194u8] => {
@@ -2691,7 +2809,7 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.invest_in_strategy_48665(ctx, __p0, __p1)?;
+                self.invest_in_strategy_50437(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [250u8, 33u8, 16u8, 64u8] => {
@@ -2699,7 +2817,7 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.divest_from_strategy_48683(ctx, __p0, __p1)?;
+                self.divest_from_strategy_50455(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [151u8, 254u8, 185u8, 38u8] => {
@@ -2707,7 +2825,7 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.deposit_erc20_48748(ctx, __p0, __p1)?;
+                self.deposit_erc20_50520(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [161u8, 219u8, 151u8, 130u8] => {
@@ -2715,7 +2833,7 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.withdraw_erc20_48867(ctx, __p0, __p1)?;
+                self.withdraw_erc20_50639(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [6u8, 253u8, 213u8, 49u8] => {
@@ -2735,7 +2853,7 @@ impl AuctionManager {
                 let __p4 = __decoded[4usize].clone();
                 let __p5 = __decoded[5usize].clone();
                 let __result =
-                    self.create_auction_48977(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
+                    self.create_auction_50749(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [89u8, 134u8, 71u8, 248u8] => {
@@ -2743,14 +2861,14 @@ impl AuctionManager {
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
                 let __p1 = __decoded[1usize].clone();
-                self.bid_49189(ctx, __p0, __p1)?;
+                self.bid_50961(ctx, __p0, __p1)?;
                 Ok(vec![])
             }
             [46u8, 153u8, 54u8, 17u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.settle_auction_49327(ctx, __p0)?;
+                self.settle_auction_51099(ctx, __p0)?;
                 Ok(vec![])
             }
             [88u8, 11u8, 242u8, 166u8] => {
@@ -2769,28 +2887,28 @@ impl AuctionManager {
                 let __p3 = __decoded[3usize].clone();
                 let __p4 = __decoded[4usize].clone();
                 let __p5 = __decoded[5usize].clone();
-                self.create_dutch_auction_49438(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
+                self.create_dutch_auction_51210(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
                 Ok(vec![])
             }
             [197u8, 93u8, 15u8, 86u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                let __result = self.get_current_price_49505(ctx, __p0)?;
+                let __result = self.get_current_price_51277(ctx, __p0)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [217u8, 106u8, 9u8, 74u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.buy_49611(ctx, __p0)?;
+                self.buy_51383(ctx, __p0)?;
                 Ok(vec![])
             }
             [221u8, 238u8, 132u8, 51u8] => {
                 let __types = vec![abi::AbiType::Uint(256u16)];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.cancel_dutch_auction_49676(ctx, __p0)?;
+                self.cancel_dutch_auction_51448(ctx, __p0)?;
                 Ok(vec![])
             }
             [251u8, 250u8, 119u8, 207u8] => {
@@ -2831,18 +2949,18 @@ impl AuctionManager {
                 Ok(abi::abi_encode_return(&__result))
             }
             [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39880(ctx)?;
+                let __result = self.owner_39985(ctx)?;
                 Ok(abi::abi_encode_return(&__result))
             }
             [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_39911(ctx)?;
+                self.renounce_ownership_40016(ctx)?;
                 Ok(vec![])
             }
             [242u8, 253u8, 227u8, 139u8] => {
                 let __types = vec![abi::AbiType::Address];
                 let __decoded = abi::abi_decode(__params, &__types)?;
                 let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_39939(ctx, __p0)?;
+                self.transfer_ownership_40044(ctx, __p0)?;
                 Ok(vec![])
             }
             _ => Err(Revert::error("unknown selector")),
@@ -2902,21 +3020,21 @@ impl Default for AuctionManager {
     }
 }
 pub struct AuctionManagerApi {
-    pub addr: Address,
+    pub addr: alloy_primitives::Address,
 }
 impl recon_transpile::dsl::ContractApi for AuctionManagerApi {
     type Handler = AuctionManager;
-    fn at(addr: Address) -> Self {
+    fn at(addr: alloy_primitives::Address) -> Self {
         Self { addr }
     }
-    fn address(&self) -> Address {
+    fn address(&self) -> alloy_primitives::Address {
         self.addr
     }
 }
 impl AuctionManagerApi {
     pub fn register_auction_token(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: String,
         p2: String,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
@@ -2931,14 +3049,17 @@ impl AuctionManagerApi {
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn approve_token(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn approve_token(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approveToken(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn rescue_tokens(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -2951,7 +3072,7 @@ impl AuctionManagerApi {
     }
     pub fn invest_in_strategy(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -2964,7 +3085,7 @@ impl AuctionManagerApi {
     }
     pub fn divest_from_strategy(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -2979,7 +3100,7 @@ impl AuctionManagerApi {
     }
     pub fn deposit_erc20(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -2992,7 +3113,7 @@ impl AuctionManagerApi {
     }
     pub fn withdraw_erc20(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
@@ -3005,11 +3126,11 @@ impl AuctionManagerApi {
     }
     pub fn create_auction(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
         p2: U256,
         p3: U256,
-        p4: Address,
+        p4: alloy_primitives::Address,
         p5: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -3041,11 +3162,11 @@ impl AuctionManagerApi {
     }
     pub fn create_dutch_auction(
         &self,
-        p0: Address,
+        p0: alloy_primitives::Address,
         p1: U256,
         p2: U256,
         p3: U256,
-        p4: Address,
+        p4: alloy_primitives::Address,
         p5: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(
@@ -3077,19 +3198,22 @@ impl AuctionManagerApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn vault(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn vault(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "vault()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn auction_tokens(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn auction_tokens(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "auctionTokens(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn locked_tokens(
         &self,
-        p0: Address,
-        p1: Address,
+        p0: alloy_primitives::Address,
+        p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "lockedTokens(address,address)")
@@ -3099,7 +3223,10 @@ impl AuctionManagerApi {
                 ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn is_token_approved(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<bool> {
+    pub fn is_token_approved(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "isTokenApproved(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
@@ -3113,7 +3240,7 @@ impl AuctionManagerApi {
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<Address> {
+    pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "owner()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
@@ -3121,7 +3248,10 @@ impl AuctionManagerApi {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "renounceOwnership()");
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
-    pub fn transfer_ownership(&self, p0: Address) -> recon_transpile::dsl::TypedCallBuilder<()> {
+    pub fn transfer_ownership(
+        &self,
+        p0: alloy_primitives::Address,
+    ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
             .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)

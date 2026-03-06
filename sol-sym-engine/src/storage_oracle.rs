@@ -71,6 +71,125 @@ fn value_storage_bytes(v: &Value) -> u64 {
     }
 }
 
+/// Infer a Solidity type_string hint from a Value variant.
+/// Used in the fallback path (no explicit struct_fields) so nested arrays, mappings,
+/// addresses, etc. get correct type handling instead of being treated as uint256.
+fn value_to_type_hint(v: &Value) -> &str {
+    match v {
+        Value::Bool(_) => "bool",
+        Value::Uint { bits, .. } => match bits {
+            8 => "uint8",
+            16 => "uint16",
+            24 => "uint24",
+            32 => "uint32",
+            40 => "uint40",
+            48 => "uint48",
+            56 => "uint56",
+            64 => "uint64",
+            72 => "uint72",
+            80 => "uint80",
+            88 => "uint88",
+            96 => "uint96",
+            104 => "uint104",
+            112 => "uint112",
+            120 => "uint120",
+            128 => "uint128",
+            136 => "uint136",
+            144 => "uint144",
+            152 => "uint152",
+            160 => "uint160",
+            168 => "uint168",
+            176 => "uint176",
+            184 => "uint184",
+            192 => "uint192",
+            200 => "uint200",
+            208 => "uint208",
+            216 => "uint216",
+            224 => "uint224",
+            232 => "uint232",
+            240 => "uint240",
+            248 => "uint248",
+            _ => "uint256",
+        },
+        Value::Int { bits, .. } => match bits {
+            8 => "int8",
+            16 => "int16",
+            24 => "int24",
+            32 => "int32",
+            40 => "int40",
+            48 => "int48",
+            56 => "int56",
+            64 => "int64",
+            72 => "int72",
+            80 => "int80",
+            88 => "int88",
+            96 => "int96",
+            104 => "int104",
+            112 => "int112",
+            120 => "int120",
+            128 => "int128",
+            136 => "int136",
+            144 => "int144",
+            152 => "int152",
+            160 => "int160",
+            168 => "int168",
+            176 => "int176",
+            184 => "int184",
+            192 => "int192",
+            200 => "int200",
+            208 => "int208",
+            216 => "int216",
+            224 => "int224",
+            232 => "int232",
+            240 => "int240",
+            248 => "int248",
+            _ => "int256",
+        },
+        Value::Address(_) => "address",
+        Value::FixedBytes { size, .. } => match size {
+            1 => "bytes1",
+            2 => "bytes2",
+            3 => "bytes3",
+            4 => "bytes4",
+            5 => "bytes5",
+            6 => "bytes6",
+            7 => "bytes7",
+            8 => "bytes8",
+            9 => "bytes9",
+            10 => "bytes10",
+            11 => "bytes11",
+            12 => "bytes12",
+            13 => "bytes13",
+            14 => "bytes14",
+            15 => "bytes15",
+            16 => "bytes16",
+            17 => "bytes17",
+            18 => "bytes18",
+            19 => "bytes19",
+            20 => "bytes20",
+            21 => "bytes21",
+            22 => "bytes22",
+            23 => "bytes23",
+            24 => "bytes24",
+            25 => "bytes25",
+            26 => "bytes26",
+            27 => "bytes27",
+            28 => "bytes28",
+            29 => "bytes29",
+            30 => "bytes30",
+            31 => "bytes31",
+            _ => "bytes32",
+        },
+        Value::Array(_) => "uint256[]",
+        Value::Mapping(_) => "mapping(uint256 => uint256)",
+        Value::Struct(_) => "struct _",
+        Value::Enum(_) => "uint8",
+        Value::String(_) => "string",
+        Value::Bytes(_) => "bytes",
+        _ => "uint256",
+    }
+}
+
 /// Compute how many storage slots a struct Value occupies using Solidity packing rules.
 fn compute_struct_slots(fields: &indexmap::IndexMap<String, Value>) -> usize {
     let mut slots = 0usize;
@@ -202,7 +321,7 @@ fn materialize_value(
                             current_slot_offset = 0;
                         }
                         let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                        materialize_value(field_val, "uint256", field_slot, 0, 32, storage, keccak_log, &[], snapshot);
+                        materialize_value(field_val, value_to_type_hint(field_val), field_slot, 0, 32, storage, keccak_log, &[], snapshot);
                         current_slot_idx += 1;
                         continue;
                     }
@@ -211,7 +330,7 @@ fn materialize_value(
                         current_slot_offset = 0;
                     }
                     let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                    materialize_value(field_val, "uint256", field_slot, current_slot_offset, size, storage, keccak_log, &[], snapshot);
+                    materialize_value(field_val, value_to_type_hint(field_val), field_slot, current_slot_offset, size, storage, keccak_log, &[], snapshot);
                     current_slot_offset += size;
                     if current_slot_offset >= 32 {
                         current_slot_idx += 1;
@@ -411,7 +530,7 @@ fn reconcile_value(
                         current_slot_offset = 0;
                     }
                     let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                    let new_val = reconcile_value("uint256", field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot);
+                    let new_val = reconcile_value(value_to_type_hint(field_val), field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot);
                     new_fields.insert(name.clone(), new_val);
                     current_slot_idx += 1;
                     continue;
@@ -421,7 +540,7 @@ fn reconcile_value(
                     current_slot_offset = 0;
                 }
                 let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                let new_val = reconcile_value("uint256", field_slot, current_slot_offset, size, storage, keccak_log, field_val, &[], snapshot);
+                let new_val = reconcile_value(value_to_type_hint(field_val), field_slot, current_slot_offset, size, storage, keccak_log, field_val, &[], snapshot);
                 new_fields.insert(name.clone(), new_val);
                 current_slot_offset += size;
                 if current_slot_offset >= 32 {

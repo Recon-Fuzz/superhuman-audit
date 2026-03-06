@@ -9,30 +9,34 @@ pub mod SafeERC20 {
     pub fn ERROR_SAFEERC20FAILEDDECREASEALLOWANCE() -> [u8; 4] {
         abi::function_selector("SafeERC20FailedDecreaseAllowance(address,uint256,uint256)")
     }
-    pub fn safe_transfer_41715(
+    pub fn safe_transfer_41864(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
         {
+            if (Value::Bool(
+                !({
+                    let __arg_0 = token.clone();
+                    let __arg_1 = to.clone();
+                    let __arg_2 = value.clone();
+                    let __arg_3 = Value::Bool(true);
+                    _safe_transfer_42221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                })
+                .is_true(),
+            ))
+            .is_true()
             {
-                let __arg_0 = token.clone();
-                let __arg_1 = {
-                    let __sel = abi::function_selector("transfer(address,uint256)");
-                    let __args = Value::Tuple(vec![to.clone(), value.clone()]);
-                    let __spread = match &__args {
-                        Value::Tuple(v) => v.clone(),
-                        other => vec![other.clone()],
-                    };
-                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                };
-                _call_optional_return_42092(ctx, __arg_0, __arg_1)?
-            };
+                return Err(abi::encode_custom_error(
+                    "SafeERC20FailedOperation",
+                    &[cast::uint_to_address(&(token.clone()))?],
+                ));
+            }
         }
         Ok(())
     }
-    pub fn safe_transfer_from_41742(
+    pub fn safe_transfer_from_41895(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut from: Value,
@@ -40,23 +44,28 @@ pub mod SafeERC20 {
         mut value: Value,
     ) -> EngineResult<()> {
         {
+            if (Value::Bool(
+                !({
+                    let __arg_0 = token.clone();
+                    let __arg_1 = from.clone();
+                    let __arg_2 = to.clone();
+                    let __arg_3 = value.clone();
+                    let __arg_4 = Value::Bool(true);
+                    _safe_transfer_from_42246(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
+                })
+                .is_true(),
+            ))
+            .is_true()
             {
-                let __arg_0 = token.clone();
-                let __arg_1 = {
-                    let __sel = abi::function_selector("transferFrom(address,address,uint256)");
-                    let __args = Value::Tuple(vec![from.clone(), to.clone(), value.clone()]);
-                    let __spread = match &__args {
-                        Value::Tuple(v) => v.clone(),
-                        other => vec![other.clone()],
-                    };
-                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                };
-                _call_optional_return_42092(ctx, __arg_0, __arg_1)?
-            };
+                return Err(abi::encode_custom_error(
+                    "SafeERC20FailedOperation",
+                    &[cast::uint_to_address(&(token.clone()))?],
+                ));
+            }
         }
         Ok(())
     }
-    pub fn try_safe_transfer_41768(
+    pub fn try_safe_transfer_41916(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut to: Value,
@@ -65,20 +74,15 @@ pub mod SafeERC20 {
         {
             return Ok({
                 let __arg_0 = token.clone();
-                let __arg_1 = {
-                    let __sel = abi::function_selector("transfer(address,uint256)");
-                    let __args = Value::Tuple(vec![to.clone(), value.clone()]);
-                    let __spread = match &__args {
-                        Value::Tuple(v) => v.clone(),
-                        other => vec![other.clone()],
-                    };
-                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                };
-                _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+                let __arg_1 = to.clone();
+                let __arg_2 = value.clone();
+                let __arg_3 = Value::Bool(false);
+                _safe_transfer_42221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn try_safe_transfer_from_41797(
+    pub fn try_safe_transfer_from_41940(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut from: Value,
@@ -88,20 +92,16 @@ pub mod SafeERC20 {
         {
             return Ok({
                 let __arg_0 = token.clone();
-                let __arg_1 = {
-                    let __sel = abi::function_selector("transferFrom(address,address,uint256)");
-                    let __args = Value::Tuple(vec![from.clone(), to.clone(), value.clone()]);
-                    let __spread = match &__args {
-                        Value::Tuple(v) => v.clone(),
-                        other => vec![other.clone()],
-                    };
-                    Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                };
-                _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+                let __arg_1 = from.clone();
+                let __arg_2 = to.clone();
+                let __arg_3 = value.clone();
+                let __arg_4 = Value::Bool(false);
+                _safe_transfer_from_42246(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?
             });
         }
+        Ok(Value::Default)
     }
-    pub fn safe_increase_allowance_41828(
+    pub fn safe_increase_allowance_41971(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut spender: Value,
@@ -143,12 +143,12 @@ pub mod SafeERC20 {
                     let __r = value.clone();
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
-                force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
             };
         }
         Ok(())
     }
-    pub fn safe_decrease_allowance_41871(
+    pub fn safe_decrease_allowance_42014(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut spender: Value,
@@ -205,68 +205,74 @@ pub mod SafeERC20 {
                         let __r = requestedDecrease.clone();
                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                     };
-                    force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                    force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
                 };
                 ctx.arith_mode = __saved_arith;
             }
         }
         Ok(())
     }
-    pub fn force_approve_41918(
+    pub fn force_approve_42065(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<()> {
         {
-            let mut approvalCall: Value = {
-                let __sel = abi::function_selector("approve(address,uint256)");
-                let __args = Value::Tuple(vec![spender.clone(), value.clone()]);
-                let __spread = match &__args {
-                    Value::Tuple(v) => v.clone(),
-                    other => vec![other.clone()],
-                };
-                Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-            };
             if (Value::Bool(
                 !({
                     let __arg_0 = token.clone();
-                    let __arg_1 = approvalCall.clone();
-                    _call_optional_return_bool_42133(ctx, __arg_0, __arg_1)?
+                    let __arg_1 = spender.clone();
+                    let __arg_2 = value.clone();
+                    let __arg_3 = Value::Bool(false);
+                    _safe_approve_42269(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 })
                 .is_true(),
             ))
             .is_true()
             {
+                if (Value::Bool(
+                    !({
+                        let __arg_0 = token.clone();
+                        let __arg_1 = spender.clone();
+                        let __arg_2 = Value::uint(
+                            256u16,
+                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                        );
+                        let __arg_3 = Value::Bool(true);
+                        _safe_approve_42269(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                    })
+                    .is_true(),
+                ))
+                .is_true()
                 {
-                    let __arg_0 = token.clone();
-                    let __arg_1 = {
-                        let __sel = abi::function_selector("approve(address,uint256)");
-                        let __args = Value::Tuple(vec![
-                            spender.clone(),
-                            Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        ]);
-                        let __spread = match &__args {
-                            Value::Tuple(v) => v.clone(),
-                            other => vec![other.clone()],
-                        };
-                        Value::Bytes(abi::abi_encode_with_selector(__sel, &__spread))
-                    };
-                    _call_optional_return_42092(ctx, __arg_0, __arg_1)?
-                };
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedOperation",
+                        &[cast::uint_to_address(&(token.clone()))?],
+                    ));
+                }
+                if (Value::Bool(
+                    !({
+                        let __arg_0 = token.clone();
+                        let __arg_1 = spender.clone();
+                        let __arg_2 = value.clone();
+                        let __arg_3 = Value::Bool(true);
+                        _safe_approve_42269(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                    })
+                    .is_true(),
+                ))
+                .is_true()
                 {
-                    let __arg_0 = token.clone();
-                    let __arg_1 = approvalCall.clone();
-                    _call_optional_return_42092(ctx, __arg_0, __arg_1)?
-                };
+                    return Err(abi::encode_custom_error(
+                        "SafeERC20FailedOperation",
+                        &[cast::uint_to_address(&(token.clone()))?],
+                    ));
+                }
             }
         }
         Ok(())
     }
-    pub fn transfer_and_call_relaxed_41961(
+    pub fn transfer_and_call_relaxed_42108(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut to: Value,
@@ -279,6 +285,9 @@ pub mod SafeERC20 {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -289,7 +298,7 @@ pub mod SafeERC20 {
                     let __arg_0 = token.clone();
                     let __arg_1 = to.clone();
                     let __arg_2 = value.clone();
-                    safe_transfer_41715(ctx, __arg_0, __arg_1, __arg_2)?
+                    safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             } else {
                 if (Value::Bool(
@@ -331,7 +340,7 @@ pub mod SafeERC20 {
         }
         Ok(())
     }
-    pub fn transfer_from_and_call_relaxed_42008(
+    pub fn transfer_from_and_call_relaxed_42155(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut from: Value,
@@ -345,6 +354,9 @@ pub mod SafeERC20 {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -356,7 +368,7 @@ pub mod SafeERC20 {
                     let __arg_1 = from.clone();
                     let __arg_2 = to.clone();
                     let __arg_3 = value.clone();
-                    safe_transfer_from_41742(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                    safe_transfer_from_41895(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
             } else {
                 if (Value::Bool(
@@ -400,7 +412,7 @@ pub mod SafeERC20 {
         }
         Ok(())
     }
-    pub fn approve_and_call_relaxed_42051(
+    pub fn approve_and_call_relaxed_42198(
         ctx: &mut ExecCtx,
         mut token: Value,
         mut to: Value,
@@ -413,6 +425,9 @@ pub mod SafeERC20 {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                     Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                    }
                     _ => Value::uint(256, U256::ZERO),
                 },
                 &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -423,7 +438,7 @@ pub mod SafeERC20 {
                     let __arg_0 = token.clone();
                     let __arg_1 = to.clone();
                     let __arg_2 = value.clone();
-                    force_approve_41918(ctx, __arg_0, __arg_1, __arg_2)?
+                    force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
                 };
             } else {
                 if (Value::Bool(
@@ -465,170 +480,62 @@ pub mod SafeERC20 {
         }
         Ok(())
     }
-    pub fn _call_optional_return_42092(
+    pub fn _safe_transfer_42221(
         ctx: &mut ExecCtx,
         mut token: Value,
-        mut data: Value,
-    ) -> EngineResult<()> {
-        let mut __mem = sol_sym_engine::memory::Memory::new();
-        {
-            let mut returnSize: Value = Value::uint(256u16, U256::ZERO);
-            let mut returnValue: Value = Value::uint(256u16, U256::ZERO);
-            {
-                let mut data: U256 = {
-                    let __bytes_data = data.to_bytes();
-                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                    let __ptr = if __ptr.is_zero() {
-                        U256::from(0x80u64)
-                    } else {
-                        __ptr
-                    };
-                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
-                    __mem.write_bytes(
-                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                        &__bytes_data,
-                    );
-                    let __new_fp =
-                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                    __ptr
-                };
-                {
-                    let mut success: U256 = {
-                        let __yul_arg_0 = yul_ops::gas(ctx);
-                        let __yul_arg_1 = token.to_u256();
-                        let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                        let __yul_arg_3 =
-                            yul_ops::add(data, U256::from_str_radix("20", 16).unwrap());
-                        let __yul_arg_4 = {
-                            let __yul_arg_0 = data;
-                            yul_ops::mload(&mut __mem, __yul_arg_0)
-                        };
-                        let __yul_arg_5 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                        let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
-                        {
-                            let (__g, __a, __v, __ao, __al, __ro, __rl) = (
-                                __yul_arg_0,
-                                __yul_arg_1,
-                                __yul_arg_2,
-                                __yul_arg_3,
-                                __yul_arg_4,
-                                __yul_arg_5,
-                                __yul_arg_6,
-                            );
-                            yul_ops::yul_call(
-                                ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl,
-                            )
-                        }
-                    };
-                    if !yul_ops::iszero(success).is_zero() {
-                        let mut ptr: U256 = {
-                            let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
-                            yul_ops::mload(&mut __mem, __yul_arg_0)
-                        };
-                        {
-                            let __yul_arg_0 = ptr;
-                            let __yul_arg_1 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                            let __yul_arg_2 = yul_ops::returndatasize(ctx);
-                            yul_ops::returndatacopy(
-                                ctx,
-                                &mut __mem,
-                                __yul_arg_0,
-                                __yul_arg_1,
-                                __yul_arg_2,
-                            )
-                        };
-                        {
-                            let __yul_arg_0 = ptr;
-                            let __yul_arg_1 = yul_ops::returndatasize(ctx);
-                            {
-                                let (__o, __s) = (__yul_arg_0, __yul_arg_1);
-                                return Err(yul_ops::yul_revert(&mut __mem, __o, __s));
-                            }
-                        };
-                    }
-                    returnSize = Value::uint(256u16, yul_ops::returndatasize(ctx));
-                    returnValue = Value::uint(256u16, {
-                        let __yul_arg_0 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                        yul_ops::mload(&mut __mem, __yul_arg_0)
-                    });
-                }
-            }
-            if (if (comparison::eq(
-                &returnSize.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
-            ))
-            .is_true()
-            {
-                comparison::eq(
-                    &match &Value::Bytes(
-                        ctx.code_bytes((cast::uint_to_address(&(token.clone()))?).to_address())
-                            .to_vec(),
-                    ) {
-                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                        Value::String(s) => Value::uint(256, U256::from(s.len())),
-                        _ => Value::uint(256, U256::ZERO),
-                    },
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
-                )
-            } else {
-                comparison::ne(
-                    &returnValue.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
-                )
-            })
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "SafeERC20FailedOperation",
-                    &[cast::uint_to_address(&(token.clone()))?],
-                ));
-            }
-        }
-        Ok(())
-    }
-    pub fn _call_optional_return_bool_42133(
-        ctx: &mut ExecCtx,
-        mut token: Value,
-        mut data: Value,
+        mut to: Value,
+        mut value: Value,
+        mut bubble: Value,
     ) -> EngineResult<Value> {
-        let mut __mem = sol_sym_engine::memory::Memory::new();
+        let mut success = Value::Bool(false);
         {
-            let mut success: Value = Value::Bool(false);
-            let mut returnSize: Value = Value::uint(256u16, U256::ZERO);
-            let mut returnValue: Value = Value::uint(256u16, U256::ZERO);
+            let mut selector: Value = {
+                let __sel = abi::function_selector("transfer(address,uint256)");
+                let mut __val = [0u8; 32];
+                __val[0] = __sel[0];
+                __val[1] = __sel[1];
+                __val[2] = __sel[2];
+                __val[3] = __sel[3];
+                Value::FixedBytes {
+                    size: 4,
+                    val: __val,
+                }
+            };
             {
-                let mut data: U256 = {
-                    let __bytes_data = data.to_bytes();
-                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                    let __ptr = if __ptr.is_zero() {
-                        U256::from(0x80u64)
-                    } else {
-                        __ptr
-                    };
-                    yul_ops::mstore(&mut __mem, __ptr, U256::from(__bytes_data.len()));
-                    __mem.write_bytes(
-                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                        &__bytes_data,
-                    );
-                    let __new_fp =
-                        __ptr + U256::from(32u64) + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                    __ptr
-                };
+                let mut __mem = std::mem::take(&mut ctx.mem);
                 {
+                    let mut fmp: U256 = {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_1 = selector.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("04", 16).unwrap();
+                        let __yul_arg_1 = yul_ops::and(
+                            to.to_u256(),
+                            yul_ops::shr(
+                                U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                yul_ops::not(U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                            ),
+                        );
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("24", 16).unwrap();
+                        let __yul_arg_1 = value.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
                     success = Value::uint(256u16, {
                         let __yul_arg_0 = yul_ops::gas(ctx);
                         let __yul_arg_1 = token.to_u256();
                         let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                        let __yul_arg_3 =
-                            yul_ops::add(data, U256::from_str_radix("20", 16).unwrap());
-                        let __yul_arg_4 = {
-                            let __yul_arg_0 = data;
-                            yul_ops::mload(&mut __mem, __yul_arg_0)
-                        };
-                        let __yul_arg_5 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_3 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_4 = U256::from_str_radix("44", 16).unwrap();
+                        let __yul_arg_5 = U256::from_str_radix("00", 16).unwrap();
                         let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
                         {
                             let (__g, __a, __v, __ao, __al, __ro, __rl) = (
@@ -645,50 +552,360 @@ pub mod SafeERC20 {
                             )
                         }
                     });
-                    returnSize = Value::uint(256u16, yul_ops::returndatasize(ctx));
-                    returnValue = Value::uint(256u16, {
-                        let __yul_arg_0 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
-                        yul_ops::mload(&mut __mem, __yul_arg_0)
-                    });
-                }
-            }
-            return Ok(Value::Bool(
-                (success.clone()).is_true()
-                    && (if (comparison::eq(
-                        &returnSize.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
-                    ))
-                    .is_true()
-                    {
-                        comparison::gt(
-                            &match &Value::Bytes(
-                                ctx.code_bytes(
-                                    (cast::uint_to_address(&(token.clone()))?).to_address(),
-                                )
-                                .to_vec(),
-                            ) {
-                                Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                _ => Value::uint(256, U256::ZERO),
+                    if !yul_ops::iszero(yul_ops::and(
+                        success.to_u256(),
+                        yul_ops::eq(
+                            {
+                                let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                                yul_ops::mload(&mut __mem, __yul_arg_0)
                             },
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        ),
+                    ))
+                    .is_zero()
+                    {
+                        if !yul_ops::and(yul_ops::iszero(success.to_u256()), bubble.to_u256())
+                            .is_zero()
+                        {
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = U256::from_str_radix("00", 16).unwrap();
+                                let __yul_arg_2 = yul_ops::returndatasize(ctx);
+                                yul_ops::returndatacopy(
+                                    ctx,
+                                    &mut __mem,
+                                    __yul_arg_0,
+                                    __yul_arg_1,
+                                    __yul_arg_2,
+                                )
+                            };
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = yul_ops::returndatasize(ctx);
+                                {
+                                    let (__o, __s) = (__yul_arg_0, __yul_arg_1);
+                                    return Err(yul_ops::yul_revert(&mut __mem, __o, __s));
+                                }
+                            };
+                        }
+                        success = Value::uint(
+                            256u16,
+                            yul_ops::and(
+                                success.to_u256(),
+                                yul_ops::and(
+                                    yul_ops::iszero(yul_ops::returndatasize(ctx)),
+                                    yul_ops::gt(
+                                        yul_ops::extcodesize(ctx, token.to_u256()),
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ),
                             ),
-                            false,
-                        )
-                    } else {
-                        comparison::eq(
-                            &returnValue.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            ),
-                        )
-                    })
-                    .is_true(),
-            ));
+                        );
+                    }
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        let __yul_arg_1 = fmp;
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                }
+                if let Value::Uint { val: __v, .. } = &selector {
+                    let __be = __v.to_be_bytes::<32>();
+                    selector = Value::FixedBytes { size: 4, val: __be };
+                }
+                ctx.mem = __mem;
+            }
         }
+        Ok(success)
+    }
+    pub fn _safe_transfer_from_42246(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut from: Value,
+        mut to: Value,
+        mut value: Value,
+        mut bubble: Value,
+    ) -> EngineResult<Value> {
+        let mut success = Value::Bool(false);
+        {
+            let mut selector: Value = {
+                let __sel = abi::function_selector("transferFrom(address,address,uint256)");
+                let mut __val = [0u8; 32];
+                __val[0] = __sel[0];
+                __val[1] = __sel[1];
+                __val[2] = __sel[2];
+                __val[3] = __sel[3];
+                Value::FixedBytes {
+                    size: 4,
+                    val: __val,
+                }
+            };
+            {
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                {
+                    let mut fmp: U256 = {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_1 = selector.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("04", 16).unwrap();
+                        let __yul_arg_1 = yul_ops::and(
+                            from.to_u256(),
+                            yul_ops::shr(
+                                U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                yul_ops::not(U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                            ),
+                        );
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("24", 16).unwrap();
+                        let __yul_arg_1 = yul_ops::and(
+                            to.to_u256(),
+                            yul_ops::shr(
+                                U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                yul_ops::not(U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                            ),
+                        );
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("44", 16).unwrap();
+                        let __yul_arg_1 = value.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    success = Value::uint(256u16, {
+                        let __yul_arg_0 = yul_ops::gas(ctx);
+                        let __yul_arg_1 = token.to_u256();
+                        let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_3 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_4 = U256::from_str_radix("64", 16).unwrap();
+                        let __yul_arg_5 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
+                        {
+                            let (__g, __a, __v, __ao, __al, __ro, __rl) = (
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                                __yul_arg_3,
+                                __yul_arg_4,
+                                __yul_arg_5,
+                                __yul_arg_6,
+                            );
+                            yul_ops::yul_call(
+                                ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl,
+                            )
+                        }
+                    });
+                    if !yul_ops::iszero(yul_ops::and(
+                        success.to_u256(),
+                        yul_ops::eq(
+                            {
+                                let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                                yul_ops::mload(&mut __mem, __yul_arg_0)
+                            },
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        ),
+                    ))
+                    .is_zero()
+                    {
+                        if !yul_ops::and(yul_ops::iszero(success.to_u256()), bubble.to_u256())
+                            .is_zero()
+                        {
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = U256::from_str_radix("00", 16).unwrap();
+                                let __yul_arg_2 = yul_ops::returndatasize(ctx);
+                                yul_ops::returndatacopy(
+                                    ctx,
+                                    &mut __mem,
+                                    __yul_arg_0,
+                                    __yul_arg_1,
+                                    __yul_arg_2,
+                                )
+                            };
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = yul_ops::returndatasize(ctx);
+                                {
+                                    let (__o, __s) = (__yul_arg_0, __yul_arg_1);
+                                    return Err(yul_ops::yul_revert(&mut __mem, __o, __s));
+                                }
+                            };
+                        }
+                        success = Value::uint(
+                            256u16,
+                            yul_ops::and(
+                                success.to_u256(),
+                                yul_ops::and(
+                                    yul_ops::iszero(yul_ops::returndatasize(ctx)),
+                                    yul_ops::gt(
+                                        yul_ops::extcodesize(ctx, token.to_u256()),
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ),
+                            ),
+                        );
+                    }
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        let __yul_arg_1 = fmp;
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("60", 16).unwrap();
+                        let __yul_arg_1 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                }
+                if let Value::Uint { val: __v, .. } = &selector {
+                    let __be = __v.to_be_bytes::<32>();
+                    selector = Value::FixedBytes { size: 4, val: __be };
+                }
+                ctx.mem = __mem;
+            }
+        }
+        Ok(success)
+    }
+    pub fn _safe_approve_42269(
+        ctx: &mut ExecCtx,
+        mut token: Value,
+        mut spender: Value,
+        mut value: Value,
+        mut bubble: Value,
+    ) -> EngineResult<Value> {
+        let mut success = Value::Bool(false);
+        {
+            let mut selector: Value = {
+                let __sel = abi::function_selector("approve(address,uint256)");
+                let mut __val = [0u8; 32];
+                __val[0] = __sel[0];
+                __val[1] = __sel[1];
+                __val[2] = __sel[2];
+                __val[3] = __sel[3];
+                Value::FixedBytes {
+                    size: 4,
+                    val: __val,
+                }
+            };
+            {
+                let mut __mem = std::mem::take(&mut ctx.mem);
+                {
+                    let mut fmp: U256 = {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_1 = selector.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("04", 16).unwrap();
+                        let __yul_arg_1 = yul_ops::and(
+                            spender.to_u256(),
+                            yul_ops::shr(
+                                U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                yul_ops::not(U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                            ),
+                        );
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("24", 16).unwrap();
+                        let __yul_arg_1 = value.to_u256();
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                    success = Value::uint(256u16, {
+                        let __yul_arg_0 = yul_ops::gas(ctx);
+                        let __yul_arg_1 = token.to_u256();
+                        let __yul_arg_2 = U256::from_str_radix("0", 10).unwrap_or(U256::ZERO);
+                        let __yul_arg_3 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_4 = U256::from_str_radix("44", 16).unwrap();
+                        let __yul_arg_5 = U256::from_str_radix("00", 16).unwrap();
+                        let __yul_arg_6 = U256::from_str_radix("20", 16).unwrap();
+                        {
+                            let (__g, __a, __v, __ao, __al, __ro, __rl) = (
+                                __yul_arg_0,
+                                __yul_arg_1,
+                                __yul_arg_2,
+                                __yul_arg_3,
+                                __yul_arg_4,
+                                __yul_arg_5,
+                                __yul_arg_6,
+                            );
+                            yul_ops::yul_call(
+                                ctx, &mut __mem, __g, __a, __v, __ao, __al, __ro, __rl,
+                            )
+                        }
+                    });
+                    if !yul_ops::iszero(yul_ops::and(
+                        success.to_u256(),
+                        yul_ops::eq(
+                            {
+                                let __yul_arg_0 = U256::from_str_radix("00", 16).unwrap();
+                                yul_ops::mload(&mut __mem, __yul_arg_0)
+                            },
+                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                        ),
+                    ))
+                    .is_zero()
+                    {
+                        if !yul_ops::and(yul_ops::iszero(success.to_u256()), bubble.to_u256())
+                            .is_zero()
+                        {
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = U256::from_str_radix("00", 16).unwrap();
+                                let __yul_arg_2 = yul_ops::returndatasize(ctx);
+                                yul_ops::returndatacopy(
+                                    ctx,
+                                    &mut __mem,
+                                    __yul_arg_0,
+                                    __yul_arg_1,
+                                    __yul_arg_2,
+                                )
+                            };
+                            {
+                                let __yul_arg_0 = fmp;
+                                let __yul_arg_1 = yul_ops::returndatasize(ctx);
+                                {
+                                    let (__o, __s) = (__yul_arg_0, __yul_arg_1);
+                                    return Err(yul_ops::yul_revert(&mut __mem, __o, __s));
+                                }
+                            };
+                        }
+                        success = Value::uint(
+                            256u16,
+                            yul_ops::and(
+                                success.to_u256(),
+                                yul_ops::and(
+                                    yul_ops::iszero(yul_ops::returndatasize(ctx)),
+                                    yul_ops::gt(
+                                        yul_ops::extcodesize(ctx, token.to_u256()),
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ),
+                            ),
+                        );
+                    }
+                    {
+                        let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
+                        let __yul_arg_1 = fmp;
+                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                    };
+                }
+                if let Value::Uint { val: __v, .. } = &selector {
+                    let __be = __v.to_be_bytes::<32>();
+                    selector = Value::FixedBytes { size: 4, val: __be };
+                }
+                ctx.mem = __mem;
+            }
+        }
+        Ok(success)
     }
 }

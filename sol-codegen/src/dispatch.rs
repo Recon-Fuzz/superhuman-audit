@@ -473,7 +473,7 @@ pub fn codegen_getter_methods(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStr
                                     access_expr = quote! { mapping::value_mapping_get(&#access_expr, &#key) };
                                 }
                                 GetterAccessKind::ArrayIndex => {
-                                    access_expr = quote! { array::value_array_get(&#access_expr, &#key).unwrap_or(Value::Default) };
+                                    access_expr = quote! { array::value_array_get(&#access_expr, &#key, &mut sol_sym_engine::memory::Memory::default()).unwrap_or(Value::Default) };
                                 }
                             }
                         }

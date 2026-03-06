@@ -9,7 +9,7 @@ impl IERC1363 {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn transfer_and_call_39981(
+    pub fn transfer_and_call_40086(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -19,8 +19,9 @@ impl IERC1363 {
             "not implemented: {}",
             "transferAndCall"
         )));
+        Ok(Value::Default)
     }
-    pub fn transfer_and_call_39993(
+    pub fn transfer_and_call_40098(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
@@ -31,8 +32,9 @@ impl IERC1363 {
             "not implemented: {}",
             "transferAndCall"
         )));
+        Ok(Value::Default)
     }
-    pub fn transfer_from_and_call_40005(
+    pub fn transfer_from_and_call_40110(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -43,8 +45,9 @@ impl IERC1363 {
             "not implemented: {}",
             "transferFromAndCall"
         )));
+        Ok(Value::Default)
     }
-    pub fn transfer_from_and_call_40019(
+    pub fn transfer_from_and_call_40124(
         &mut self,
         ctx: &mut ExecCtx,
         mut from: Value,
@@ -56,8 +59,9 @@ impl IERC1363 {
             "not implemented: {}",
             "transferFromAndCall"
         )));
+        Ok(Value::Default)
     }
-    pub fn approve_and_call_40029(
+    pub fn approve_and_call_40134(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -67,8 +71,9 @@ impl IERC1363 {
             "not implemented: {}",
             "approveAndCall"
         )));
+        Ok(Value::Default)
     }
-    pub fn approve_and_call_40041(
+    pub fn approve_and_call_40146(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
@@ -79,5 +84,6 @@ impl IERC1363 {
             "not implemented: {}",
             "approveAndCall"
         )));
+        Ok(Value::Default)
     }
 }

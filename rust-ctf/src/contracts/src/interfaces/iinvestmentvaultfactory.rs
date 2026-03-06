@@ -8,7 +8,7 @@ impl IInvestmentVaultFactory {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn vaults_by_asset_62600(
+    pub fn vaults_by_asset_64372(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -18,15 +18,17 @@ impl IInvestmentVaultFactory {
             "not implemented: {}",
             "vaultsByAsset"
         )));
+        Ok(Value::Default)
     }
-    pub fn idle_markets_62609(
+    pub fn idle_markets_64381(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "idleMarkets")));
+        Ok(Value::Default)
     }
-    pub fn protocol_to_asset_62618(
+    pub fn protocol_to_asset_64390(
         &mut self,
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
@@ -35,8 +37,9 @@ impl IInvestmentVaultFactory {
             "not implemented: {}",
             "protocolToAsset"
         )));
+        Ok(Value::Default)
     }
-    pub fn get_vaults_by_asset_62628(
+    pub fn get_vaults_by_asset_64400(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -45,8 +48,9 @@ impl IInvestmentVaultFactory {
             "not implemented: {}",
             "getVaultsByAsset"
         )));
+        Ok(Value::Default)
     }
-    pub fn create_investment_vault_62643(
+    pub fn create_investment_vault_64415(
         &mut self,
         ctx: &mut ExecCtx,
         mut asset: Value,
@@ -61,7 +65,7 @@ impl IInvestmentVaultFactory {
         )));
         Ok(vaultAddress)
     }
-    pub fn emit_investment_vault_created_62651(
+    pub fn emit_investment_vault_created_64423(
         &self,
         ctx: &mut ExecCtx,
         asset: &Value,
@@ -75,7 +79,7 @@ impl IInvestmentVaultFactory {
             &[],
         );
     }
-    pub fn emit_idle_market_created_62658(
+    pub fn emit_idle_market_created_64430(
         &self,
         ctx: &mut ExecCtx,
         asset: &Value,

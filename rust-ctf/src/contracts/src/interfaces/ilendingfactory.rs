@@ -167,7 +167,10 @@ pub mod FeeInfo {
     use super::*;
     pub fn default() -> Value {
         let mut map = IndexMap::new();
-        map.insert("feeBeneficiary".to_string(), Value::Address(Address::ZERO));
+        map.insert(
+            "feeBeneficiary".to_string(),
+            Value::Address(alloy_primitives::Address::ZERO),
+        );
         map.insert("feePercentage".to_string(), Value::uint(256u16, U256::ZERO));
         Value::Struct(map)
     }
@@ -264,30 +267,32 @@ impl ILendingFactory {
     pub fn new() -> Self {
         Self {}
     }
-    pub fn flash_loaner_62717(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn flash_loaner_64489(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!("not implemented: {}", "flashLoaner")));
+        Ok(Value::Default)
     }
-    pub fn trios_62732(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn trios_64504(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
         return Err(Revert::error(format!("not implemented: {}", "trios")));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn get_trio_count_62738(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+    pub fn get_trio_count_64510(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getTrioCount"
         )));
+        Ok(Value::Default)
     }
-    pub fn get_trio_62753(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+    pub fn get_trio_64525(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
         return Err(Revert::error(format!("not implemented: {}", "getTrio")));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn set_flash_loaner_62759(
+    pub fn set_flash_loaner_64531(
         &mut self,
         ctx: &mut ExecCtx,
         mut flashLoaner_: Value,
@@ -298,11 +303,11 @@ impl ILendingFactory {
         )));
         Ok(())
     }
-    pub fn remove_trio_62765(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<()> {
+    pub fn remove_trio_64537(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<()> {
         return Err(Revert::error(format!("not implemented: {}", "removeTrio")));
         Ok(())
     }
-    pub fn create_trio_62793(
+    pub fn create_trio_64565(
         &mut self,
         ctx: &mut ExecCtx,
         mut assetInfo: Value,
@@ -317,7 +322,7 @@ impl ILendingFactory {
         return Err(Revert::error(format!("not implemented: {}", "createTrio")));
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
-    pub fn emit_trio_created_62804(
+    pub fn emit_trio_created_64576(
         &self,
         ctx: &mut ExecCtx,
         lendingManager: &Value,
@@ -332,7 +337,7 @@ impl ILendingFactory {
             &[("poolA", poolA.clone()), ("poolB", poolB.clone())],
         );
     }
-    pub fn emit_trio_removed_62817(
+    pub fn emit_trio_removed_64589(
         &self,
         ctx: &mut ExecCtx,
         index: &Value,
