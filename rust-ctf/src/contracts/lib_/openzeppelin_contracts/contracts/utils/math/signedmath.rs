@@ -62,7 +62,18 @@ pub mod SignedMath {
                 let __l = bitwise::and(&a.clone(), &b.clone(), 256u16);
                 let __r = bitwise::sar(
                     &bitwise::xor(&a.clone(), &b.clone(), 256u16),
-                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     256u16,
                 );
                 arithmetic::add(ctx, &__l, &__r, 256u16, true)?
@@ -73,10 +84,19 @@ pub mod SignedMath {
                     &cast::cast_int(
                         &(bitwise::shr(
                             &cast::cast_uint(&(x.clone()), 256u16)?,
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("255", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "255";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             256u16,
                         )),
                         256u16,
@@ -96,10 +116,18 @@ pub mod SignedMath {
                 let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut mask: Value = bitwise::sar(
                     &n.clone(),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix("255", 10).unwrap_or(U256::ZERO),
-                    ),
+                    &Value::int(256u16, {
+                        let __s: &str = "255";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     256u16,
                 );
                 return Ok(cast::cast_uint(

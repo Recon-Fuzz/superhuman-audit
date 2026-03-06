@@ -12,6 +12,58 @@ use crate::codegen::CodegenCtx;
 use crate::names;
 use crate::type_mapping;
 
+/// Extract the struct name from a Solidity type_string like
+/// `"struct ContractName.StructName"` or `"struct StructName"`.
+/// Returns `None` for non-struct types.
+/// Extract the struct name from a Solidity type_string like
+/// `"struct ContractName.StructName"` or `"struct StructName"`.
+/// Returns `Some((struct_name, qualifier))` where qualifier is the contract prefix if present.
+/// Returns `None` for non-struct types.
+pub fn extract_struct_type_name(type_string: &str) -> Option<String> {
+    let s = type_string.trim();
+    if !s.starts_with("struct ") {
+        return None;
+    }
+    let rest = &s["struct ".len()..];
+    // Array-of-struct types (e.g., "struct X.Trio[]") are arrays, not plain structs.
+    // They should use the normal array default, not StructName::default().
+    if rest.contains('[') {
+        return None;
+    }
+    // May be "ContractName.StructName" or just "StructName"
+    let name = if let Some(dot_pos) = rest.rfind('.') {
+        &rest[dot_pos + 1..]
+    } else {
+        rest
+    };
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+/// Check if a struct type_string refers to a struct that is in scope for the current contract.
+/// A struct is in scope if:
+/// 1. It's qualified with a name in `in_scope_names`: "struct SomeName.StructName"
+/// 2. It's a file-level struct (no qualifier): "struct StructName"
+/// Structs qualified with a name NOT in `in_scope_names` are NOT in scope.
+pub fn is_struct_in_scope(type_string: &str, in_scope_names: &[&str]) -> bool {
+    let s = type_string.trim();
+    if !s.starts_with("struct ") {
+        return false;
+    }
+    let rest = &s["struct ".len()..];
+    if let Some(dot_pos) = rest.rfind('.') {
+        // Qualified: "ContractName.StructName"
+        let qualifier = &rest[..dot_pos];
+        in_scope_names.iter().any(|n| *n == qualifier)
+    } else {
+        // Unqualified file-level struct: always in scope
+        true
+    }
+}
+
 /// Generate Rust struct + impl for a ContractDefinition.
 pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let contract = match ctx.ast.locate(node_id) {
@@ -89,6 +141,17 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                     let field_name = format_ident!("{}", names::to_rust_field_name(&var.name));
                     let init_val = if let Some(init_id) = var.value {
                         crate::expressions::codegen_expr(ctx, init_id)
+                    } else if let Some(struct_name) = extract_struct_type_name(&var.type_string) {
+                        if is_struct_in_scope(&var.type_string, &ctx.current_contract_name.as_deref().into_iter().collect::<Vec<_>>()) {
+                            // Struct state vars must use the generated StructName::default()
+                            // to get a properly shaped Value::Struct with all fields initialized.
+                            let mod_ident = format_ident!("{}", names::to_rust_struct_name(&struct_name));
+                            quote! { #mod_ident::default() }
+                        } else {
+                            // Struct from another contract — module not in scope, use Value::Default
+                            let type_info = type_mapping::sol_type_to_rust(&var.type_string);
+                            type_info.default_value_tokens()
+                        }
                     } else {
                         let type_info = type_mapping::sol_type_to_rust(&var.type_string);
                         type_info.default_value_tokens()

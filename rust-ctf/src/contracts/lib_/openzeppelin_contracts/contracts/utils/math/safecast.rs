@@ -26,10 +26,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("248", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "248";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -51,10 +60,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("240", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "240";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -76,10 +94,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("232", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "232";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -101,10 +128,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("224", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "224";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -126,10 +162,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("216", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "216";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -151,10 +196,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("208", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "208";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -176,10 +230,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("200", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "200";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -201,10 +264,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("192", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "192";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -226,10 +298,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("184", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "184";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -251,10 +332,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("176", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "176";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -276,10 +366,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("168", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "168";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -301,10 +400,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("160", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "160";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -326,10 +434,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("152", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "152";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -351,10 +468,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("144", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "144";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -376,10 +502,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("136", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "136";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -401,10 +536,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "128";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -426,10 +570,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("120", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "120";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -451,10 +604,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("112", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "112";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -476,10 +638,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("104", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "104";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -501,7 +672,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("96", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "96";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -523,7 +706,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("88", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "88";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -545,7 +740,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("80", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "80";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -567,7 +774,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("72", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "72";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -589,7 +808,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "64";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -611,7 +842,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("56", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "56";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -633,7 +876,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("48", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "48";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -655,7 +910,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("40", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "40";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -677,7 +944,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "32";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -699,7 +978,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("24", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "24";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -721,7 +1012,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "16";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -743,7 +1046,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedUintDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "8";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -757,7 +1072,18 @@ pub mod SafeCast {
         {
             if (comparison::lt(
                 &value.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 true,
             ))
             .is_true()
@@ -780,10 +1106,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("248", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "248";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -800,10 +1135,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("240", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "240";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -820,10 +1164,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("232", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "232";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -840,10 +1193,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("224", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "224";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -860,10 +1222,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("216", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "216";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -880,10 +1251,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("208", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "208";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -900,10 +1280,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("200", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "200";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -920,10 +1309,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("192", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "192";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -940,10 +1338,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("184", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "184";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -960,10 +1367,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("176", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "176";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -980,10 +1396,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("168", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "168";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1000,10 +1425,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("160", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "160";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1020,10 +1454,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("152", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "152";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1040,10 +1483,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("144", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "144";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1060,10 +1512,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("136", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "136";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1080,10 +1541,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "128";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1100,10 +1570,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("120", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "120";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1120,10 +1599,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("112", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "112";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1140,10 +1628,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(
-                            256u16,
-                            U256::from_str_radix("104", 10).unwrap_or(U256::ZERO),
-                        ),
+                        Value::int(256u16, {
+                            let __s: &str = "104";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1160,7 +1657,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("96", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "96";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1177,7 +1686,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("88", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "88";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1194,7 +1715,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("80", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "80";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1211,7 +1744,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("72", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "72";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1228,7 +1773,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "64";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1245,7 +1802,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("56", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "56";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1262,7 +1831,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("48", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "48";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1279,7 +1860,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("40", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "40";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1296,7 +1889,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "32";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1313,7 +1918,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("24", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "24";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1330,7 +1947,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "16";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));
@@ -1347,7 +1976,19 @@ pub mod SafeCast {
                 return Err(abi::encode_custom_error(
                     "SafeCastOverflowedIntDowncast",
                     &[
-                        Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "8";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         value.clone(),
                     ],
                 ));

@@ -89,6 +89,8 @@ impl CommunityInsurance {
         let mut name_ = name_.clone();
         let mut symbol_ = symbol_.clone();
         {
+            let mut name_ = name_.clone();
+            let mut symbol_ = symbol_.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
@@ -105,7 +107,18 @@ impl CommunityInsurance {
                     }
                     _ => Value::uint(256, U256::ZERO),
                 },
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -119,8 +132,18 @@ impl CommunityInsurance {
             self.withdraw_delay = withdrawDelay_.clone();
             self.minimal_withdraw = minimalWithdraw_.clone();
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
@@ -148,10 +171,20 @@ impl CommunityInsurance {
                                 (comparison::ne(
                                     &cast::uint_to_address(&(asset.clone()))?,
                                     &cast::uint_to_address(
-                                        &(Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        )),
+                                        &(Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        })),
                                     )?,
                                 ))
                                 .is_true()
@@ -256,8 +289,18 @@ impl CommunityInsurance {
                 (n.clone()).to_u256().as_limbs()[0] as usize
             ]);
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
@@ -335,18 +378,47 @@ impl CommunityInsurance {
             let mut mintShares: Value = Value::uint(256u16, U256::ZERO);
             if (comparison::eq(
                 &supply.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
-                mintShares = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                mintShares = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
             } else {
                 {
-                    let mut i: Value =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    let mut i: Value = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     '__for_loop_0: loop {
                         if !({
                             let __c = comparison::lt(&i.clone(), &n.clone(), false);
@@ -362,10 +434,20 @@ impl CommunityInsurance {
                                         &i.clone(),
                                         &mut ctx.mem,
                                     )?,
-                                    &Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
+                                    &Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }),
                                     false,
                                 ))
                                 .is_true()
@@ -394,10 +476,20 @@ impl CommunityInsurance {
                                 };
                                 if (comparison::eq(
                                     &i.clone(),
-                                    &Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
+                                    &Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }),
                                 ))
                                 .is_true()
                                 {
@@ -424,8 +516,18 @@ impl CommunityInsurance {
                 }
             }
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
@@ -502,7 +604,18 @@ impl CommunityInsurance {
         {
             if !(comparison::gt(
                 &shares.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -593,7 +706,18 @@ impl CommunityInsurance {
                 mapping::value_mapping_get(&self.withdraw_requests.clone(), &ctx.msg_sender());
             if !(comparison::gt(
                 &(req.clone()).get_field("shares"),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -650,8 +774,18 @@ impl CommunityInsurance {
                 self._burn_40850(ctx, __arg_0, __arg_1)?
             };
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
@@ -749,8 +883,18 @@ impl CommunityInsurance {
             };
             let mut found: Value = Value::Bool(false);
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &count.clone(), false);
@@ -760,7 +904,7 @@ impl CommunityInsurance {
                     }
                     '__for_body_0: {
                         {
-                            let __tup_95 = {
+                            let __tup_14 = {
                                 let __target = (fac.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
                                     abi::function_selector("getTrio(uint256)"),
@@ -794,7 +938,7 @@ impl CommunityInsurance {
                                     }
                                 }
                             };
-                            let mut m = __tup_95.tuple_get(0usize);
+                            let mut m = __tup_14.tuple_get(0usize);
                             if (comparison::eq(
                                 &cast::uint_to_address(&(m.clone()))?,
                                 &cast::uint_to_address(&(manager.clone()))?,
@@ -1214,7 +1358,18 @@ impl CommunityInsurance {
             if (comparison::ne(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1248,10 +1403,19 @@ impl CommunityInsurance {
                     && (comparison::ne(
                         &from.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true(),
@@ -1298,13 +1462,34 @@ impl CommunityInsurance {
             if (comparison::ne(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
             {
-                let mut delta: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut delta: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let mut originalShares: Value =
                     (mapping::value_mapping_get(&self.withdraw_requests, &from.clone()))
                         .get_field("shares");
@@ -1355,7 +1540,19 @@ impl CommunityInsurance {
                     if (comparison::eq(
                         &(mapping::value_mapping_get(&self.withdraw_requests, &from.clone()))
                             .get_field("shares"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -1411,7 +1608,18 @@ impl CommunityInsurance {
             if (comparison::ne(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1621,10 +1829,18 @@ impl CommunityInsurance {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "18";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -1761,7 +1977,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1769,14 +1996,37 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1784,7 +2034,19 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -1809,7 +2071,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1847,7 +2120,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1903,7 +2187,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1911,13 +2206,36 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
@@ -1940,7 +2258,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1948,14 +2277,37 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = account.clone();
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = value.clone();
                 self._update_53431(ctx, __arg_0, __arg_1, __arg_2)?
@@ -2001,7 +2353,18 @@ impl CommunityInsurance {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2009,14 +2372,37 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &spender.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2024,18 +2410,30 @@ impl CommunityInsurance {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSpender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
-                let __k0_96 = owner.clone();
-                let __k1_97 = spender.clone();
-                let mut __t0_98 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_96);
+                let __k0_15 = owner.clone();
+                let __k1_16 = spender.clone();
+                let mut __t0_17 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_15);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_98, &__k1_97, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_96, __t0_98);
+                mapping::value_mapping_set(&mut __t0_17, &__k1_16, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_15, __t0_17);
             };
             if (emitEvent.clone()).is_true() {
                 {
@@ -2186,10 +2584,18 @@ impl CommunityInsurance {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -2275,7 +2681,7 @@ impl CommunityInsurance {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

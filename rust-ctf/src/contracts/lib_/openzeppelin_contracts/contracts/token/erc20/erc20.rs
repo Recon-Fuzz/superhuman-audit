@@ -56,10 +56,18 @@ impl ERC20 {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "18";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -196,7 +204,18 @@ impl ERC20 {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -204,14 +223,37 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -219,7 +261,19 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -247,7 +301,18 @@ impl ERC20 {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -285,7 +350,18 @@ impl ERC20 {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -335,7 +411,18 @@ impl ERC20 {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -343,13 +430,36 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
@@ -372,7 +482,18 @@ impl ERC20 {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -380,14 +501,37 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = account.clone();
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = value.clone();
                 self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
@@ -433,7 +577,18 @@ impl ERC20 {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -441,14 +596,37 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &spender.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -456,17 +634,29 @@ impl ERC20 {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSpender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
-                let __k0_56 = owner.clone();
-                let __k1_57 = spender.clone();
-                let mut __t0_58 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_56);
+                let __k0_11 = owner.clone();
+                let __k1_12 = spender.clone();
+                let mut __t0_13 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_11);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_58, &__k1_57, __val.clone());
-                mapping::value_mapping_set(&mut self.allowances, &__k0_56, __t0_58);
+                mapping::value_mapping_set(&mut __t0_13, &__k1_12, __val.clone());
+                mapping::value_mapping_set(&mut self.allowances, &__k0_11, __t0_13);
             };
             if (emitEvent.clone()).is_true() {
                 {
@@ -617,10 +807,18 @@ impl ERC20 {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }

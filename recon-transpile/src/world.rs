@@ -277,6 +277,7 @@ impl World {
         let saved_value = self.ctx.msg.value;
         let saved_this = self.ctx.this;
         let saved_data = std::mem::take(&mut self.ctx.msg.data);
+        let saved_sig = self.ctx.msg.sig;
 
         self.ctx.msg.sender = effective_sender;
         self.ctx.msg.value = value;
@@ -288,6 +289,9 @@ impl World {
             self.ctx.msg.sig = [0u8; 4];
         }
 
+        // Snapshot ctx BEFORE value transfer so rollback undoes the transfer too.
+        let pre_transfer_ctx_snapshot = self.ctx.clone_for_rollback();
+
         // Transfer value if non-zero
         if value > U256::ZERO {
             match self.ctx.transfer_balance(effective_sender, to, value) {
@@ -298,6 +302,7 @@ impl World {
                     self.ctx.msg.value = saved_value;
                     self.ctx.this = saved_this;
                     self.ctx.msg.data = saved_data;
+                    self.ctx.msg.sig = saved_sig;
                     return Err(Revert::error("insufficient balance for value transfer"));
                 }
             }
@@ -313,9 +318,10 @@ impl World {
         // snapshot_all_handlers from reading it (would alias with raw pointer).
         self.registry.borrow_mut().active_dispatches.push(to);
 
-        // Snapshot all OTHER handler states and ctx for rollback on revert.
+        // Snapshot all OTHER handler states for rollback on revert.
         let handler_snapshot = self.registry.borrow().snapshot_all_handlers();
-        let ctx_snapshot = self.ctx.clone_for_rollback();
+        // Use the pre-transfer ctx snapshot so rollback undoes ETH transfers too.
+        let ctx_snapshot = pre_transfer_ctx_snapshot;
 
         // Dispatch through registry using raw pointer access.
         // Handler stays in the registry so nested/re-entrant calls see latest state.
@@ -374,6 +380,7 @@ impl World {
         self.ctx.msg.value = saved_value;
         self.ctx.this = saved_this;
         self.ctx.msg.data = saved_data;
+        self.ctx.msg.sig = saved_sig;
 
         // Handle expect_revert
         if let Some(expect) = self.expect_revert.take() {

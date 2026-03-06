@@ -155,27 +155,62 @@ impl Lottery {
     }
     pub fn MAX_RANDOM() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
+            Ok(Value::int(
                 256u16,
-                (Value::uint(
-                    256u16,
-                    U256::from_str_radix("250000", 10).unwrap_or(U256::ZERO),
-                ))
-                .to_u256()
-                .wrapping_mul(
-                    (Value::uint(
-                        256u16,
-                        (Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO)))
-                            .to_u256()
-                            .wrapping_pow(
-                                (Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("6", 10).unwrap_or(U256::ZERO),
-                                ))
-                                .to_u256(),
+                I256::from_raw(
+                    (Value::int(256u16, {
+                        let __s: &str = "250000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }))
+                    .to_u256()
+                    .wrapping_mul(
+                        (Value::int(
+                            256u16,
+                            I256::from_raw(
+                                (Value::int(256u16, {
+                                    let __s: &str = "10";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }))
+                                .to_u256()
+                                .wrapping_pow(
+                                    (Value::int(256u16, {
+                                        let __s: &str = "6";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }))
+                                    .to_u256(),
+                                ),
                             ),
-                    ))
-                    .to_u256(),
+                        ))
+                        .to_u256(),
+                    ),
                 ),
             ))
         })()
@@ -183,27 +218,62 @@ impl Lottery {
     }
     pub fn MAX_SKILL() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
+            Ok(Value::int(
                 256u16,
-                (Value::uint(
-                    256u16,
-                    U256::from_str_radix("100000", 10).unwrap_or(U256::ZERO),
-                ))
-                .to_u256()
-                .wrapping_mul(
-                    (Value::uint(
-                        256u16,
-                        (Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO)))
-                            .to_u256()
-                            .wrapping_pow(
-                                (Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("6", 10).unwrap_or(U256::ZERO),
-                                ))
-                                .to_u256(),
+                I256::from_raw(
+                    (Value::int(256u16, {
+                        let __s: &str = "100000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }))
+                    .to_u256()
+                    .wrapping_mul(
+                        (Value::int(
+                            256u16,
+                            I256::from_raw(
+                                (Value::int(256u16, {
+                                    let __s: &str = "10";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }))
+                                .to_u256()
+                                .wrapping_pow(
+                                    (Value::int(256u16, {
+                                        let __s: &str = "6";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }))
+                                    .to_u256(),
+                                ),
                             ),
-                    ))
-                    .to_u256(),
+                        ))
+                        .to_u256(),
+                    ),
                 ),
             ))
         })()
@@ -222,10 +292,18 @@ impl Lottery {
     }
     pub fn REDEEM_DELAY() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("86400", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "86400";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -241,11 +319,24 @@ impl Lottery {
         let mut owner_ = ctx.msg_sender();
         let mut initialOwner = ctx.msg_sender();
         {
+            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -253,10 +344,19 @@ impl Lottery {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -267,30 +367,63 @@ impl Lottery {
             }
         }
         {
+            let mut name_ = Value::String("Lottery Ticket".to_string());
+            let mut symbol_ = Value::String("LOTTERY".to_string());
             {
                 self.__ERC721__name = name_.clone();
                 self.__ERC721__symbol = symbol_.clone();
             }
         }
         {
+            let mut name_ = Value::String("Lottery Ticket".to_string());
+            let mut symbol_ = Value::String("LOTTERY".to_string());
+            let mut owner_ = ctx.msg_sender();
             {}
         }
         {
             self.usdc = _usdc.clone();
             self.extension = _extension.clone();
             self.ticket_price = {
-                let __l = Value::uint(
-                    256u16,
-                    U256::from_str_radix("200000", 10).unwrap_or(U256::ZERO),
-                );
+                let __l = Value::int(256u16, {
+                    let __s: &str = "200000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("6", 10).unwrap_or(U256::ZERO));
-                    arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "6";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
+                    arithmetic::exp(ctx, &__l, &__r, 256u16, true)?
                 };
-                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                arithmetic::mul(ctx, &__l, &__r, 256u16, true)?
             };
         }
         Ok(())
@@ -398,10 +531,19 @@ impl Lottery {
                         &ctx.block_timestamp(),
                         &{
                             let __l = self.withdrawal_request_time.clone();
-                            let __r = Value::uint(
-                                256u16,
-                                U256::from_str_radix("172800", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __r = Value::int(256u16, {
+                                let __s: &str = "172800";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         },
                         false,
@@ -414,8 +556,18 @@ impl Lottery {
                         ));
                     };
                     let mut amount: Value = self.pending_withdrawal_amount.clone();
-                    self.pending_withdrawal_amount =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    self.pending_withdrawal_amount = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     self.withdrawal_requested = Value::Bool(false);
                     self.liquidity = {
                         let __lhs = self.liquidity.clone();
@@ -613,10 +765,19 @@ impl Lottery {
                     __map.insert("purchaseTime".to_string(), ctx.block_timestamp());
                     __map.insert("expirationTime".to_string(), {
                         let __l = ctx.block_timestamp();
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("172800", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "172800";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                     });
                     __map.insert("redeemed".to_string(), Value::Bool(false));
@@ -625,14 +786,35 @@ impl Lottery {
                     __map.insert("revealed".to_string(), Value::Bool(false));
                     __map.insert(
                         "randomComponent".to_string(),
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     );
                     __map.insert("revealDeadline".to_string(), {
                         let __l = ctx.block_timestamp();
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("86400", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "86400";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                     });
                     Value::Struct(__map)
@@ -719,10 +901,19 @@ impl Lottery {
                         let __l = cast::cast_uint(&(combined.clone()), 256u16)?;
                         let __r = {
                             let __l = LotteryStorage::MAX_RANDOM();
-                            let __r = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __r = Value::int(256u16, {
+                                let __s: &str = "1";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
                         arithmetic::modulo(ctx, &__l, &__r, 256u16, false)?
@@ -764,11 +955,31 @@ impl Lottery {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let mut count: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut count: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &self.next_ticket_id.clone(), false);
@@ -841,11 +1052,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("15053184396576981639254393052090194707529370822995732413175600909352185668099" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("15053", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "15053184396576981639254393052090194707529370822995732413175600909352185668099" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "15053";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -865,11 +1095,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("18015083707315377366386617667408323019692147139636184166961620636644408328883" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("18015", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "18015083707315377366386617667408323019692147139636184166961620636644408328883" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "18015";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -889,11 +1138,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("19248672707204134002532839657668288555722468284754079619119340491107327203947" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("19248", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "19248672707204134002532839657668288555722468284754079619119340491107327203947" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "19248";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -913,11 +1181,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("25536909217330731796830263634676355491176839850034307445657601320598431696689" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("25536", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "25536909217330731796830263634676355491176839850034307445657601320598431696689" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "25536";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -937,11 +1224,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("28111362664671187815107537437503715494835165531990605995671602340143059685823" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("28111", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "28111362664671187815107537437503715494835165531990605995671602340143059685823" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "28111";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -961,11 +1267,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("30726355382707936275158671604764717390329907807290863816954081244497768295469" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("30726", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "30726355382707936275158671604764717390329907807290863816954081244497768295469" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "30726";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -985,11 +1310,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("34651172457072978507050389974357124014488083862473038749658799685494001483587" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("34651", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "34651172457072978507050389974357124014488083862473038749658799685494001483587" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "34651";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1009,11 +1353,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("38257417809064525743385177813705799558086019504046675232597061625325111810171" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("38257", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "38257417809064525743385177813705799558086019504046675232597061625325111810171" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "38257";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1033,11 +1396,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("44864632277203371877548277288308797146590864564889897347688316905146021819179" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("44864", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "44864632277203371877548277288308797146590864564889897347688316905146021819179" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "44864";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1057,11 +1439,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("48351321442395152077996035591156717911360174407399189474636996744634994366557" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("48351", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "48351321442395152077996035591156717911360174407399189474636996744634994366557" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "48351";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1081,11 +1482,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("53568219114564968718401873441861931652184502697476817256618022947837164575833" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("53568", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "53568219114564968718401873441861931652184502697476817256618022947837164575833" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "53568";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1105,11 +1525,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("53604019928014247301010910030865761837892941538316469536883387171651321826793" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("53604", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "53604019928014247301010910030865761837892941538316469536883387171651321826793" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "53604";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1129,11 +1568,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("61073095403069075192064711994132694414056334683451317131380479344791378338351" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("61073", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "61073095403069075192064711994132694414056334683451317131380479344791378338351" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "61073";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1153,11 +1611,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("63592827360157875441734096610201246971746341225486158545336278752407376823929" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("63592", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "63592827360157875441734096610201246971746341225486158545336278752407376823929" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "63592";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1177,11 +1654,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("68324181304799324838028441827568133937820050312036682824696889003478753106647" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("68324", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "68324181304799324838028441827568133937820050312036682824696889003478753106647" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "68324";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1201,11 +1697,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("69175372045450660633961293953459723804233272246192202736787510099483938456431" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("69175", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "69175372045450660633961293953459723804233272246192202736787510099483938456431" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "69175";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1225,11 +1740,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("72570674747514649608192508836126313178997610685331027552963331749924040564499" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("72570", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "72570674747514649608192508836126313178997610685331027552963331749924040564499" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "72570";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1249,11 +1783,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("74676780033980485437913401077427820332718269893003639296010131219123137164597" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("74676", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "74676780033980485437913401077427820332718269893003639296010131219123137164597" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "74676";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1273,11 +1826,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("77566085771813559625883452425800839196792277040599469408400724605061102036037" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("77566", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "77566085771813559625883452425800839196792277040599469408400724605061102036037" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "77566";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1297,11 +1869,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("79137722691301624362420433186352982489351162037939303837145699508857071777661" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("79137", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "79137722691301624362420433186352982489351162037939303837145699508857071777661" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "79137";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1321,11 +1912,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("79579108496903459265479922692279806648277046090785083562348090059784405405489" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("79579", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "79579108496903459265479922692279806648277046090785083562348090059784405405489" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "79579";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1345,11 +1955,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("81474084751452449365045324284636077866469298087684194730184885755796705956347" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("81474", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "81474084751452449365045324284636077866469298087684194730184885755796705956347" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "81474";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1369,11 +1998,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("82984919735294537293675038257445392694742561535707617932572042631574192853603" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("82984", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "82984919735294537293675038257445392694742561535707617932572042631574192853603" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "82984";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1393,11 +2041,30 @@ impl Lottery {
             {
                 let __arg_0 = ticketId.clone();
                 let __arg_1 = x.clone();
-                let __arg_2 = Value :: uint (256u16 , U256 :: from_str_radix ("8588704602072243264737818299133327525219682856935796903013663385781211987541" , 10) . unwrap_or (U256 :: ZERO)) ;
-                let __arg_3 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("85887", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s : & str = "8588704602072243264737818299133327525219682856935796903013663385781211987541" ;
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "85887";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 self._solve_mulmod_internal_62684(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
         }
@@ -1409,7 +2076,18 @@ impl Lottery {
             if !(comparison::ne(
                 &cast::uint_to_address(&(self.extension.clone()))?,
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1418,7 +2096,7 @@ impl Lottery {
                     Value::String("Extension not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_50 = {
+            let __tup_44 = {
                 let __target = (cast::uint_to_address(&(self.extension.clone()))?).to_address();
                 let __calldata = (Value::Bytes(ctx.msg.data.clone())).to_bytes();
                 let __result = calls::external_call(
@@ -1433,8 +2111,8 @@ impl Lottery {
                     Value::Bytes(__result.return_data),
                 ])
             };
-            let mut success = __tup_50.tuple_get(0usize);
-            let mut returnData = __tup_50.tuple_get(1usize);
+            let mut success = __tup_44.tuple_get(0usize);
+            let mut returnData = __tup_44.tuple_get(1usize);
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
                 returnData = match &returnData {
@@ -1469,8 +2147,8 @@ impl Lottery {
                         U256::from_str_radix("20", 16).unwrap(),
                     );
                     {
-                        let __sw_52 = success.to_u256();
-                        if __sw_52 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
+                        let __sw_46 = success.to_u256();
+                        if __sw_46 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
                             {
                                 let __yul_arg_0 = ptr;
                                 let __yul_arg_1 = size;
@@ -2038,20 +2716,49 @@ impl Lottery {
                 {
                     let __l = magic.clone();
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("6", 10).unwrap_or(U256::ZERO),
-                        );
-                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "6";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
+                        arithmetic::exp(ctx, &__l, &__r, 256u16, true)?
                     };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 }
             } else {
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                })
             };
             let mut prize: Value = {
                 let __l = basePrize.clone();
@@ -2060,7 +2767,18 @@ impl Lottery {
             };
             if (comparison::gt(
                 &skillBonus.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -2189,7 +2907,18 @@ impl Lottery {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2197,7 +2926,19 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidOwner",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2267,7 +3008,18 @@ impl Lottery {
                         }
                         _ => Value::uint(256, U256::ZERO),
                     },
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     false,
                 ))
                 .is_true()
@@ -2398,7 +3150,18 @@ impl Lottery {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2406,7 +3169,19 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2529,7 +3304,19 @@ impl Lottery {
                 (comparison::ne(
                     &spender.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -2584,7 +3371,19 @@ impl Lottery {
                 if (comparison::eq(
                     &owner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -2654,7 +3453,18 @@ impl Lottery {
             if (comparison::ne(
                 &auth.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2669,18 +3479,53 @@ impl Lottery {
             if (comparison::ne(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
             {
                 {
                     let __arg_0 = cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?;
                     let __arg_1 = tokenId.clone();
                     let __arg_2 = cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?;
                     let __arg_3 = Value::Bool(false);
                     self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
@@ -2693,10 +3538,19 @@ impl Lottery {
                                 &self.__ERC721__balances.clone(),
                                 &from.clone(),
                             );
-                            let __rhs = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __rhs = Value::int(256u16, {
+                                let __s: &str = "1";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
@@ -2710,7 +3564,18 @@ impl Lottery {
             if (comparison::ne(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2723,10 +3588,19 @@ impl Lottery {
                                 &self.__ERC721__balances.clone(),
                                 &to.clone(),
                             );
-                            let __rhs = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __rhs = Value::int(256u16, {
+                                let __s: &str = "1";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                         };
                         mapping::value_mapping_set(
@@ -2769,7 +3643,18 @@ impl Lottery {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2777,7 +3662,19 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2785,14 +3682,36 @@ impl Lottery {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::ne(
                 &previousOwner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2800,7 +3719,19 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2847,7 +3778,18 @@ impl Lottery {
             {
                 let __arg_0 = { self._msg_sender_44295(ctx)? };
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = to.clone();
                 let __arg_3 = tokenId.clone();
@@ -2867,18 +3809,51 @@ impl Lottery {
         {
             let mut previousOwner: Value = {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2906,7 +3881,18 @@ impl Lottery {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2914,7 +3900,19 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2922,14 +3920,36 @@ impl Lottery {
                 let __arg_0 = to.clone();
                 let __arg_1 = tokenId.clone();
                 let __arg_2 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
             };
             if (comparison::eq(
                 &previousOwner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3043,10 +4063,19 @@ impl Lottery {
                     || (comparison::ne(
                         &auth.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true(),
@@ -3062,10 +4091,20 @@ impl Lottery {
                         (comparison::ne(
                             &auth.clone(),
                             &cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?,
                         ))
                         .is_true()
@@ -3124,7 +4163,18 @@ impl Lottery {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3132,14 +4182,37 @@ impl Lottery {
                 return Err(abi::encode_custom_error(
                     "ERC721InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &operator.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3150,18 +4223,18 @@ impl Lottery {
                 ));
             }
             {
-                let __k0_53 = owner.clone();
-                let __k1_54 = operator.clone();
-                let mut __t0_55 = mapping::value_mapping_get(
+                let __k0_47 = owner.clone();
+                let __k1_48 = operator.clone();
+                let mut __t0_49 = mapping::value_mapping_get(
                     &self.__ERC721__operator_approvals.clone(),
-                    &__k0_53,
+                    &__k0_47,
                 );
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_55, &__k1_54, __val.clone());
+                mapping::value_mapping_set(&mut __t0_49, &__k1_48, __val.clone());
                 mapping::value_mapping_set(
                     &mut self.__ERC721__operator_approvals,
-                    &__k0_53,
-                    __t0_55,
+                    &__k0_47,
+                    __t0_49,
                 );
             };
             {
@@ -3190,7 +4263,18 @@ impl Lottery {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3401,10 +4485,19 @@ impl Lottery {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -3431,10 +4524,19 @@ impl Lottery {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -3442,10 +4544,20 @@ impl Lottery {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -3504,10 +4616,18 @@ impl Lottery {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }

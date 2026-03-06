@@ -65,7 +65,18 @@ impl ProductPool {
                         }
                         _ => Value::uint(256, U256::ZERO),
                     },
-                    &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "2";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                     && (comparison::eq(
@@ -78,7 +89,19 @@ impl ProductPool {
                             }
                             _ => Value::uint(256, U256::ZERO),
                         },
-                        &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "2";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true(),
             ))
@@ -90,33 +113,100 @@ impl ProductPool {
             };
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             let mut amount0: Value = array::value_array_get(
                 &amountsSupplied.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             let mut amount1: Value = array::value_array_get(
                 &amountsSupplied.clone(),
-                &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             if (Value::Bool(
                 (comparison::eq(
                     &balance0.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                     && (comparison::eq(
                         &balance1.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true(),
             ))
@@ -134,16 +224,37 @@ impl ProductPool {
                 if !(Value::Bool(
                     (comparison::gt(
                         &balance0.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         false,
                     ))
                     .is_true()
                         && (comparison::gt(
                             &balance1.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             false,
                         ))
                         .is_true(),
@@ -206,7 +317,18 @@ impl ProductPool {
                     }
                     _ => Value::uint(256, U256::ZERO),
                 },
-                &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "2";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -216,23 +338,67 @@ impl ProductPool {
             };
             amountsOut = Value::Array(vec![
                 Value::Default;
-                (Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)))
-                    .to_u256()
-                    .as_limbs()[0] as usize
+                (Value::int(256u16, {
+                    let __s: &str = "2";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }))
+                .to_u256()
+                .as_limbs()[0] as usize
             ]);
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             if !(comparison::gt(
                 &lpTotalSupply.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -253,7 +419,18 @@ impl ProductPool {
                 };
                 array::value_array_set(
                     &mut amountsOut,
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     __val.clone(),
                     &mut ctx.mem,
                 )?;
@@ -270,7 +447,18 @@ impl ProductPool {
                 };
                 array::value_array_set(
                     &mut amountsOut,
-                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     __val.clone(),
                     &mut ctx.mem,
                 )?;
@@ -302,7 +490,18 @@ impl ProductPool {
                     }
                     _ => Value::uint(256, U256::ZERO),
                 },
-                &Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "2";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -312,12 +511,34 @@ impl ProductPool {
             };
             let mut balance0: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             let mut balance1: Value = array::value_array_get(
                 &currentBalances.clone(),
-                &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &mut ctx.mem,
             )?;
             if (Value::Bool(
@@ -341,16 +562,28 @@ impl ProductPool {
                     let __r = newBalance0.clone();
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
-                outputAmount =
-                    if (comparison::gt(&balance1.clone(), &newBalance1.clone(), false)).is_true() {
-                        {
-                            let __l = balance1.clone();
-                            let __r = newBalance1.clone();
-                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                outputAmount = if (comparison::gt(&balance1.clone(), &newBalance1.clone(), false))
+                    .is_true()
+                {
+                    {
+                        let __l = balance1.clone();
+                        let __r = newBalance1.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    }
+                } else {
+                    Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
                         }
-                    } else {
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
-                    };
+                    })
+                };
             } else {
                 if (Value::Bool(
                     (comparison::eq(&tokenIn.clone(), &self.token1.clone())).is_true()
@@ -383,7 +616,19 @@ impl ProductPool {
                                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                             }
                         } else {
-                            Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                            Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })
                         };
                 } else {
                     return Err(Revert::error(
@@ -403,23 +648,63 @@ impl ProductPool {
         {
             if (comparison::eq(
                 &x.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
-                return Ok(Value::uint(
-                    256u16,
-                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                ));
+                return Ok(Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }));
             }
             let mut z: Value = {
                 let __l = {
                     let __l = x.clone();
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                let __r = Value::int(256u16, {
+                    let __s: &str = "2";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
             y = x.clone();
@@ -438,8 +723,18 @@ impl ProductPool {
                         let __r = z.clone();
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "2";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
             }
@@ -508,7 +803,7 @@ impl ProductPool {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

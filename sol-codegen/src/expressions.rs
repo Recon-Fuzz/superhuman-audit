@@ -2074,6 +2074,20 @@ fn detect_storage_member_root(ctx: &CodegenCtx, root_id: NodeId) -> Option<(crat
                 let path = crate::storage_ref::StoragePath::StorageParam(param_name);
                 return Some((path, ma.member_name.clone()));
             }
+            // Check direct state variable — struct member access on a state var
+            // e.g., `stateVar.field[idx] = val` needs read-modify-writeback
+            if ctx.is_state_var(ref_id) {
+                let field_name = ctx.resolve_state_var_field_name(ref_id, &ident.name);
+                let path = crate::storage_ref::StoragePath::StateVar(field_name);
+                return Some((path, ma.member_name.clone()));
+            }
+            // Check local variables — struct member access on a local var
+            // e.g., `localStruct.field[idx] = val` also needs read-modify-writeback
+            if ctx.is_local_var(ref_id) {
+                let var_name = names::to_rust_ident(&ident.name);
+                let path = crate::storage_ref::StoragePath::StorageParam(var_name);
+                return Some((path, ma.member_name.clone()));
+            }
         }
     }
     None
@@ -4238,9 +4252,23 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
         }
     }
 
+    // Check if the base expression is a plain struct type (not an array of structs).
+    // Struct fields like .balance, .code, .codehash must not be confused with
+    // Solidity's address built-in members.
+    let base_type_is_plain_struct = expr_type_string(ctx, ma.expression)
+        .map(|ts| {
+            let trimmed = ts.trim();
+            // Must start with "struct " AND not be an array (no "[]")
+            // AND not contain " mapping(" — plain struct only
+            trimmed.starts_with("struct ")
+                && !trimmed.contains("[]")
+                && !trimmed.contains(" mapping(")
+        })
+        .unwrap_or(false);
+
     // .length on arrays/bytes
     match ma.member_name.as_str() {
-        "length" => {
+        "length" if !base_type_is_plain_struct => {
             return quote! {
                 match &#obj {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
@@ -4255,13 +4283,13 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                 }
             };
         }
-        "balance" => {
+        "balance" if !base_type_is_plain_struct => {
             return quote! { Value::uint(256, ctx.balance_of(&(#obj).to_address())) };
         }
-        "code" => {
+        "code" if !base_type_is_plain_struct => {
             return quote! { Value::Bytes(ctx.code_bytes((#obj).to_address()).to_vec()) };
         }
-        "codehash" => {
+        "codehash" if !base_type_is_plain_struct => {
             return quote! {
                 {
                     let __code = ctx.code_bytes((#obj).to_address());
@@ -4274,7 +4302,7 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                 }
             };
         }
-        "selector" => {
+        "selector" if !base_type_is_plain_struct => {
             // Try to resolve the function's selector from the base expression
             let ref_decl = match ctx.ast.locate(ma.expression) {
                 Some(ASTNode::MemberAccess(inner_ma)) => inner_ma.referenced_declaration,

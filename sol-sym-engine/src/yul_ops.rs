@@ -971,7 +971,7 @@ mod tests {
     #[test]
     fn test_storage_ops() {
         let mut ctx = ExecCtx::new();
-        sstore(&mut ctx, U256::from(0), U256::from(99));
+        sstore(&mut ctx, U256::from(0), U256::from(99)).unwrap();
         assert_eq!(sload(&ctx, U256::from(0)), U256::from(99));
     }
 
@@ -990,7 +990,7 @@ mod tests {
         // Initially zero
         assert_eq!(tload(&ctx, U256::from(42)), U256::ZERO);
         // Store and load
-        tstore(&mut ctx, U256::from(42), U256::from(999));
+        tstore(&mut ctx, U256::from(42), U256::from(999)).unwrap();
         assert_eq!(tload(&ctx, U256::from(42)), U256::from(999));
         // Different slot still zero
         assert_eq!(tload(&ctx, U256::from(43)), U256::ZERO);
@@ -1003,10 +1003,10 @@ mod tests {
         let addr2 = Address::from_slice(&[0x02; 20]);
         // Store as addr1
         ctx.this = addr1;
-        tstore(&mut ctx, U256::from(0), U256::from(111));
+        tstore(&mut ctx, U256::from(0), U256::from(111)).unwrap();
         // Store as addr2
         ctx.this = addr2;
-        tstore(&mut ctx, U256::from(0), U256::from(222));
+        tstore(&mut ctx, U256::from(0), U256::from(222)).unwrap();
         // Each address has its own transient storage
         ctx.this = addr1;
         assert_eq!(tload(&ctx, U256::from(0)), U256::from(111));
@@ -1069,7 +1069,7 @@ mod tests {
         ctx.this = contract;
         ctx.set_balance(contract, U256::from(500));
         let ben_u256 = U256::from_be_slice(beneficiary.as_slice());
-        selfdestruct(&mut ctx, ben_u256);
+        selfdestruct(&mut ctx, ben_u256).unwrap();
         assert_eq!(ctx.get_balance(contract), U256::ZERO);
         assert_eq!(ctx.get_balance(beneficiary), U256::from(500));
         assert!(ctx.destroyed.contains(&contract));

@@ -9,13 +9,15 @@ impl ReentrancyGuard {
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -30,19 +32,35 @@ impl ReentrancyGuard {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }

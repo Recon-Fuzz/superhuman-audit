@@ -145,19 +145,35 @@ impl ExchangeVault {
     }
     pub fn PERCENT_DIVISOR() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("10000", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "10000";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn MAX_FEE() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "10";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -172,7 +188,18 @@ impl ExchangeVault {
             if !(comparison::ne(
                 &_feeRecipient.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -230,60 +257,67 @@ impl ExchangeVault {
                 };
                 self.locked = Value::Bool(true);
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(self.unlocked.clone()).is_true() {
-                                return Err(Revert::error(
-                                    Value::String("Vault is not unlocked".to_string())
-                                        .to_string_val(),
-                                ));
-                            };
-                            {
-                                if !({
-                                    let __target = (token.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector(
-                                            "transferFrom(address,address,uint256)",
-                                        ),
-                                        &[
-                                            ctx.msg_sender(),
-                                            cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                            credit.clone(),
-                                        ],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("bool")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                })
-                                .is_true()
-                                {
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(self.unlocked.clone()).is_true() {
                                     return Err(Revert::error(
-                                        Value::String("Transfer failed".to_string())
+                                        Value::String("Vault is not unlocked".to_string())
                                             .to_string_val(),
                                     ));
                                 };
                                 {
-                                    let __arg_0 = token.clone();
-                                    let __arg_1 = credit.clone();
-                                    self._supply_credit_55081(ctx, __arg_0, __arg_1)?
-                                };
-                                break '__mod_body Some(Ok(credit.clone()));
+                                    if !({
+                                        let __target = (token.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector(
+                                                "transferFrom(address,address,uint256)",
+                                            ),
+                                            &[
+                                                ctx.msg_sender(),
+                                                cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                                credit.clone(),
+                                            ],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("bool")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    })
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Transfer failed".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    {
+                                        let __arg_0 = token.clone();
+                                        let __arg_1 = credit.clone();
+                                        self._supply_credit_55081(ctx, __arg_0, __arg_1)?
+                                    };
+                                    break '__mod_body_0 Some(Ok(credit.clone()));
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -317,53 +351,60 @@ impl ExchangeVault {
                 };
                 self.locked = Value::Bool(true);
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(self.unlocked.clone()).is_true() {
-                                return Err(Revert::error(
-                                    Value::String("Vault is not unlocked".to_string())
-                                        .to_string_val(),
-                                ));
-                            };
-                            {
-                                {
-                                    let __arg_0 = token.clone();
-                                    let __arg_1 = amount.clone();
-                                    self._take_debt_55098(ctx, __arg_0, __arg_1)?
-                                };
-                                if !({
-                                    let __target = (token.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("transfer(address,uint256)"),
-                                        &[to.clone(), amount.clone()],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("bool")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                })
-                                .is_true()
-                                {
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(self.unlocked.clone()).is_true() {
                                     return Err(Revert::error(
-                                        Value::String("Transfer failed".to_string())
+                                        Value::String("Vault is not unlocked".to_string())
                                             .to_string_val(),
                                     ));
                                 };
+                                {
+                                    {
+                                        let __arg_0 = token.clone();
+                                        let __arg_1 = amount.clone();
+                                        self._take_debt_55098(ctx, __arg_0, __arg_1)?
+                                    };
+                                    if !({
+                                        let __target = (token.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("transfer(address,uint256)"),
+                                            &[to.clone(), amount.clone()],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("bool")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    })
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Transfer failed".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -391,7 +432,18 @@ impl ExchangeVault {
             if !(comparison::ne(
                 &cast::uint_to_address(&(pool.clone()))?,
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -421,7 +473,18 @@ impl ExchangeVault {
             };
             if !(comparison::gt(
                 &len.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -431,8 +494,18 @@ impl ExchangeVault {
                 ));
             };
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &len.clone(), false);
@@ -448,10 +521,20 @@ impl ExchangeVault {
                                         &tokens.clone(),
                                         &{
                                             let __l = i.clone();
-                                            let __r = Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                            );
+                                            let __r = Value::int(256u16, {
+                                                let __s: &str = "1";
+                                                if __s.starts_with('-') {
+                                                    let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                                    I256::try_from(__v).unwrap()
+                                                } else {
+                                                    let __u = U256::from_str_radix(__s, 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(__u)
+                                                }
+                                            });
                                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                         },
                                         &mut ctx.mem,
@@ -483,8 +566,18 @@ impl ExchangeVault {
                 }
             }
             {
-                let __val =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let __val = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 {
                     let mut __storage_val = mapping::value_mapping_get(&self.pools, &pool.clone());
                     __storage_val.set_field("totalSupply", __val.clone());
@@ -503,8 +596,18 @@ impl ExchangeVault {
                 };
             };
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &len.clone(), false);
@@ -541,25 +644,35 @@ impl ExchangeVault {
                                 };
                             };
                             {
-                                let __k0_99 = pool.clone();
-                                let __k1_100 = array::value_array_get(
+                                let __k0_50 = pool.clone();
+                                let __k1_51 = array::value_array_get(
                                     &tokens.clone(),
                                     &i.clone(),
                                     &mut ctx.mem,
                                 )?;
-                                let mut __t0_101 = mapping::value_mapping_get(
+                                let mut __t0_52 = mapping::value_mapping_get(
                                     &self.pool_balances.clone(),
-                                    &__k0_99,
+                                    &__k0_50,
                                 );
-                                let __val = Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                );
-                                mapping::value_mapping_set(&mut __t0_101, &__k1_100, __val.clone());
+                                let __val = Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                });
+                                mapping::value_mapping_set(&mut __t0_52, &__k1_51, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.pool_balances,
-                                    &__k0_99,
-                                    __t0_101,
+                                    &__k0_50,
+                                    __t0_52,
                                 );
                             };
                         }
@@ -603,30 +716,34 @@ impl ExchangeVault {
                 };
                 self.locked = Value::Bool(true);
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(self.unlocked.clone()).is_true() {
-                                return Err(Revert::error(
-                                    Value::String("Vault is not unlocked".to_string())
-                                        .to_string_val(),
-                                ));
-                            };
-                            {
-                                if !(mapping::value_mapping_get(
-                                    &self.is_pool_registered.clone(),
-                                    &pool.clone(),
-                                ))
-                                .is_true()
-                                {
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(self.unlocked.clone()).is_true() {
                                     return Err(Revert::error(
-                                        Value::String("Pool not registered".to_string())
+                                        Value::String("Vault is not unlocked".to_string())
                                             .to_string_val(),
                                     ));
                                 };
-                                let mut len: Value =
-                                    match &(mapping::value_mapping_get(&self.pools, &pool.clone()))
-                                        .get_field("tokens")
+                                {
+                                    if !(mapping::value_mapping_get(
+                                        &self.is_pool_registered.clone(),
+                                        &pool.clone(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Pool not registered".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    let mut len: Value = match &(mapping::value_mapping_get(
+                                        &self.pools,
+                                        &pool.clone(),
+                                    ))
+                                    .get_field("tokens")
                                     {
                                         Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                         Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
@@ -636,123 +753,64 @@ impl ExchangeVault {
                                         }
                                         _ => Value::uint(256, U256::ZERO),
                                     };
-                                if !(comparison::eq(
-                                    &match &amounts.clone() {
-                                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                        Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                        Value::Uint { val, .. } if !val.is_zero() => {
-                                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                                        }
-                                        _ => Value::uint(256, U256::ZERO),
-                                    },
-                                    &len.clone(),
-                                ))
-                                .is_true()
-                                {
-                                    return Err(Revert::error(
-                                        Value::String("Amounts length mismatch".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
-                                let mut currentBalances: Value = Value::Array(vec![
-                                    Value::Default;
-                                    (len.clone()).to_u256().as_limbs()[0]
-                                        as usize
-                                ]);
-                                {
-                                    let mut i: Value = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    '__for_loop_0: loop {
-                                        if !({
-                                            let __c =
-                                                comparison::lt(&i.clone(), &len.clone(), false);
-                                            __c.is_true()
-                                        }) {
-                                            break;
-                                        }
-                                        '__for_body_0: {
-                                            {
+                                    if !(comparison::eq(
+                                        &match &amounts.clone() {
+                                            Value::Array(a) => {
+                                                Value::uint(256, U256::from(a.len()))
+                                            }
+                                            Value::Bytes(b) => {
+                                                Value::uint(256, U256::from(b.len()))
+                                            }
+                                            Value::String(s) => {
+                                                Value::uint(256, U256::from(s.len()))
+                                            }
+                                            Value::Uint { val, .. } if !val.is_zero() => {
+                                                Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                            }
+                                            _ => Value::uint(256, U256::ZERO),
+                                        },
+                                        &len.clone(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Amounts length mismatch".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    let mut currentBalances: Value =
+                                        Value::Array(vec![
+                                            Value::Default;
+                                            (len.clone()).to_u256().as_limbs()[0]
+                                                as usize
+                                        ]);
+                                    {
+                                        let mut i: Value = Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        '__for_loop_0: loop {
+                                            if !({
+                                                let __c =
+                                                    comparison::lt(&i.clone(), &len.clone(), false);
+                                                __c.is_true()
+                                            }) {
+                                                break;
+                                            }
+                                            '__for_body_0: {
                                                 {
-                                                    let __val = mapping::value_mapping_get(
-                                                        &mapping::value_mapping_get(
-                                                            &self.pool_balances.clone(),
-                                                            &pool.clone(),
-                                                        ),
-                                                        &array::value_array_get(
-                                                            &(mapping::value_mapping_get(
-                                                                &self.pools,
-                                                                &pool.clone(),
-                                                            ))
-                                                            .get_field("tokens"),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
-                                                        )?,
-                                                    );
-                                                    array::value_array_set(
-                                                        &mut currentBalances,
-                                                        &i.clone(),
-                                                        __val.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                };
-                                                let mut feeAmount: Value = {
-                                                    let __l = {
-                                                        let __l = array::value_array_get(
-                                                            &amounts.clone(),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
-                                                        )?;
-                                                        let __r = self.fee.clone();
-                                                        arithmetic::mul(
-                                                            ctx, &__l, &__r, 256u16, false,
-                                                        )?
-                                                    };
-                                                    let __r = Self::PERCENT_DIVISOR();
-                                                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                                                };
-                                                {
-                                                    let __arg_0 = array::value_array_get(
-                                                        &(mapping::value_mapping_get(
-                                                            &self.pools,
-                                                            &pool.clone(),
-                                                        ))
-                                                        .get_field("tokens"),
-                                                        &i.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                    let __arg_1 = {
-                                                        let __l = array::value_array_get(
-                                                            &amounts.clone(),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
-                                                        )?;
-                                                        let __r = feeAmount.clone();
-                                                        arithmetic::add(
-                                                            ctx, &__l, &__r, 256u16, false,
-                                                        )?
-                                                    };
-                                                    self._take_debt_55098(ctx, __arg_0, __arg_1)?
-                                                };
-                                                {
-                                                    let __k0_102 = pool.clone();
-                                                    let __k1_103 = array::value_array_get(
-                                                        &(mapping::value_mapping_get(
-                                                            &self.pools,
-                                                            &pool.clone(),
-                                                        ))
-                                                        .get_field("tokens"),
-                                                        &i.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                    let mut __t0_104 = mapping::value_mapping_get(
-                                                        &self.pool_balances.clone(),
-                                                        &__k0_102,
-                                                    );
-                                                    let __val = {
-                                                        let __lhs = mapping::value_mapping_get(
+                                                    {
+                                                        let __val = mapping::value_mapping_get(
                                                             &mapping::value_mapping_get(
                                                                 &self.pool_balances.clone(),
                                                                 &pool.clone(),
@@ -767,30 +825,128 @@ impl ExchangeVault {
                                                                 &mut ctx.mem,
                                                             )?,
                                                         );
-                                                        let __rhs = array::value_array_get(
-                                                            &amounts.clone(),
+                                                        array::value_array_set(
+                                                            &mut currentBalances,
+                                                            &i.clone(),
+                                                            __val.clone(),
+                                                            &mut ctx.mem,
+                                                        )?;
+                                                    };
+                                                    let mut feeAmount: Value = {
+                                                        let __l = {
+                                                            let __l = array::value_array_get(
+                                                                &amounts.clone(),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?;
+                                                            let __r = self.fee.clone();
+                                                            arithmetic::mul(
+                                                                ctx, &__l, &__r, 256u16, false,
+                                                            )?
+                                                        };
+                                                        let __r = Self::PERCENT_DIVISOR();
+                                                        arithmetic::div(
+                                                            ctx, &__l, &__r, 256u16, false,
+                                                        )?
+                                                    };
+                                                    {
+                                                        let __arg_0 = array::value_array_get(
+                                                            &(mapping::value_mapping_get(
+                                                                &self.pools,
+                                                                &pool.clone(),
+                                                            ))
+                                                            .get_field("tokens"),
                                                             &i.clone(),
                                                             &mut ctx.mem,
                                                         )?;
-                                                        arithmetic::add(
-                                                            ctx, &__lhs, &__rhs, 256u16, false,
+                                                        let __arg_1 = {
+                                                            let __l = array::value_array_get(
+                                                                &amounts.clone(),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?;
+                                                            let __r = feeAmount.clone();
+                                                            arithmetic::add(
+                                                                ctx, &__l, &__r, 256u16, false,
+                                                            )?
+                                                        };
+                                                        self._take_debt_55098(
+                                                            ctx, __arg_0, __arg_1,
                                                         )?
                                                     };
-                                                    mapping::value_mapping_set(
-                                                        &mut __t0_104,
-                                                        &__k1_103,
-                                                        __val.clone(),
-                                                    );
-                                                    mapping::value_mapping_set(
-                                                        &mut self.pool_balances,
-                                                        &__k0_102,
-                                                        __t0_104,
-                                                    );
-                                                };
-                                                {
-                                                    let __val = {
-                                                        let __lhs = mapping::value_mapping_get(
-                                                            &self.accrued_fees.clone(),
+                                                    {
+                                                        let __k0_53 = pool.clone();
+                                                        let __k1_54 = array::value_array_get(
+                                                            &(mapping::value_mapping_get(
+                                                                &self.pools,
+                                                                &pool.clone(),
+                                                            ))
+                                                            .get_field("tokens"),
+                                                            &i.clone(),
+                                                            &mut ctx.mem,
+                                                        )?;
+                                                        let mut __t0_55 =
+                                                            mapping::value_mapping_get(
+                                                                &self.pool_balances.clone(),
+                                                                &__k0_53,
+                                                            );
+                                                        let __val = {
+                                                            let __lhs = mapping::value_mapping_get(
+                                                                &mapping::value_mapping_get(
+                                                                    &self.pool_balances.clone(),
+                                                                    &pool.clone(),
+                                                                ),
+                                                                &array::value_array_get(
+                                                                    &(mapping::value_mapping_get(
+                                                                        &self.pools,
+                                                                        &pool.clone(),
+                                                                    ))
+                                                                    .get_field("tokens"),
+                                                                    &i.clone(),
+                                                                    &mut ctx.mem,
+                                                                )?,
+                                                            );
+                                                            let __rhs = array::value_array_get(
+                                                                &amounts.clone(),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?;
+                                                            arithmetic::add(
+                                                                ctx, &__lhs, &__rhs, 256u16, false,
+                                                            )?
+                                                        };
+                                                        mapping::value_mapping_set(
+                                                            &mut __t0_55,
+                                                            &__k1_54,
+                                                            __val.clone(),
+                                                        );
+                                                        mapping::value_mapping_set(
+                                                            &mut self.pool_balances,
+                                                            &__k0_53,
+                                                            __t0_55,
+                                                        );
+                                                    };
+                                                    {
+                                                        let __val = {
+                                                            let __lhs = mapping::value_mapping_get(
+                                                                &self.accrued_fees.clone(),
+                                                                &array::value_array_get(
+                                                                    &(mapping::value_mapping_get(
+                                                                        &self.pools,
+                                                                        &pool.clone(),
+                                                                    ))
+                                                                    .get_field("tokens"),
+                                                                    &i.clone(),
+                                                                    &mut ctx.mem,
+                                                                )?,
+                                                            );
+                                                            let __rhs = feeAmount.clone();
+                                                            arithmetic::add(
+                                                                ctx, &__lhs, &__rhs, 256u16, false,
+                                                            )?
+                                                        };
+                                                        mapping::value_mapping_set(
+                                                            &mut self.accrued_fees,
                                                             &array::value_array_get(
                                                                 &(mapping::value_mapping_get(
                                                                     &self.pools,
@@ -800,66 +956,54 @@ impl ExchangeVault {
                                                                 &i.clone(),
                                                                 &mut ctx.mem,
                                                             )?,
+                                                            __val.clone(),
                                                         );
-                                                        let __rhs = feeAmount.clone();
-                                                        arithmetic::add(
-                                                            ctx, &__lhs, &__rhs, 256u16, false,
-                                                        )?
                                                     };
-                                                    mapping::value_mapping_set(
-                                                        &mut self.accrued_fees,
-                                                        &array::value_array_get(
-                                                            &(mapping::value_mapping_get(
-                                                                &self.pools,
-                                                                &pool.clone(),
-                                                            ))
-                                                            .get_field("tokens"),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
-                                                        )?,
-                                                        __val.clone(),
-                                                    );
-                                                };
+                                                }
                                             }
+                                            {
+                                                let __old_val = i.clone();
+                                                let __new_val = arithmetic::increment(
+                                                    ctx, &__old_val, 256u16, false,
+                                                )?;
+                                                i = __new_val;
+                                                __old_val
+                                            };
+                                        }
+                                    }
+                                    let mut lpMint: Value = {
+                                        let __target = (pool.clone()).to_address();
+                                        let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("calculateLiquidityAddition(uint256[],uint256[],uint256)") , & [currentBalances . clone () , amounts . clone () , (mapping :: value_mapping_get (& self . pools , & pool . clone ())) . get_field ("totalSupply")] ,) ;
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
                                         }
                                         {
-                                            let __old_val = i.clone();
-                                            let __new_val = arithmetic::increment(
-                                                ctx, &__old_val, 256u16, false,
-                                            )?;
-                                            i = __new_val;
-                                            __old_val
-                                        };
-                                    }
-                                }
-                                let mut lpMint: Value = {
-                                    let __target = (pool.clone()).to_address();
-                                    let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("calculateLiquidityAddition(uint256[],uint256[],uint256)") , & [currentBalances . clone () , amounts . clone () , (mapping :: value_mapping_get (& self . pools , & pool . clone ())) . get_field ("totalSupply")] ,) ;
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
                                     {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                };
-                                {
-                                    let __arg_0 = pool.clone();
-                                    let __arg_1 = to.clone();
-                                    let __arg_2 = lpMint.clone();
-                                    self._mint_tokens_54740(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
+                                        let __arg_0 = pool.clone();
+                                        let __arg_1 = to.clone();
+                                        let __arg_2 = lpMint.clone();
+                                        self._mint_tokens_54740(ctx, __arg_0, __arg_1, __arg_2)?
+                                    };
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -893,105 +1037,241 @@ impl ExchangeVault {
                 };
                 self.locked = Value::Bool(true);
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(self.unlocked.clone()).is_true() {
-                                return Err(Revert::error(
-                                    Value::String("Vault is not unlocked".to_string())
-                                        .to_string_val(),
-                                ));
-                            };
-                            {
-                                if !(mapping::value_mapping_get(
-                                    &self.is_pool_registered.clone(),
-                                    &pool.clone(),
-                                ))
-                                .is_true()
-                                {
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(self.unlocked.clone()).is_true() {
                                     return Err(Revert::error(
-                                        Value::String("Pool not registered".to_string())
+                                        Value::String("Vault is not unlocked".to_string())
                                             .to_string_val(),
                                     ));
                                 };
-                                if !(comparison::ge(
-                                    &mapping::value_mapping_get(
-                                        &mapping::value_mapping_get(
-                                            &self.pool_lp_balances.clone(),
-                                            &pool.clone(),
-                                        ),
-                                        &from.clone(),
-                                    ),
-                                    &lpAmount.clone(),
-                                    false,
-                                ))
-                                .is_true()
                                 {
-                                    return Err(Revert::error(
-                                        Value::String("Insufficient LP tokens".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
-                                if (comparison::ne(&ctx.msg_sender(), &from.clone())).is_true() {
-                                    let mut currentAllowance: Value = mapping::value_mapping_get(
+                                    if !(mapping::value_mapping_get(
+                                        &self.is_pool_registered.clone(),
+                                        &pool.clone(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Pool not registered".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    if !(comparison::ge(
                                         &mapping::value_mapping_get(
                                             &mapping::value_mapping_get(
-                                                &self.lp_allowances.clone(),
+                                                &self.pool_lp_balances.clone(),
                                                 &pool.clone(),
                                             ),
                                             &from.clone(),
                                         ),
-                                        &ctx.msg_sender(),
-                                    );
-                                    if !(comparison::ge(
-                                        &currentAllowance.clone(),
                                         &lpAmount.clone(),
                                         false,
                                     ))
                                     .is_true()
                                     {
                                         return Err(Revert::error(
-                                            Value::String("Allowance exceeded".to_string())
+                                            Value::String("Insufficient LP tokens".to_string())
                                                 .to_string_val(),
                                         ));
                                     };
+                                    if (comparison::ne(&ctx.msg_sender(), &from.clone())).is_true()
                                     {
-                                        let __k0_105 = pool.clone();
-                                        let __k1_106 = from.clone();
-                                        let __k2_107 = ctx.msg_sender();
-                                        let mut __t0_108 = mapping::value_mapping_get(
-                                            &self.lp_allowances.clone(),
-                                            &__k0_105,
-                                        );
-                                        let mut __t1_109 =
-                                            mapping::value_mapping_get(&__t0_108, &__k1_106);
-                                        let __val = {
-                                            let __l = currentAllowance.clone();
-                                            let __r = lpAmount.clone();
-                                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                        let mut currentAllowance: Value =
+                                            mapping::value_mapping_get(
+                                                &mapping::value_mapping_get(
+                                                    &mapping::value_mapping_get(
+                                                        &self.lp_allowances.clone(),
+                                                        &pool.clone(),
+                                                    ),
+                                                    &from.clone(),
+                                                ),
+                                                &ctx.msg_sender(),
+                                            );
+                                        if !(comparison::ge(
+                                            &currentAllowance.clone(),
+                                            &lpAmount.clone(),
+                                            false,
+                                        ))
+                                        .is_true()
+                                        {
+                                            return Err(Revert::error(
+                                                Value::String("Allowance exceeded".to_string())
+                                                    .to_string_val(),
+                                            ));
                                         };
-                                        mapping::value_mapping_set(
-                                            &mut __t1_109,
-                                            &__k2_107,
-                                            __val.clone(),
-                                        );
-                                        mapping::value_mapping_set(
-                                            &mut __t0_108,
-                                            &__k1_106,
-                                            __t1_109,
-                                        );
-                                        mapping::value_mapping_set(
-                                            &mut self.lp_allowances,
-                                            &__k0_105,
-                                            __t0_108,
-                                        );
-                                    };
-                                }
-                                let mut currentBalances: Value = Value::Array(vec![
-                                    Value::Default;
-                                    (match &(mapping::value_mapping_get(&self.pools, &pool.clone()))
-                                        .get_field("tokens")
+                                        {
+                                            let __k0_56 = pool.clone();
+                                            let __k1_57 = from.clone();
+                                            let __k2_58 = ctx.msg_sender();
+                                            let mut __t0_59 = mapping::value_mapping_get(
+                                                &self.lp_allowances.clone(),
+                                                &__k0_56,
+                                            );
+                                            let mut __t1_60 =
+                                                mapping::value_mapping_get(&__t0_59, &__k1_57);
+                                            let __val = {
+                                                let __l = currentAllowance.clone();
+                                                let __r = lpAmount.clone();
+                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                            };
+                                            mapping::value_mapping_set(
+                                                &mut __t1_60,
+                                                &__k2_58,
+                                                __val.clone(),
+                                            );
+                                            mapping::value_mapping_set(
+                                                &mut __t0_59,
+                                                &__k1_57,
+                                                __t1_60,
+                                            );
+                                            mapping::value_mapping_set(
+                                                &mut self.lp_allowances,
+                                                &__k0_56,
+                                                __t0_59,
+                                            );
+                                        };
+                                    }
+                                    let mut currentBalances: Value =
+                                        Value::Array(vec![
+                                            Value::Default;
+                                            (match &(mapping::value_mapping_get(
+                                                &self.pools,
+                                                &pool.clone()
+                                            ))
+                                            .get_field("tokens")
+                                            {
+                                                Value::Array(a) =>
+                                                    Value::uint(256, U256::from(a.len())),
+                                                Value::Bytes(b) =>
+                                                    Value::uint(256, U256::from(b.len())),
+                                                Value::String(s) =>
+                                                    Value::uint(256, U256::from(s.len())),
+                                                Value::Uint { val, .. } if !val.is_zero() => {
+                                                    Value::uint(
+                                                        256,
+                                                        yul_ops::mload(&mut ctx.mem, *val),
+                                                    )
+                                                }
+                                                _ => Value::uint(256, U256::ZERO),
+                                            })
+                                            .to_u256()
+                                            .as_limbs()[0]
+                                                as usize
+                                        ]);
                                     {
+                                        let mut i: Value = Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        '__for_loop_0: loop {
+                                            if !({
+                                                let __c = comparison::lt(
+                                                    &i.clone(),
+                                                    &match &(mapping::value_mapping_get(
+                                                        &self.pools,
+                                                        &pool.clone(),
+                                                    ))
+                                                    .get_field("tokens")
+                                                    {
+                                                        Value::Array(a) => {
+                                                            Value::uint(256, U256::from(a.len()))
+                                                        }
+                                                        Value::Bytes(b) => {
+                                                            Value::uint(256, U256::from(b.len()))
+                                                        }
+                                                        Value::String(s) => {
+                                                            Value::uint(256, U256::from(s.len()))
+                                                        }
+                                                        Value::Uint { val, .. }
+                                                            if !val.is_zero() =>
+                                                        {
+                                                            Value::uint(
+                                                                256,
+                                                                yul_ops::mload(&mut ctx.mem, *val),
+                                                            )
+                                                        }
+                                                        _ => Value::uint(256, U256::ZERO),
+                                                    },
+                                                    false,
+                                                );
+                                                __c.is_true()
+                                            }) {
+                                                break;
+                                            }
+                                            '__for_body_0: {
+                                                {
+                                                    {
+                                                        let __val = mapping::value_mapping_get(
+                                                            &mapping::value_mapping_get(
+                                                                &self.pool_balances.clone(),
+                                                                &pool.clone(),
+                                                            ),
+                                                            &array::value_array_get(
+                                                                &(mapping::value_mapping_get(
+                                                                    &self.pools,
+                                                                    &pool.clone(),
+                                                                ))
+                                                                .get_field("tokens"),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?,
+                                                        );
+                                                        array::value_array_set(
+                                                            &mut currentBalances,
+                                                            &i.clone(),
+                                                            __val.clone(),
+                                                            &mut ctx.mem,
+                                                        )?;
+                                                    };
+                                                }
+                                            }
+                                            {
+                                                let __old_val = i.clone();
+                                                let __new_val = arithmetic::increment(
+                                                    ctx, &__old_val, 256u16, false,
+                                                )?;
+                                                i = __new_val;
+                                                __old_val
+                                            };
+                                        }
+                                    }
+                                    let mut amountsOut: Value = {
+                                        let __target = (pool.clone()).to_address();
+                                        let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("calculateLiquidityRemoval(uint256[],uint256,uint256)") , & [currentBalances . clone () , lpAmount . clone () , (mapping :: value_mapping_get (& self . pools , & pool . clone ())) . get_field ("totalSupply")] ,) ;
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256[]")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    let mut len: Value = match &amountsOut.clone() {
                                         Value::Array(a) => Value::uint(256, U256::from(a.len())),
                                         Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
                                         Value::String(s) => Value::uint(256, U256::from(s.len())),
@@ -999,58 +1279,34 @@ impl ExchangeVault {
                                             Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
                                         }
                                         _ => Value::uint(256, U256::ZERO),
-                                    })
-                                    .to_u256()
-                                    .as_limbs()[0]
-                                        as usize
-                                ]);
-                                {
-                                    let mut i: Value = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    '__for_loop_0: loop {
-                                        if !({
-                                            let __c = comparison::lt(
-                                                &i.clone(),
-                                                &match &(mapping::value_mapping_get(
-                                                    &self.pools,
-                                                    &pool.clone(),
-                                                ))
-                                                .get_field("tokens")
+                                    };
+                                    {
+                                        let mut i: Value = Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        '__for_loop_0: loop {
+                                            if !({
+                                                let __c =
+                                                    comparison::lt(&i.clone(), &len.clone(), false);
+                                                __c.is_true()
+                                            }) {
+                                                break;
+                                            }
+                                            '__for_body_0: {
                                                 {
-                                                    Value::Array(a) => {
-                                                        Value::uint(256, U256::from(a.len()))
-                                                    }
-                                                    Value::Bytes(b) => {
-                                                        Value::uint(256, U256::from(b.len()))
-                                                    }
-                                                    Value::String(s) => {
-                                                        Value::uint(256, U256::from(s.len()))
-                                                    }
-                                                    Value::Uint { val, .. } if !val.is_zero() => {
-                                                        Value::uint(
-                                                            256,
-                                                            yul_ops::mload(&mut ctx.mem, *val),
-                                                        )
-                                                    }
-                                                    _ => Value::uint(256, U256::ZERO),
-                                                },
-                                                false,
-                                            );
-                                            __c.is_true()
-                                        }) {
-                                            break;
-                                        }
-                                        '__for_body_0: {
-                                            {
-                                                {
-                                                    let __val = mapping::value_mapping_get(
-                                                        &mapping::value_mapping_get(
-                                                            &self.pool_balances.clone(),
-                                                            &pool.clone(),
-                                                        ),
-                                                        &array::value_array_get(
+                                                    {
+                                                        let __arg_0 = array::value_array_get(
                                                             &(mapping::value_mapping_get(
                                                                 &self.pools,
                                                                 &pool.clone(),
@@ -1058,164 +1314,81 @@ impl ExchangeVault {
                                                             .get_field("tokens"),
                                                             &i.clone(),
                                                             &mut ctx.mem,
-                                                        )?,
-                                                    );
-                                                    array::value_array_set(
-                                                        &mut currentBalances,
-                                                        &i.clone(),
-                                                        __val.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                };
-                                            }
-                                        }
-                                        {
-                                            let __old_val = i.clone();
-                                            let __new_val = arithmetic::increment(
-                                                ctx, &__old_val, 256u16, false,
-                                            )?;
-                                            i = __new_val;
-                                            __old_val
-                                        };
-                                    }
-                                }
-                                let mut amountsOut: Value = {
-                                    let __target = (pool.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector(
-                                            "calculateLiquidityRemoval(uint256[],uint256,uint256)",
-                                        ),
-                                        &[
-                                            currentBalances.clone(),
-                                            lpAmount.clone(),
-                                            (mapping::value_mapping_get(
-                                                &self.pools,
-                                                &pool.clone(),
-                                            ))
-                                            .get_field("totalSupply"),
-                                        ],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("uint256[]")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                };
-                                let mut len: Value = match &amountsOut.clone() {
-                                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                    Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                    Value::Uint { val, .. } if !val.is_zero() => {
-                                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                                    }
-                                    _ => Value::uint(256, U256::ZERO),
-                                };
-                                {
-                                    let mut i: Value = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    '__for_loop_0: loop {
-                                        if !({
-                                            let __c =
-                                                comparison::lt(&i.clone(), &len.clone(), false);
-                                            __c.is_true()
-                                        }) {
-                                            break;
-                                        }
-                                        '__for_body_0: {
-                                            {
-                                                {
-                                                    let __arg_0 = array::value_array_get(
-                                                        &(mapping::value_mapping_get(
-                                                            &self.pools,
-                                                            &pool.clone(),
-                                                        ))
-                                                        .get_field("tokens"),
-                                                        &i.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                    let __arg_1 = array::value_array_get(
-                                                        &amountsOut.clone(),
-                                                        &i.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                    self._supply_credit_55081(
-                                                        ctx, __arg_0, __arg_1,
-                                                    )?
-                                                };
-                                                {
-                                                    let __k0_110 = pool.clone();
-                                                    let __k1_111 = array::value_array_get(
-                                                        &(mapping::value_mapping_get(
-                                                            &self.pools,
-                                                            &pool.clone(),
-                                                        ))
-                                                        .get_field("tokens"),
-                                                        &i.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                    let mut __t0_112 = mapping::value_mapping_get(
-                                                        &self.pool_balances.clone(),
-                                                        &__k0_110,
-                                                    );
-                                                    let __val = {
-                                                        let __l = array::value_array_get(
-                                                            &currentBalances.clone(),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
                                                         )?;
-                                                        let __r = array::value_array_get(
+                                                        let __arg_1 = array::value_array_get(
                                                             &amountsOut.clone(),
                                                             &i.clone(),
                                                             &mut ctx.mem,
                                                         )?;
-                                                        arithmetic::sub(
-                                                            ctx, &__l, &__r, 256u16, false,
+                                                        self._supply_credit_55081(
+                                                            ctx, __arg_0, __arg_1,
                                                         )?
                                                     };
-                                                    mapping::value_mapping_set(
-                                                        &mut __t0_112,
-                                                        &__k1_111,
-                                                        __val.clone(),
-                                                    );
-                                                    mapping::value_mapping_set(
-                                                        &mut self.pool_balances,
-                                                        &__k0_110,
-                                                        __t0_112,
-                                                    );
-                                                };
+                                                    {
+                                                        let __k0_61 = pool.clone();
+                                                        let __k1_62 = array::value_array_get(
+                                                            &(mapping::value_mapping_get(
+                                                                &self.pools,
+                                                                &pool.clone(),
+                                                            ))
+                                                            .get_field("tokens"),
+                                                            &i.clone(),
+                                                            &mut ctx.mem,
+                                                        )?;
+                                                        let mut __t0_63 =
+                                                            mapping::value_mapping_get(
+                                                                &self.pool_balances.clone(),
+                                                                &__k0_61,
+                                                            );
+                                                        let __val = {
+                                                            let __l = array::value_array_get(
+                                                                &currentBalances.clone(),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?;
+                                                            let __r = array::value_array_get(
+                                                                &amountsOut.clone(),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?;
+                                                            arithmetic::sub(
+                                                                ctx, &__l, &__r, 256u16, false,
+                                                            )?
+                                                        };
+                                                        mapping::value_mapping_set(
+                                                            &mut __t0_63,
+                                                            &__k1_62,
+                                                            __val.clone(),
+                                                        );
+                                                        mapping::value_mapping_set(
+                                                            &mut self.pool_balances,
+                                                            &__k0_61,
+                                                            __t0_63,
+                                                        );
+                                                    };
+                                                }
                                             }
+                                            {
+                                                let __old_val = i.clone();
+                                                let __new_val = arithmetic::increment(
+                                                    ctx, &__old_val, 256u16, false,
+                                                )?;
+                                                i = __new_val;
+                                                __old_val
+                                            };
                                         }
-                                        {
-                                            let __old_val = i.clone();
-                                            let __new_val = arithmetic::increment(
-                                                ctx, &__old_val, 256u16, false,
-                                            )?;
-                                            i = __new_val;
-                                            __old_val
-                                        };
                                     }
+                                    {
+                                        let __arg_0 = pool.clone();
+                                        let __arg_1 = from.clone();
+                                        let __arg_2 = lpAmount.clone();
+                                        self._burn_tokens_54783(ctx, __arg_0, __arg_1, __arg_2)?
+                                    };
                                 }
-                                {
-                                    let __arg_0 = pool.clone();
-                                    let __arg_1 = from.clone();
-                                    let __arg_2 = lpAmount.clone();
-                                    self._burn_tokens_54783(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -1276,258 +1449,277 @@ impl ExchangeVault {
                 };
                 self.locked = Value::Bool(true);
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(self.unlocked.clone()).is_true() {
-                                return Err(Revert::error(
-                                    Value::String("Vault is not unlocked".to_string())
-                                        .to_string_val(),
-                                ));
-                            };
-                            {
-                                if !(mapping::value_mapping_get(
-                                    &self.is_pool_registered.clone(),
-                                    &pool.clone(),
-                                ))
-                                .is_true()
-                                {
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(self.unlocked.clone()).is_true() {
                                     return Err(Revert::error(
-                                        Value::String("Pool not registered".to_string())
+                                        Value::String("Vault is not unlocked".to_string())
                                             .to_string_val(),
                                     ));
                                 };
-                                let mut currentBalances: Value = Value::Array(vec![
-                                    Value::Default;
-                                    (match &(mapping::value_mapping_get(&self.pools, &pool.clone()))
-                                        .get_field("tokens")
-                                    {
-                                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                        Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                        Value::Uint { val, .. } if !val.is_zero() => {
-                                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                                        }
-                                        _ => Value::uint(256, U256::ZERO),
-                                    })
-                                    .to_u256()
-                                    .as_limbs()[0]
-                                        as usize
-                                ]);
                                 {
-                                    let mut i: Value = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    '__for_loop_0: loop {
-                                        if !({
-                                            let __c = comparison::lt(
-                                                &i.clone(),
-                                                &match &(mapping::value_mapping_get(
-                                                    &self.pools,
-                                                    &pool.clone(),
-                                                ))
-                                                .get_field("tokens")
-                                                {
-                                                    Value::Array(a) => {
-                                                        Value::uint(256, U256::from(a.len()))
-                                                    }
-                                                    Value::Bytes(b) => {
-                                                        Value::uint(256, U256::from(b.len()))
-                                                    }
-                                                    Value::String(s) => {
-                                                        Value::uint(256, U256::from(s.len()))
-                                                    }
-                                                    Value::Uint { val, .. } if !val.is_zero() => {
-                                                        Value::uint(
-                                                            256,
-                                                            yul_ops::mload(&mut ctx.mem, *val),
-                                                        )
-                                                    }
-                                                    _ => Value::uint(256, U256::ZERO),
-                                                },
-                                                false,
-                                            );
-                                            __c.is_true()
-                                        }) {
-                                            break;
-                                        }
-                                        '__for_body_0: {
+                                    if !(mapping::value_mapping_get(
+                                        &self.is_pool_registered.clone(),
+                                        &pool.clone(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Pool not registered".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    let mut currentBalances: Value =
+                                        Value::Array(vec![
+                                            Value::Default;
+                                            (match &(mapping::value_mapping_get(
+                                                &self.pools,
+                                                &pool.clone()
+                                            ))
+                                            .get_field("tokens")
                                             {
-                                                {
-                                                    let __val = mapping::value_mapping_get(
-                                                        &mapping::value_mapping_get(
-                                                            &self.pool_balances.clone(),
-                                                            &pool.clone(),
-                                                        ),
-                                                        &array::value_array_get(
-                                                            &(mapping::value_mapping_get(
-                                                                &self.pools,
-                                                                &pool.clone(),
-                                                            ))
-                                                            .get_field("tokens"),
-                                                            &i.clone(),
-                                                            &mut ctx.mem,
-                                                        )?,
-                                                    );
-                                                    array::value_array_set(
-                                                        &mut currentBalances,
-                                                        &i.clone(),
-                                                        __val.clone(),
-                                                        &mut ctx.mem,
-                                                    )?;
-                                                };
+                                                Value::Array(a) =>
+                                                    Value::uint(256, U256::from(a.len())),
+                                                Value::Bytes(b) =>
+                                                    Value::uint(256, U256::from(b.len())),
+                                                Value::String(s) =>
+                                                    Value::uint(256, U256::from(s.len())),
+                                                Value::Uint { val, .. } if !val.is_zero() => {
+                                                    Value::uint(
+                                                        256,
+                                                        yul_ops::mload(&mut ctx.mem, *val),
+                                                    )
+                                                }
+                                                _ => Value::uint(256, U256::ZERO),
+                                            })
+                                            .to_u256()
+                                            .as_limbs()[0]
+                                                as usize
+                                        ]);
+                                    {
+                                        let mut i: Value = Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
                                             }
+                                        });
+                                        '__for_loop_0: loop {
+                                            if !({
+                                                let __c = comparison::lt(
+                                                    &i.clone(),
+                                                    &match &(mapping::value_mapping_get(
+                                                        &self.pools,
+                                                        &pool.clone(),
+                                                    ))
+                                                    .get_field("tokens")
+                                                    {
+                                                        Value::Array(a) => {
+                                                            Value::uint(256, U256::from(a.len()))
+                                                        }
+                                                        Value::Bytes(b) => {
+                                                            Value::uint(256, U256::from(b.len()))
+                                                        }
+                                                        Value::String(s) => {
+                                                            Value::uint(256, U256::from(s.len()))
+                                                        }
+                                                        Value::Uint { val, .. }
+                                                            if !val.is_zero() =>
+                                                        {
+                                                            Value::uint(
+                                                                256,
+                                                                yul_ops::mload(&mut ctx.mem, *val),
+                                                            )
+                                                        }
+                                                        _ => Value::uint(256, U256::ZERO),
+                                                    },
+                                                    false,
+                                                );
+                                                __c.is_true()
+                                            }) {
+                                                break;
+                                            }
+                                            '__for_body_0: {
+                                                {
+                                                    {
+                                                        let __val = mapping::value_mapping_get(
+                                                            &mapping::value_mapping_get(
+                                                                &self.pool_balances.clone(),
+                                                                &pool.clone(),
+                                                            ),
+                                                            &array::value_array_get(
+                                                                &(mapping::value_mapping_get(
+                                                                    &self.pools,
+                                                                    &pool.clone(),
+                                                                ))
+                                                                .get_field("tokens"),
+                                                                &i.clone(),
+                                                                &mut ctx.mem,
+                                                            )?,
+                                                        );
+                                                        array::value_array_set(
+                                                            &mut currentBalances,
+                                                            &i.clone(),
+                                                            __val.clone(),
+                                                            &mut ctx.mem,
+                                                        )?;
+                                                    };
+                                                }
+                                            }
+                                            {
+                                                let __old_val = i.clone();
+                                                let __new_val = arithmetic::increment(
+                                                    ctx, &__old_val, 256u16, false,
+                                                )?;
+                                                i = __new_val;
+                                                __old_val
+                                            };
+                                        }
+                                    }
+                                    let mut feeAmount: Value = {
+                                        let __l = {
+                                            let __l = inputAmount.clone();
+                                            let __r = self.fee.clone();
+                                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                        };
+                                        let __r = Self::PERCENT_DIVISOR();
+                                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    {
+                                        let __arg_0 = tokenIn.clone();
+                                        let __arg_1 = {
+                                            let __l = inputAmount.clone();
+                                            let __r = feeAmount.clone();
+                                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                                        };
+                                        self._take_debt_55098(ctx, __arg_0, __arg_1)?
+                                    };
+                                    {
+                                        let __k0_64 = pool.clone();
+                                        let __k1_65 = tokenIn.clone();
+                                        let mut __t0_66 = mapping::value_mapping_get(
+                                            &self.pool_balances.clone(),
+                                            &__k0_64,
+                                        );
+                                        let __val = {
+                                            let __lhs = mapping::value_mapping_get(
+                                                &mapping::value_mapping_get(
+                                                    &self.pool_balances.clone(),
+                                                    &pool.clone(),
+                                                ),
+                                                &tokenIn.clone(),
+                                            );
+                                            let __rhs = inputAmount.clone();
+                                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        };
+                                        mapping::value_mapping_set(
+                                            &mut __t0_66,
+                                            &__k1_65,
+                                            __val.clone(),
+                                        );
+                                        mapping::value_mapping_set(
+                                            &mut self.pool_balances,
+                                            &__k0_64,
+                                            __t0_66,
+                                        );
+                                    };
+                                    outputAmount = {
+                                        let __target = (pool.clone()).to_address();
+                                        let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("computeSwapAmount(uint256[],uint256,address,address)") , & [currentBalances . clone () , inputAmount . clone () , tokenIn . clone () , tokenOut . clone ()] ,) ;
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
                                         }
                                         {
-                                            let __old_val = i.clone();
-                                            let __new_val = arithmetic::increment(
-                                                ctx, &__old_val, 256u16, false,
-                                            )?;
-                                            i = __new_val;
-                                            __old_val
-                                        };
-                                    }
-                                }
-                                let mut feeAmount: Value = {
-                                    let __l = {
-                                        let __l = inputAmount.clone();
-                                        let __r = self.fee.clone();
-                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
                                     };
-                                    let __r = Self::PERCENT_DIVISOR();
-                                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                {
-                                    let __arg_0 = tokenIn.clone();
-                                    let __arg_1 = {
-                                        let __l = inputAmount.clone();
-                                        let __r = feeAmount.clone();
-                                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                                    };
-                                    self._take_debt_55098(ctx, __arg_0, __arg_1)?
-                                };
-                                {
-                                    let __k0_113 = pool.clone();
-                                    let __k1_114 = tokenIn.clone();
-                                    let mut __t0_115 = mapping::value_mapping_get(
-                                        &self.pool_balances.clone(),
-                                        &__k0_113,
-                                    );
-                                    let __val = {
-                                        let __lhs = mapping::value_mapping_get(
-                                            &mapping::value_mapping_get(
-                                                &self.pool_balances.clone(),
-                                                &pool.clone(),
-                                            ),
-                                            &tokenIn.clone(),
-                                        );
-                                        let __rhs = inputAmount.clone();
-                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                    };
-                                    mapping::value_mapping_set(
-                                        &mut __t0_115,
-                                        &__k1_114,
-                                        __val.clone(),
-                                    );
-                                    mapping::value_mapping_set(
-                                        &mut self.pool_balances,
-                                        &__k0_113,
-                                        __t0_115,
-                                    );
-                                };
-                                outputAmount = {
-                                    let __target = (pool.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector(
-                                            "computeSwapAmount(uint256[],uint256,address,address)",
-                                        ),
-                                        &[
-                                            currentBalances.clone(),
-                                            inputAmount.clone(),
-                                            tokenIn.clone(),
-                                            tokenOut.clone(),
-                                        ],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
+                                    if !(comparison::ge(
+                                        &outputAmount.clone(),
+                                        &minOutputAmount.clone(),
+                                        false,
+                                    ))
+                                    .is_true()
                                     {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                };
-                                if !(comparison::ge(
-                                    &outputAmount.clone(),
-                                    &minOutputAmount.clone(),
-                                    false,
-                                ))
-                                .is_true()
-                                {
-                                    return Err(Revert::error(
-                                        Value::String("Slippage".to_string()).to_string_val(),
-                                    ));
-                                };
-                                {
-                                    let __k0_116 = pool.clone();
-                                    let __k1_117 = tokenOut.clone();
-                                    let mut __t0_118 = mapping::value_mapping_get(
-                                        &self.pool_balances.clone(),
-                                        &__k0_116,
-                                    );
-                                    let __val = {
-                                        let __lhs = mapping::value_mapping_get(
-                                            &mapping::value_mapping_get(
-                                                &self.pool_balances.clone(),
-                                                &pool.clone(),
-                                            ),
-                                            &tokenOut.clone(),
-                                        );
-                                        let __rhs = outputAmount.clone();
-                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        return Err(Revert::error(
+                                            Value::String("Slippage".to_string()).to_string_val(),
+                                        ));
                                     };
-                                    mapping::value_mapping_set(
-                                        &mut __t0_118,
-                                        &__k1_117,
-                                        __val.clone(),
-                                    );
-                                    mapping::value_mapping_set(
-                                        &mut self.pool_balances,
-                                        &__k0_116,
-                                        __t0_118,
-                                    );
-                                };
-                                {
-                                    let __arg_0 = tokenOut.clone();
-                                    let __arg_1 = outputAmount.clone();
-                                    self._supply_credit_55081(ctx, __arg_0, __arg_1)?
-                                };
-                                {
-                                    let __val = {
-                                        let __lhs = mapping::value_mapping_get(
-                                            &self.accrued_fees.clone(),
+                                    {
+                                        let __k0_67 = pool.clone();
+                                        let __k1_68 = tokenOut.clone();
+                                        let mut __t0_69 = mapping::value_mapping_get(
+                                            &self.pool_balances.clone(),
+                                            &__k0_67,
+                                        );
+                                        let __val = {
+                                            let __lhs = mapping::value_mapping_get(
+                                                &mapping::value_mapping_get(
+                                                    &self.pool_balances.clone(),
+                                                    &pool.clone(),
+                                                ),
+                                                &tokenOut.clone(),
+                                            );
+                                            let __rhs = outputAmount.clone();
+                                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        };
+                                        mapping::value_mapping_set(
+                                            &mut __t0_69,
+                                            &__k1_68,
+                                            __val.clone(),
+                                        );
+                                        mapping::value_mapping_set(
+                                            &mut self.pool_balances,
+                                            &__k0_67,
+                                            __t0_69,
+                                        );
+                                    };
+                                    {
+                                        let __arg_0 = tokenOut.clone();
+                                        let __arg_1 = outputAmount.clone();
+                                        self._supply_credit_55081(ctx, __arg_0, __arg_1)?
+                                    };
+                                    {
+                                        let __val = {
+                                            let __lhs = mapping::value_mapping_get(
+                                                &self.accrued_fees.clone(),
+                                                &tokenIn.clone(),
+                                            );
+                                            let __rhs = feeAmount.clone();
+                                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        };
+                                        mapping::value_mapping_set(
+                                            &mut self.accrued_fees,
                                             &tokenIn.clone(),
+                                            __val.clone(),
                                         );
-                                        let __rhs = feeAmount.clone();
-                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
-                                    mapping::value_mapping_set(
-                                        &mut self.accrued_fees,
-                                        &tokenIn.clone(),
-                                        __val.clone(),
-                                    );
-                                };
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -1554,10 +1746,10 @@ impl ExchangeVault {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __k0_119 = pool.clone();
-                let __k1_120 = to.clone();
-                let mut __t0_121 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_119);
+                let __k0_70 = pool.clone();
+                let __k1_71 = to.clone();
+                let mut __t0_72 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_70);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1566,8 +1758,8 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_121, &__k1_120, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_119, __t0_121);
+                mapping::value_mapping_set(&mut __t0_72, &__k1_71, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_70, __t0_72);
             };
             {
                 let __val = {
@@ -1616,10 +1808,10 @@ impl ExchangeVault {
                 ));
             };
             {
-                let __k0_122 = pool.clone();
-                let __k1_123 = from.clone();
-                let mut __t0_124 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_122);
+                let __k0_73 = pool.clone();
+                let __k1_74 = from.clone();
+                let mut __t0_75 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_73);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1628,8 +1820,8 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_124, &__k1_123, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_122, __t0_124);
+                mapping::value_mapping_set(&mut __t0_75, &__k1_74, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_73, __t0_75);
             };
             {
                 let __val = {
@@ -1728,16 +1920,15 @@ impl ExchangeVault {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __k0_125 = pool.clone();
-                let __k1_126 = ctx.msg_sender();
-                let __k2_127 = spender.clone();
-                let mut __t0_128 =
-                    mapping::value_mapping_get(&self.lp_allowances.clone(), &__k0_125);
-                let mut __t1_129 = mapping::value_mapping_get(&__t0_128, &__k1_126);
+                let __k0_76 = pool.clone();
+                let __k1_77 = ctx.msg_sender();
+                let __k2_78 = spender.clone();
+                let mut __t0_79 = mapping::value_mapping_get(&self.lp_allowances.clone(), &__k0_76);
+                let mut __t1_80 = mapping::value_mapping_get(&__t0_79, &__k1_77);
                 let __val = amount.clone();
-                mapping::value_mapping_set(&mut __t1_129, &__k2_127, __val.clone());
-                mapping::value_mapping_set(&mut __t0_128, &__k1_126, __t1_129);
-                mapping::value_mapping_set(&mut self.lp_allowances, &__k0_125, __t0_128);
+                mapping::value_mapping_set(&mut __t1_80, &__k2_78, __val.clone());
+                mapping::value_mapping_set(&mut __t0_79, &__k1_77, __t1_80);
+                mapping::value_mapping_set(&mut self.lp_allowances, &__k0_76, __t0_79);
             };
             {
                 let __emit_arg_0 = pool.clone();
@@ -1783,10 +1974,10 @@ impl ExchangeVault {
                 ));
             };
             {
-                let __k0_130 = pool.clone();
-                let __k1_131 = ctx.msg_sender();
-                let mut __t0_132 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_130);
+                let __k0_81 = pool.clone();
+                let __k1_82 = ctx.msg_sender();
+                let mut __t0_83 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_81);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1795,14 +1986,14 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_132, &__k1_131, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_130, __t0_132);
+                mapping::value_mapping_set(&mut __t0_83, &__k1_82, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_81, __t0_83);
             };
             {
-                let __k0_133 = pool.clone();
-                let __k1_134 = to.clone();
-                let mut __t0_135 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_133);
+                let __k0_84 = pool.clone();
+                let __k1_85 = to.clone();
+                let mut __t0_86 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_84);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1811,8 +2002,8 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_135, &__k1_134, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_133, __t0_135);
+                mapping::value_mapping_set(&mut __t0_86, &__k1_85, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_84, __t0_86);
             };
             {
                 let __emit_arg_0 = pool.clone();
@@ -1857,20 +2048,19 @@ impl ExchangeVault {
                 ));
             };
             {
-                let __k0_136 = pool.clone();
-                let __k1_137 = from.clone();
-                let __k2_138 = ctx.msg_sender();
-                let mut __t0_139 =
-                    mapping::value_mapping_get(&self.lp_allowances.clone(), &__k0_136);
-                let mut __t1_140 = mapping::value_mapping_get(&__t0_139, &__k1_137);
+                let __k0_87 = pool.clone();
+                let __k1_88 = from.clone();
+                let __k2_89 = ctx.msg_sender();
+                let mut __t0_90 = mapping::value_mapping_get(&self.lp_allowances.clone(), &__k0_87);
+                let mut __t1_91 = mapping::value_mapping_get(&__t0_90, &__k1_88);
                 let __val = {
                     let __l = currentAllowance.clone();
                     let __r = amount.clone();
                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t1_140, &__k2_138, __val.clone());
-                mapping::value_mapping_set(&mut __t0_139, &__k1_137, __t1_140);
-                mapping::value_mapping_set(&mut self.lp_allowances, &__k0_136, __t0_139);
+                mapping::value_mapping_set(&mut __t1_91, &__k2_89, __val.clone());
+                mapping::value_mapping_set(&mut __t0_90, &__k1_88, __t1_91);
+                mapping::value_mapping_set(&mut self.lp_allowances, &__k0_87, __t0_90);
             };
             if !(comparison::ge(
                 &mapping::value_mapping_get(
@@ -1887,10 +2077,10 @@ impl ExchangeVault {
                 ));
             };
             {
-                let __k0_141 = pool.clone();
-                let __k1_142 = from.clone();
-                let mut __t0_143 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_141);
+                let __k0_92 = pool.clone();
+                let __k1_93 = from.clone();
+                let mut __t0_94 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_92);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1899,14 +2089,14 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_143, &__k1_142, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_141, __t0_143);
+                mapping::value_mapping_set(&mut __t0_94, &__k1_93, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_92, __t0_94);
             };
             {
-                let __k0_144 = pool.clone();
-                let __k1_145 = to.clone();
-                let mut __t0_146 =
-                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_144);
+                let __k0_95 = pool.clone();
+                let __k1_96 = to.clone();
+                let mut __t0_97 =
+                    mapping::value_mapping_get(&self.pool_lp_balances.clone(), &__k0_95);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.pool_lp_balances.clone(), &pool.clone()),
@@ -1915,8 +2105,8 @@ impl ExchangeVault {
                     let __rhs = amount.clone();
                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_146, &__k1_145, __val.clone());
-                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_144, __t0_146);
+                mapping::value_mapping_set(&mut __t0_97, &__k1_96, __val.clone());
+                mapping::value_mapping_set(&mut self.pool_lp_balances, &__k0_95, __t0_97);
             };
             {
                 let __emit_arg_0 = pool.clone();
@@ -1948,9 +2138,9 @@ impl ExchangeVault {
                     self.unlocked = Value::Bool(true);
                 }
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
-                        let __tup_147 = {
+                        let __tup_98 = {
                             let __target = (ctx.msg_sender()).to_address();
                             let __calldata = (data.clone()).to_bytes();
                             let __result = calls::external_call(
@@ -1965,8 +2155,8 @@ impl ExchangeVault {
                                 Value::Bytes(__result.return_data),
                             ])
                         };
-                        let mut success = __tup_147.tuple_get(0usize);
-                        let mut returnData = __tup_147.tuple_get(1usize);
+                        let mut success = __tup_98.tuple_get(0usize);
+                        let mut returnData = __tup_98.tuple_get(1usize);
                         if (Value::Bool(!(success.clone()).is_true())).is_true() {
                             if (comparison::gt(
                                 &match &returnData.clone() {
@@ -1978,10 +2168,20 @@ impl ExchangeVault {
                                     }
                                     _ => Value::uint(256, U256::ZERO),
                                 },
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true()
@@ -2058,7 +2258,19 @@ impl ExchangeVault {
                 if (Value::Bool(!(wasUnlocked.clone()).is_true())).is_true() {
                     if !(comparison::eq(
                         &self.non_zero_delta_count.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -2152,7 +2364,18 @@ impl ExchangeVault {
         {
             if (comparison::eq(
                 &delta.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -2168,12 +2391,35 @@ impl ExchangeVault {
             if (Value::Bool(
                 (comparison::eq(
                     &current.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                     && (comparison::ne(
                         &next.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true(),
             ))
@@ -2189,15 +2435,36 @@ impl ExchangeVault {
                 if (Value::Bool(
                     (comparison::ne(
                         &current.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                         && (comparison::eq(
                             &next.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                         ))
                         .is_true(),
                 ))
@@ -2626,7 +2893,7 @@ impl ExchangeVault {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

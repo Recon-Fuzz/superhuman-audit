@@ -226,7 +226,10 @@ pub mod Memory {
         {
             let mut outOfBoundBytes: Value = {
                 let __arg_0 = {
-                    let __l = Value::uint(256u16, U256::from_str_radix("20", 16).unwrap());
+                    let __l = Value::int(
+                        256u16,
+                        I256::from_raw(U256::from_str_radix("20", 16).unwrap()),
+                    );
                     let __r = offset.clone();
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
@@ -238,7 +241,10 @@ pub mod Memory {
             };
             if (comparison::gt(
                 &outOfBoundBytes.clone(),
-                &Value::uint(256u16, U256::from_str_radix("1f", 16).unwrap()),
+                &Value::int(
+                    256u16,
+                    I256::from_raw(U256::from_str_radix("1f", 16).unwrap()),
+                ),
                 false,
             ))
             .is_true()

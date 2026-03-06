@@ -179,17 +179,39 @@ impl LendingManager {
     }
     pub fn MIN_COLLATERAL_USD() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
+            Ok(Value::int(
                 256u16,
-                (Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO)))
+                I256::from_raw(
+                    (Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }))
                     .to_u256()
                     .wrapping_mul(
-                        (Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        ))
+                        (Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }))
                         .to_u256(),
                     ),
+                ),
             ))
         })()
         .expect("constant evaluation failed")
@@ -197,13 +219,15 @@ impl LendingManager {
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -218,19 +242,35 @@ impl LendingManager {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -244,11 +284,24 @@ impl LendingManager {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
+            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -256,10 +309,19 @@ impl LendingManager {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -373,17 +435,57 @@ impl LendingManager {
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 pool = self.pool_a.clone();
                 asset = self.asset_a.clone();
-                collateralField =
-                    Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
-                borrowField =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                collateralField = Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                borrowField = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
             } else {
                 pool = self.pool_b.clone();
                 asset = self.asset_b.clone();
-                collateralField =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                borrowField =
-                    Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                collateralField = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
+                borrowField = Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
             }
             if !(Value::Bool(
                 !({
@@ -443,12 +545,12 @@ impl LendingManager {
         let mut underlying = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_67 = {
+            let __tup_136 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_67.tuple_get(0usize);
-            let mut asset = __tup_67.tuple_get(1usize);
+            let mut pool = __tup_136.tuple_get(0usize);
+            let mut asset = __tup_136.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 shares = (pos.clone()).get_field("collateralAShares");
             } else {
@@ -531,8 +633,18 @@ impl LendingManager {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = decimals.clone();
                     arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                 };
@@ -555,12 +667,12 @@ impl LendingManager {
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_68 = {
+            let __tup_137 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_68.tuple_get(0usize);
-            let mut asset = __tup_68.tuple_get(1usize);
+            let mut pool = __tup_137.tuple_get(0usize);
+            let mut asset = __tup_137.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 normalizedDebt = (pos.clone()).get_field("normalizedBorrowA");
             } else {
@@ -590,10 +702,18 @@ impl LendingManager {
                         __vals.into_iter().next().unwrap_or(Value::Default)
                     }
                 };
-                let __arg_2 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __arg_3 = Value::Enum(Math::Rounding::Ceil);
                 Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
@@ -650,8 +770,18 @@ impl LendingManager {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = decimals.clone();
                     arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                 };
@@ -676,12 +806,12 @@ impl LendingManager {
                     Value::String("LendingManager: Pools not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_69 = {
+            let __tup_138 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_69.tuple_get(0usize);
-            let mut asset = __tup_69.tuple_get(1usize);
+            let mut pool = __tup_138.tuple_get(0usize);
+            let mut asset = __tup_138.tuple_get(1usize);
             {
                 let __target = (pool.clone()).to_address();
                 let __calldata = abi::abi_encode_with_selector(
@@ -743,7 +873,7 @@ impl LendingManager {
                     mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __elem);
                 };
             }
-            let __tup_70 = {
+            let __tup_139 = {
                 let mut __arg_0 =
                     mapping::value_mapping_get(&self.positions.clone(), &ctx.msg_sender());
                 let __arg_1 = assetType.clone();
@@ -765,7 +895,7 @@ impl LendingManager {
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut totalUSD = __tup_70.tuple_get(2usize);
+            let mut totalUSD = __tup_139.tuple_get(2usize);
             if !(comparison::ge(&totalUSD.clone(), &Self::MIN_COLLATERAL_USD(), false)).is_true() {
                 return Err(Revert::error(
                     Value::String("LendingManager: collateral below minimum".to_string())
@@ -797,12 +927,12 @@ impl LendingManager {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_71 = {
+            let __tup_140 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_71.tuple_get(0usize);
-            let mut asset = __tup_71.tuple_get(1usize);
+            let mut pool = __tup_140.tuple_get(0usize);
+            let mut asset = __tup_140.tuple_get(1usize);
             let mut lockedShares: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -905,21 +1035,31 @@ impl LendingManager {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = assetDecimals.clone();
                     arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                 };
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
-            let __tup_72 = {
+            let __tup_141 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &ctx.msg_sender());
                 let __arg_1 = opposingType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_72.tuple_get(2usize);
+            let mut debtUSD = __tup_141.tuple_get(2usize);
             if !(comparison::ge(
                 &{
                     let __l = {
@@ -927,10 +1067,18 @@ impl LendingManager {
                         let __r = self.ltv.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r = Value::uint(
-                        256u16,
-                        U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1000000000000000000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 },
                 &debtUSD.clone(),
@@ -946,7 +1094,18 @@ impl LendingManager {
             if !(Value::Bool(
                 (comparison::eq(
                     &remainingShares.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                     || (comparison::ge(&collateralUSD.clone(), &Self::MIN_COLLATERAL_USD(), false))
@@ -1037,24 +1196,24 @@ impl LendingManager {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_73 = {
+            let __tup_142 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut borrowPool = __tup_73.tuple_get(0usize);
-            let mut borrowAsset = __tup_73.tuple_get(1usize);
+            let mut borrowPool = __tup_142.tuple_get(0usize);
+            let mut borrowAsset = __tup_142.tuple_get(1usize);
             let mut collateralType: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     Value::Enum(AssetType::B)
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_74 = {
+            let __tup_143 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_74.tuple_get(0usize);
-            let mut collateralAsset = __tup_74.tuple_get(1usize);
+            let mut collateralPool = __tup_143.tuple_get(0usize);
+            let mut collateralAsset = __tup_143.tuple_get(1usize);
             let mut collateralShares: Value = if (comparison::eq(
                 &collateralType.clone(),
                 &Value::Enum(AssetType::A),
@@ -1069,7 +1228,18 @@ impl LendingManager {
             };
             if !(comparison::gt(
                 &collateralShares.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -1134,8 +1304,18 @@ impl LendingManager {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = {
                         let __target =
                             (cast::uint_to_address(&(collateralAsset.clone()))?).to_address();
@@ -1198,10 +1378,18 @@ impl LendingManager {
                         __vals.into_iter().next().unwrap_or(Value::Default)
                     }
                 };
-                let __arg_2 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __arg_3 = Value::Enum(Math::Rounding::Ceil);
                 Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
@@ -1240,8 +1428,18 @@ impl LendingManager {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "10";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = {
                         let __target =
                             (cast::uint_to_address(&(borrowAsset.clone()))?).to_address();
@@ -1280,10 +1478,18 @@ impl LendingManager {
                         let __r = self.ltv.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r = Value::uint(
-                        256u16,
-                        U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1000000000000000000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 },
                 false,
@@ -1302,11 +1508,19 @@ impl LendingManager {
                                 .get_field("normalizedBorrowA");
                         let __rhs = {
                             let __arg_0 = amount.clone();
-                            let __arg_1 = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1000000000000000000", 10)
-                                    .unwrap_or(U256::ZERO),
-                            );
+                            let __arg_1 = Value::int(256u16, {
+                                let __s: &str = "1000000000000000000";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             let __arg_2 = {
                                 let __target = (borrowPool.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
@@ -1360,11 +1574,19 @@ impl LendingManager {
                                 .get_field("normalizedBorrowB");
                         let __rhs = {
                             let __arg_0 = amount.clone();
-                            let __arg_1 = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1000000000000000000", 10)
-                                    .unwrap_or(U256::ZERO),
-                            );
+                            let __arg_1 = Value::int(256u16, {
+                                let __s: &str = "1000000000000000000";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             let __arg_2 = {
                                 let __target = (borrowPool.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
@@ -1476,12 +1698,12 @@ impl LendingManager {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_75 = {
+            let __tup_144 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_75.tuple_get(0usize);
-            let mut asset = __tup_75.tuple_get(1usize);
+            let mut pool = __tup_144.tuple_get(0usize);
+            let mut asset = __tup_144.tuple_get(1usize);
             let mut normalizedDebt: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -1514,10 +1736,18 @@ impl LendingManager {
                         __vals.into_iter().next().unwrap_or(Value::Default)
                     }
                 };
-                let __arg_2 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_2 = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __arg_3 = Value::Enum(Math::Rounding::Ceil);
                 Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
             };
@@ -1596,10 +1826,18 @@ impl LendingManager {
             };
             let mut normalizedRepay: Value = {
                 let __arg_0 = amount.clone();
-                let __arg_1 = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __arg_1 = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __arg_2 = {
                     let __target = (pool.clone()).to_address();
                     let __calldata =
@@ -1647,7 +1885,18 @@ impl LendingManager {
                 if (comparison::eq(
                     &(mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
                         .get_field("normalizedBorrowA"),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                 {
@@ -1679,7 +1928,18 @@ impl LendingManager {
                 if (comparison::eq(
                     &(mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
                         .get_field("normalizedBorrowB"),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                 {
@@ -1720,7 +1980,18 @@ impl LendingManager {
                 };
             if (comparison::eq(
                 &normalizedDebt.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -1732,22 +2003,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_76 = {
+            let __tup_145 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_76.tuple_get(2usize);
-            let __tup_77 = {
+            let mut debtUSD = __tup_145.tuple_get(2usize);
+            let __tup_146 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_77.tuple_get(2usize);
+            let mut collateralUSD = __tup_146.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &{
@@ -1756,10 +2027,18 @@ impl LendingManager {
                         let __r = self.lt.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r = Value::uint(
-                        256u16,
-                        U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1000000000000000000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 },
                 false,
@@ -1788,7 +2067,18 @@ impl LendingManager {
                 };
             if (comparison::eq(
                 &normalizedDebt.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -1800,22 +2090,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_78 = {
+            let __tup_147 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_78.tuple_get(2usize);
-            let __tup_79 = {
+            let mut debtUSD = __tup_147.tuple_get(2usize);
+            let __tup_148 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_79.tuple_get(2usize);
+            let mut collateralUSD = __tup_148.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &collateralUSD.clone(),
@@ -1863,10 +2153,18 @@ impl LendingManager {
                             __vals.into_iter().next().unwrap_or(Value::Default)
                         }
                     };
-                    let __arg_2 = Value::uint(
-                        256u16,
-                        U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __arg_2 = Value::int(256u16, {
+                        let __s: &str = "1000000000000000000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __arg_3 = Value::Enum(Math::Rounding::Ceil);
                     Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
@@ -1897,10 +2195,18 @@ impl LendingManager {
                             __vals.into_iter().next().unwrap_or(Value::Default)
                         }
                     };
-                    let __arg_2 = Value::uint(
-                        256u16,
-                        U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __arg_2 = Value::int(256u16, {
+                        let __s: &str = "1000000000000000000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __arg_3 = Value::Enum(Math::Rounding::Ceil);
                     Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
@@ -1932,12 +2238,12 @@ impl LendingManager {
                         .to_string_val(),
                 ));
             };
-            let __tup_80 = {
+            let __tup_149 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut debtPool = __tup_80.tuple_get(0usize);
-            let mut debtAsset = __tup_80.tuple_get(1usize);
+            let mut debtPool = __tup_149.tuple_get(0usize);
+            let mut debtAsset = __tup_149.tuple_get(1usize);
             let mut actualDebt: Value = {
                 let __arg_0 = assetType.clone();
                 let __arg_1 = target.clone();
@@ -2018,8 +2324,18 @@ impl LendingManager {
             };
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 {
-                    let __val =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    let __val = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     {
                         let mut __storage_val =
                             mapping::value_mapping_get(&self.positions, &target.clone());
@@ -2038,8 +2354,18 @@ impl LendingManager {
                 };
             } else {
                 {
-                    let __val =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    let __val = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     {
                         let mut __storage_val =
                             mapping::value_mapping_get(&self.positions, &target.clone());
@@ -2063,18 +2389,28 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_81 = {
+            let __tup_150 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_81.tuple_get(0usize);
-            let mut collateralAsset = __tup_81.tuple_get(1usize);
+            let mut collateralPool = __tup_150.tuple_get(0usize);
+            let mut collateralAsset = __tup_150.tuple_get(1usize);
             if (comparison::eq(&collateralType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 collateralShares_ = (mapping::value_mapping_get(&self.positions, &target.clone()))
                     .get_field("collateralAShares");
                 {
-                    let __val =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    let __val = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     {
                         let mut __storage_val =
                             mapping::value_mapping_get(&self.positions, &target.clone());
@@ -2090,8 +2426,18 @@ impl LendingManager {
                 collateralShares_ = (mapping::value_mapping_get(&self.positions, &target.clone()))
                     .get_field("collateralBShares");
                 {
-                    let __val =
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                    let __val = Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     {
                         let mut __storage_val =
                             mapping::value_mapping_get(&self.positions, &target.clone());
@@ -2176,11 +2522,31 @@ impl LendingManager {
                 }
                 _ => Value::uint(256, U256::ZERO),
             };
-            let mut count: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut count: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &total.clone(), false);
@@ -2230,11 +2596,31 @@ impl LendingManager {
                 Value::Default;
                 (count.clone()).to_u256().as_limbs()[0] as usize
             ]);
-            let mut idx: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut idx: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &total.clone(), false);
@@ -2428,10 +2814,19 @@ impl LendingManager {
                         _ => Value::uint(256, U256::ZERO),
                     };
                     {
-                        let mut i: Value = Value::uint(
-                            256u16,
-                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                        );
+                        let mut i: Value = Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(&i.clone(), &len.clone(), false);
@@ -2456,11 +2851,24 @@ impl LendingManager {
                                                 &self.debtors_a.clone(),
                                                 &{
                                                     let __l = len.clone();
-                                                    let __r = Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("1", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    );
+                                                    let __r = Value::int(256u16, {
+                                                        let __s: &str = "1";
+                                                        if __s.starts_with('-') {
+                                                            let __abs =
+                                                                U256::from_str_radix(&__s[1..], 10)
+                                                                    .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(
+                                                                U256::ZERO.wrapping_sub(__abs),
+                                                            )
+                                                        } else if let Ok(__v) = __s.parse::<i128>()
+                                                        {
+                                                            I256::try_from(__v).unwrap()
+                                                        } else {
+                                                            let __u = U256::from_str_radix(__s, 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(__u)
+                                                        }
+                                                    });
                                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                                 },
                                                 &mut ctx.mem,
@@ -2516,10 +2924,19 @@ impl LendingManager {
                         _ => Value::uint(256, U256::ZERO),
                     };
                     {
-                        let mut i: Value = Value::uint(
-                            256u16,
-                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                        );
+                        let mut i: Value = Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(&i.clone(), &len.clone(), false);
@@ -2544,11 +2961,24 @@ impl LendingManager {
                                                 &self.debtors_b.clone(),
                                                 &{
                                                     let __l = len.clone();
-                                                    let __r = Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("1", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    );
+                                                    let __r = Value::int(256u16, {
+                                                        let __s: &str = "1";
+                                                        if __s.starts_with('-') {
+                                                            let __abs =
+                                                                U256::from_str_radix(&__s[1..], 10)
+                                                                    .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(
+                                                                U256::ZERO.wrapping_sub(__abs),
+                                                            )
+                                                        } else if let Ok(__v) = __s.parse::<i128>()
+                                                        {
+                                                            I256::try_from(__v).unwrap()
+                                                        } else {
+                                                            let __u = U256::from_str_radix(__s, 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(__u)
+                                                        }
+                                                    });
                                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                                 },
                                                 &mut ctx.mem,
@@ -2912,10 +3342,19 @@ impl LendingManager {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -2942,10 +3381,19 @@ impl LendingManager {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -2953,10 +3401,20 @@ impl LendingManager {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -3015,10 +3473,18 @@ impl LendingManager {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -3188,7 +3654,7 @@ impl LendingManager {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

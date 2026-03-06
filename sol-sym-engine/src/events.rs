@@ -201,7 +201,8 @@ mod tests {
                 ("to", Value::Address(Address::ZERO)),
             ],
             &[("amount", Value::uint(256, U256::from(1000)))],
-        );
+        )
+        .unwrap();
         assert_eq!(ctx.events.len(), 1);
         assert_eq!(ctx.events[0].topics.len(), 3); // selector + 2 indexed
         assert!(was_emitted(&ctx, "Transfer(address,address,uint256)"));

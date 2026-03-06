@@ -50,13 +50,15 @@ impl LendingPool {
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -71,19 +73,35 @@ impl LendingPool {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -107,23 +125,37 @@ impl LendingPool {
         let mut name_ = name.clone();
         let mut symbol_ = symbol.clone();
         {
+            let mut name_ = name.clone();
+            let mut symbol_ = symbol.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
+            let mut asset_ = asset.clone();
             {
-                let __tup_62 = {
+                let __tup_18 = {
                     let __arg_0 = asset_.clone();
                     self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_62.tuple_get(0usize);
-                let mut assetDecimals = __tup_62.tuple_get(1usize);
+                let mut success = __tup_18.tuple_get(0usize);
+                let mut assetDecimals = __tup_18.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
-                    Value::uint(256u16, U256::from_str_radix("18", 10).unwrap_or(U256::ZERO))
+                    Value::int(256u16, {
+                        let __s: &str = "18";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })
                 };
                 self.__ERC4626__asset = asset_.clone();
             }
@@ -156,16 +188,36 @@ impl LendingPool {
             if !(Value::Bool(
                 (comparison::ge(
                     &_utilOptimal.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     false,
                 ))
                 .is_true()
                     && (comparison::lt(
                         &_utilOptimal.clone(),
-                        &Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        ),
+                        &Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         false,
                     ))
                     .is_true(),
@@ -178,10 +230,18 @@ impl LendingPool {
             };
             if !(comparison::le(
                 &_feePercentage.clone(),
-                &Value::uint(
-                    256u16,
-                    U256::from_str_radix("20000000000000000", 10).unwrap_or(U256::ZERO),
-                ),
+                &Value::int(256u16, {
+                    let __s: &str = "20000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -198,13 +258,31 @@ impl LendingPool {
             self.fee_beneficiary = _feeBeneficiary.clone();
             self.fee_percentage = _feePercentage.clone();
             self.flashloan_contract = _flashloanContract.clone();
-            self.index = Value::uint(
-                256u16,
-                U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-            );
+            self.index = Value::int(256u16, {
+                let __s: &str = "1000000000000000000";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             self.last_update = ctx.block_timestamp();
-            self.pool_cash =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            self.pool_cash = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
         }
         Ok(())
     }
@@ -216,7 +294,18 @@ impl LendingPool {
         {
             return Ok(comparison::gt(
                 &self.flashloan_amount.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ));
         }
@@ -246,10 +335,18 @@ impl LendingPool {
                     let __r = self.index.clone();
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __r = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
             let mut totalSupplied: Value = {
@@ -259,7 +356,18 @@ impl LendingPool {
             };
             let mut utilization: Value = if (comparison::gt(
                 &totalSupplied.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -267,17 +375,37 @@ impl LendingPool {
                 {
                     let __l = {
                         let __l = currentDebt.clone();
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
                     let __r = totalSupplied.clone();
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 }
             } else {
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                })
             };
             if (comparison::le(&utilization.clone(), &self.util_optimal.clone(), false)).is_true() {
                 annualRate = {
@@ -315,11 +443,19 @@ impl LendingPool {
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __r = {
-                            let __l = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1000000000000000000", 10)
-                                    .unwrap_or(U256::ZERO),
-                            );
+                            let __l = Value::int(256u16, {
+                                let __s: &str = "1000000000000000000";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             let __r = self.util_optimal.clone();
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
@@ -349,7 +485,18 @@ impl LendingPool {
             while {
                 let __c = comparison::gt(
                     &n.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     false,
                 );
                 __c.is_true()
@@ -357,10 +504,33 @@ impl LendingPool {
                 if (comparison::eq(
                     &bitwise::and(
                         &n.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "1";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         256u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                 ))
                 .is_true()
                 {
@@ -385,7 +555,18 @@ impl LendingPool {
                 };
                 n = bitwise::shr(
                     &n.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     256u16,
                 );
             }
@@ -404,10 +585,18 @@ impl LendingPool {
                     let __r = x.clone();
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __r = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
             let mut x3: Value = {
@@ -416,10 +605,18 @@ impl LendingPool {
                     let __r = x.clone();
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::uint(
-                    256u16,
-                    U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                );
+                let __r = Value::int(256u16, {
+                    let __s: &str = "1000000000000000000";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
             return Ok({
@@ -427,18 +624,37 @@ impl LendingPool {
                     let __l = x.clone();
                     let __r = {
                         let __l = x3.clone();
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "3";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __r = {
                     let __l = x2.clone();
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "2";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
@@ -469,7 +685,19 @@ impl LendingPool {
                     };
                     if (comparison::eq(
                         &timeElapsed.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -482,10 +710,19 @@ impl LendingPool {
                             let __r = self.index.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut totalSupplied: Value = {
@@ -495,7 +732,19 @@ impl LendingPool {
                     };
                     let mut utilization: Value = if (comparison::gt(
                         &totalSupplied.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         false,
                     ))
                     .is_true()
@@ -503,18 +752,39 @@ impl LendingPool {
                         {
                             let __l = {
                                 let __l = currentDebt.clone();
-                                let __r = Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("1000000000000000000", 10)
-                                        .unwrap_or(U256::ZERO),
-                                );
+                                let __r = Value::int(256u16, {
+                                    let __s: &str = "1000000000000000000";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                });
                                 arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                             };
                             let __r = totalSupplied.clone();
                             arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                         }
                     } else {
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })
                     };
                     let mut annualRate: Value = Value::uint(256u16, U256::ZERO);
                     if (comparison::le(&utilization.clone(), &self.util_optimal.clone(), false))
@@ -555,11 +825,20 @@ impl LendingPool {
                                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                 };
                                 let __r = {
-                                    let __l = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("1000000000000000000", 10)
-                                            .unwrap_or(U256::ZERO),
-                                    );
+                                    let __l = Value::int(256u16, {
+                                        let __s: &str = "1000000000000000000";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    });
                                     let __r = self.util_optimal.clone();
                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                 };
@@ -574,27 +853,54 @@ impl LendingPool {
                     };
                     let mut perSecondRate: Value = {
                         let __l = perSecondLogRate.clone();
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("31536000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "31536000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut perSecondFactor: Value = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = perSecondRate.clone();
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut compoundedFactor: Value = {
                         let __arg_0 = perSecondFactor.clone();
                         let __arg_1 = timeElapsed.clone();
-                        let __arg_2 = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __arg_2 = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         self.rpow_61134(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                     self.index = {
@@ -603,10 +909,19 @@ impl LendingPool {
                             let __r = compoundedFactor.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     self.last_update = ctx.block_timestamp();
@@ -638,10 +953,19 @@ impl LendingPool {
                             let __r = self.index.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::uint(
-                            256u16,
-                            U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __r = Value::int(256u16, {
+                            let __s: &str = "1000000000000000000";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     return Ok({
@@ -670,88 +994,36 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_2: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    if !(comparison::eq(
-                                        &ctx.msg_sender(),
-                                        &cast::uint_to_address(&(self.lending_manager.clone()))?,
-                                    ))
-                                    .is_true()
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
+                                };
+                                {
                                     {
-                                        return Err(Revert::error(
-                                            Value::String(
-                                                "LendingPool: Caller is not lending manager"
-                                                    .to_string(),
-                                            )
-                                            .to_string_val(),
-                                        ));
-                                    };
-                                    {
-                                        {
-                                            self.update_index_61308(ctx)?
-                                        };
-                                        if !(comparison::le(
-                                            &amount.clone(),
-                                            &self.pool_cash.clone(),
-                                            false,
-                                        ))
-                                        .is_true()
-                                        {
-                                            return Err(Revert::error(
-                                                Value::String(
-                                                    "LendingPool: Insufficient liquidity"
-                                                        .to_string(),
-                                                )
-                                                .to_string_val(),
-                                            ));
-                                        };
-                                        let mut normalizedDebt: Value = {
-                                            let __arg_0 = amount.clone();
-                                            let __arg_1 = Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("1000000000000000000", 10)
-                                                    .unwrap_or(U256::ZERO),
-                                            );
-                                            let __arg_2 = self.index.clone();
-                                            let __arg_3 = Value::Enum(Math::Rounding::Ceil);
-                                            Math::mul_div_47221(
-                                                ctx, __arg_0, __arg_1, __arg_2, __arg_3,
-                                            )?
-                                        };
-                                        self.total_borrow_normalized = {
-                                            let __lhs = self.total_borrow_normalized.clone();
-                                            let __rhs = normalizedDebt.clone();
-                                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                        };
-                                        self.pool_cash = {
-                                            let __lhs = self.pool_cash.clone();
-                                            let __rhs = amount.clone();
-                                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                        };
-                                        {
-                                            let __arg_0 = { self.asset_41252(ctx)? };
-                                            let __arg_1 = to.clone();
-                                            let __arg_2 = amount.clone();
-                                            SafeERC20::safe_transfer_41864(
-                                                ctx, __arg_0, __arg_1, __arg_2,
-                                            )?
-                                        };
+                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; if ! (comparison :: le (& amount . clone () , & self . pool_cash . clone () , false)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Insufficient liquidity" . to_string ()) . to_string_val ())) ; } ; let mut normalizedDebt : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: int (256u16 , { let __s : & str = "1000000000000000000" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Ceil) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedDebt . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = to . clone () ; let __arg_2 = amount . clone () ; SafeERC20 :: safe_transfer_41864 (ctx , __arg_0 , __arg_1 , __arg_2) ? } ; } None } ;
+                                        if let Some(__rv) = __mod_result {
+                                            break '__mod_body_1 Some(__rv);
+                                        }
                                     }
                                 }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_2 Some(__rv);
                             }
                         }
                     }
@@ -778,84 +1050,36 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_2: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    if !(comparison::eq(
-                                        &ctx.msg_sender(),
-                                        &cast::uint_to_address(&(self.lending_manager.clone()))?,
-                                    ))
-                                    .is_true()
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
+                                };
+                                {
                                     {
-                                        return Err(Revert::error(
-                                            Value::String(
-                                                "LendingPool: Caller is not lending manager"
-                                                    .to_string(),
-                                            )
-                                            .to_string_val(),
-                                        ));
-                                    };
-                                    {
-                                        {
-                                            self.update_index_61308(ctx)?
-                                        };
-                                        {
-                                            let __arg_0 = { self.asset_41252(ctx)? };
-                                            let __arg_1 = ctx.msg_sender();
-                                            let __arg_2 =
-                                                cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                                            let __arg_3 = amount.clone();
-                                            SafeERC20::safe_transfer_from_41895(
-                                                ctx, __arg_0, __arg_1, __arg_2, __arg_3,
-                                            )?
-                                        };
-                                        self.pool_cash = {
-                                            let __lhs = self.pool_cash.clone();
-                                            let __rhs = amount.clone();
-                                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                        };
-                                        let mut normalizedRepay: Value = {
-                                            let __arg_0 = amount.clone();
-                                            let __arg_1 = Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("1000000000000000000", 10)
-                                                    .unwrap_or(U256::ZERO),
-                                            );
-                                            let __arg_2 = self.index.clone();
-                                            let __arg_3 = Value::Enum(Math::Rounding::Floor);
-                                            Math::mul_div_47221(
-                                                ctx, __arg_0, __arg_1, __arg_2, __arg_3,
-                                            )?
-                                        };
-                                        if (comparison::gt(
-                                            &normalizedRepay.clone(),
-                                            &self.total_borrow_normalized.clone(),
-                                            false,
-                                        ))
-                                        .is_true()
-                                        {
-                                            normalizedRepay = self.total_borrow_normalized.clone();
+                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = ctx . msg_sender () ; let __arg_2 = cast :: uint_to_address (& (Value :: Address (ctx . this))) ? ; let __arg_3 = amount . clone () ; SafeERC20 :: safe_transfer_from_41895 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; let mut normalizedRepay : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: int (256u16 , { let __s : & str = "1000000000000000000" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Floor) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; if (comparison :: gt (& normalizedRepay . clone () , & self . total_borrow_normalized . clone () , false)) . is_true () { normalizedRepay = self . total_borrow_normalized . clone () ; } self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedRepay . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; } None } ;
+                                        if let Some(__rv) = __mod_result {
+                                            break '__mod_body_1 Some(__rv);
                                         }
-                                        self.total_borrow_normalized = {
-                                            let __lhs = self.total_borrow_normalized.clone();
-                                            let __rhs = normalizedRepay.clone();
-                                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                        };
                                     }
                                 }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_2 Some(__rv);
                             }
                         }
                     }
@@ -888,35 +1112,44 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    self.update_index_61308(ctx)?
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
                                 };
-                                assets = self.__ERC4626_mint_41512(
-                                    ctx,
-                                    shares.clone(),
-                                    receiver.clone(),
-                                )?;
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                break '__mod_body Some(Ok(assets.clone()));
+                                {
+                                    {
+                                        self.update_index_61308(ctx)?
+                                    };
+                                    assets = self.__ERC4626_mint_41512(
+                                        ctx,
+                                        shares.clone(),
+                                        receiver.clone(),
+                                    )?;
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    break '__mod_body_0 Some(Ok(assets.clone()));
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -949,35 +1182,44 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    self.update_index_61308(ctx)?
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
                                 };
-                                shares = self.__ERC4626_deposit_41468(
-                                    ctx,
-                                    assets.clone(),
-                                    receiver.clone(),
-                                )?;
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                break '__mod_body Some(Ok(shares.clone()));
+                                {
+                                    {
+                                        self.update_index_61308(ctx)?
+                                    };
+                                    shares = self.__ERC4626_deposit_41468(
+                                        ctx,
+                                        assets.clone(),
+                                        receiver.clone(),
+                                    )?;
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    break '__mod_body_0 Some(Ok(shares.clone()));
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -1011,66 +1253,88 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    self.update_index_61308(ctx)?
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
                                 };
-                                let mut fee: Value = {
-                                    let __l = {
-                                        let __l = assets.clone();
-                                        let __r = self.fee_percentage.clone();
-                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                {
+                                    {
+                                        self.update_index_61308(ctx)?
                                     };
-                                    let __r = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("1000000000000000000", 10)
-                                            .unwrap_or(U256::ZERO),
-                                    );
-                                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                let mut netAssets: Value = {
-                                    let __l = assets.clone();
-                                    let __r = fee.clone();
-                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                shares = self.__ERC4626_withdraw_41559(
-                                    ctx,
-                                    assets.clone(),
-                                    cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                    owner.clone(),
-                                )?;
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = receiver.clone();
-                                    let __arg_2 = netAssets.clone();
-                                    SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = self.fee_beneficiary.clone();
-                                    let __arg_2 = fee.clone();
-                                    SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                break '__mod_body Some(Ok(shares.clone()));
+                                    let mut fee: Value = {
+                                        let __l = {
+                                            let __l = assets.clone();
+                                            let __r = self.fee_percentage.clone();
+                                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                        };
+                                        let __r = Value::int(256u16, {
+                                            let __s: &str = "1000000000000000000";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    let mut netAssets: Value = {
+                                        let __l = assets.clone();
+                                        let __r = fee.clone();
+                                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    shares = self.__ERC4626_withdraw_41559(
+                                        ctx,
+                                        assets.clone(),
+                                        cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                        owner.clone(),
+                                    )?;
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = receiver.clone();
+                                        let __arg_2 = netAssets.clone();
+                                        SafeERC20::safe_transfer_41864(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = self.fee_beneficiary.clone();
+                                        let __arg_2 = fee.clone();
+                                        SafeERC20::safe_transfer_41864(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    break '__mod_body_0 Some(Ok(shares.clone()));
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -1104,66 +1368,88 @@ impl LendingPool {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
                     {
                         {
-                            if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true()))
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                if !(Value::Bool(
+                                    !({ self.is_flashloan_active_60995(ctx)? }).is_true(),
+                                ))
                                 .is_true()
-                            {
-                                return Err(Revert::error(
-                                    Value::String(
-                                        "LendingPool: Operation not allowed during flashloan"
-                                            .to_string(),
-                                    )
-                                    .to_string_val(),
-                                ));
-                            };
-                            {
                                 {
-                                    self.update_index_61308(ctx)?
+                                    return Err(Revert::error(
+                                        Value::String(
+                                            "LendingPool: Operation not allowed during flashloan"
+                                                .to_string(),
+                                        )
+                                        .to_string_val(),
+                                    ));
                                 };
-                                assets = self.__ERC4626_redeem_41606(
-                                    ctx,
-                                    shares.clone(),
-                                    cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                    owner.clone(),
-                                )?;
-                                let mut fee: Value = {
-                                    let __l = {
-                                        let __l = assets.clone();
-                                        let __r = self.fee_percentage.clone();
-                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                {
+                                    {
+                                        self.update_index_61308(ctx)?
                                     };
-                                    let __r = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("1000000000000000000", 10)
-                                            .unwrap_or(U256::ZERO),
-                                    );
-                                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                let mut netAssets: Value = {
-                                    let __l = assets.clone();
-                                    let __r = fee.clone();
-                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = receiver.clone();
-                                    let __arg_2 = netAssets.clone();
-                                    SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = self.fee_beneficiary.clone();
-                                    let __arg_2 = fee.clone();
-                                    SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                break '__mod_body Some(Ok(assets.clone()));
+                                    assets = self.__ERC4626_redeem_41606(
+                                        ctx,
+                                        shares.clone(),
+                                        cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                        owner.clone(),
+                                    )?;
+                                    let mut fee: Value = {
+                                        let __l = {
+                                            let __l = assets.clone();
+                                            let __r = self.fee_percentage.clone();
+                                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                        };
+                                        let __r = Value::int(256u16, {
+                                            let __s: &str = "1000000000000000000";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    let mut netAssets: Value = {
+                                        let __l = assets.clone();
+                                        let __r = fee.clone();
+                                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = receiver.clone();
+                                        let __arg_2 = netAssets.clone();
+                                        SafeERC20::safe_transfer_41864(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = self.fee_beneficiary.clone();
+                                        let __arg_2 = fee.clone();
+                                        SafeERC20::safe_transfer_41864(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    break '__mod_body_0 Some(Ok(assets.clone()));
+                                }
+                                None
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
                         }
                     }
@@ -1190,67 +1476,78 @@ impl LendingPool {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                if !(comparison::eq(
-                    &ctx.msg_sender(),
-                    &cast::uint_to_address(&(self.flashloan_contract.clone()))?,
-                ))
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("LendingPool: Caller is not flashloan contract".to_string())
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !(comparison::eq(
+                        &ctx.msg_sender(),
+                        &cast::uint_to_address(&(self.flashloan_contract.clone()))?,
+                    ))
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String(
+                                "LendingPool: Caller is not flashloan contract".to_string(),
+                            )
                             .to_string_val(),
-                    ));
-                };
-                {
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                if !(comparison::le(
-                                    &amount.clone(),
-                                    &self.pool_cash.clone(),
-                                    false,
-                                ))
-                                .is_true()
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                                 {
-                                    return Err(Revert::error(
-                                        Value::String(
-                                            "LendingPool: Not enough cash for flashloan"
-                                                .to_string(),
-                                        )
-                                        .to_string_val(),
-                                    ));
-                                };
-                                self.flashloan_amount = {
-                                    let __lhs = self.flashloan_amount.clone();
-                                    let __rhs = amount.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = amount.clone();
-                                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = ctx.msg_sender();
-                                    let __arg_2 = amount.clone();
-                                    SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                break '__mod_body Some(Ok(amount.clone()));
+                                    if !(comparison::le(
+                                        &amount.clone(),
+                                        &self.pool_cash.clone(),
+                                        false,
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String(
+                                                "LendingPool: Not enough cash for flashloan"
+                                                    .to_string(),
+                                            )
+                                            .to_string_val(),
+                                        ));
+                                    };
+                                    self.flashloan_amount = {
+                                        let __lhs = self.flashloan_amount.clone();
+                                        let __rhs = amount.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = amount.clone();
+                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = ctx.msg_sender();
+                                        let __arg_2 = amount.clone();
+                                        SafeERC20::safe_transfer_41864(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    break '__mod_body_0 Some(Ok(amount.clone()));
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -1267,45 +1564,54 @@ impl LendingPool {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                if !(comparison::eq(
-                    &ctx.msg_sender(),
-                    &cast::uint_to_address(&(self.flashloan_contract.clone()))?,
-                ))
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("LendingPool: Caller is not flashloan contract".to_string())
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !(comparison::eq(
+                        &ctx.msg_sender(),
+                        &cast::uint_to_address(&(self.flashloan_contract.clone()))?,
+                    ))
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String(
+                                "LendingPool: Caller is not flashloan contract".to_string(),
+                            )
                             .to_string_val(),
-                    ));
-                };
-                {
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                self.pool_cash = {
-                                    let __lhs = self.pool_cash.clone();
-                                    let __rhs = amount.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                self.flashloan_amount = {
-                                    let __lhs = self.flashloan_amount.clone();
-                                    let __rhs = amount.clone();
-                                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                {
+                                    self.pool_cash = {
+                                        let __lhs = self.pool_cash.clone();
+                                        let __rhs = amount.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                    self.flashloan_amount = {
+                                        let __lhs = self.flashloan_amount.clone();
+                                        let __rhs = amount.clone();
+                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -1537,7 +1843,7 @@ impl LendingPool {
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_63 = {
+            let __tup_19 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -1550,8 +1856,8 @@ impl LendingPool {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_63.tuple_get(0usize);
-            let mut returnedDecimals = __tup_63.tuple_get(1usize);
+            let mut success = __tup_19.tuple_get(0usize);
+            let mut returnedDecimals = __tup_19.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -1562,10 +1868,20 @@ impl LendingPool {
                         (success.clone()).is_true()
                             && (comparison::ge(
                                 &{ LowLevelCall::return_data_size_44450(ctx)? },
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "32";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true(),
@@ -1590,7 +1906,19 @@ impl LendingPool {
                 } else {
                     Value::Tuple(vec![
                         Value::Bool(false),
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ])
                 },
             );
@@ -1967,10 +2295,19 @@ impl LendingPool {
                 let __arg_1 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -1978,8 +2315,18 @@ impl LendingPool {
                 };
                 let __arg_2 = {
                     let __l = { self.total_assets_61337(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_3 = rounding.clone();
@@ -2003,17 +2350,36 @@ impl LendingPool {
                 let __arg_0 = shares.clone();
                 let __arg_1 = {
                     let __l = { self.total_assets_61337(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_2 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -2161,10 +2527,18 @@ impl LendingPool {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -2364,10 +2738,18 @@ impl LendingPool {
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "18";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
     }
     pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -2503,7 +2885,18 @@ impl LendingPool {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2511,14 +2904,37 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2526,7 +2942,19 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2554,7 +2982,18 @@ impl LendingPool {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2592,7 +3031,18 @@ impl LendingPool {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2648,7 +3098,18 @@ impl LendingPool {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2656,13 +3117,36 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
@@ -2685,7 +3169,18 @@ impl LendingPool {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2693,14 +3188,37 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = account.clone();
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = value.clone();
                 self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
@@ -2746,7 +3264,18 @@ impl LendingPool {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2754,14 +3283,37 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &spender.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2769,18 +3321,30 @@ impl LendingPool {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSpender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
-                let __k0_64 = owner.clone();
-                let __k1_65 = spender.clone();
-                let mut __t0_66 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_64);
+                let __k0_20 = owner.clone();
+                let __k1_21 = spender.clone();
+                let mut __t0_22 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_20);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_66, &__k1_65, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_64, __t0_66);
+                mapping::value_mapping_set(&mut __t0_22, &__k1_21, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_20, __t0_22);
             };
             if (emitEvent.clone()).is_true() {
                 {
@@ -2931,10 +3495,18 @@ impl LendingPool {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -3073,7 +3645,7 @@ impl LendingPool {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

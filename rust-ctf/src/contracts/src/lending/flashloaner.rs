@@ -80,11 +80,24 @@ impl FlashLoaner {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
+            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -92,10 +105,19 @@ impl FlashLoaner {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -109,7 +131,18 @@ impl FlashLoaner {
             if !(comparison::ne(
                 &_flashloanFeeRecipient.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -159,24 +192,64 @@ impl FlashLoaner {
                     __vals.into_iter().next().unwrap_or(Value::Default)
                 }
             };
-            let mut totalWithdrawn: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut totalWithdrawn: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             let mut withdrawals: Value = Value::Array(vec![
                 Value::Default;
                 ({
-                    let __l =
-                        Value::uint(256u16, U256::from_str_radix("2", 10).unwrap_or(U256::ZERO));
+                    let __l = Value::int(256u16, {
+                        let __s: &str = "2";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     let __r = trioCount.clone();
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 })
                 .to_u256()
                 .as_limbs()[0] as usize
             ]);
-            let mut wIndex: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut wIndex: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = Value::Bool(
@@ -194,7 +267,7 @@ impl FlashLoaner {
                     }
                     '__for_body_0: {
                         {
-                            let __tup_6 = {
+                            let __tup_9 = {
                                 let __target = (self.factory.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
                                     abi::function_selector("getTrio(uint256)"),
@@ -228,8 +301,8 @@ impl FlashLoaner {
                                     }
                                 }
                             };
-                            let mut poolA = __tup_6.tuple_get(1usize);
-                            let mut poolB = __tup_6.tuple_get(2usize);
+                            let mut poolA = __tup_9.tuple_get(1usize);
+                            let mut poolB = __tup_9.tuple_get(2usize);
                             if (comparison::eq(
                                 &cast::uint_to_address(
                                     &({
@@ -289,10 +362,20 @@ impl FlashLoaner {
                                 };
                                 if (comparison::gt(
                                     &poolCash.clone(),
-                                    &Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
+                                    &Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }),
                                     false,
                                 ))
                                 .is_true()
@@ -433,10 +516,20 @@ impl FlashLoaner {
                                     };
                                     if (comparison::gt(
                                         &poolCash.clone(),
-                                        &Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        ),
+                                        &Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        }),
                                         false,
                                     ))
                                     .is_true()
@@ -567,13 +660,32 @@ impl FlashLoaner {
                         let __r = self.flashloan_fee.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r = Value::uint(
-                        256u16,
-                        U256::from_str_radix("10000", 10).unwrap_or(U256::ZERO),
-                    );
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "10000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                let __r = Value::int(256u16, {
+                    let __s: &str = "1";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 arithmetic::add(ctx, &__l, &__r, 256u16, false)?
             };
             {
@@ -727,8 +839,18 @@ impl FlashLoaner {
                 ));
             };
             {
-                let mut j: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut j: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&j.clone(), &wIndex.clone(), false);
@@ -821,7 +943,18 @@ impl FlashLoaner {
             };
             if (comparison::gt(
                 &feeBalance.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 false,
             ))
             .is_true()
@@ -877,8 +1010,18 @@ impl FlashLoaner {
                 }
             };
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &trioCount.clone(), false);
@@ -888,7 +1031,7 @@ impl FlashLoaner {
                     }
                     '__for_body_0: {
                         {
-                            let __tup_7 = {
+                            let __tup_10 = {
                                 let __target = (self.factory.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
                                     abi::function_selector("getTrio(uint256)"),
@@ -922,8 +1065,8 @@ impl FlashLoaner {
                                     }
                                 }
                             };
-                            let mut poolA = __tup_7.tuple_get(1usize);
-                            let mut poolB = __tup_7.tuple_get(2usize);
+                            let mut poolA = __tup_10.tuple_get(1usize);
+                            let mut poolB = __tup_10.tuple_get(2usize);
                             if (comparison::eq(
                                 &cast::uint_to_address(
                                     &({
@@ -1082,7 +1225,19 @@ impl FlashLoaner {
                         mapping::value_mapping_get(&self.accrued_fees.clone(), &asset.clone());
                     if !(comparison::gt(
                         &fees.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         false,
                     ))
                     .is_true()
@@ -1093,10 +1248,19 @@ impl FlashLoaner {
                         ));
                     };
                     {
-                        let __val = Value::uint(
-                            256u16,
-                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __val = Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         mapping::value_mapping_set(
                             &mut self.accrued_fees,
                             &asset.clone(),
@@ -1215,10 +1379,19 @@ impl FlashLoaner {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -1245,10 +1418,19 @@ impl FlashLoaner {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -1256,10 +1438,20 @@ impl FlashLoaner {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -1318,10 +1510,18 @@ impl FlashLoaner {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -1362,7 +1562,7 @@ impl FlashLoaner {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

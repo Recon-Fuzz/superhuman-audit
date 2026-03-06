@@ -32,13 +32,15 @@ impl IdleMarket {
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -53,19 +55,35 @@ impl IdleMarket {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -127,33 +145,60 @@ impl IdleMarket {
         let mut name_ = _name.clone();
         let mut symbol_ = _symbol.clone();
         {
+            let mut name_ = _name.clone();
+            let mut symbol_ = _symbol.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
+            let mut asset_ = _asset.clone();
             {
-                let __tup_31 = {
+                let __tup_99 = {
                     let __arg_0 = asset_.clone();
                     self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_31.tuple_get(0usize);
-                let mut assetDecimals = __tup_31.tuple_get(1usize);
+                let mut success = __tup_99.tuple_get(0usize);
+                let mut assetDecimals = __tup_99.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
-                    Value::uint(256u16, U256::from_str_radix("18", 10).unwrap_or(U256::ZERO))
+                    Value::int(256u16, {
+                        let __s: &str = "18";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })
                 };
                 self.__ERC4626__asset = asset_.clone();
             }
         }
         {
+            let mut initialOwner = _owner.clone();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -161,10 +206,19 @@ impl IdleMarket {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -192,7 +246,18 @@ impl IdleMarket {
             if !(comparison::ne(
                 &_factory.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -279,10 +344,18 @@ impl IdleMarket {
             ))
             .is_true()
             {
-                return Ok(Value::uint(
-                    256u16,
-                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                ));
+                return Ok(Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }));
             }
             return Ok(self.__ERC4626_max_deposit_41317(ctx, depositor.clone())?);
         }
@@ -307,10 +380,18 @@ impl IdleMarket {
             ))
             .is_true()
             {
-                return Ok(Value::uint(
-                    256u16,
-                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                ));
+                return Ok(Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }));
             }
             return Ok(self.__ERC4626_max_mint_41332(ctx, depositor.clone())?);
         }
@@ -328,46 +409,53 @@ impl IdleMarket {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
-            let __mod_32_account: Value = ctx.msg_sender();
+            let __mod_100_account: Value = ctx.msg_sender();
             {
-                if !({
-                    let __arg_0 = __mod_32_account.clone();
-                    self._is_authorized_protocol_56017(ctx, __arg_0)?
-                })
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("Not authorized".to_string()).to_string_val(),
-                    ));
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !({
+                        let __arg_0 = __mod_100_account.clone();
+                        self._is_authorized_protocol_56017(ctx, __arg_0)?
+                    })
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String("Not authorized".to_string()).to_string_val(),
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                shares = self.__ERC4626_deposit_41468(
-                                    ctx,
-                                    assets.clone(),
-                                    receiver.clone(),
-                                )?;
-                                self.total_assets_internal = {
-                                    let __lhs = self.total_assets_internal.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                {
+                                    shares = self.__ERC4626_deposit_41468(
+                                        ctx,
+                                        assets.clone(),
+                                        receiver.clone(),
+                                    )?;
+                                    self.total_assets_internal = {
+                                        let __lhs = self.total_assets_internal.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -385,46 +473,53 @@ impl IdleMarket {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
-            let __mod_33_account: Value = ctx.msg_sender();
+            let __mod_101_account: Value = ctx.msg_sender();
             {
-                if !({
-                    let __arg_0 = __mod_33_account.clone();
-                    self._is_authorized_protocol_56017(ctx, __arg_0)?
-                })
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("Not authorized".to_string()).to_string_val(),
-                    ));
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !({
+                        let __arg_0 = __mod_101_account.clone();
+                        self._is_authorized_protocol_56017(ctx, __arg_0)?
+                    })
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String("Not authorized".to_string()).to_string_val(),
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                assets = self.__ERC4626_mint_41512(
-                                    ctx,
-                                    shares.clone(),
-                                    receiver.clone(),
-                                )?;
-                                self.total_assets_internal = {
-                                    let __lhs = self.total_assets_internal.clone();
-                                    let __rhs = assets.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                {
+                                    assets = self.__ERC4626_mint_41512(
+                                        ctx,
+                                        shares.clone(),
+                                        receiver.clone(),
+                                    )?;
+                                    self.total_assets_internal = {
+                                        let __lhs = self.total_assets_internal.clone();
+                                        let __rhs = assets.clone();
+                                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                    };
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -443,47 +538,54 @@ impl IdleMarket {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
-            let __mod_34_account: Value = ctx.msg_sender();
+            let __mod_102_account: Value = ctx.msg_sender();
             {
-                if !({
-                    let __arg_0 = __mod_34_account.clone();
-                    self._is_authorized_protocol_56017(ctx, __arg_0)?
-                })
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("Not authorized".to_string()).to_string_val(),
-                    ));
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !({
+                        let __arg_0 = __mod_102_account.clone();
+                        self._is_authorized_protocol_56017(ctx, __arg_0)?
+                    })
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String("Not authorized".to_string()).to_string_val(),
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                shares = self.__ERC4626_withdraw_41559(
-                                    ctx,
-                                    assets.clone(),
-                                    receiver.clone(),
-                                    owner.clone(),
-                                )?;
-                                self.total_assets_internal = {
-                                    let __arg_0 = self.total_assets_internal.clone();
-                                    let __arg_1 = assets.clone();
-                                    self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
-                                };
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                {
+                                    shares = self.__ERC4626_withdraw_41559(
+                                        ctx,
+                                        assets.clone(),
+                                        receiver.clone(),
+                                        owner.clone(),
+                                    )?;
+                                    self.total_assets_internal = {
+                                        let __arg_0 = self.total_assets_internal.clone();
+                                        let __arg_1 = assets.clone();
+                                        self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
+                                    };
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -502,47 +604,54 @@ impl IdleMarket {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
-            let __mod_35_account: Value = ctx.msg_sender();
+            let __mod_103_account: Value = ctx.msg_sender();
             {
-                if !({
-                    let __arg_0 = __mod_35_account.clone();
-                    self._is_authorized_protocol_56017(ctx, __arg_0)?
-                })
-                .is_true()
-                {
-                    return Err(Revert::error(
-                        Value::String("Not authorized".to_string()).to_string_val(),
-                    ));
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    if !({
+                        let __arg_0 = __mod_103_account.clone();
+                        self._is_authorized_protocol_56017(ctx, __arg_0)?
+                    })
+                    .is_true()
+                    {
+                        return Err(Revert::error(
+                            Value::String("Not authorized".to_string()).to_string_val(),
+                        ));
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                assets = self.__ERC4626_redeem_41606(
-                                    ctx,
-                                    shares.clone(),
-                                    receiver.clone(),
-                                    owner.clone(),
-                                )?;
-                                self.total_assets_internal = {
-                                    let __arg_0 = self.total_assets_internal.clone();
-                                    let __arg_1 = assets.clone();
-                                    self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
-                                };
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
+                                {
+                                    assets = self.__ERC4626_redeem_41606(
+                                        ctx,
+                                        shares.clone(),
+                                        receiver.clone(),
+                                        owner.clone(),
+                                    )?;
+                                    self.total_assets_internal = {
+                                        let __arg_0 = self.total_assets_internal.clone();
+                                        let __arg_1 = assets.clone();
+                                        self._zero_floor_sub_56420(ctx, __arg_0, __arg_1)?
+                                    };
+                                }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -565,7 +674,7 @@ impl IdleMarket {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         let mut initialBalance: Value = {
                             let __target = ({ self.asset_41252(ctx)? }).to_address();
@@ -623,7 +732,7 @@ impl IdleMarket {
                                 __vals.into_iter().next().unwrap_or(Value::Default)
                             }
                         };
-                        let __tup_36 = {
+                        let __tup_104 = {
                             let __target = (receiver.clone()).to_address();
                             let __calldata = (data.clone()).to_bytes();
                             let __result = calls::external_call(
@@ -638,8 +747,8 @@ impl IdleMarket {
                                 Value::Bytes(__result.return_data),
                             ])
                         };
-                        let mut success = __tup_36.tuple_get(0usize);
-                        let mut returnData = __tup_36.tuple_get(1usize);
+                        let mut success = __tup_104.tuple_get(0usize);
+                        let mut returnData = __tup_104.tuple_get(1usize);
                         if (Value::Bool(!(success.clone()).is_true())).is_true() {
                             if (comparison::gt(
                                 &match &returnData.clone() {
@@ -651,10 +760,20 @@ impl IdleMarket {
                                     }
                                     _ => Value::uint(256, U256::ZERO),
                                 },
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true()
@@ -731,16 +850,35 @@ impl IdleMarket {
                                     let __r = self.flashloan_fee.clone();
                                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                 };
-                                let __r = Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("10000", 10).unwrap_or(U256::ZERO),
-                                );
+                                let __r = Value::int(256u16, {
+                                    let __s: &str = "10000";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                });
                                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                             };
-                            let __r = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __r = Value::int(256u16, {
+                                let __s: &str = "1";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
                         let mut finalBalance: Value = {
@@ -831,7 +969,18 @@ impl IdleMarket {
                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                     }
                 } else {
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                    Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })
                 },
             );
         }
@@ -1002,10 +1151,19 @@ impl IdleMarket {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -1032,10 +1190,19 @@ impl IdleMarket {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -1043,10 +1210,20 @@ impl IdleMarket {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -1089,7 +1266,7 @@ impl IdleMarket {
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_37 = {
+            let __tup_105 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -1102,8 +1279,8 @@ impl IdleMarket {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_37.tuple_get(0usize);
-            let mut returnedDecimals = __tup_37.tuple_get(1usize);
+            let mut success = __tup_105.tuple_get(0usize);
+            let mut returnedDecimals = __tup_105.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -1114,10 +1291,20 @@ impl IdleMarket {
                         (success.clone()).is_true()
                             && (comparison::ge(
                                 &{ LowLevelCall::return_data_size_44450(ctx)? },
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "32";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true(),
@@ -1142,7 +1329,19 @@ impl IdleMarket {
                 } else {
                     Value::Tuple(vec![
                         Value::Bool(false),
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ])
                 },
             );
@@ -1511,10 +1710,19 @@ impl IdleMarket {
                 let __arg_1 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -1522,8 +1730,18 @@ impl IdleMarket {
                 };
                 let __arg_2 = {
                     let __l = { self.total_assets_56095(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_3 = rounding.clone();
@@ -1547,17 +1765,36 @@ impl IdleMarket {
                 let __arg_0 = shares.clone();
                 let __arg_1 = {
                     let __l = { self.total_assets_56095(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_2 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -1705,10 +1942,18 @@ impl IdleMarket {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -1908,10 +2153,18 @@ impl IdleMarket {
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "18";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
     }
     pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -2047,7 +2300,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2055,14 +2319,37 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2070,7 +2357,19 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -2098,7 +2397,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2136,7 +2446,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2192,7 +2513,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2200,13 +2532,36 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
@@ -2229,7 +2584,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2237,14 +2603,37 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = account.clone();
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = value.clone();
                 self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
@@ -2290,7 +2679,18 @@ impl IdleMarket {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2298,14 +2698,37 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &spender.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -2313,18 +2736,30 @@ impl IdleMarket {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSpender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
-                let __k0_38 = owner.clone();
-                let __k1_39 = spender.clone();
-                let mut __t0_40 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_38);
+                let __k0_106 = owner.clone();
+                let __k1_107 = spender.clone();
+                let mut __t0_108 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_106);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_40, &__k1_39, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_38, __t0_40);
+                mapping::value_mapping_set(&mut __t0_108, &__k1_107, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_106, __t0_108);
             };
             if (emitEvent.clone()).is_true() {
                 {
@@ -2475,10 +2910,18 @@ impl IdleMarket {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -2628,7 +3071,7 @@ impl IdleMarket {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

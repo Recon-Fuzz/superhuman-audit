@@ -165,7 +165,7 @@ impl InvestmentVault {
             __Ownable__owner: Value::Address(alloy_primitives::Address::ZERO),
             dec_offset: Value::uint(8u16, U256::ZERO),
             delay: Value::uint(256u16, U256::ZERO),
-            pending_delay: Value::Default,
+            pending_delay: PendingChange::default(),
             markets: Value::Array(Vec::new()),
             market_info: mapping::value_mapping_default(),
             pending_market_addition: mapping::value_mapping_default(),
@@ -175,41 +175,67 @@ impl InvestmentVault {
     }
     pub fn WAD() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1000000000000000000", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1000000000000000000";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn MIN_DELAY() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("86400", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "86400";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn MAX_DELAY() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2592000", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2592000";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -224,19 +250,35 @@ impl InvestmentVault {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -256,33 +298,60 @@ impl InvestmentVault {
         let mut name_ = _name.clone();
         let mut symbol_ = _symbol.clone();
         {
+            let mut name_ = _name.clone();
+            let mut symbol_ = _symbol.clone();
             {
                 self.__ERC20__name = name_.clone();
                 self.__ERC20__symbol = symbol_.clone();
             }
         }
         {
+            let mut asset_ = _asset.clone();
             {
-                let __tup_88 = {
+                let __tup_129 = {
                     let __arg_0 = asset_.clone();
                     self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_88.tuple_get(0usize);
-                let mut assetDecimals = __tup_88.tuple_get(1usize);
+                let mut success = __tup_129.tuple_get(0usize);
+                let mut assetDecimals = __tup_129.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
-                    Value::uint(256u16, U256::from_str_radix("18", 10).unwrap_or(U256::ZERO))
+                    Value::int(256u16, {
+                        let __s: &str = "18";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })
                 };
                 self.__ERC4626__asset = asset_.clone();
             }
         }
         {
+            let mut initialOwner = _owner.clone();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -290,10 +359,19 @@ impl InvestmentVault {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -321,7 +399,18 @@ impl InvestmentVault {
             if !(comparison::ne(
                 &cast::uint_to_address(&(_asset.clone()))?,
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -333,7 +422,18 @@ impl InvestmentVault {
             if !(comparison::ne(
                 &cast::uint_to_address(&(_idleMarket.clone()))?,
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -396,25 +496,56 @@ impl InvestmentVault {
                 }
             };
             self.dec_offset = if (comparison::gt(
-                &Value::uint(256u16, U256::from_str_radix("18", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "18";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
                 &assetDecimals.clone(),
-                false,
+                true,
             ))
             .is_true()
             {
                 cast::cast_uint(
                     &({
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "18";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = assetDecimals.clone();
                         arithmetic::sub(ctx, &__l, &__r, 8u16, false)?
                     }),
                     8u16,
                 )?
             } else {
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                })
             };
             if !(Value::Bool(
                 (comparison::ge(&_initialDelay.clone(), &Self::MIN_DELAY(), false)).is_true()
@@ -444,7 +575,19 @@ impl InvestmentVault {
                     __map.insert("enabled".to_string(), Value::Bool(true));
                     __map.insert(
                         "pendingRemovalTimestamp".to_string(),
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     );
                     Value::Struct(__map)
                 };
@@ -492,10 +635,19 @@ impl InvestmentVault {
                     if !(comparison::ne(
                         &cast::uint_to_address(&(market.clone()))?,
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -564,7 +716,19 @@ impl InvestmentVault {
                             &market.clone(),
                         ))
                         .get_field("validAt"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -620,189 +784,269 @@ impl InvestmentVault {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                {
-                    self._check_owner_40002(ctx)?
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    {
+                        self._check_owner_40002(ctx)?
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                let mut pending: Value = mapping::value_mapping_get(
-                                    &self.pending_market_addition.clone(),
-                                    &market.clone(),
-                                );
-                                if !(comparison::ne(
-                                    &(pending.clone()).get_field("validAt"),
-                                    &Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
-                                ))
-                                .is_true()
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                                 {
-                                    return Err(Revert::error(
-                                        Value::String("No pending addition".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
-                                if !(comparison::ge(
-                                    &ctx.block_timestamp(),
-                                    &(pending.clone()).get_field("validAt"),
-                                    false,
-                                ))
-                                .is_true()
-                                {
-                                    return Err(Revert::error(
-                                        Value::String("Delay not elapsed".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
-                                {
-                                    let __val = {
-                                        let mut __map = IndexMap::new();
-                                        __map.insert(
-                                            "cap".to_string(),
-                                            (pending.clone()).get_field("value"),
-                                        );
-                                        __map.insert("enabled".to_string(), Value::Bool(true));
-                                        __map.insert(
-                                            "pendingRemovalTimestamp".to_string(),
-                                            Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                            ),
-                                        );
-                                        Value::Struct(__map)
-                                    };
-                                    mapping::value_mapping_set(
-                                        &mut self.market_info,
+                                    let mut pending: Value = mapping::value_mapping_get(
+                                        &self.pending_market_addition.clone(),
                                         &market.clone(),
-                                        __val.clone(),
                                     );
-                                };
-                                let mut len: Value = match &self.markets.clone() {
-                                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                                    Value::String(s) => Value::uint(256, U256::from(s.len())),
-                                    Value::Uint { val, .. } if !val.is_zero() => {
-                                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                                    }
-                                    _ => Value::uint(256, U256::ZERO),
-                                };
-                                if !(Value::Bool(
-                                    (comparison::gt(
-                                        &len.clone(),
-                                        &Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        ),
+                                    if !(comparison::ne(
+                                        &(pending.clone()).get_field("validAt"),
+                                        &Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        }),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("No pending addition".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    if !(comparison::ge(
+                                        &ctx.block_timestamp(),
+                                        &(pending.clone()).get_field("validAt"),
                                         false,
                                     ))
                                     .is_true()
-                                        && (comparison::eq(
-                                            &cast::uint_to_address(
-                                                &(array::value_array_get(
-                                                    &self.markets.clone(),
-                                                    &{
-                                                        let __l = len.clone();
-                                                        let __r = Value::uint(
-                                                            256u16,
-                                                            U256::from_str_radix("1", 10)
-                                                                .unwrap_or(U256::ZERO),
-                                                        );
-                                                        arithmetic::sub(
-                                                            ctx, &__l, &__r, 256u16, false,
-                                                        )?
-                                                    },
-                                                    &mut ctx.mem,
-                                                )?),
-                                            )?,
-                                            &cast::uint_to_address(&(self.idle_market.clone()))?,
-                                        ))
-                                        .is_true(),
-                                ))
-                                .is_true()
-                                {
-                                    return Err(Revert::error(
-                                        Value::String("IdleMarket not last".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
-                                {
-                                    let _ =
-                                        array::value_array_push(&mut self.markets, market.clone());
-                                    array::sync_push_to_storage(
-                                        ctx,
-                                        &self.markets.clone(),
-                                        U256::from(9),
-                                    )?;
-                                    Value::Default
-                                };
-                                {
-                                    let __val = market.clone();
-                                    array::value_array_set(
-                                        &mut self.markets,
-                                        &{
-                                            let __l = len.clone();
-                                            let __r = Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                            );
-                                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                        },
-                                        __val.clone(),
-                                        &mut ctx.mem,
-                                    )?;
-                                };
-                                {
-                                    let __val = cast::uint_to_address(&(self.idle_market.clone()))?;
-                                    array::value_array_set(
-                                        &mut self.markets,
-                                        &len.clone(),
-                                        __val.clone(),
-                                        &mut ctx.mem,
-                                    )?;
-                                };
-                                {
-                                    let __arg_0 = { self.asset_41252(ctx)? };
-                                    let __arg_1 = cast::uint_to_address(&(market.clone()))?;
-                                    let __arg_2 = Value::uint(256, U256::MAX);
-                                    SafeERC20::force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
-                                };
-                                {
                                     {
-                                        let __val = Value::Default;
+                                        return Err(Revert::error(
+                                            Value::String("Delay not elapsed".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    {
+                                        let __val = {
+                                            let mut __map = IndexMap::new();
+                                            __map.insert(
+                                                "cap".to_string(),
+                                                (pending.clone()).get_field("value"),
+                                            );
+                                            __map.insert("enabled".to_string(), Value::Bool(true));
+                                            __map.insert(
+                                                "pendingRemovalTimestamp".to_string(),
+                                                Value::int(256u16, {
+                                                    let __s: &str = "0";
+                                                    if __s.starts_with('-') {
+                                                        let __abs =
+                                                            U256::from_str_radix(&__s[1..], 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(
+                                                            U256::ZERO.wrapping_sub(__abs),
+                                                        )
+                                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                                        I256::try_from(__v).unwrap()
+                                                    } else {
+                                                        let __u = U256::from_str_radix(__s, 10)
+                                                            .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(__u)
+                                                    }
+                                                }),
+                                            );
+                                            Value::Struct(__map)
+                                        };
                                         mapping::value_mapping_set(
-                                            &mut self.pending_market_addition,
+                                            &mut self.market_info,
                                             &market.clone(),
                                             __val.clone(),
                                         );
                                     };
-                                    Value::Default
-                                };
-                                {
-                                    let __emit_arg_0 = market.clone();
-                                    let __emit_arg_1 = (pending.clone()).get_field("value");
-                                    self.emit_market_addition_accepted_64302(
-                                        ctx,
-                                        &__emit_arg_0,
-                                        &__emit_arg_1,
-                                    )?;
+                                    let mut len: Value = match &self.markets.clone() {
+                                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                                        Value::String(s) => Value::uint(256, U256::from(s.len())),
+                                        Value::Uint { val, .. } if !val.is_zero() => {
+                                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
+                                        }
+                                        _ => Value::uint(256, U256::ZERO),
+                                    };
+                                    if !(Value::Bool(
+                                        (comparison::gt(
+                                            &len.clone(),
+                                            &Value::int(256u16, {
+                                                let __s: &str = "0";
+                                                if __s.starts_with('-') {
+                                                    let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                                    I256::try_from(__v).unwrap()
+                                                } else {
+                                                    let __u = U256::from_str_radix(__s, 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(__u)
+                                                }
+                                            }),
+                                            false,
+                                        ))
+                                        .is_true()
+                                            && (comparison::eq(
+                                                &cast::uint_to_address(
+                                                    &(array::value_array_get(
+                                                        &self.markets.clone(),
+                                                        &{
+                                                            let __l = len.clone();
+                                                            let __r = Value::int(256u16, {
+                                                                let __s: &str = "1";
+                                                                if __s.starts_with('-') {
+                                                                    let __abs =
+                                                                        U256::from_str_radix(
+                                                                            &__s[1..],
+                                                                            10,
+                                                                        )
+                                                                        .unwrap_or(U256::ZERO);
+                                                                    I256::from_raw(
+                                                                        U256::ZERO
+                                                                            .wrapping_sub(__abs),
+                                                                    )
+                                                                } else if let Ok(__v) =
+                                                                    __s.parse::<i128>()
+                                                                {
+                                                                    I256::try_from(__v).unwrap()
+                                                                } else {
+                                                                    let __u = U256::from_str_radix(
+                                                                        __s, 10,
+                                                                    )
+                                                                    .unwrap_or(U256::ZERO);
+                                                                    I256::from_raw(__u)
+                                                                }
+                                                            });
+                                                            arithmetic::sub(
+                                                                ctx, &__l, &__r, 256u16, false,
+                                                            )?
+                                                        },
+                                                        &mut ctx.mem,
+                                                    )?),
+                                                )?,
+                                                &cast::uint_to_address(
+                                                    &(self.idle_market.clone()),
+                                                )?,
+                                            ))
+                                            .is_true(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("IdleMarket not last".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                    {
+                                        let _ = array::value_array_push(
+                                            &mut self.markets,
+                                            market.clone(),
+                                        );
+                                        array::sync_push_to_storage(
+                                            ctx,
+                                            &self.markets.clone(),
+                                            U256::from(9),
+                                        )?;
+                                        Value::Default
+                                    };
+                                    {
+                                        let __val = market.clone();
+                                        array::value_array_set(
+                                            &mut self.markets,
+                                            &{
+                                                let __l = len.clone();
+                                                let __r = Value::int(256u16, {
+                                                    let __s: &str = "1";
+                                                    if __s.starts_with('-') {
+                                                        let __abs =
+                                                            U256::from_str_radix(&__s[1..], 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(
+                                                            U256::ZERO.wrapping_sub(__abs),
+                                                        )
+                                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                                        I256::try_from(__v).unwrap()
+                                                    } else {
+                                                        let __u = U256::from_str_radix(__s, 10)
+                                                            .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(__u)
+                                                    }
+                                                });
+                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                            },
+                                            __val.clone(),
+                                            &mut ctx.mem,
+                                        )?;
+                                    };
+                                    {
+                                        let __val =
+                                            cast::uint_to_address(&(self.idle_market.clone()))?;
+                                        array::value_array_set(
+                                            &mut self.markets,
+                                            &len.clone(),
+                                            __val.clone(),
+                                            &mut ctx.mem,
+                                        )?;
+                                    };
+                                    {
+                                        let __arg_0 = { self.asset_41252(ctx)? };
+                                        let __arg_1 = cast::uint_to_address(&(market.clone()))?;
+                                        let __arg_2 = Value::uint(256, U256::MAX);
+                                        SafeERC20::force_approve_42065(
+                                            ctx, __arg_0, __arg_1, __arg_2,
+                                        )?
+                                    };
+                                    {
+                                        {
+                                            let __val = Value::Default;
+                                            mapping::value_mapping_set(
+                                                &mut self.pending_market_addition,
+                                                &market.clone(),
+                                                __val.clone(),
+                                            );
+                                        };
+                                        Value::Default
+                                    };
+                                    {
+                                        let __emit_arg_0 = market.clone();
+                                        let __emit_arg_1 = (pending.clone()).get_field("value");
+                                        self.emit_market_addition_accepted_64302(
+                                            ctx,
+                                            &__emit_arg_0,
+                                            &__emit_arg_1,
+                                        )?;
+                                    }
                                 }
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -844,7 +1088,19 @@ impl InvestmentVault {
                     if !(comparison::eq(
                         &(mapping::value_mapping_get(&self.market_info.clone(), &market.clone()))
                             .get_field("cap"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -855,7 +1111,19 @@ impl InvestmentVault {
                     if !(comparison::eq(
                         &(mapping::value_mapping_get(&self.market_info.clone(), &market.clone()))
                             .get_field("pendingRemovalTimestamp"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -912,7 +1180,19 @@ impl InvestmentVault {
                             .get_field("pendingRemovalTimestamp");
                     if !(comparison::ne(
                         &removalTime.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -954,7 +1234,19 @@ impl InvestmentVault {
                     };
                     if !(comparison::eq(
                         &market_balance.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -973,7 +1265,19 @@ impl InvestmentVault {
                     };
                     if !(comparison::gt(
                         &len.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "1";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                         false,
                     ))
                     .is_true()
@@ -988,10 +1292,20 @@ impl InvestmentVault {
                                 &self.markets.clone(),
                                 &{
                                     let __l = len.clone();
-                                    let __r = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                    );
+                                    let __r = Value::int(256u16, {
+                                        let __s: &str = "1";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    });
                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                 },
                                 &mut ctx.mem,
@@ -1006,20 +1320,39 @@ impl InvestmentVault {
                         ));
                     };
                     {
-                        let mut i: Value = Value::uint(
-                            256u16,
-                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                        );
+                        let mut i: Value = Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(
                                     &i.clone(),
                                     &{
                                         let __l = len.clone();
-                                        let __r = Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                        );
+                                        let __r = Value::int(256u16, {
+                                            let __s: &str = "1";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
                                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                     },
                                     false,
@@ -1045,11 +1378,24 @@ impl InvestmentVault {
                                                 &self.markets.clone(),
                                                 &{
                                                     let __l = len.clone();
-                                                    let __r = Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("2", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    );
+                                                    let __r = Value::int(256u16, {
+                                                        let __s: &str = "2";
+                                                        if __s.starts_with('-') {
+                                                            let __abs =
+                                                                U256::from_str_radix(&__s[1..], 10)
+                                                                    .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(
+                                                                U256::ZERO.wrapping_sub(__abs),
+                                                            )
+                                                        } else if let Ok(__v) = __s.parse::<i128>()
+                                                        {
+                                                            I256::try_from(__v).unwrap()
+                                                        } else {
+                                                            let __u = U256::from_str_radix(__s, 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(__u)
+                                                        }
+                                                    });
                                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                                 },
                                                 &mut ctx.mem,
@@ -1066,11 +1412,24 @@ impl InvestmentVault {
                                                 &self.markets.clone(),
                                                 &{
                                                     let __l = len.clone();
-                                                    let __r = Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("1", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    );
+                                                    let __r = Value::int(256u16, {
+                                                        let __s: &str = "1";
+                                                        if __s.starts_with('-') {
+                                                            let __abs =
+                                                                U256::from_str_radix(&__s[1..], 10)
+                                                                    .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(
+                                                                U256::ZERO.wrapping_sub(__abs),
+                                                            )
+                                                        } else if let Ok(__v) = __s.parse::<i128>()
+                                                        {
+                                                            I256::try_from(__v).unwrap()
+                                                        } else {
+                                                            let __u = U256::from_str_radix(__s, 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(__u)
+                                                        }
+                                                    });
                                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                                 },
                                                 &mut ctx.mem,
@@ -1079,11 +1438,24 @@ impl InvestmentVault {
                                                 &mut self.markets,
                                                 &{
                                                     let __l = len.clone();
-                                                    let __r = Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("2", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    );
+                                                    let __r = Value::int(256u16, {
+                                                        let __s: &str = "2";
+                                                        if __s.starts_with('-') {
+                                                            let __abs =
+                                                                U256::from_str_radix(&__s[1..], 10)
+                                                                    .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(
+                                                                U256::ZERO.wrapping_sub(__abs),
+                                                            )
+                                                        } else if let Ok(__v) = __s.parse::<i128>()
+                                                        {
+                                                            I256::try_from(__v).unwrap()
+                                                        } else {
+                                                            let __u = U256::from_str_radix(__s, 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                            I256::from_raw(__u)
+                                                        }
+                                                    });
                                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                                 },
                                                 __val.clone(),
@@ -1116,10 +1488,19 @@ impl InvestmentVault {
                     {
                         let __arg_0 = { self.asset_41252(ctx)? };
                         let __arg_1 = cast::uint_to_address(&(market.clone()))?;
-                        let __arg_2 = Value::uint(
-                            256u16,
-                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __arg_2 = Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         SafeERC20::force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                     {
@@ -1172,7 +1553,19 @@ impl InvestmentVault {
                             &market.clone(),
                         ))
                         .get_field("validAt"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -1238,7 +1631,19 @@ impl InvestmentVault {
                     );
                     if !(comparison::ne(
                         &(pending.clone()).get_field("validAt"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -1322,7 +1727,19 @@ impl InvestmentVault {
                     };
                     if !(comparison::eq(
                         &(self.pending_delay.clone()).get_field("validAt"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -1368,7 +1785,19 @@ impl InvestmentVault {
                 {
                     if !(comparison::ne(
                         &(self.pending_delay.clone()).get_field("validAt"),
-                        &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        &Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ))
                     .is_true()
                     {
@@ -1412,259 +1841,124 @@ impl InvestmentVault {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                {
-                    self._check_owner_40002(ctx)?
-                };
-                {
+                #[allow(unreachable_code)]
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_1: {
+                    {
+                        self._check_owner_40002(ctx)?
+                    };
                     {
                         {
-                            self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
-                        };
-                        #[allow(unreachable_code)]
-                        let __mod_result: Option<EngineResult<_>> = '__mod_body: {
                             {
-                                let mut totalWithdrawn: Value = Value::uint(256u16, U256::ZERO);
-                                let mut totalDeposited: Value = Value::uint(256u16, U256::ZERO);
+                                self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
+                            };
+                            #[allow(unreachable_code)]
+                            let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                                 {
-                                    let mut i: Value = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    '__for_loop_0: loop {
-                                        if !({
-                                            let __c = comparison::lt(
-                                                &i.clone(),
-                                                &match &allocations.clone() {
-                                                    Value::Array(a) => {
-                                                        Value::uint(256, U256::from(a.len()))
-                                                    }
-                                                    Value::Bytes(b) => {
-                                                        Value::uint(256, U256::from(b.len()))
-                                                    }
-                                                    Value::String(s) => {
-                                                        Value::uint(256, U256::from(s.len()))
-                                                    }
-                                                    Value::Uint { val, .. } if !val.is_zero() => {
-                                                        Value::uint(
-                                                            256,
-                                                            yul_ops::mload(&mut ctx.mem, *val),
-                                                        )
-                                                    }
-                                                    _ => Value::uint(256, U256::ZERO),
-                                                },
-                                                false,
-                                            );
-                                            __c.is_true()
-                                        }) {
-                                            break;
-                                        }
-                                        '__for_body_0: {
-                                            {
-                                                let mut alloc: Value = array::value_array_get(
-                                                    &allocations.clone(),
+                                    let mut totalWithdrawn: Value = Value::uint(256u16, U256::ZERO);
+                                    let mut totalDeposited: Value = Value::uint(256u16, U256::ZERO);
+                                    {
+                                        let mut i: Value = Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
+                                        '__for_loop_0: loop {
+                                            if !({
+                                                let __c = comparison::lt(
                                                     &i.clone(),
-                                                    &mut ctx.mem,
-                                                )?;
-                                                let __tup_89 = {
-                                                    let __arg_0 =
-                                                        (alloc.clone()).get_field("market");
-                                                    self.market_balance_57522(ctx, __arg_0)?
-                                                };
-                                                let mut currentAssets = __tup_89.tuple_get(0usize);
-                                                if (comparison::eq(
-                                                    &(alloc.clone()).get_field("assets"),
-                                                    &Value::uint(256, U256::MAX),
-                                                ))
-                                                .is_true()
-                                                {
-                                                    let mut toDeposit: Value = {
-                                                        let __l = totalWithdrawn.clone();
-                                                        let __r = totalDeposited.clone();
-                                                        arithmetic::sub(
-                                                            ctx, &__l, &__r, 256u16, false,
-                                                        )?
-                                                    };
-                                                    if (comparison::gt(
-                                                        &toDeposit.clone(),
-                                                        &Value::uint(
-                                                            256u16,
-                                                            U256::from_str_radix("0", 10)
-                                                                .unwrap_or(U256::ZERO),
-                                                        ),
-                                                        false,
-                                                    ))
-                                                    .is_true()
-                                                    {
-                                                        let mut info: Value =
-                                                            mapping::value_mapping_get(
-                                                                &self.market_info.clone(),
-                                                                &(alloc.clone())
-                                                                    .get_field("market"),
-                                                            );
-                                                        if !(comparison::le(
-                                                            &{
-                                                                let __l = currentAssets.clone();
-                                                                let __r = toDeposit.clone();
-                                                                arithmetic::add(
-                                                                    ctx, &__l, &__r, 256u16, false,
-                                                                )?
-                                                            },
-                                                            &(info.clone()).get_field("cap"),
-                                                            false,
-                                                        ))
-                                                        .is_true()
-                                                        {
-                                                            return Err(Revert::error(
-                                                                Value::String(
-                                                                    "Cap exceeded".to_string(),
-                                                                )
-                                                                .to_string_val(),
-                                                            ));
-                                                        };
-                                                        {
-                                                            let __target = ((alloc.clone())
-                                                                .get_field("market"))
-                                                            .to_address();
-                                                            let __calldata =
-                                                                abi::abi_encode_with_selector(
-                                                                    abi::function_selector(
-                                                                        "deposit(uint256,address)",
-                                                                    ),
-                                                                    &[
-                                                                        toDeposit.clone(),
-                                                                        cast::uint_to_address(
-                                                                            &(Value::Address(
-                                                                                ctx.this,
-                                                                            )),
-                                                                        )?,
-                                                                    ],
-                                                                );
-                                                            let __result = calls::external_call(
-                                                                ctx,
-                                                                calls::CallKind::Call,
-                                                                __target,
-                                                                U256::ZERO,
-                                                                __calldata,
-                                                            )?;
-                                                            if !__result.success {
-                                                                return Err(Revert::raw(
-                                                                    __result.return_data,
-                                                                ));
-                                                            }
-                                                            {
-                                                                let __types =
-                                                                    vec![abi::parse_abi_type(
-                                                                        "uint256",
-                                                                    )
-                                                                    .unwrap_or(abi::AbiType::Uint(
-                                                                        256,
-                                                                    ))];
-                                                                let __vals = abi::abi_decode(
-                                                                    &__result.return_data,
-                                                                    &__types,
-                                                                )
-                                                                .unwrap_or_default();
-                                                                __vals
-                                                                    .into_iter()
-                                                                    .next()
-                                                                    .unwrap_or(Value::Default)
-                                                            }
-                                                        };
-                                                        totalDeposited = {
-                                                            let __lhs = totalDeposited.clone();
-                                                            let __rhs = toDeposit.clone();
-                                                            arithmetic::add(
-                                                                ctx, &__lhs, &__rhs, 256u16, false,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __emit_arg_0 =
-                                                                (alloc.clone()).get_field("market");
-                                                            let __emit_arg_1 = toDeposit.clone();
-                                                            self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                    &match &allocations.clone() {
+                                                        Value::Array(a) => {
+                                                            Value::uint(256, U256::from(a.len()))
                                                         }
-                                                    }
-                                                } else {
-                                                    if (comparison::gt(
-                                                        &currentAssets.clone(),
+                                                        Value::Bytes(b) => {
+                                                            Value::uint(256, U256::from(b.len()))
+                                                        }
+                                                        Value::String(s) => {
+                                                            Value::uint(256, U256::from(s.len()))
+                                                        }
+                                                        Value::Uint { val, .. }
+                                                            if !val.is_zero() =>
+                                                        {
+                                                            Value::uint(
+                                                                256,
+                                                                yul_ops::mload(&mut ctx.mem, *val),
+                                                            )
+                                                        }
+                                                        _ => Value::uint(256, U256::ZERO),
+                                                    },
+                                                    false,
+                                                );
+                                                __c.is_true()
+                                            }) {
+                                                break;
+                                            }
+                                            '__for_body_0: {
+                                                {
+                                                    let mut alloc: Value = array::value_array_get(
+                                                        &allocations.clone(),
+                                                        &i.clone(),
+                                                        &mut ctx.mem,
+                                                    )?;
+                                                    let __tup_130 = {
+                                                        let __arg_0 =
+                                                            (alloc.clone()).get_field("market");
+                                                        self.market_balance_57522(ctx, __arg_0)?
+                                                    };
+                                                    let mut currentAssets =
+                                                        __tup_130.tuple_get(0usize);
+                                                    if (comparison::eq(
                                                         &(alloc.clone()).get_field("assets"),
-                                                        false,
+                                                        &Value::uint(256, U256::MAX),
                                                     ))
                                                     .is_true()
                                                     {
-                                                        let mut toWithdraw: Value = {
-                                                            let __l = currentAssets.clone();
-                                                            let __r =
-                                                                (alloc.clone()).get_field("assets");
+                                                        let mut toDeposit: Value = {
+                                                            let __l = totalWithdrawn.clone();
+                                                            let __r = totalDeposited.clone();
                                                             arithmetic::sub(
                                                                 ctx, &__l, &__r, 256u16, false,
                                                             )?
                                                         };
-                                                        {
-                                                            let __target = ((alloc.clone())
-                                                                .get_field("market"))
-                                                            .to_address();
-                                                            let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("withdraw(uint256,address,address)") , & [toWithdraw . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ? , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
-                                                            let __result = calls::external_call(
-                                                                ctx,
-                                                                calls::CallKind::Call,
-                                                                __target,
-                                                                U256::ZERO,
-                                                                __calldata,
-                                                            )?;
-                                                            if !__result.success {
-                                                                return Err(Revert::raw(
-                                                                    __result.return_data,
-                                                                ));
-                                                            }
-                                                            {
-                                                                let __types =
-                                                                    vec![abi::parse_abi_type(
-                                                                        "uint256",
-                                                                    )
-                                                                    .unwrap_or(abi::AbiType::Uint(
-                                                                        256,
-                                                                    ))];
-                                                                let __vals = abi::abi_decode(
-                                                                    &__result.return_data,
-                                                                    &__types,
-                                                                )
-                                                                .unwrap_or_default();
-                                                                __vals
-                                                                    .into_iter()
-                                                                    .next()
-                                                                    .unwrap_or(Value::Default)
-                                                            }
-                                                        };
-                                                        totalWithdrawn = {
-                                                            let __lhs = totalWithdrawn.clone();
-                                                            let __rhs = toWithdraw.clone();
-                                                            arithmetic::add(
-                                                                ctx, &__lhs, &__rhs, 256u16, false,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __emit_arg_0 =
-                                                                (alloc.clone()).get_field("market");
-                                                            let __emit_arg_1 = toWithdraw.clone();
-                                                            self . emit_market_reallocated_withdraw_64354 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
-                                                        }
-                                                    } else {
                                                         if (comparison::gt(
-                                                            &(alloc.clone()).get_field("assets"),
-                                                            &currentAssets.clone(),
+                                                            &toDeposit.clone(),
+                                                            &Value::int(256u16, {
+                                                                let __s: &str = "0";
+                                                                if __s.starts_with('-') {
+                                                                    let __abs =
+                                                                        U256::from_str_radix(
+                                                                            &__s[1..],
+                                                                            10,
+                                                                        )
+                                                                        .unwrap_or(U256::ZERO);
+                                                                    I256::from_raw(
+                                                                        U256::ZERO
+                                                                            .wrapping_sub(__abs),
+                                                                    )
+                                                                } else if let Ok(__v) =
+                                                                    __s.parse::<i128>()
+                                                                {
+                                                                    I256::try_from(__v).unwrap()
+                                                                } else {
+                                                                    let __u = U256::from_str_radix(
+                                                                        __s, 10,
+                                                                    )
+                                                                    .unwrap_or(U256::ZERO);
+                                                                    I256::from_raw(__u)
+                                                                }
+                                                            }),
                                                             false,
                                                         ))
                                                         .is_true()
                                                         {
-                                                            let mut toDeposit: Value = {
-                                                                let __l = (alloc.clone())
-                                                                    .get_field("assets");
-                                                                let __r = currentAssets.clone();
-                                                                arithmetic::sub(
-                                                                    ctx, &__l, &__r, 256u16, false,
-                                                                )?
-                                                            };
                                                             let mut info: Value =
                                                                 mapping::value_mapping_get(
                                                                     &self.market_info.clone(),
@@ -1672,8 +1966,14 @@ impl InvestmentVault {
                                                                         .get_field("market"),
                                                                 );
                                                             if !(comparison::le(
-                                                                &(alloc.clone())
-                                                                    .get_field("assets"),
+                                                                &{
+                                                                    let __l = currentAssets.clone();
+                                                                    let __r = toDeposit.clone();
+                                                                    arithmetic::add(
+                                                                        ctx, &__l, &__r, 256u16,
+                                                                        false,
+                                                                    )?
+                                                                },
                                                                 &(info.clone()).get_field("cap"),
                                                                 false,
                                                             ))
@@ -1739,41 +2039,218 @@ impl InvestmentVault {
                                                                 self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
                                                             }
                                                         }
+                                                    } else {
+                                                        if (comparison::gt(
+                                                            &currentAssets.clone(),
+                                                            &(alloc.clone()).get_field("assets"),
+                                                            false,
+                                                        ))
+                                                        .is_true()
+                                                        {
+                                                            let mut toWithdraw: Value = {
+                                                                let __l = currentAssets.clone();
+                                                                let __r = (alloc.clone())
+                                                                    .get_field("assets");
+                                                                arithmetic::sub(
+                                                                    ctx, &__l, &__r, 256u16, false,
+                                                                )?
+                                                            };
+                                                            {
+                                                                let __target = ((alloc.clone())
+                                                                    .get_field("market"))
+                                                                .to_address();
+                                                                let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("withdraw(uint256,address,address)") , & [toWithdraw . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ? , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
+                                                                let __result =
+                                                                    calls::external_call(
+                                                                        ctx,
+                                                                        calls::CallKind::Call,
+                                                                        __target,
+                                                                        U256::ZERO,
+                                                                        __calldata,
+                                                                    )?;
+                                                                if !__result.success {
+                                                                    return Err(Revert::raw(
+                                                                        __result.return_data,
+                                                                    ));
+                                                                }
+                                                                {
+                                                                    let __types =
+                                                                        vec![abi::parse_abi_type(
+                                                                            "uint256",
+                                                                        )
+                                                                        .unwrap_or(
+                                                                            abi::AbiType::Uint(256),
+                                                                        )];
+                                                                    let __vals = abi::abi_decode(
+                                                                        &__result.return_data,
+                                                                        &__types,
+                                                                    )
+                                                                    .unwrap_or_default();
+                                                                    __vals
+                                                                        .into_iter()
+                                                                        .next()
+                                                                        .unwrap_or(Value::Default)
+                                                                }
+                                                            };
+                                                            totalWithdrawn = {
+                                                                let __lhs = totalWithdrawn.clone();
+                                                                let __rhs = toWithdraw.clone();
+                                                                arithmetic::add(
+                                                                    ctx, &__lhs, &__rhs, 256u16,
+                                                                    false,
+                                                                )?
+                                                            };
+                                                            {
+                                                                let __emit_arg_0 = (alloc.clone())
+                                                                    .get_field("market");
+                                                                let __emit_arg_1 =
+                                                                    toWithdraw.clone();
+                                                                self . emit_market_reallocated_withdraw_64354 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                            }
+                                                        } else {
+                                                            if (comparison::gt(
+                                                                &(alloc.clone())
+                                                                    .get_field("assets"),
+                                                                &currentAssets.clone(),
+                                                                false,
+                                                            ))
+                                                            .is_true()
+                                                            {
+                                                                let mut toDeposit: Value = {
+                                                                    let __l = (alloc.clone())
+                                                                        .get_field("assets");
+                                                                    let __r = currentAssets.clone();
+                                                                    arithmetic::sub(
+                                                                        ctx, &__l, &__r, 256u16,
+                                                                        false,
+                                                                    )?
+                                                                };
+                                                                let mut info: Value =
+                                                                    mapping::value_mapping_get(
+                                                                        &self.market_info.clone(),
+                                                                        &(alloc.clone())
+                                                                            .get_field("market"),
+                                                                    );
+                                                                if !(comparison::le(
+                                                                    &(alloc.clone())
+                                                                        .get_field("assets"),
+                                                                    &(info.clone())
+                                                                        .get_field("cap"),
+                                                                    false,
+                                                                ))
+                                                                .is_true()
+                                                                {
+                                                                    return Err(Revert::error(
+                                                                        Value::String(
+                                                                            "Cap exceeded"
+                                                                                .to_string(),
+                                                                        )
+                                                                        .to_string_val(),
+                                                                    ));
+                                                                };
+                                                                {
+                                                                    let __target = ((alloc
+                                                                        .clone())
+                                                                    .get_field("market"))
+                                                                    .to_address();
+                                                                    let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("deposit(uint256,address)") , & [toDeposit . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
+                                                                    let __result =
+                                                                        calls::external_call(
+                                                                            ctx,
+                                                                            calls::CallKind::Call,
+                                                                            __target,
+                                                                            U256::ZERO,
+                                                                            __calldata,
+                                                                        )?;
+                                                                    if !__result.success {
+                                                                        return Err(Revert::raw(
+                                                                            __result.return_data,
+                                                                        ));
+                                                                    }
+                                                                    {
+                                                                        let __types = vec![
+                                                                            abi::parse_abi_type(
+                                                                                "uint256",
+                                                                            )
+                                                                            .unwrap_or(
+                                                                                abi::AbiType::Uint(
+                                                                                    256,
+                                                                                ),
+                                                                            ),
+                                                                        ];
+                                                                        let __vals =
+                                                                            abi::abi_decode(
+                                                                                &__result
+                                                                                    .return_data,
+                                                                                &__types,
+                                                                            )
+                                                                            .unwrap_or_default();
+                                                                        __vals
+                                                                            .into_iter()
+                                                                            .next()
+                                                                            .unwrap_or(
+                                                                                Value::Default,
+                                                                            )
+                                                                    }
+                                                                };
+                                                                totalDeposited = {
+                                                                    let __lhs =
+                                                                        totalDeposited.clone();
+                                                                    let __rhs = toDeposit.clone();
+                                                                    arithmetic::add(
+                                                                        ctx, &__lhs, &__rhs,
+                                                                        256u16, false,
+                                                                    )?
+                                                                };
+                                                                {
+                                                                    let __emit_arg_0 = (alloc
+                                                                        .clone())
+                                                                    .get_field("market");
+                                                                    let __emit_arg_1 =
+                                                                        toDeposit.clone();
+                                                                    self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
+                                            {
+                                                let __old_val = i.clone();
+                                                let __new_val = arithmetic::increment(
+                                                    ctx, &__old_val, 256u16, false,
+                                                )?;
+                                                i = __new_val;
+                                                __old_val
+                                            };
                                         }
-                                        {
-                                            let __old_val = i.clone();
-                                            let __new_val = arithmetic::increment(
-                                                ctx, &__old_val, 256u16, false,
-                                            )?;
-                                            i = __new_val;
-                                            __old_val
-                                        };
                                     }
+                                    if !(comparison::eq(
+                                        &totalWithdrawn.clone(),
+                                        &totalDeposited.clone(),
+                                    ))
+                                    .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Inconsistent reallocation".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
                                 }
-                                if !(comparison::eq(
-                                    &totalWithdrawn.clone(),
-                                    &totalDeposited.clone(),
-                                ))
-                                .is_true()
-                                {
-                                    return Err(Revert::error(
-                                        Value::String("Inconsistent reallocation".to_string())
-                                            .to_string_val(),
-                                    ));
-                                };
+                                None
+                            };
+                            {
+                                self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
+                            };
+                            if let Some(__rv) = __mod_result {
+                                break '__mod_body_1 Some(__rv);
                             }
-                            None
-                        };
-                        {
-                            self.__ReentrancyGuard__non_reentrant_after_44962(ctx)?
-                        };
-                        if let Some(__rv) = __mod_result {
-                            return __rv;
                         }
                     }
+                    None
+                };
+                if let Some(__rv) = __mod_result {
+                    return __rv;
                 }
             }
         }
@@ -1859,7 +2336,7 @@ impl InvestmentVault {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         shares =
                             self.__ERC4626_deposit_41468(ctx, assets.clone(), receiver.clone())?;
@@ -1897,7 +2374,7 @@ impl InvestmentVault {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         assets =
                             self.__ERC4626_mint_41512(ctx, shares.clone(), receiver.clone())?;
@@ -1936,7 +2413,7 @@ impl InvestmentVault {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         shares = self.preview_withdraw_41408(ctx, assets.clone())?;
                         {
@@ -1982,7 +2459,7 @@ impl InvestmentVault {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         assets = self.preview_redeem_41424(ctx, shares.clone())?;
                         {
@@ -2074,8 +2551,18 @@ impl InvestmentVault {
         {
             let mut remaining: Value = assets.clone();
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
@@ -2111,10 +2598,20 @@ impl InvestmentVault {
                                     .is_true()
                                     || (comparison::eq(
                                         &(info.clone()).get_field("cap"),
-                                        &Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        ),
+                                        &Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        }),
                                     ))
                                     .is_true(),
                             ))
@@ -2122,11 +2619,11 @@ impl InvestmentVault {
                             {
                                 break '__for_body_0;
                             }
-                            let __tup_90 = {
+                            let __tup_131 = {
                                 let __arg_0 = market.clone();
                                 self.market_balance_57522(ctx, __arg_0)?
                             };
-                            let mut currentAssets = __tup_90.tuple_get(0usize);
+                            let mut currentAssets = __tup_131.tuple_get(0usize);
                             let mut availableCap: Value = if (comparison::gt(
                                 &(info.clone()).get_field("cap"),
                                 &currentAssets.clone(),
@@ -2140,10 +2637,20 @@ impl InvestmentVault {
                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                 }
                             } else {
-                                Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )
+                                Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })
                             };
                             let mut toDeposit: Value = if (comparison::lt(
                                 &availableCap.clone(),
@@ -2190,10 +2697,20 @@ impl InvestmentVault {
                             };
                             if (comparison::eq(
                                 &remaining.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                             ))
                             .is_true()
                             {
@@ -2211,7 +2728,18 @@ impl InvestmentVault {
             }
             if !(comparison::eq(
                 &remaining.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -2248,10 +2776,19 @@ impl InvestmentVault {
                     if !({
                         let __c = comparison::gt(
                             &i.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             false,
                         );
                         __c.is_true()
@@ -2264,10 +2801,20 @@ impl InvestmentVault {
                                 &self.markets.clone(),
                                 &{
                                     let __l = i.clone();
-                                    let __r = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                    );
+                                    let __r = Value::int(256u16, {
+                                        let __s: &str = "1";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    });
                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                 },
                                 &mut ctx.mem,
@@ -2306,10 +2853,20 @@ impl InvestmentVault {
                                 };
                             if (comparison::gt(
                                 &toWithdraw.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true()
@@ -2359,10 +2916,20 @@ impl InvestmentVault {
                             }
                             if (comparison::eq(
                                 &remaining.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                             ))
                             .is_true()
                             {
@@ -2380,7 +2947,18 @@ impl InvestmentVault {
             }
             if !(comparison::eq(
                 &remaining.clone(),
-                &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                &Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }),
             ))
             .is_true()
             {
@@ -2798,10 +3376,19 @@ impl InvestmentVault {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -2828,10 +3415,19 @@ impl InvestmentVault {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -2839,10 +3435,20 @@ impl InvestmentVault {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -2885,7 +3491,7 @@ impl InvestmentVault {
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_91 = {
+            let __tup_132 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -2898,8 +3504,8 @@ impl InvestmentVault {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_91.tuple_get(0usize);
-            let mut returnedDecimals = __tup_91.tuple_get(1usize);
+            let mut success = __tup_132.tuple_get(0usize);
+            let mut returnedDecimals = __tup_132.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -2910,10 +3516,20 @@ impl InvestmentVault {
                         (success.clone()).is_true()
                             && (comparison::ge(
                                 &{ LowLevelCall::return_data_size_44450(ctx)? },
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("32", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "32";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             ))
                             .is_true(),
@@ -2938,7 +3554,19 @@ impl InvestmentVault {
                 } else {
                     Value::Tuple(vec![
                         Value::Bool(false),
-                        Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
+                        Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        }),
                     ])
                 },
             );
@@ -3311,10 +3939,19 @@ impl InvestmentVault {
                 let __arg_1 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -3322,8 +3959,18 @@ impl InvestmentVault {
                 };
                 let __arg_2 = {
                     let __l = { self.total_assets_57696(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_3 = rounding.clone();
@@ -3347,17 +3994,36 @@ impl InvestmentVault {
                 let __arg_0 = shares.clone();
                 let __arg_1 = {
                     let __l = { self.total_assets_57696(ctx)? };
-                    let __r =
-                        Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
+                    let __r = Value::int(256u16, {
+                        let __s: &str = "1";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    });
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
                 let __arg_2 = {
                     let __l = { self.total_supply_40550(ctx)? };
                     let __r = {
-                        let __l = Value::uint(
-                            256u16,
-                            U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                        );
+                        let __l = Value::int(256u16, {
+                            let __s: &str = "10";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        });
                         let __r = { self._decimals_offset_41788(ctx)? };
                         arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                     };
@@ -3505,10 +4171,18 @@ impl InvestmentVault {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -3708,10 +4382,18 @@ impl InvestmentVault {
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "18";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
     }
     pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -3847,7 +4529,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3855,14 +4548,37 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3870,7 +4586,19 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
@@ -3898,7 +4626,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &from.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3936,7 +4675,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &to.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -3992,7 +4742,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -4000,13 +4761,36 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidReceiver",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_1 = account.clone();
                 let __arg_2 = value.clone();
@@ -4029,7 +4813,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &account.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -4037,14 +4832,37 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
                 let __arg_0 = account.clone();
                 let __arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __arg_2 = value.clone();
                 self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
@@ -4090,7 +4908,18 @@ impl InvestmentVault {
             if (comparison::eq(
                 &owner.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -4098,14 +4927,37 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidApprover",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             if (comparison::eq(
                 &spender.clone(),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -4113,18 +4965,30 @@ impl InvestmentVault {
                 return Err(abi::encode_custom_error(
                     "ERC20InvalidSpender",
                     &[cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?],
                 ));
             }
             {
-                let __k0_92 = owner.clone();
-                let __k1_93 = spender.clone();
-                let mut __t0_94 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_92);
+                let __k0_133 = owner.clone();
+                let __k1_134 = spender.clone();
+                let mut __t0_135 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_133);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_94, &__k1_93, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_92, __t0_94);
+                mapping::value_mapping_set(&mut __t0_135, &__k1_134, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_133, __t0_135);
             };
             if (emitEvent.clone()).is_true() {
                 {
@@ -4275,10 +5139,18 @@ impl InvestmentVault {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -4585,7 +5457,7 @@ impl InvestmentVault {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

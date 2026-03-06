@@ -141,27 +141,62 @@ impl LotteryStorage {
     }
     pub fn MAX_RANDOM() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
+            Ok(Value::int(
                 256u16,
-                (Value::uint(
-                    256u16,
-                    U256::from_str_radix("250000", 10).unwrap_or(U256::ZERO),
-                ))
-                .to_u256()
-                .wrapping_mul(
-                    (Value::uint(
-                        256u16,
-                        (Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO)))
-                            .to_u256()
-                            .wrapping_pow(
-                                (Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("6", 10).unwrap_or(U256::ZERO),
-                                ))
-                                .to_u256(),
+                I256::from_raw(
+                    (Value::int(256u16, {
+                        let __s: &str = "250000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }))
+                    .to_u256()
+                    .wrapping_mul(
+                        (Value::int(
+                            256u16,
+                            I256::from_raw(
+                                (Value::int(256u16, {
+                                    let __s: &str = "10";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }))
+                                .to_u256()
+                                .wrapping_pow(
+                                    (Value::int(256u16, {
+                                        let __s: &str = "6";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }))
+                                    .to_u256(),
+                                ),
                             ),
-                    ))
-                    .to_u256(),
+                        ))
+                        .to_u256(),
+                    ),
                 ),
             ))
         })()
@@ -169,27 +204,62 @@ impl LotteryStorage {
     }
     pub fn MAX_SKILL() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
+            Ok(Value::int(
                 256u16,
-                (Value::uint(
-                    256u16,
-                    U256::from_str_radix("100000", 10).unwrap_or(U256::ZERO),
-                ))
-                .to_u256()
-                .wrapping_mul(
-                    (Value::uint(
-                        256u16,
-                        (Value::uint(256u16, U256::from_str_radix("10", 10).unwrap_or(U256::ZERO)))
-                            .to_u256()
-                            .wrapping_pow(
-                                (Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("6", 10).unwrap_or(U256::ZERO),
-                                ))
-                                .to_u256(),
+                I256::from_raw(
+                    (Value::int(256u16, {
+                        let __s: &str = "100000";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }))
+                    .to_u256()
+                    .wrapping_mul(
+                        (Value::int(
+                            256u16,
+                            I256::from_raw(
+                                (Value::int(256u16, {
+                                    let __s: &str = "10";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }))
+                                .to_u256()
+                                .wrapping_pow(
+                                    (Value::int(256u16, {
+                                        let __s: &str = "6";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }))
+                                    .to_u256(),
+                                ),
                             ),
-                    ))
-                    .to_u256(),
+                        ))
+                        .to_u256(),
+                    ),
                 ),
             ))
         })()
@@ -208,10 +278,18 @@ impl LotteryStorage {
     }
     pub fn REDEEM_DELAY() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("86400", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "86400";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }

@@ -241,24 +241,40 @@ pub fn codegen_yul_switch(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream 
 }
 
 /// Generate code for a YulForLoop.
+///
+/// Yul `continue` must execute the post block before re-checking the condition.
+/// We use a labeled block for the body so `YulContinue` emits `break '__yul_for_body`
+/// which jumps past the body but still executes the post block.
 pub fn codegen_yul_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let stmt = match ctx.ast.locate(node_id) {
         Some(ASTNode::YulForLoop(s)) => s.clone(),
         _ => return TokenStream::new(),
     };
 
+    let label_id = ctx.next_label_id();
+    let body_label = syn::Lifetime::new(
+        &format!("'__yul_for_body_{}", label_id),
+        proc_macro2::Span::call_site(),
+    );
+
     // pre block statements are inlined (not wrapped) so vars are in scope for the loop
     let pre = codegen_yul_block_inner(ctx, stmt.pre);
     let cond = codegen_yul_expr(ctx, stmt.condition);
     let post = codegen_yul_block_inner(ctx, stmt.post);
+
+    // Push the label so YulContinue can reference it
+    ctx.yul_for_labels.push(body_label.clone());
     let body = codegen_yul_block(ctx, stmt.body);
+    ctx.yul_for_labels.pop();
 
     quote! {
         {
             #pre
             loop {
                 if (#cond).is_zero() { break; }
-                #body
+                #body_label: {
+                    #body
+                }
                 #post
             }
         }

@@ -306,6 +306,12 @@ pub fn external_call(
     let saved_value = ctx.msg.value;
     let saved_data = std::mem::take(&mut ctx.msg.data);
     let saved_this = ctx.this;
+    let saved_sig = ctx.msg.sig;
+
+    // Snapshot ctx BEFORE value transfer so rollback undoes the transfer too.
+    // This is moved later into the registry block if we reach it; otherwise
+    // the pre-transfer snapshot is used.
+    let pre_transfer_ctx_snapshot = ctx.clone_for_rollback();
 
     // Transfer ether for value-bearing calls (Call, Transfer, Send)
     // DelegateCall and StaticCall never transfer value
@@ -317,6 +323,7 @@ pub fn external_call(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Ok(CallResult {
@@ -330,6 +337,7 @@ pub fn external_call(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Err(Revert::error("transfer failed: insufficient balance"));
@@ -340,6 +348,7 @@ pub fn external_call(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Ok(CallResult {
@@ -432,10 +441,11 @@ pub fn external_call(
         // which would alias with the raw *mut pointer we're about to create.
         reg.borrow_mut().active_dispatches.push(target);
 
-        // Snapshot all OTHER handler states and ctx for rollback on revert.
+        // Snapshot all OTHER handler states for rollback on revert.
         // Active handlers are skipped (their outer call frame owns the snapshot).
         let handler_snapshot = reg.borrow().snapshot_all_handlers();
-        let ctx_snapshot = ctx.clone_for_rollback();
+        // Use the pre-transfer ctx snapshot so rollback undoes ETH transfers too.
+        let ctx_snapshot = pre_transfer_ctx_snapshot;
 
         // Use raw pointer access to the handler so it stays in the registry.
         // This allows nested/re-entrant calls to the same address to see the
@@ -569,6 +579,7 @@ pub fn external_call(
     ctx.msg.sender = saved_sender;
     ctx.msg.value = saved_value;
     ctx.msg.data = saved_data;
+    ctx.msg.sig = saved_sig;
     ctx.this = saved_this;
     ctx.call_stack.pop();
 
@@ -602,6 +613,10 @@ pub fn external_call_via_registry(
     let saved_value = ctx.msg.value;
     let saved_data = std::mem::take(&mut ctx.msg.data);
     let saved_this = ctx.this;
+    let saved_sig = ctx.msg.sig;
+
+    // Snapshot ctx BEFORE value transfer so rollback undoes the transfer too.
+    let pre_transfer_ctx_snapshot = ctx.clone_for_rollback();
 
     // Transfer ether for value-bearing calls
     if value > U256::ZERO {
@@ -611,6 +626,7 @@ pub fn external_call_via_registry(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Ok(CallResult {
@@ -624,6 +640,7 @@ pub fn external_call_via_registry(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Err(Revert::error("transfer failed: insufficient balance"));
@@ -634,6 +651,7 @@ pub fn external_call_via_registry(
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
+                    ctx.msg.sig = saved_sig;
                     ctx.this = saved_this;
                     ctx.call_stack.pop();
                     return Ok(CallResult {
@@ -675,8 +693,8 @@ pub fn external_call_via_registry(
         ctx.read_only = true;
     }
 
-    // Snapshot for rollback on revert
-    let ctx_snapshot = ctx.clone_for_rollback();
+    // Use the pre-transfer ctx snapshot so rollback undoes ETH transfers too.
+    let ctx_snapshot = pre_transfer_ctx_snapshot;
     let handler_snapshot = registry.snapshot_all_handlers();
 
     let dispatch_result = registry.dispatch(ctx, kind, target, value, &calldata);
@@ -714,6 +732,7 @@ pub fn external_call_via_registry(
     ctx.msg.sender = saved_sender;
     ctx.msg.value = saved_value;
     ctx.msg.data = saved_data;
+    ctx.msg.sig = saved_sig;
     ctx.this = saved_this;
     ctx.call_stack.pop();
 

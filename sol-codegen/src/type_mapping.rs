@@ -7,6 +7,15 @@ use quote::quote;
 pub fn sol_type_to_rust(type_string: &str) -> TypeInfo {
     let s = type_string.trim();
 
+    // Constant type strings from solc AST (e.g. "int_const -4", "rational_const 1 / 3")
+    if s.starts_with("int_const") {
+        return TypeInfo::int(256);
+    }
+    if s.starts_with("rational_const") {
+        // Rational constants that end up in integer context are treated as int256
+        return TypeInfo::int(256);
+    }
+
     // Elementary types
     if let Some(bits) = parse_uint(s) {
         return TypeInfo::uint(bits);

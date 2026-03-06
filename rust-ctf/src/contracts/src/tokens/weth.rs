@@ -15,10 +15,18 @@ impl WETH {
             symbol: (|| -> EngineResult<Value> { Ok(Value::String("WETH".to_string())) })()
                 .expect("field init failed"),
             decimals: (|| -> EngineResult<Value> {
-                Ok(Value::uint(
-                    256u16,
-                    U256::from_str_radix("18", 10).unwrap_or(U256::ZERO),
-                ))
+                Ok(Value::int(256u16, {
+                    let __s: &str = "18";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                }))
             })()
             .expect("field init failed"),
             balance_of: mapping::value_mapping_default(),
@@ -111,7 +119,18 @@ impl WETH {
             }
             {
                 let __emit_arg_0 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __emit_arg_1 = ctx.msg_sender();
                 let __emit_arg_2 = ctx.msg_value();
@@ -162,7 +181,18 @@ impl WETH {
             {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?;
                 let __emit_arg_2 = wad.clone();
                 self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
@@ -244,12 +274,12 @@ impl WETH {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __k0_0 = ctx.msg_sender();
-                let __k1_1 = spender.clone();
-                let mut __t0_2 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_0);
+                let __k0_120 = ctx.msg_sender();
+                let __k1_121 = spender.clone();
+                let mut __t0_122 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_120);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_2, &__k1_1, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_0, __t0_2);
+                mapping::value_mapping_set(&mut __t0_122, &__k1_121, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_120, __t0_122);
             };
             {
                 let __emit_arg_0 = ctx.msg_sender();
@@ -315,9 +345,9 @@ impl WETH {
                 mapping::value_mapping_set(&mut self.balance_of, &to.clone(), __val.clone());
             };
             {
-                let __k0_3 = from.clone();
-                let __k1_4 = ctx.msg_sender();
-                let mut __t0_5 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_3);
+                let __k0_123 = from.clone();
+                let __k1_124 = ctx.msg_sender();
+                let mut __t0_125 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_123);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.allowance.clone(), &from.clone()),
@@ -326,8 +356,8 @@ impl WETH {
                     let __rhs = value.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_5, &__k1_4, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_3, __t0_5);
+                mapping::value_mapping_set(&mut __t0_125, &__k1_124, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_123, __t0_125);
             };
             {
                 let __emit_arg_0 = from.clone();

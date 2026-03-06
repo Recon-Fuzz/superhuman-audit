@@ -626,7 +626,12 @@ impl DeployTarget for World {
             self.ctx.msg.sender = deployer;
             self.ctx.this = addr;
             let handler = unsafe { &mut *ptr };
-            handler.construct(&mut self.ctx, args)?;
+            handler.construct(&mut self.ctx, args).map_err(|e| {
+                // Restore context even on constructor failure
+                self.ctx.msg.sender = saved_sender;
+                self.ctx.this = saved_this;
+                e
+            })?;
             self.ctx.msg.sender = saved_sender;
             self.ctx.this = saved_this;
         }
@@ -664,7 +669,12 @@ impl DeployTarget for World {
             self.ctx.msg.sender = deployer;
             self.ctx.this = addr;
             let handler = unsafe { &mut *ptr };
-            handler.construct(&mut self.ctx, args)?;
+            handler.construct(&mut self.ctx, args).map_err(|e| {
+                // Restore context even on constructor failure
+                self.ctx.msg.sender = saved_sender;
+                self.ctx.this = saved_this;
+                e
+            })?;
             self.ctx.msg.sender = saved_sender;
             self.ctx.this = saved_this;
         }

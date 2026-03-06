@@ -12,8 +12,18 @@ pub mod Bytes {
             return Ok({
                 let __arg_0 = buffer.clone();
                 let __arg_1 = s.clone();
-                let __arg_2 =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let __arg_2 = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 index_of_43553(ctx, __arg_0, __arg_1, __arg_2)?
             });
         }
@@ -114,10 +124,19 @@ pub mod Bytes {
                     let mut i: Value = {
                         let __arg_0 = {
                             let __arg_0 = pos.clone();
-                            let __arg_1 = Value::uint(
-                                256u16,
-                                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __arg_1 = Value::int(256u16, {
+                                let __s: &str = "1";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             Math::saturating_add_46868(ctx, __arg_0, __arg_1)?
                         };
                         let __arg_1 = length.clone();
@@ -127,10 +146,20 @@ pub mod Bytes {
                         if !({
                             let __c = comparison::gt(
                                 &i.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
+                                &Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                }),
                                 false,
                             );
                             __c.is_true()
@@ -145,11 +174,23 @@ pub mod Bytes {
                                             let __arg_0 = buffer.clone();
                                             let __arg_1 = {
                                                 let __l = i.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("1", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
+                                                let __r = Value::int(256u16, {
+                                                    let __s: &str = "1";
+                                                    if __s.starts_with('-') {
+                                                        let __abs =
+                                                            U256::from_str_radix(&__s[1..], 10)
+                                                                .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(
+                                                            U256::ZERO.wrapping_sub(__abs),
+                                                        )
+                                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                                        I256::try_from(__v).unwrap()
+                                                    } else {
+                                                        let __u = U256::from_str_radix(__s, 10)
+                                                            .unwrap_or(U256::ZERO);
+                                                        I256::from_raw(__u)
+                                                    }
+                                                });
                                                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                             };
                                             _unsafe_read_bytes_offset_44282(ctx, __arg_0, __arg_1)?
@@ -162,10 +203,20 @@ pub mod Bytes {
                                 {
                                     return Ok({
                                         let __l = i.clone();
-                                        let __r = Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                        );
+                                        let __r = Value::int(256u16, {
+                                            let __s: &str = "1";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
                                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                     });
                                 }
@@ -430,8 +481,18 @@ pub mod Bytes {
                 let __arg_0 = buffer.clone();
                 let __arg_1 = pos.clone();
                 let __arg_2 = replacement.clone();
-                let __arg_3 =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let __arg_3 = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __arg_4 = match &replacement.clone() {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
@@ -517,10 +578,10 @@ pub mod Bytes {
             };
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
-                replacement = match &replacement {
-                    Value::Uint { .. } => replacement.clone(),
+                buffer = match &buffer {
+                    Value::Uint { .. } => buffer.clone(),
                     _ => {
-                        let __bytes_data = replacement.to_bytes();
+                        let __bytes_data = buffer.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         let __ptr = if __ptr.is_zero() {
                             U256::from(0x80u64)
@@ -539,10 +600,10 @@ pub mod Bytes {
                         Value::uint(256u16, __ptr)
                     }
                 };
-                buffer = match &buffer {
-                    Value::Uint { .. } => buffer.clone(),
+                replacement = match &replacement {
+                    Value::Uint { .. } => replacement.clone(),
                     _ => {
-                        let __bytes_data = buffer.to_bytes();
+                        let __bytes_data = replacement.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         let __ptr = if __ptr.is_zero() {
                             U256::from(0x80u64)
@@ -640,11 +701,31 @@ pub mod Bytes {
             buffers
         };
         {
-            let mut length: Value =
-                Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+            let mut length: Value = Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            });
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
@@ -694,10 +775,23 @@ pub mod Bytes {
             }
             let mut result: Value =
                 Value::Bytes(vec![0u8; (length.clone()).to_u256().as_limbs()[0] as usize]);
-            let mut offset: Value = Value::uint(256u16, U256::from_str_radix("20", 16).unwrap());
+            let mut offset: Value = Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("20", 16).unwrap()),
+            );
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
@@ -918,39 +1012,41 @@ pub mod Bytes {
                             if (yul_ops::lt(i, length)).is_zero() {
                                 break;
                             }
-                            {
-                                let mut chunk: U256 = yul_ops::shr(
-                                    U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
+                            '__yul_for_body_1: {
+                                {
+                                    let mut chunk: U256 = yul_ops::shr(
+                                        U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
+                                        {
+                                            let __yul_arg_0 = yul_ops::add(
+                                                yul_ops::add(
+                                                    input.to_u256(),
+                                                    U256::from_str_radix("20", 16).unwrap(),
+                                                ),
+                                                i,
+                                            );
+                                            yul_ops::mload(&mut __mem, __yul_arg_0)
+                                        },
+                                    );
+                                    chunk = yul_ops :: and (U256 :: from_str_radix ("0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("64" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
+                                    chunk = yul_ops :: and (U256 :: from_str_radix ("00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("32" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
+                                    chunk = yul_ops :: and (U256 :: from_str_radix ("0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("16" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
+                                    chunk = yul_ops :: and (U256 :: from_str_radix ("00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("8" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
+                                    chunk = yul_ops :: and (U256 :: from_str_radix ("0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("4" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
                                     {
                                         let __yul_arg_0 = yul_ops::add(
                                             yul_ops::add(
-                                                input.to_u256(),
+                                                output.to_u256(),
                                                 U256::from_str_radix("20", 16).unwrap(),
                                             ),
-                                            i,
+                                            yul_ops::mul(
+                                                i,
+                                                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                                            ),
                                         );
-                                        yul_ops::mload(&mut __mem, __yul_arg_0)
-                                    },
-                                );
-                                chunk = yul_ops :: and (U256 :: from_str_radix ("0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("64" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
-                                chunk = yul_ops :: and (U256 :: from_str_radix ("00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("32" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
-                                chunk = yul_ops :: and (U256 :: from_str_radix ("0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("16" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
-                                chunk = yul_ops :: and (U256 :: from_str_radix ("00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("8" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
-                                chunk = yul_ops :: and (U256 :: from_str_radix ("0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f" , 16) . unwrap () , yul_ops :: or (yul_ops :: shl (U256 :: from_str_radix ("4" , 10) . unwrap_or (U256 :: ZERO) , chunk) , chunk)) ;
-                                {
-                                    let __yul_arg_0 = yul_ops::add(
-                                        yul_ops::add(
-                                            output.to_u256(),
-                                            U256::from_str_radix("20", 16).unwrap(),
-                                        ),
-                                        yul_ops::mul(
-                                            i,
-                                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-                                        ),
-                                    );
-                                    let __yul_arg_1 = chunk;
-                                    yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
-                                };
+                                        let __yul_arg_1 = chunk;
+                                        yul_ops::mstore(&mut __mem, __yul_arg_0, __yul_arg_1)
+                                    };
+                                }
                             }
                             i = yul_ops::add(i, U256::from_str_radix("10", 16).unwrap());
                         }
@@ -1011,161 +1107,41 @@ pub mod Bytes {
     pub fn reverse_bytes32_44024(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            value = bitwise::or(
-                &bitwise::and(
-                    &bitwise::shr(
-                        &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
-                        256u16,
-                    ),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix(
-                            "00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF",
-                            16,
-                        )
-                        .unwrap(),
-                    ),
-                    256u16,
-                ),
-                &bitwise::shl(
-                    &bitwise::and(
-                        &value.clone(),
-                        &Value::uint(
-                            256u16,
-                            U256::from_str_radix(
-                                "00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF",
-                                16,
-                            )
-                            .unwrap(),
-                        ),
-                        256u16,
-                    ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
-                    256u16,
-                ),
-                256u16,
-            );
-            value = bitwise::or(
-                &bitwise::and(
-                    &bitwise::shr(
-                        &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
-                        256u16,
-                    ),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix(
-                            "0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF",
-                            16,
-                        )
-                        .unwrap(),
-                    ),
-                    256u16,
-                ),
-                &bitwise::shl(
-                    &bitwise::and(
-                        &value.clone(),
-                        &Value::uint(
-                            256u16,
-                            U256::from_str_radix(
-                                "0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF",
-                                16,
-                            )
-                            .unwrap(),
-                        ),
-                        256u16,
-                    ),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
-                    256u16,
-                ),
-                256u16,
-            );
-            value = bitwise::or(
-                &bitwise::and(
-                    &bitwise::shr(
-                        &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
-                        256u16,
-                    ),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix(
-                            "00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF",
-                            16,
-                        )
-                        .unwrap(),
-                    ),
-                    256u16,
-                ),
-                &bitwise::shl(
-                    &bitwise::and(
-                        &value.clone(),
-                        &Value::uint(
-                            256u16,
-                            U256::from_str_radix(
-                                "00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF",
-                                16,
-                            )
-                            .unwrap(),
-                        ),
-                        256u16,
-                    ),
-                    &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
-                    256u16,
-                ),
-                256u16,
-            );
-            value = bitwise::or(
-                &bitwise::and(
-                    &bitwise::shr(
-                        &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
-                        256u16,
-                    ),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix(
-                            "0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF",
-                            16,
-                        )
-                        .unwrap(),
-                    ),
-                    256u16,
-                ),
-                &bitwise::shl(
-                    &bitwise::and(
-                        &value.clone(),
-                        &Value::uint(
-                            256u16,
-                            U256::from_str_radix(
-                                "0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF",
-                                16,
-                            )
-                            .unwrap(),
-                        ),
-                        256u16,
-                    ),
-                    &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
-                    256u16,
-                ),
-                256u16,
-            );
+            value = bitwise :: or (& bitwise :: and (& bitwise :: shr (& value . clone () , & Value :: int (256u16 , { let __s : & str = "8" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF" , 16) . unwrap ())) , 256u16) , & bitwise :: shl (& bitwise :: and (& value . clone () , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF00FF" , 16) . unwrap ())) , 256u16) , & Value :: int (256u16 , { let __s : & str = "8" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , 256u16) ;
+            value = bitwise :: or (& bitwise :: and (& bitwise :: shr (& value . clone () , & Value :: int (256u16 , { let __s : & str = "16" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF" , 16) . unwrap ())) , 256u16) , & bitwise :: shl (& bitwise :: and (& value . clone () , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF0000FFFF" , 16) . unwrap ())) , 256u16) , & Value :: int (256u16 , { let __s : & str = "16" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , 256u16) ;
+            value = bitwise :: or (& bitwise :: and (& bitwise :: shr (& value . clone () , & Value :: int (256u16 , { let __s : & str = "32" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF" , 16) . unwrap ())) , 256u16) , & bitwise :: shl (& bitwise :: and (& value . clone () , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF" , 16) . unwrap ())) , 256u16) , & Value :: int (256u16 , { let __s : & str = "32" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , 256u16) ;
+            value = bitwise :: or (& bitwise :: and (& bitwise :: shr (& value . clone () , & Value :: int (256u16 , { let __s : & str = "64" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF" , 16) . unwrap ())) , 256u16) , & bitwise :: shl (& bitwise :: and (& value . clone () , & Value :: int (256u16 , I256 :: from_raw (U256 :: from_str_radix ("0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF" , 16) . unwrap ())) , 256u16) , & Value :: int (256u16 , { let __s : & str = "64" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) , 256u16) , 256u16) ;
             return Ok(bitwise::or(
                 &bitwise::shr(
                     &value.clone(),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
-                    ),
+                    &Value::int(256u16, {
+                        let __s: &str = "128";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     256u16,
                 ),
                 &bitwise::shl(
                     &value.clone(),
-                    &Value::uint(
-                        256u16,
-                        U256::from_str_radix("128", 10).unwrap_or(U256::ZERO),
-                    ),
+                    &Value::int(256u16, {
+                        let __s: &str = "128";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     256u16,
                 ),
                 256u16,
@@ -1180,25 +1156,53 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("FF00FF00FF00FF00FF00FF00FF00FF00", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("FF00FF00FF00FF00FF00FF00FF00FF00", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("00FF00FF00FF00FF00FF00FF00FF00FF", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("00FF00FF00FF00FF00FF00FF00FF00FF", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 128u16,
@@ -1207,25 +1211,53 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("FFFF0000FFFF0000FFFF0000FFFF0000", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("FFFF0000FFFF0000FFFF0000FFFF0000", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("0000FFFF0000FFFF0000FFFF0000FFFF", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("0000FFFF0000FFFF0000FFFF0000FFFF", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 128u16,
@@ -1234,25 +1266,53 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("FFFFFFFF00000000FFFFFFFF00000000", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("FFFFFFFF00000000FFFFFFFF00000000", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "32";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("00000000FFFFFFFF00000000FFFFFFFF", 16).unwrap(),
+                            I256::from_raw(
+                                U256::from_str_radix("00000000FFFFFFFF00000000FFFFFFFF", 16)
+                                    .unwrap(),
+                            ),
                         ),
                         128u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "32";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 128u16,
@@ -1260,12 +1320,34 @@ pub mod Bytes {
             return Ok(bitwise::or(
                 &bitwise::shr(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "64";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 &bitwise::shl(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("64", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "64";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     128u16,
                 ),
                 128u16,
@@ -1280,25 +1362,47 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("FF00FF00FF00FF00", 16).unwrap(),
+                            I256::from_raw(U256::from_str_radix("FF00FF00FF00FF00", 16).unwrap()),
                         ),
                         64u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("00FF00FF00FF00FF", 16).unwrap(),
+                            I256::from_raw(U256::from_str_radix("00FF00FF00FF00FF", 16).unwrap()),
                         ),
                         64u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 64u16,
@@ -1307,25 +1411,47 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("FFFF0000FFFF0000", 16).unwrap(),
+                            I256::from_raw(U256::from_str_radix("FFFF0000FFFF0000", 16).unwrap()),
                         ),
                         64u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(
+                        &Value::int(
                             256u16,
-                            U256::from_str_radix("0000FFFF0000FFFF", 16).unwrap(),
+                            I256::from_raw(U256::from_str_radix("0000FFFF0000FFFF", 16).unwrap()),
                         ),
                         64u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 64u16,
@@ -1333,12 +1459,34 @@ pub mod Bytes {
             return Ok(bitwise::or(
                 &bitwise::shr(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "32";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 &bitwise::shl(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("32", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "32";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     64u16,
                 ),
                 64u16,
@@ -1353,19 +1501,47 @@ pub mod Bytes {
                 &bitwise::shr(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("FF00FF00", 16).unwrap()),
+                        &Value::int(
+                            256u16,
+                            I256::from_raw(U256::from_str_radix("FF00FF00", 16).unwrap()),
+                        ),
                         32u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     32u16,
                 ),
                 &bitwise::shl(
                     &bitwise::and(
                         &value.clone(),
-                        &Value::uint(256u16, U256::from_str_radix("00FF00FF", 16).unwrap()),
+                        &Value::int(
+                            256u16,
+                            I256::from_raw(U256::from_str_radix("00FF00FF", 16).unwrap()),
+                        ),
                         32u16,
                     ),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     32u16,
                 ),
                 32u16,
@@ -1373,12 +1549,34 @@ pub mod Bytes {
             return Ok(bitwise::or(
                 &bitwise::shr(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     32u16,
                 ),
                 &bitwise::shl(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("16", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "16";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     32u16,
                 ),
                 32u16,
@@ -1392,12 +1590,34 @@ pub mod Bytes {
             return Ok(bitwise::or(
                 &bitwise::shr(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     16u16,
                 ),
                 &bitwise::shl(
                     &value.clone(),
-                    &Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO)),
+                    &Value::int(256u16, {
+                        let __s: &str = "8";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    }),
                     16u16,
                 ),
                 16u16,
@@ -1409,8 +1629,18 @@ pub mod Bytes {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let mut i: Value =
-                    Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
+                let mut i: Value = Value::int(256u16, {
+                    let __s: &str = "0";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
@@ -1440,10 +1670,20 @@ pub mod Bytes {
                             if (comparison::ne(
                                 &chunk.clone(),
                                 &cast::cast_fixed_bytes(
-                                    &(Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    )),
+                                    &(Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    })),
                                     32u8,
                                 )?,
                             ))
@@ -1452,10 +1692,20 @@ pub mod Bytes {
                                 return Ok({
                                     let __arg_0 = {
                                         let __l = {
-                                            let __l = Value::uint(
-                                                256u16,
-                                                U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
-                                            );
+                                            let __l = Value::int(256u16, {
+                                                let __s: &str = "8";
+                                                if __s.starts_with('-') {
+                                                    let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                                    I256::try_from(__v).unwrap()
+                                                } else {
+                                                    let __u = U256::from_str_radix(__s, 10)
+                                                        .unwrap_or(U256::ZERO);
+                                                    I256::from_raw(__u)
+                                                }
+                                            });
                                             let __r = i.clone();
                                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                         };
@@ -1467,10 +1717,20 @@ pub mod Bytes {
                                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                                     };
                                     let __arg_1 = {
-                                        let __l = Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
-                                        );
+                                        let __l = Value::int(256u16, {
+                                            let __s: &str = "8";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        });
                                         let __r = match &buffer.clone() {
                                             Value::Array(a) => {
                                                 Value::uint(256, U256::from(a.len()))
@@ -1495,13 +1755,27 @@ pub mod Bytes {
                     }
                     i = {
                         let __lhs = i.clone();
-                        let __rhs = Value::uint(256u16, U256::from_str_radix("20", 16).unwrap());
+                        let __rhs = Value::int(
+                            256u16,
+                            I256::from_raw(U256::from_str_radix("20", 16).unwrap()),
+                        );
                         arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                 }
             }
             return Ok({
-                let __l = Value::uint(256u16, U256::from_str_radix("8", 10).unwrap_or(U256::ZERO));
+                let __l = Value::int(256u16, {
+                    let __s: &str = "8";
+                    if __s.starts_with('-') {
+                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                    } else if let Ok(__v) = __s.parse::<i128>() {
+                        I256::try_from(__v).unwrap()
+                    } else {
+                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                        I256::from_raw(__u)
+                    }
+                });
                 let __r = match &buffer.clone() {
                     Value::Array(a) => Value::uint(256, U256::from(a.len())),
                     Value::Bytes(b) => Value::uint(256, U256::from(b.len())),

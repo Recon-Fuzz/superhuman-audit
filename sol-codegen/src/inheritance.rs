@@ -207,19 +207,68 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
     // Collect all inherited state variables (base-first for correct storage layout)
     let inherited_vars = collect_inherited_state_vars(ctx.ast, node_id);
 
+    // Collect all contract names in the linearization chain (for struct scope checking).
+    // Structs defined in any base contract are in scope for the derived contract.
+    let in_scope_names: Vec<String> = contract.linearized_base_contracts.iter()
+        .filter_map(|&base_id| {
+            if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+                Some(base.name.clone())
+            } else {
+                None
+            }
+        })
+        .collect();
+    let in_scope_refs: Vec<&str> = in_scope_names.iter().map(|s| s.as_str()).collect();
+
     let mut fields = Vec::new();
     let mut field_inits = Vec::new();
     ctx.state_var_field_names.clear();
     for var in &inherited_vars.fields {
         let field_name = format_ident!("{}", var.field_name);
         let init_val = if let Some(init_id) = var.value {
-            crate::expressions::codegen_expr(ctx, init_id)
+            let raw_init = crate::expressions::codegen_expr(ctx, init_id);
+            // bytesN type conversion: if declared type is bytesN but init is a uint literal,
+            // wrap with conversion (mirrors declarations.rs logic)
+            let fb = crate::type_mapping::parse_bytes_fixed(&var.type_string);
+            if let Some(size) = fb {
+                let s = size as u8;
+                quote! {
+                    {
+                        let __v = #raw_init;
+                        match &__v {
+                            Value::FixedBytes { .. } => __v,
+                            _ => {
+                                let __b = __v.to_u256().to_be_bytes::<32>();
+                                Value::fixed_bytes(#s, &__b[..#size as usize])
+                            }
+                        }
+                    }
+                }
+            } else {
+                raw_init
+            }
+        } else if let Some(struct_name) = crate::declarations::extract_struct_type_name(&var.type_string) {
+            if crate::declarations::is_struct_in_scope(&var.type_string, &in_scope_refs) {
+                // Struct state vars must use the generated StructName::default()
+                // to get a properly shaped Value::Struct with all fields initialized.
+                let mod_ident = format_ident!("{}", names::to_rust_struct_name(&struct_name));
+                quote! { #mod_ident::default() }
+            } else {
+                // Struct from another contract — module not in scope, use Value::Default
+                let type_info = type_mapping::sol_type_to_rust(&var.type_string);
+                type_info.default_value_tokens()
+            }
         } else {
             let type_info = type_mapping::sol_type_to_rust(&var.type_string);
             type_info.default_value_tokens()
         };
         fields.push(quote! { pub #field_name: Value });
-        field_inits.push(quote! { #field_name: #init_val });
+        // Wrap in closure to handle ? operator from type conversions (e.g. address(0xdead))
+        if var.value.is_some() {
+            field_inits.push(quote! { #field_name: (|| -> EngineResult<Value> { Ok(#init_val) })().expect("field init failed") });
+        } else {
+            field_inits.push(quote! { #field_name: #init_val });
+        }
         // Register mangled field names so expressions.rs can resolve them
         ctx.state_var_field_names.insert(var.node_id, var.field_name.clone());
     }
@@ -304,6 +353,135 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
             ctx.codegen_source_contract_id = Some(func_info.from_contract_id);
             methods.push(codegen_mangled_function(ctx, func_info));
             ctx.codegen_source_contract_id = None;
+        }
+    }
+
+    // If a non-abstract derived contract has no explicit constructor but bases have
+    // constructors, synthesize a __constructor that runs the base constructor chain.
+    // Abstract contracts are excluded because they may have unresolved constructor params.
+    let derived_has_constructor = contract.children.iter().any(|&child_id| {
+        matches!(ctx.ast.locate(child_id), Some(ASTNode::FunctionDefinition(f)) if f.is_constructor)
+    });
+    if !derived_has_constructor && !contract.is_abstract {
+        let base_constructors: Vec<_> = contract.linearized_base_contracts.iter()
+            .skip(1) // skip self
+            .filter_map(|&base_id| {
+                if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+                    let base_ctor = base.children.iter().find_map(|&child_id| {
+                        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                            if f.is_constructor { Some((base_id, f.clone())) } else { None }
+                        } else { None }
+                    });
+                    base_ctor
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        if !base_constructors.is_empty() {
+            // Use the same two-pass approach as generate_base_constructor_chain:
+            // Pass 1: param bindings (most-derived first)
+            // Pass 2: bodies with modifiers (base-first / C3 order)
+            //
+            // Create a synthetic empty FunctionDefinition so we can call
+            // resolve_base_constructor_args_inline (it checks modifier invocations
+            // on the derived constructor, then inheritance specifiers on the contract).
+            let empty_ctor = solc_ast_rs::ast::nodes::FunctionDefinition {
+                base: solc_ast_rs::ast::nodes::NodeBase {
+                    id: 0,
+                    src: String::new(),
+                    raw: None,
+                    parent: None,
+                },
+                is_constructor: true,
+                name: String::new(),
+                modifiers: vec![],
+                parameters: 0,
+                return_parameters: 0,
+                body: None,
+                kind: solc_ast_rs::FunctionKind::Constructor,
+                visibility: solc_ast_rs::FunctionVisibility::Public,
+                state_mutability: solc_ast_rs::FunctionStateMutability::NonPayable,
+                override_specifier: None,
+                scope: 0,
+                selector: None,
+                signature: None,
+                is_virtual: false,
+                documentation: None,
+                name_location: None,
+            };
+
+            // Generate base constructor bodies in C3 order (base-first = reversed linearization).
+            // Each base gets its own block scope so params with the same name across bases don't collide.
+            let mut all_blocks = Vec::new();
+            for &base_id in contract.linearized_base_contracts.iter().rev() {
+                if base_id == node_id {
+                    continue; // skip self
+                }
+                if let Some((_, ref base_func)) = base_constructors.iter().find(|(id, _)| *id == base_id) {
+                    // Resolve param bindings for this base
+                    let mut param_bindings = Vec::new();
+                    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(base_func.parameters) {
+                        let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, &empty_ctor);
+                        for (i, &param_id) in pl.parameters.iter().enumerate() {
+                            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                                let param_ident = format_ident!("{}", names::to_rust_ident(&var.name));
+                                let val_expr = if let Some(expr) = arg_exprs.get(i) {
+                                    expr.clone()
+                                } else {
+                                    quote! { Value::Default }
+                                };
+                                param_bindings.push(quote! { let mut #param_ident = #val_expr; });
+                            }
+                        }
+                    }
+
+                    ctx.codegen_source_contract_id = Some(base_id);
+                    ctx.enter_function(base_func);
+
+                    // Check for non-base-specifier modifiers on this constructor
+                    let has_modifiers = base_func.modifiers.iter().any(|&mid| {
+                        if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mid) {
+                            inv.kind != Some(solc_ast_rs::ModifierInvocationKind::BaseConstructorSpecifier)
+                        } else {
+                            false
+                        }
+                    });
+
+                    // Find the node_id of this base constructor for modifier inlining
+                    let base_ctor_node_id = if let Some(ASTNode::ContractDefinition(base_contract)) = ctx.ast.locate(base_id) {
+                        base_contract.children.iter().find_map(|&child_id| {
+                            if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                                if f.is_constructor { Some(child_id) } else { None }
+                            } else { None }
+                        }).unwrap_or(0)
+                    } else { 0 };
+
+                    let body = if has_modifiers && base_ctor_node_id != 0 {
+                        crate::modifiers::inline_modifiers(ctx, base_ctor_node_id)
+                    } else if let Some(body_id) = base_func.body {
+                        ctx.codegen_node(body_id)
+                    } else {
+                        TokenStream::new()
+                    };
+
+                    ctx.leave_function();
+                    ctx.codegen_source_contract_id = None;
+
+                    // Each base's params + body in its own scope to avoid name collisions
+                    all_blocks.push(quote! { { #(#param_bindings)* #body } });
+                }
+            }
+
+            if !all_blocks.is_empty() {
+                methods.push(quote! {
+                    pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+                        #(#all_blocks)*
+                        Ok(())
+                    }
+                });
+            }
         }
     }
 
@@ -506,15 +684,43 @@ fn codegen_constructable_inherited(
             }
         }
     } else {
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                    Ok(())
+        // No explicit constructor in derived contract. Check if any base has
+        // a constructor — if so, a synthetic __constructor was generated above.
+        let has_base_constructors = contract.linearized_base_contracts.iter()
+            .skip(1) // skip self (most-derived)
+            .any(|&base_id| {
+                if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+                    base.children.iter().any(|&child_id| {
+                        matches!(ctx.ast.locate(child_id), Some(ASTNode::FunctionDefinition(f)) if f.is_constructor)
+                    })
+                } else {
+                    false
+                }
+            });
+
+        if has_base_constructors {
+            quote! {
+                impl recon_transpile::dsl::Constructable for #struct_name {
+                    fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                        self.__constructor(ctx)
+                    }
+                }
+
+                impl Default for #struct_name {
+                    fn default() -> Self { Self::new() }
                 }
             }
+        } else {
+            quote! {
+                impl recon_transpile::dsl::Constructable for #struct_name {
+                    fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
+                        Ok(())
+                    }
+                }
 
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
+                impl Default for #struct_name {
+                    fn default() -> Self { Self::new() }
+                }
             }
         }
     }
@@ -691,7 +897,7 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
 
     // Pass 1: Collect param bindings from most-derived to least-derived.
     // Use forward iteration of linearized_base_contracts (most-derived first).
-    // Track seen param names to avoid shadowing when two bases have same-named params.
+    // Track seen param names to avoid duplicate `let` bindings (Rust compile error).
     let mut all_bindings = Vec::new();
     let mut seen_params: std::collections::HashSet<String> = std::collections::HashSet::new();
     for &base_id in &contract.linearized_base_contracts {
@@ -738,6 +944,10 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
     }
 
     // Pass 2: Collect constructor bodies in base-first order (reversed linearization).
+    // Include modifier inlining for base constructors with modifiers.
+    // Each base's body is wrapped in a block with its OWN param bindings, so same-named
+    // params across different bases get their correct values. The outer `all_bindings`
+    // remain for the derived constructor's body to reference (first-wins is fine there).
     let mut all_bodies = Vec::new();
     for &base_id in contract.linearized_base_contracts.iter().rev() {
         if base_id == contract_id {
@@ -754,17 +964,56 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
                 None => continue,
             };
 
+            // Generate scoped param bindings for this base's body.
+            // These shadow the outer flat bindings, ensuring each base gets its own values.
+            let mut scoped_bindings = Vec::new();
+            if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(base_func.parameters) {
+                let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, func);
+                for (i, &param_id) in pl.parameters.iter().enumerate() {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                        let param_ident = format_ident!("{}", names::to_rust_ident(&var.name));
+                        let val_expr = if let Some(expr) = arg_exprs.get(i) {
+                            expr.clone()
+                        } else {
+                            quote! { Value::Default }
+                        };
+                        scoped_bindings.push(quote! { let mut #param_ident = #val_expr; });
+                    }
+                }
+            }
+
             ctx.codegen_source_contract_id = Some(base_id);
             ctx.enter_function(&base_func);
-            let body = if let Some(body_id) = base_func.body {
+
+            // Check for non-base-specifier modifiers on this constructor
+            let has_modifiers = base_func.modifiers.iter().any(|&mid| {
+                if let Some(ASTNode::ModifierInvocation(inv)) = ctx.ast.locate(mid) {
+                    inv.kind != Some(solc_ast_rs::ModifierInvocationKind::BaseConstructorSpecifier)
+                } else {
+                    false
+                }
+            });
+
+            // Find the node_id of this base constructor for modifier inlining
+            let base_ctor_node_id = base.children.iter().find_map(|&child_id| {
+                if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
+                    if f.is_constructor { Some(child_id) } else { None }
+                } else { None }
+            }).unwrap_or(0);
+
+            let body = if has_modifiers && base_ctor_node_id != 0 {
+                crate::modifiers::inline_modifiers(ctx, base_ctor_node_id)
+            } else if let Some(body_id) = base_func.body {
                 ctx.codegen_node(body_id)
             } else {
                 TokenStream::new()
             };
+
             ctx.leave_function();
             ctx.codegen_source_contract_id = None;
 
-            all_bodies.push(quote! { { #body } });
+            // Wrap body with scoped param bindings so same-named params get correct values
+            all_bodies.push(quote! { { #(#scoped_bindings)* #body } });
         }
     }
 

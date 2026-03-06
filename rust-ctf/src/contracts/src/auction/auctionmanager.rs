@@ -159,13 +159,15 @@ impl AuctionManager {
     pub fn REENTRANCY_GUARD_STORAGE() -> Value {
         (|| -> EngineResult<Value> {
             Ok({
-                let __v = Value::uint(
+                let __v = Value::int(
                     256u16,
-                    U256::from_str_radix(
-                        "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
-                        16,
-                    )
-                    .unwrap(),
+                    I256::from_raw(
+                        U256::from_str_radix(
+                            "9b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00",
+                            16,
+                        )
+                        .unwrap(),
+                    ),
                 );
                 match &__v {
                     Value::FixedBytes { .. } => __v,
@@ -180,19 +182,35 @@ impl AuctionManager {
     }
     pub fn NOT_ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "1";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-            ))
+            Ok(Value::int(256u16, {
+                let __s: &str = "2";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }))
         })()
         .expect("constant evaluation failed")
     }
@@ -218,11 +236,24 @@ impl AuctionManager {
             }
         }
         {
+            let mut initialOwner = ctx.msg_sender();
             {
                 if (comparison::eq(
                     &initialOwner.clone(),
                     &cast::uint_to_address(
-                        &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                        &(Value::int(256u16, {
+                            let __s: &str = "0";
+                            if __s.starts_with('-') {
+                                let __abs =
+                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                I256::try_from(__v).unwrap()
+                            } else {
+                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                I256::from_raw(__u)
+                            }
+                        })),
                     )?,
                 ))
                 .is_true()
@@ -230,10 +261,19 @@ impl AuctionManager {
                     return Err(abi::encode_custom_error(
                         "OwnableInvalidOwner",
                         &[cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?],
                     ));
                 }
@@ -268,7 +308,18 @@ impl AuctionManager {
                     )),
                 )?,
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -418,10 +469,19 @@ impl AuctionManager {
                             )),
                         )?,
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -556,14 +616,23 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !(comparison::gt(
                             &amount.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             false,
                         ))
                         .is_true()
@@ -580,10 +649,20 @@ impl AuctionManager {
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
                             &cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?,
                         ))
                         .is_true()
@@ -660,7 +739,7 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         let mut token: Value = mapping::value_mapping_get(
                             &self.auction_tokens.clone(),
@@ -669,10 +748,20 @@ impl AuctionManager {
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
                             &cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?,
                         ))
                         .is_true()
@@ -861,14 +950,23 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !(comparison::gt(
                             &duration.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             false,
                         ))
                         .is_true()
@@ -939,18 +1037,38 @@ impl AuctionManager {
                                 __map.insert(
                                     "highestBidder".to_string(),
                                     cast::uint_to_address(
-                                        &(Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        )),
+                                        &(Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        })),
                                     )?,
                                 );
                                 __map.insert(
                                     "highestBid".to_string(),
-                                    Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
+                                    Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }),
                                 );
                                 __map.insert("settled".to_string(), Value::Bool(false));
                                 __map.insert("isDutch".to_string(), Value::Bool(false));
@@ -1022,7 +1140,7 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !(Value::Bool(
                             !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
@@ -1082,10 +1200,20 @@ impl AuctionManager {
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
                             &cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?,
                         ))
                         .is_true()
@@ -1139,7 +1267,19 @@ impl AuctionManager {
                                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                             }
                         } else {
-                            Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
+                            Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })
                         };
                         if (comparison::eq(
                             &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
@@ -1172,11 +1312,11 @@ impl AuctionManager {
                                 ));
                             };
                             {
-                                let __k0_11 = ctx.msg_sender();
-                                let __k1_12 = underlying.clone();
-                                let mut __t0_13 = mapping::value_mapping_get(
+                                let __k0_29 = ctx.msg_sender();
+                                let __k1_30 = underlying.clone();
+                                let mut __t0_31 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_11,
+                                    &__k0_29,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1189,11 +1329,11 @@ impl AuctionManager {
                                     let __rhs = additionalRequired.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_13, &__k1_12, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_31, &__k1_30, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_11,
-                                    __t0_13,
+                                    &__k0_29,
+                                    __t0_31,
                                 );
                             };
                             {
@@ -1224,24 +1364,34 @@ impl AuctionManager {
                                 &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                                     .get_field("highestBidder"),
                                 &cast::uint_to_address(
-                                    &(Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    )),
+                                    &(Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    })),
                                 )?,
                             ))
                             .is_true()
                             {
                                 {
-                                    let __k0_14 = (mapping::value_mapping_get(
+                                    let __k0_32 = (mapping::value_mapping_get(
                                         &self.auctions,
                                         &auctionId.clone(),
                                     ))
                                     .get_field("highestBidder");
-                                    let __k1_15 = underlying.clone();
-                                    let mut __t0_16 = mapping::value_mapping_get(
+                                    let __k1_33 = underlying.clone();
+                                    let mut __t0_34 = mapping::value_mapping_get(
                                         &self.locked_tokens.clone(),
-                                        &__k0_14,
+                                        &__k0_32,
                                     );
                                     let __val = {
                                         let __lhs = mapping::value_mapping_get(
@@ -1263,23 +1413,23 @@ impl AuctionManager {
                                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
                                     mapping::value_mapping_set(
-                                        &mut __t0_16,
-                                        &__k1_15,
+                                        &mut __t0_34,
+                                        &__k1_33,
                                         __val.clone(),
                                     );
                                     mapping::value_mapping_set(
                                         &mut self.locked_tokens,
-                                        &__k0_14,
-                                        __t0_16,
+                                        &__k0_32,
+                                        __t0_34,
                                     );
                                 };
                             }
                             {
-                                let __k0_17 = ctx.msg_sender();
-                                let __k1_18 = underlying.clone();
-                                let mut __t0_19 = mapping::value_mapping_get(
+                                let __k0_35 = ctx.msg_sender();
+                                let __k1_36 = underlying.clone();
+                                let mut __t0_37 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_17,
+                                    &__k0_35,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1292,11 +1442,11 @@ impl AuctionManager {
                                     let __rhs = bidAmount.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_19, &__k1_18, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_37, &__k1_36, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_17,
-                                    __t0_19,
+                                    &__k0_35,
+                                    __t0_37,
                                 );
                             };
                             {
@@ -1460,7 +1610,18 @@ impl AuctionManager {
                 &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                     .get_field("highestBidder"),
                 &cast::uint_to_address(
-                    &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
+                    &(Value::int(256u16, {
+                        let __s: &str = "0";
+                        if __s.starts_with('-') {
+                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
+                        } else {
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
+                        }
+                    })),
                 )?,
             ))
             .is_true()
@@ -1493,11 +1654,11 @@ impl AuctionManager {
                     Value::Default
                 };
                 {
-                    let __k0_20 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    let __k0_38 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                         .get_field("highestBidder");
-                    let __k1_21 = underlying.clone();
-                    let mut __t0_22 =
-                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_20);
+                    let __k1_39 = underlying.clone();
+                    let mut __t0_40 =
+                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_38);
                     let __val = {
                         let __lhs = mapping::value_mapping_get(
                             &mapping::value_mapping_get(
@@ -1512,8 +1673,8 @@ impl AuctionManager {
                                 .get_field("highestBid");
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    mapping::value_mapping_set(&mut __t0_22, &__k1_21, __val.clone());
-                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_20, __t0_22);
+                    mapping::value_mapping_set(&mut __t0_40, &__k1_39, __val.clone());
+                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_38, __t0_40);
                 };
                 {
                     let __target = (token.clone()).to_address();
@@ -1601,7 +1762,7 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         {
                             let __arg_0 = auctionId.clone();
@@ -1640,14 +1801,23 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !(comparison::gt(
                             &duration.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
+                            &Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            }),
                             false,
                         ))
                         .is_true()
@@ -1737,18 +1907,38 @@ impl AuctionManager {
                                 __map.insert(
                                     "highestBidder".to_string(),
                                     cast::uint_to_address(
-                                        &(Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                        )),
+                                        &(Value::int(256u16, {
+                                            let __s: &str = "0";
+                                            if __s.starts_with('-') {
+                                                let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                            } else if let Ok(__v) = __s.parse::<i128>() {
+                                                I256::try_from(__v).unwrap()
+                                            } else {
+                                                let __u = U256::from_str_radix(__s, 10)
+                                                    .unwrap_or(U256::ZERO);
+                                                I256::from_raw(__u)
+                                            }
+                                        })),
                                     )?,
                                 );
                                 __map.insert(
                                     "highestBid".to_string(),
-                                    Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
+                                    Value::int(256u16, {
+                                        let __s: &str = "0";
+                                        if __s.starts_with('-') {
+                                            let __abs = U256::from_str_radix(&__s[1..], 10)
+                                                .unwrap_or(U256::ZERO);
+                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                        } else if let Ok(__v) = __s.parse::<i128>() {
+                                            I256::try_from(__v).unwrap()
+                                        } else {
+                                            let __u =
+                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                            I256::from_raw(__u)
+                                        }
+                                    }),
                                 );
                                 __map.insert("settled".to_string(), Value::Bool(false));
                                 __map.insert("isDutch".to_string(), Value::Bool(true));
@@ -1884,7 +2074,7 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                             .get_field("isDutch"))
@@ -1947,10 +2137,20 @@ impl AuctionManager {
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
                             &cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?,
                         ))
                         .is_true()
@@ -2071,7 +2271,7 @@ impl AuctionManager {
                     self.__ReentrancyGuard__non_reentrant_before_44950(ctx)?
                 };
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
                         if !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                             .get_field("isDutch"))
@@ -2155,10 +2355,19 @@ impl AuctionManager {
                             let __emit_arg_1 =
                                 (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                                     .get_field("seller");
-                            let __emit_arg_2 = Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            );
+                            let __emit_arg_2 = Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            });
                             self.emit_auction_settled_63276(
                                 ctx,
                                 &__emit_arg_0,
@@ -2473,10 +2682,19 @@ impl AuctionManager {
                 {
                     {
                         let __arg_0 = cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
@@ -2503,10 +2721,19 @@ impl AuctionManager {
                     if (comparison::eq(
                         &newOwner.clone(),
                         &cast::uint_to_address(
-                            &(Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            )),
+                            &(Value::int(256u16, {
+                                let __s: &str = "0";
+                                if __s.starts_with('-') {
+                                    let __abs =
+                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                } else if let Ok(__v) = __s.parse::<i128>() {
+                                    I256::try_from(__v).unwrap()
+                                } else {
+                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                    I256::from_raw(__u)
+                                }
+                            })),
                         )?,
                     ))
                     .is_true()
@@ -2514,10 +2741,20 @@ impl AuctionManager {
                         return Err(abi::encode_custom_error(
                             "OwnableInvalidOwner",
                             &[cast::uint_to_address(
-                                &(Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                )),
+                                &(Value::int(256u16, {
+                                    let __s: &str = "0";
+                                    if __s.starts_with('-') {
+                                        let __abs = U256::from_str_radix(&__s[1..], 10)
+                                            .unwrap_or(U256::ZERO);
+                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                                    } else if let Ok(__v) = __s.parse::<i128>() {
+                                        I256::try_from(__v).unwrap()
+                                    } else {
+                                        let __u =
+                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                                        I256::from_raw(__u)
+                                    }
+                                })),
                             )?],
                         ));
                     }
@@ -2576,10 +2813,18 @@ impl AuctionManager {
         }
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::uint(
-                256u16,
-                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-            ));
+            return Ok(Value::int(256u16, {
+                let __s: &str = "0";
+                if __s.starts_with('-') {
+                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                } else if let Ok(__v) = __s.parse::<i128>() {
+                    I256::try_from(__v).unwrap()
+                } else {
+                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                    I256::from_raw(__u)
+                }
+            }));
         }
         Ok(Value::Default)
     }
@@ -2821,7 +3066,7 @@ impl AuctionManager {
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {
-            return Ok(vec![]);
+            return Err(Revert::error("no receive or fallback"));
         }
         if __calldata.len() < 4 {
             return Err(Revert::error("calldata too short"));

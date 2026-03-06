@@ -245,7 +245,7 @@ pub fn codegen_dispatch_table(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStr
     } else {
         quote! {
             if __calldata.is_empty() {
-                return Ok(vec![]);
+                return Err(Revert::error("no receive or fallback"));
             }
         }
     };

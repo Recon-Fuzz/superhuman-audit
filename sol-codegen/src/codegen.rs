@@ -194,6 +194,11 @@ pub struct CodegenCtx<'a> {
     /// Map of modifier parameter NodeId → renamed Rust identifier.
     /// Used to avoid shadowing function parameters when modifier params share the same name.
     pub modifier_var_renames: HashMap<NodeId, String>,
+    /// Stack of Yul for-loop body labels. YulContinue emits `break 'label` to skip
+    /// the rest of the body but still execute the post block.
+    pub yul_for_labels: Vec<syn::Lifetime>,
+    /// Counter for unique label IDs.
+    pub label_counter: usize,
 }
 
 impl<'a> CodegenCtx<'a> {
@@ -231,7 +236,16 @@ impl<'a> CodegenCtx<'a> {
             pending_call_value: None,
             storage_layout: None,
             modifier_var_renames: HashMap::new(),
+            yul_for_labels: Vec::new(),
+            label_counter: 0,
         }
+    }
+
+    /// Generate a unique label ID for Yul for-loop body blocks.
+    pub fn next_label_id(&mut self) -> usize {
+        let id = self.label_counter;
+        self.label_counter += 1;
+        id
     }
 
     /// Generate a fresh temporary variable name.
@@ -960,8 +974,36 @@ impl<'a> CodegenCtx<'a> {
                                 && contract.kind != solc_ast_rs::ContractKind::Library
                                 && !contract.is_abstract
                             {
-                                let api_name = format!("{}Api", crate::names::to_rust_struct_name(&contract.name));
-                                api_entries.push((api_name, (dir.clone(), mod_name.clone())));
+                                // Only generate Api re-export if the contract has
+                                // public/external functions or public state variables.
+                                // Contracts with only fallback/receive (no named functions)
+                                // don't get an Api struct generated.
+                                let has_dispatch_entries = contract.linearized_base_contracts.iter().any(|&base_id| {
+                                    if let Some(ASTNode::ContractDefinition(base)) = self.ast.locate(base_id) {
+                                        base.children.iter().any(|&cid| {
+                                            match self.ast.locate(cid) {
+                                                Some(ASTNode::FunctionDefinition(f)) => {
+                                                    !f.is_constructor
+                                                        && f.kind != solc_ast_rs::FunctionKind::Fallback
+                                                        && f.kind != solc_ast_rs::FunctionKind::Receive
+                                                        && (f.visibility == solc_ast_rs::FunctionVisibility::Public
+                                                            || f.visibility == solc_ast_rs::FunctionVisibility::External)
+                                                }
+                                                Some(ASTNode::VariableDeclaration(v)) => {
+                                                    v.state_variable && v.visibility == solc_ast_rs::StateVariableVisibility::Public
+                                                }
+                                                _ => false,
+                                            }
+                                        })
+                                    } else {
+                                        false
+                                    }
+                                });
+
+                                if has_dispatch_entries {
+                                    let api_name = format!("{}Api", crate::names::to_rust_struct_name(&contract.name));
+                                    api_entries.push((api_name, (dir.clone(), mod_name.clone())));
+                                }
                             }
                         }
                     }
@@ -1882,7 +1924,16 @@ impl<'a> CodegenCtx<'a> {
             ASTNode::YulLiteral(_) => crate::yul::codegen_yul_literal(self, node_id),
             ASTNode::YulIdentifier(_) => crate::yul::codegen_yul_identifier(self, node_id),
             ASTNode::YulBreak(_) => quote! { break; },
-            ASTNode::YulContinue(_) => quote! { continue; },
+            ASTNode::YulContinue(_) => {
+                // In a Yul for-loop, continue must execute the post block.
+                // We break out of the labeled body block, which falls through to the post block.
+                if let Some(label) = self.yul_for_labels.last() {
+                    quote! { break #label; }
+                } else {
+                    // Fallback: plain continue (shouldn't happen in valid Yul)
+                    quote! { continue; }
+                }
+            },
             ASTNode::YulLeave(_) => quote! { return; },
 
             // Skip non-code nodes

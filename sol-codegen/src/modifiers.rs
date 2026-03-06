@@ -62,8 +62,15 @@ pub fn inline_modifiers(ctx: &mut CodegenCtx, func_id: NodeId) -> TokenStream {
         ctx.modifier_body_depth -= 1;
     }
 
-    for (mod_def_id, args) in modifier_invocations.iter().rev() {
-        current_body = expand_modifier_body(ctx, *mod_def_id, args, &current_body);
+    // Wrap modifiers from innermost to outermost.
+    // modifier_invocations is [m1, m2, m3], reversed = [m3, m2, m1].
+    // We track depth: innermost = 0, outer modifiers get higher depth.
+    let total_modifiers = modifier_invocations.len();
+    for (i, (mod_def_id, args)) in modifier_invocations.iter().rev().enumerate() {
+        // depth 0 = innermost, depth (total-1) = outermost
+        let depth = i;
+        let is_outermost = depth == total_modifiers - 1;
+        current_body = expand_modifier_body(ctx, *mod_def_id, args, &current_body, depth, is_outermost);
     }
 
     current_body
@@ -118,6 +125,8 @@ fn expand_modifier_body(
     mod_def_id: NodeId,
     args: &[NodeId],
     inner_body: &TokenStream,
+    depth: usize,
+    is_outermost: bool,
 ) -> TokenStream {
     let mod_def = match ctx.ast.locate(mod_def_id) {
         Some(ASTNode::ModifierDefinition(m)) => m.clone(),
@@ -151,7 +160,7 @@ fn expand_modifier_body(
 
     // Generate the modifier body, replacing PlaceholderStatement with inner_body
     let body_tokens = if let Some(body_id) = mod_def.body {
-        codegen_block_with_placeholder(ctx, body_id, inner_body)
+        codegen_block_with_placeholder(ctx, body_id, inner_body, depth, is_outermost)
     } else {
         inner_body.clone()
     };
@@ -173,10 +182,15 @@ fn expand_modifier_body(
 /// Generate code for a Block, but replace any PlaceholderStatement with the given inner body.
 /// When there are statements after the placeholder (e.g., reentrancy guard cleanup),
 /// wraps the inner body in a labeled block so `return` becomes `break` and cleanup runs.
+///
+/// `depth` is the modifier nesting depth (0 = innermost).
+/// `is_outermost` is true for the outermost modifier in the chain.
 fn codegen_block_with_placeholder(
     ctx: &mut CodegenCtx,
     block_id: NodeId,
     inner_body: &TokenStream,
+    depth: usize,
+    is_outermost: bool,
 ) -> TokenStream {
     let block = match ctx.ast.locate(block_id) {
         Some(ASTNode::Block(b)) => b.clone(),
@@ -209,22 +223,39 @@ fn codegen_block_with_placeholder(
             }
         }
 
-        // The inner body was already generated with modifier_body_depth set,
-        // so `return` has already been transformed to `break '__mod_body`.
+        // Use a unique label per modifier depth to avoid shadowing.
+        let label: syn::Lifetime = syn::parse_str(&format!("'__mod_body_{}", depth)).unwrap();
+
         let wrapped_inner = inner_body.clone();
+
+        // After post-cleanup runs, propagate return value.
+        // If outermost: use `return __rv` to exit the function.
+        // If not outermost: use `break` to the outer modifier's label.
+        let propagate = if is_outermost {
+            quote! {
+                if let Some(__rv) = __mod_result {
+                    return __rv;
+                }
+            }
+        } else {
+            let outer_label: syn::Lifetime = syn::parse_str(&format!("'__mod_body_{}", depth + 1)).unwrap();
+            quote! {
+                if let Some(__rv) = __mod_result {
+                    break #outer_label Some(__rv);
+                }
+            }
+        };
 
         quote! {
             {
                 #(#pre_stmts)*
                 #[allow(unreachable_code)]
-                let __mod_result: Option<EngineResult<_>> = '__mod_body: {
+                let __mod_result: Option<EngineResult<_>> = #label: {
                     #wrapped_inner
                     None
                 };
                 #(#post_stmts)*
-                if let Some(__rv) = __mod_result {
-                    return __rv;
-                }
+                #propagate
             }
         }
     } else {
@@ -237,7 +268,52 @@ fn codegen_block_with_placeholder(
             }
         }).collect();
 
-        quote! { { #(#stmts)* } }
+        // Even without post code, if this is NOT the outermost modifier,
+        // inner modifiers may try to `break` to this depth's label.
+        // We need a labeled block so those breaks have a target.
+        if !is_outermost {
+            let label: syn::Lifetime = syn::parse_str(&format!("'__mod_body_{}", depth)).unwrap();
+            let propagate = {
+                let outer_label: syn::Lifetime = syn::parse_str(&format!("'__mod_body_{}", depth + 1)).unwrap();
+                quote! {
+                    if let Some(__rv) = __mod_result {
+                        break #outer_label Some(__rv);
+                    }
+                }
+            };
+            quote! {
+                {
+                    #[allow(unreachable_code)]
+                    let __mod_result: Option<EngineResult<_>> = #label: {
+                        #(#stmts)*
+                        None
+                    };
+                    #propagate
+                }
+            }
+        } else {
+            // Outermost with no post code — needs labeled block for inner breaks
+            // and then return propagation
+            if depth > 0 {
+                // There are inner modifiers that may break to this label
+                let label: syn::Lifetime = syn::parse_str(&format!("'__mod_body_{}", depth)).unwrap();
+                quote! {
+                    {
+                        #[allow(unreachable_code)]
+                        let __mod_result: Option<EngineResult<_>> = #label: {
+                            #(#stmts)*
+                            None
+                        };
+                        if let Some(__rv) = __mod_result {
+                            return __rv;
+                        }
+                    }
+                }
+            } else {
+                // Single modifier (depth 0, outermost), no post code — simple
+                quote! { { #(#stmts)* } }
+            }
+        }
     }
 }
 

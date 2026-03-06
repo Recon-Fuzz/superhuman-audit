@@ -4,70 +4,100 @@ pub mod Panic {
     #[allow(non_snake_case)]
     pub fn GENERIC() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("00", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("00", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn ASSERT() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("01", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("01", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn UNDER_OVERFLOW() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("11", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("11", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn DIVISION_BY_ZERO() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("12", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("12", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn ENUM_CONVERSION_ERROR() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("21", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("21", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn STORAGE_ENCODING_ERROR() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("22", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("22", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn EMPTY_ARRAY_POP() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("31", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("31", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn ARRAY_OUT_OF_BOUNDS() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("32", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("32", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn RESOURCE_ERROR() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("41", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("41", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
     #[allow(non_snake_case)]
     pub fn INVALID_INTERNAL_FUNCTION() -> Value {
         (|| -> EngineResult<Value> {
-            Ok(Value::uint(256u16, U256::from_str_radix("51", 16).unwrap()))
+            Ok(Value::int(
+                256u16,
+                I256::from_raw(U256::from_str_radix("51", 16).unwrap()),
+            ))
         })()
         .expect("constant evaluation failed")
     }
