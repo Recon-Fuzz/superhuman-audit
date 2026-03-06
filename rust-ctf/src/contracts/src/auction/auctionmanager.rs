@@ -1162,11 +1162,11 @@ impl AuctionManager {
                                 ));
                             };
                             {
-                                let __k0_3 = ctx.msg_sender();
-                                let __k1_4 = underlying.clone();
-                                let mut __t0_5 = mapping::value_mapping_get(
+                                let __k0_84 = ctx.msg_sender();
+                                let __k1_85 = underlying.clone();
+                                let mut __t0_86 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_3,
+                                    &__k0_84,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1179,11 +1179,11 @@ impl AuctionManager {
                                     let __rhs = additionalRequired.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_5, &__k1_4, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_86, &__k1_85, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_3,
-                                    __t0_5,
+                                    &__k0_84,
+                                    __t0_86,
                                 );
                             };
                             {
@@ -1223,15 +1223,15 @@ impl AuctionManager {
                             .is_true()
                             {
                                 {
-                                    let __k0_6 = (mapping::value_mapping_get(
+                                    let __k0_87 = (mapping::value_mapping_get(
                                         &self.auctions,
                                         &auctionId.clone(),
                                     ))
                                     .get_field("highestBidder");
-                                    let __k1_7 = underlying.clone();
-                                    let mut __t0_8 = mapping::value_mapping_get(
+                                    let __k1_88 = underlying.clone();
+                                    let mut __t0_89 = mapping::value_mapping_get(
                                         &self.locked_tokens.clone(),
-                                        &__k0_6,
+                                        &__k0_87,
                                     );
                                     let __val = {
                                         let __lhs = mapping::value_mapping_get(
@@ -1252,20 +1252,24 @@ impl AuctionManager {
                                         .get_field("highestBid");
                                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
-                                    mapping::value_mapping_set(&mut __t0_8, &__k1_7, __val.clone());
+                                    mapping::value_mapping_set(
+                                        &mut __t0_89,
+                                        &__k1_88,
+                                        __val.clone(),
+                                    );
                                     mapping::value_mapping_set(
                                         &mut self.locked_tokens,
-                                        &__k0_6,
-                                        __t0_8,
+                                        &__k0_87,
+                                        __t0_89,
                                     );
                                 };
                             }
                             {
-                                let __k0_9 = ctx.msg_sender();
-                                let __k1_10 = underlying.clone();
-                                let mut __t0_11 = mapping::value_mapping_get(
+                                let __k0_90 = ctx.msg_sender();
+                                let __k1_91 = underlying.clone();
+                                let mut __t0_92 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_9,
+                                    &__k0_90,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1278,11 +1282,11 @@ impl AuctionManager {
                                     let __rhs = bidAmount.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_11, &__k1_10, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_92, &__k1_91, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_9,
-                                    __t0_11,
+                                    &__k0_90,
+                                    __t0_92,
                                 );
                             };
                             {
@@ -1478,11 +1482,11 @@ impl AuctionManager {
                     Value::Default
                 };
                 {
-                    let __k0_12 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    let __k0_93 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                         .get_field("highestBidder");
-                    let __k1_13 = underlying.clone();
-                    let mut __t0_14 =
-                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_12);
+                    let __k1_94 = underlying.clone();
+                    let mut __t0_95 =
+                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_93);
                     let __val = {
                         let __lhs = mapping::value_mapping_get(
                             &mapping::value_mapping_get(
@@ -1497,8 +1501,8 @@ impl AuctionManager {
                                 .get_field("highestBid");
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    mapping::value_mapping_set(&mut __t0_14, &__k1_13, __val.clone());
-                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_12, __t0_14);
+                    mapping::value_mapping_set(&mut __t0_95, &__k1_94, __val.clone());
+                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_93, __t0_95);
                 };
                 {
                     let __target = (token.clone()).to_address();

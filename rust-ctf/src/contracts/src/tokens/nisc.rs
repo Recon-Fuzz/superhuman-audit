@@ -665,13 +665,13 @@ impl NISC {
                 ));
             }
             {
-                let __k0_139 = owner.clone();
-                let __k1_140 = spender.clone();
-                let mut __t0_141 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_139);
+                let __k0_151 = owner.clone();
+                let __k1_152 = spender.clone();
+                let mut __t0_153 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_151);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_141, &__k1_140, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_139, __t0_141);
+                mapping::value_mapping_set(&mut __t0_153, &__k1_152, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_151, __t0_153);
             };
             if (emitEvent.clone()).is_true() {
                 {

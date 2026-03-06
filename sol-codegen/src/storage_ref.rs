@@ -105,7 +105,7 @@ impl StoragePath {
             }
             StoragePath::ArrayEntry { array_field, index_expr, .. } => {
                 let f = format_ident!("{}", array_field);
-                quote! { array::value_array_set(&mut self.#f, &#index_expr, #value)? }
+                quote! { array::value_array_set(&mut self.#f, &#index_expr, #value, &mut sol_sym_engine::memory::Memory::default())? }
             }
             StoragePath::StructField { parent, field } => {
                 // Read parent, set field, write parent back

@@ -464,6 +464,7 @@ pub fn external_call(
         }
 
         // Check if we need to rollback (revert or failure)
+        let is_staticcall = kind == CallKind::StaticCall;
         let needs_rollback = match &dispatch_result {
             Err(_) => true,
             Ok(r) if !r.success => true,
@@ -480,6 +481,14 @@ pub fn external_call(
                 reg.borrow_mut().handlers.insert(target, snap);
             }
             // Restore ctx state (balances, storage, etc.) but keep call_registry
+            ctx.restore_from_rollback(ctx_snapshot);
+        } else if is_staticcall {
+            // Successful staticcall: rollback ONLY the target handler and ctx state.
+            // Don't restore all handlers — other handlers (like a calling contract
+            // being constructed via raw pointer) must not be disturbed.
+            if let Some(snap) = target_handler_snapshot {
+                reg.borrow_mut().handlers.insert(target, snap);
+            }
             ctx.restore_from_rollback(ctx_snapshot);
         } else if is_delegatecall && caller_addr != target {
             // DelegateCall succeeded: copy modified storage from target back to caller,

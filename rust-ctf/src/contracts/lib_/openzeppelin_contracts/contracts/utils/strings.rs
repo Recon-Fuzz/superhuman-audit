@@ -767,14 +767,14 @@ pub mod Strings {
         mut end: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_121 = {
+            let __tup_101 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_uint_45637(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_121.tuple_get(0usize);
-            let mut value = __tup_121.tuple_get(1usize);
+            let mut success = __tup_101.tuple_get(0usize);
+            let mut value = __tup_101.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -949,14 +949,14 @@ pub mod Strings {
         mut end: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_122 = {
+            let __tup_102 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_int_45820(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_122.tuple_get(0usize);
-            let mut value = __tup_122.tuple_get(1usize);
+            let mut success = __tup_102.tuple_get(0usize);
+            let mut value = __tup_102.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -1067,7 +1067,7 @@ pub mod Strings {
                 );
                 SafeCast::to_uint_50077(ctx, __arg_0)?
             };
-            let __tup_123 = {
+            let __tup_103 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = {
                     let __l = begin.clone();
@@ -1077,8 +1077,8 @@ pub mod Strings {
                 let __arg_2 = end.clone();
                 try_parse_uint_45637(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut absSuccess = __tup_123.tuple_get(0usize);
-            let mut absValue = __tup_123.tuple_get(1usize);
+            let mut absSuccess = __tup_103.tuple_get(0usize);
+            let mut absValue = __tup_103.tuple_get(1usize);
             if (Value::Bool(
                 (absSuccess.clone()).is_true()
                     && (comparison::lt(&absValue.clone(), &ABS_MIN_INT256(), false)).is_true(),
@@ -1150,14 +1150,14 @@ pub mod Strings {
         mut end: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_124 = {
+            let __tup_104 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_hex_uint_46049(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_124.tuple_get(0usize);
-            let mut value = __tup_124.tuple_get(1usize);
+            let mut success = __tup_104.tuple_get(0usize);
+            let mut value = __tup_104.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -1376,14 +1376,14 @@ pub mod Strings {
         mut end: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_125 = {
+            let __tup_105 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_address_46327(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_125.tuple_get(0usize);
-            let mut value = __tup_125.tuple_get(1usize);
+            let mut success = __tup_105.tuple_get(0usize);
+            let mut value = __tup_105.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidAddressFormat", &[]));
             }
@@ -1498,14 +1498,14 @@ pub mod Strings {
             ))
             .is_true()
             {
-                let __tup_126 = {
+                let __tup_106 = {
                     let __arg_0 = input.clone();
                     let __arg_1 = begin.clone();
                     let __arg_2 = end.clone();
                     _try_parse_hex_uint_unchecked_bounds_46152(ctx, __arg_0, __arg_1, __arg_2)?
                 };
-                let mut s = __tup_126.tuple_get(0usize);
-                let mut v = __tup_126.tuple_get(1usize);
+                let mut s = __tup_106.tuple_get(0usize);
+                let mut v = __tup_106.tuple_get(1usize);
                 return Ok(Value::Tuple(vec![
                     s.clone(),
                     cast::uint_to_address(&(cast::cast_uint(&(v.clone()), 160u16)?))?,

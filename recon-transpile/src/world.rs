@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use alloy_primitives::{keccak256, Address, U256};
+use alloy_primitives::{Address, U256};
 use sol_sym_engine::calls::{CallHandler, CallKind, CallRegistry, CallResult};
 use sol_sym_engine::context::ExecCtx;
 use sol_sym_engine::errors::{EngineResult, Revert};
@@ -111,12 +111,9 @@ impl World {
 
     /// Deterministic address from deployer + nonce (CREATE-like).
     fn next_deploy_address(&mut self) -> Address {
-        let mut data = Vec::with_capacity(40);
-        data.extend_from_slice(self.deployer.as_slice());
-        data.extend_from_slice(&self.nonce.to_be_bytes());
+        let nonce = self.nonce;
         self.nonce += 1;
-        let hash = keccak256(&data);
-        Address::from_slice(&hash[12..])
+        sol_sym_engine::yul_ops::create_address(self.deployer, nonce)
     }
 
     /// Deploy a contract handler and return its address (low-level).

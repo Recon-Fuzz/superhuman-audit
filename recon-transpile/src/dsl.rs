@@ -5,7 +5,7 @@
 
 use std::marker::PhantomData;
 
-use alloy_primitives::{keccak256, Address, U256};
+use alloy_primitives::{Address, U256};
 use sol_sym_engine::abi;
 use sol_sym_engine::calls::{self, CallHandler, CallKind};
 use sol_sym_engine::context::ExecCtx;
@@ -631,13 +631,9 @@ impl DeployTarget for ExecCtx {
     {
         let deployer = from.unwrap_or(self.this);
 
-        // CREATE-style address: keccak256(deployer || nonce)
+        // CREATE-style address: keccak256(rlp([deployer, nonce]))
         let nonce = self.get_and_increment_nonce(deployer);
-        let mut data = Vec::with_capacity(40);
-        data.extend_from_slice(deployer.as_slice());
-        data.extend_from_slice(&nonce.to_be_bytes());
-        let hash = keccak256(&data);
-        let addr = Address::from_slice(&hash[12..]);
+        let addr = sol_sym_engine::yul_ops::create_address(deployer, nonce);
 
         // Deploy code + register handler
         self.deploy_code(addr, vec![0xFF]);

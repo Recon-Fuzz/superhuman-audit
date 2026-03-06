@@ -191,7 +191,7 @@ impl FlashLoaner {
                         break;
                     }
                     {
-                        let __tup_44 = {
+                        let __tup_138 = {
                             let __target = (self.factory.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -225,8 +225,8 @@ impl FlashLoaner {
                                 }
                             }
                         };
-                        let mut poolA = __tup_44.tuple_get(1usize);
-                        let mut poolB = __tup_44.tuple_get(2usize);
+                        let mut poolA = __tup_138.tuple_get(1usize);
+                        let mut poolB = __tup_138.tuple_get(2usize);
                         if (comparison::eq(
                             &cast::uint_to_address(
                                 &({
@@ -872,7 +872,7 @@ impl FlashLoaner {
                         break;
                     }
                     {
-                        let __tup_45 = {
+                        let __tup_139 = {
                             let __target = (self.factory.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -906,8 +906,8 @@ impl FlashLoaner {
                                 }
                             }
                         };
-                        let mut poolA = __tup_45.tuple_get(1usize);
-                        let mut poolB = __tup_45.tuple_get(2usize);
+                        let mut poolA = __tup_139.tuple_get(1usize);
+                        let mut poolB = __tup_139.tuple_get(2usize);
                         if (comparison::eq(
                             &cast::uint_to_address(
                                 &({

@@ -504,10 +504,10 @@ pub mod Bytes {
             };
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
-                buffer = match &buffer {
-                    Value::Uint { .. } => buffer.clone(),
+                replacement = match &replacement {
+                    Value::Uint { .. } => replacement.clone(),
                     _ => {
-                        let __bytes_data = buffer.to_bytes();
+                        let __bytes_data = replacement.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         let __ptr = if __ptr.is_zero() {
                             U256::from(0x80u64)
@@ -526,10 +526,10 @@ pub mod Bytes {
                         Value::uint(256u16, __ptr)
                     }
                 };
-                replacement = match &replacement {
-                    Value::Uint { .. } => replacement.clone(),
+                buffer = match &buffer {
+                    Value::Uint { .. } => buffer.clone(),
                     _ => {
-                        let __bytes_data = replacement.to_bytes();
+                        let __bytes_data = buffer.to_bytes();
                         let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                         let __ptr = if __ptr.is_zero() {
                             U256::from(0x80u64)
@@ -706,10 +706,10 @@ pub mod Bytes {
                             array::value_array_get(&buffers.clone(), &i.clone(), &mut ctx.mem)?;
                         {
                             let mut __mem = std::mem::take(&mut ctx.mem);
-                            result = match &result {
-                                Value::Uint { .. } => result.clone(),
+                            input = match &input {
+                                Value::Uint { .. } => input.clone(),
                                 _ => {
-                                    let __bytes_data = result.to_bytes();
+                                    let __bytes_data = input.to_bytes();
                                     let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                                     let __ptr = if __ptr.is_zero() {
                                         U256::from(0x80u64)
@@ -732,10 +732,10 @@ pub mod Bytes {
                                     Value::uint(256u16, __ptr)
                                 }
                             };
-                            input = match &input {
-                                Value::Uint { .. } => input.clone(),
+                            result = match &result {
+                                Value::Uint { .. } => result.clone(),
                                 _ => {
-                                    let __bytes_data = input.to_bytes();
+                                    let __bytes_data = result.to_bytes();
                                     let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
                                     let __ptr = if __ptr.is_zero() {
                                         U256::from(0x80u64)

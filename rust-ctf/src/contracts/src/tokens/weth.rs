@@ -222,12 +222,12 @@ impl WETH {
         }
         {
             {
-                let __k0_46 = ctx.msg_sender();
-                let __k1_47 = spender.clone();
-                let mut __t0_48 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_46);
+                let __k0_122 = ctx.msg_sender();
+                let __k1_123 = spender.clone();
+                let mut __t0_124 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_122);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_48, &__k1_47, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_46, __t0_48);
+                mapping::value_mapping_set(&mut __t0_124, &__k1_123, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_122, __t0_124);
             };
             {
                 let __emit_arg_0 = ctx.msg_sender();
@@ -292,9 +292,9 @@ impl WETH {
                 mapping::value_mapping_set(&mut self.balance_of, &to.clone(), __val.clone());
             };
             {
-                let __k0_49 = from.clone();
-                let __k1_50 = ctx.msg_sender();
-                let mut __t0_51 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_49);
+                let __k0_125 = from.clone();
+                let __k1_126 = ctx.msg_sender();
+                let mut __t0_127 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_125);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.allowance.clone(), &from.clone()),
@@ -303,8 +303,8 @@ impl WETH {
                     let __rhs = value.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_51, &__k1_50, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_49, __t0_51);
+                mapping::value_mapping_set(&mut __t0_127, &__k1_126, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_125, __t0_127);
             };
             {
                 let __emit_arg_0 = from.clone();

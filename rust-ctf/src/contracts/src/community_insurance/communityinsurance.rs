@@ -731,7 +731,7 @@ impl CommunityInsurance {
                         break;
                     }
                     {
-                        let __tup_55 = {
+                        let __tup_128 = {
                             let __target = (fac.clone()).to_address();
                             let __calldata = abi::abi_encode_with_selector(
                                 abi::function_selector("getTrio(uint256)"),
@@ -765,7 +765,7 @@ impl CommunityInsurance {
                                 }
                             }
                         };
-                        let mut m = __tup_55.tuple_get(0usize);
+                        let mut m = __tup_128.tuple_get(0usize);
                         if (comparison::eq(
                             &cast::uint_to_address(&(m.clone()))?,
                             &cast::uint_to_address(&(manager.clone()))?,
@@ -1971,13 +1971,13 @@ impl CommunityInsurance {
                 ));
             }
             {
-                let __k0_56 = owner.clone();
-                let __k1_57 = spender.clone();
-                let mut __t0_58 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_56);
+                let __k0_129 = owner.clone();
+                let __k1_130 = spender.clone();
+                let mut __t0_131 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_129);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_58, &__k1_57, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_56, __t0_58);
+                mapping::value_mapping_set(&mut __t0_131, &__k1_130, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_129, __t0_131);
             };
             if (emitEvent.clone()).is_true() {
                 {

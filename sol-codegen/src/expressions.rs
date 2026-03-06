@@ -3057,7 +3057,7 @@ fn codegen_type_conversion(ctx: &mut CodegenCtx, call: &FunctionCall, args: &[To
                 quote! { cast::cast_int(&(#arg), #bits)? }
             }
             type_mapping::TypeKind::Bool => {
-                quote! { cast::cast_bool(&(#arg)) }
+                quote! { cast::cast_bool(&(#arg))? }
             }
             type_mapping::TypeKind::Address => {
                 quote! { cast::uint_to_address(&(#arg))? }

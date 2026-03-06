@@ -1770,18 +1770,18 @@ impl LotteryExtension {
                 ));
             }
             {
-                let __k0_52 = owner.clone();
-                let __k1_53 = operator.clone();
-                let mut __t0_54 = mapping::value_mapping_get(
+                let __k0_145 = owner.clone();
+                let __k1_146 = operator.clone();
+                let mut __t0_147 = mapping::value_mapping_get(
                     &self.__ERC721__operator_approvals.clone(),
-                    &__k0_52,
+                    &__k0_145,
                 );
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_54, &__k1_53, __val.clone());
+                mapping::value_mapping_set(&mut __t0_147, &__k1_146, __val.clone());
                 mapping::value_mapping_set(
                     &mut self.__ERC721__operator_approvals,
-                    &__k0_52,
-                    __t0_54,
+                    &__k0_145,
+                    __t0_147,
                 );
             };
             {

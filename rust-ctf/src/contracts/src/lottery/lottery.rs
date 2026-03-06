@@ -1381,7 +1381,7 @@ impl Lottery {
                     Value::String("Extension not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_15 = {
+            let __tup_78 = {
                 let __target = (cast::uint_to_address(&(self.extension.clone()))?).to_address();
                 let __calldata = (Value::Bytes(ctx.msg.data.clone())).to_bytes();
                 let __result = calls::external_call(
@@ -1396,8 +1396,8 @@ impl Lottery {
                     Value::Bytes(__result.return_data),
                 ])
             };
-            let mut success = __tup_15.tuple_get(0usize);
-            let mut returnData = __tup_15.tuple_get(1usize);
+            let mut success = __tup_78.tuple_get(0usize);
+            let mut returnData = __tup_78.tuple_get(1usize);
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
                 returnData = match &returnData {
@@ -1432,8 +1432,8 @@ impl Lottery {
                         U256::from_str_radix("20", 16).unwrap(),
                     );
                     {
-                        let __sw_17 = success.to_u256();
-                        if __sw_17 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
+                        let __sw_80 = success.to_u256();
+                        if __sw_80 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
                             {
                                 let __yul_arg_0 = ptr;
                                 let __yul_arg_1 = size;
@@ -3053,18 +3053,18 @@ impl Lottery {
                 ));
             }
             {
-                let __k0_18 = owner.clone();
-                let __k1_19 = operator.clone();
-                let mut __t0_20 = mapping::value_mapping_get(
+                let __k0_81 = owner.clone();
+                let __k1_82 = operator.clone();
+                let mut __t0_83 = mapping::value_mapping_get(
                     &self.__ERC721__operator_approvals.clone(),
-                    &__k0_18,
+                    &__k0_81,
                 );
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_20, &__k1_19, __val.clone());
+                mapping::value_mapping_set(&mut __t0_83, &__k1_82, __val.clone());
                 mapping::value_mapping_set(
                     &mut self.__ERC721__operator_approvals,
-                    &__k0_18,
-                    __t0_20,
+                    &__k0_81,
+                    __t0_83,
                 );
             };
             {

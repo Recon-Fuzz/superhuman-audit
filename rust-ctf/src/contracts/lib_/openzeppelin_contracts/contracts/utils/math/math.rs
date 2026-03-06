@@ -195,13 +195,13 @@ pub mod Math {
         mut b: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_130 = {
+            let __tup_69 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_add_46731(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_130.tuple_get(0usize);
-            let mut result = __tup_130.tuple_get(1usize);
+            let mut success = __tup_69.tuple_get(0usize);
+            let mut result = __tup_69.tuple_get(1usize);
             return Ok({
                 let __arg_0 = success.clone();
                 let __arg_1 = result.clone();
@@ -217,12 +217,12 @@ pub mod Math {
         mut b: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_131 = {
+            let __tup_70 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_sub_46766(ctx, __arg_0, __arg_1)?
             };
-            let mut result = __tup_131.tuple_get(1usize);
+            let mut result = __tup_70.tuple_get(1usize);
             return Ok(result.clone());
         }
         Ok(Value::Default)
@@ -233,13 +233,13 @@ pub mod Math {
         mut b: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_132 = {
+            let __tup_71 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_mul_46796(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_132.tuple_get(0usize);
-            let mut result = __tup_132.tuple_get(1usize);
+            let mut success = __tup_71.tuple_get(0usize);
+            let mut result = __tup_71.tuple_get(1usize);
             return Ok({
                 let __arg_0 = success.clone();
                 let __arg_1 = result.clone();
@@ -385,13 +385,13 @@ pub mod Math {
             {
                 let __saved_arith = ctx.arith_mode;
                 ctx.arith_mode = ArithMode::Unchecked;
-                let __tup_133 = {
+                let __tup_72 = {
                     let __arg_0 = x.clone();
                     let __arg_1 = y.clone();
                     mul512_46696(ctx, __arg_0, __arg_1)?
                 };
-                let mut high = __tup_133.tuple_get(0usize);
-                let mut low = __tup_133.tuple_get(1usize);
+                let mut high = __tup_72.tuple_get(0usize);
+                let mut low = __tup_72.tuple_get(1usize);
                 if (comparison::eq(
                     &high.clone(),
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -663,13 +663,13 @@ pub mod Math {
             {
                 let __saved_arith = ctx.arith_mode;
                 ctx.arith_mode = ArithMode::Unchecked;
-                let __tup_134 = {
+                let __tup_73 = {
                     let __arg_0 = x.clone();
                     let __arg_1 = y.clone();
                     mul512_46696(ctx, __arg_0, __arg_1)?
                 };
-                let mut high = __tup_134.tuple_get(0usize);
-                let mut low = __tup_134.tuple_get(1usize);
+                let mut high = __tup_73.tuple_get(0usize);
+                let mut low = __tup_73.tuple_get(1usize);
                 if (comparison::ge(
                     &high.clone(),
                     &bitwise::shl(
@@ -802,7 +802,7 @@ pub mod Math {
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     {
-                        let __tup_135 = Value::Tuple(vec![remainder.clone(), {
+                        let __tup_74 = Value::Tuple(vec![remainder.clone(), {
                             let __l = gcd.clone();
                             let __r = {
                                 let __l = remainder.clone();
@@ -811,12 +811,12 @@ pub mod Math {
                             };
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         }]);
-                        gcd = __tup_135.tuple_get(0usize);
-                        remainder = __tup_135.tuple_get(1usize);
+                        gcd = __tup_74.tuple_get(0usize);
+                        remainder = __tup_74.tuple_get(1usize);
                         Value::Default
                     };
                     {
-                        let __tup_136 = Value::Tuple(vec![y.clone(), {
+                        let __tup_75 = Value::Tuple(vec![y.clone(), {
                             let __l = x.clone();
                             let __r = {
                                 let __l = y.clone();
@@ -825,8 +825,8 @@ pub mod Math {
                             };
                             arithmetic::sub(ctx, &__l, &__r, 256u16, true)?
                         }]);
-                        x = __tup_136.tuple_get(0usize);
-                        y = __tup_136.tuple_get(1usize);
+                        x = __tup_75.tuple_get(0usize);
+                        y = __tup_75.tuple_get(1usize);
                         Value::Default
                     };
                 }
@@ -900,14 +900,14 @@ pub mod Math {
         mut m: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_137 = {
+            let __tup_76 = {
                 let __arg_0 = b.clone();
                 let __arg_1 = e.clone();
                 let __arg_2 = m.clone();
                 try_mod_exp_47488(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_137.tuple_get(0usize);
-            let mut result = __tup_137.tuple_get(1usize);
+            let mut success = __tup_76.tuple_get(0usize);
+            let mut result = __tup_76.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 {
                     let __arg_0 = Panic::DIVISION_BY_ZERO();
@@ -1018,14 +1018,14 @@ pub mod Math {
         mut m: Value,
     ) -> EngineResult<Value> {
         {
-            let __tup_138 = {
+            let __tup_77 = {
                 let __arg_0 = b.clone();
                 let __arg_1 = e.clone();
                 let __arg_2 = m.clone();
                 try_mod_exp_47570(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_138.tuple_get(0usize);
-            let mut result = __tup_138.tuple_get(1usize);
+            let mut success = __tup_77.tuple_get(0usize);
+            let mut result = __tup_77.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 {
                     let __arg_0 = Panic::DIVISION_BY_ZERO();

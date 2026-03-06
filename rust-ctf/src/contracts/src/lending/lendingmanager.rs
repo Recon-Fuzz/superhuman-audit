@@ -439,12 +439,12 @@ impl LendingManager {
         let mut underlying = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_142 = {
+            let __tup_107 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_142.tuple_get(0usize);
-            let mut asset = __tup_142.tuple_get(1usize);
+            let mut pool = __tup_107.tuple_get(0usize);
+            let mut asset = __tup_107.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 shares = (pos.clone()).get_field("collateralAShares");
             } else {
@@ -550,12 +550,12 @@ impl LendingManager {
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_143 = {
+            let __tup_108 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_143.tuple_get(0usize);
-            let mut asset = __tup_143.tuple_get(1usize);
+            let mut pool = __tup_108.tuple_get(0usize);
+            let mut asset = __tup_108.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 normalizedDebt = (pos.clone()).get_field("normalizedBorrowA");
             } else {
@@ -670,12 +670,12 @@ impl LendingManager {
                     Value::String("LendingManager: Pools not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_144 = {
+            let __tup_109 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_144.tuple_get(0usize);
-            let mut asset = __tup_144.tuple_get(1usize);
+            let mut pool = __tup_109.tuple_get(0usize);
+            let mut asset = __tup_109.tuple_get(1usize);
             {
                 let __target = (pool.clone()).to_address();
                 let __calldata = abi::abi_encode_with_selector(
@@ -737,7 +737,7 @@ impl LendingManager {
                     mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __elem);
                 };
             }
-            let __tup_145 = {
+            let __tup_110 = {
                 let mut __arg_0 =
                     mapping::value_mapping_get(&self.positions.clone(), &ctx.msg_sender());
                 let __arg_1 = assetType.clone();
@@ -759,7 +759,7 @@ impl LendingManager {
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut totalUSD = __tup_145.tuple_get(2usize);
+            let mut totalUSD = __tup_110.tuple_get(2usize);
             if !(comparison::ge(&totalUSD.clone(), &Self::MIN_COLLATERAL_USD(), false)).is_true() {
                 return Err(Revert::error(
                     Value::String("LendingManager: collateral below minimum".to_string())
@@ -785,12 +785,12 @@ impl LendingManager {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let __tup_146 = {
+            let __tup_111 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_146.tuple_get(0usize);
-            let mut asset = __tup_146.tuple_get(1usize);
+            let mut pool = __tup_111.tuple_get(0usize);
+            let mut asset = __tup_111.tuple_get(1usize);
             let mut lockedShares: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -900,14 +900,14 @@ impl LendingManager {
                 };
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
-            let __tup_147 = {
+            let __tup_112 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &ctx.msg_sender());
                 let __arg_1 = opposingType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_147.tuple_get(2usize);
+            let mut debtUSD = __tup_112.tuple_get(2usize);
             if !(comparison::ge(
                 &{
                     let __l = {
@@ -1024,24 +1024,24 @@ impl LendingManager {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let __tup_148 = {
+            let __tup_113 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut borrowPool = __tup_148.tuple_get(0usize);
-            let mut borrowAsset = __tup_148.tuple_get(1usize);
+            let mut borrowPool = __tup_113.tuple_get(0usize);
+            let mut borrowAsset = __tup_113.tuple_get(1usize);
             let mut collateralType: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     Value::Enum(AssetType::B)
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_149 = {
+            let __tup_114 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_149.tuple_get(0usize);
-            let mut collateralAsset = __tup_149.tuple_get(1usize);
+            let mut collateralPool = __tup_114.tuple_get(0usize);
+            let mut collateralAsset = __tup_114.tuple_get(1usize);
             let mut collateralShares: Value = if (comparison::eq(
                 &collateralType.clone(),
                 &Value::Enum(AssetType::A),
@@ -1462,12 +1462,12 @@ impl LendingManager {
             return Err(Revert::error("non-payable function received ether"));
         }
         {
-            let __tup_150 = {
+            let __tup_115 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_150.tuple_get(0usize);
-            let mut asset = __tup_150.tuple_get(1usize);
+            let mut pool = __tup_115.tuple_get(0usize);
+            let mut asset = __tup_115.tuple_get(1usize);
             let mut normalizedDebt: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -1717,22 +1717,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_151 = {
+            let __tup_116 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_151.tuple_get(2usize);
-            let __tup_152 = {
+            let mut debtUSD = __tup_116.tuple_get(2usize);
+            let __tup_117 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_152.tuple_get(2usize);
+            let mut collateralUSD = __tup_117.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &{
@@ -1784,22 +1784,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_153 = {
+            let __tup_118 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_153.tuple_get(2usize);
-            let __tup_154 = {
+            let mut debtUSD = __tup_118.tuple_get(2usize);
+            let __tup_119 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_154.tuple_get(2usize);
+            let mut collateralUSD = __tup_119.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &collateralUSD.clone(),
@@ -1914,12 +1914,12 @@ impl LendingManager {
                         .to_string_val(),
                 ));
             };
-            let __tup_155 = {
+            let __tup_120 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut debtPool = __tup_155.tuple_get(0usize);
-            let mut debtAsset = __tup_155.tuple_get(1usize);
+            let mut debtPool = __tup_120.tuple_get(0usize);
+            let mut debtAsset = __tup_120.tuple_get(1usize);
             let mut actualDebt: Value = {
                 let __arg_0 = assetType.clone();
                 let __arg_1 = target.clone();
@@ -2045,12 +2045,12 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_156 = {
+            let __tup_121 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_156.tuple_get(0usize);
-            let mut collateralAsset = __tup_156.tuple_get(1usize);
+            let mut collateralPool = __tup_121.tuple_get(0usize);
+            let mut collateralAsset = __tup_121.tuple_get(1usize);
             if (comparison::eq(&collateralType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 collateralShares_ = (mapping::value_mapping_get(&self.positions, &target.clone()))
                     .get_field("collateralAShares");

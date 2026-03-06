@@ -262,12 +262,12 @@ impl InvestmentVault {
         }
         {
             {
-                let __tup_29 = {
+                let __tup_59 = {
                     let __arg_0 = asset_.clone();
                     self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_29.tuple_get(0usize);
-                let mut assetDecimals = __tup_29.tuple_get(1usize);
+                let mut success = __tup_59.tuple_get(0usize);
+                let mut assetDecimals = __tup_59.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
@@ -1447,11 +1447,11 @@ impl InvestmentVault {
                                                 &i.clone(),
                                                 &mut ctx.mem,
                                             )?;
-                                            let __tup_30 = {
+                                            let __tup_60 = {
                                                 let __arg_0 = (alloc.clone()).get_field("market");
                                                 self.market_balance_57522(ctx, __arg_0)?
                                             };
-                                            let mut currentAssets = __tup_30.tuple_get(0usize);
+                                            let mut currentAssets = __tup_60.tuple_get(0usize);
                                             if (comparison::eq(
                                                 &(alloc.clone()).get_field("assets"),
                                                 &Value::uint(256, U256::MAX),
@@ -2096,11 +2096,11 @@ impl InvestmentVault {
                         {
                             continue;
                         }
-                        let __tup_31 = {
+                        let __tup_61 = {
                             let __arg_0 = market.clone();
                             self.market_balance_57522(ctx, __arg_0)?
                         };
-                        let mut currentAssets = __tup_31.tuple_get(0usize);
+                        let mut currentAssets = __tup_61.tuple_get(0usize);
                         let mut availableCap: Value = if (comparison::gt(
                             &(info.clone()).get_field("cap"),
                             &currentAssets.clone(),
@@ -2812,7 +2812,7 @@ impl InvestmentVault {
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_32 = {
+            let __tup_62 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -2825,8 +2825,8 @@ impl InvestmentVault {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_32.tuple_get(0usize);
-            let mut returnedDecimals = __tup_32.tuple_get(1usize);
+            let mut success = __tup_62.tuple_get(0usize);
+            let mut returnedDecimals = __tup_62.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -3996,13 +3996,13 @@ impl InvestmentVault {
                 ));
             }
             {
-                let __k0_33 = owner.clone();
-                let __k1_34 = spender.clone();
-                let mut __t0_35 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_33);
+                let __k0_63 = owner.clone();
+                let __k1_64 = spender.clone();
+                let mut __t0_65 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_63);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_35, &__k1_34, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_33, __t0_35);
+                mapping::value_mapping_set(&mut __t0_65, &__k1_64, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_63, __t0_65);
             };
             if (emitEvent.clone()).is_true() {
                 {

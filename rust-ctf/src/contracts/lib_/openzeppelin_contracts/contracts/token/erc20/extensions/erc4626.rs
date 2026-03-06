@@ -31,12 +31,12 @@ impl ERC4626 {
             }
         }
         {
-            let __tup_21 = {
+            let __tup_96 = {
                 let __arg_0 = asset_.clone();
                 self._try_get_asset_decimals_41225(ctx, __arg_0)?
             };
-            let mut success = __tup_21.tuple_get(0usize);
-            let mut assetDecimals = __tup_21.tuple_get(1usize);
+            let mut success = __tup_96.tuple_get(0usize);
+            let mut assetDecimals = __tup_96.tuple_get(1usize);
             self.underlying_decimals = if (success.clone()).is_true() {
                 assetDecimals.clone()
             } else {
@@ -58,7 +58,7 @@ impl ERC4626 {
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_22 = {
+            let __tup_97 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -71,8 +71,8 @@ impl ERC4626 {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_22.tuple_get(0usize);
-            let mut returnedDecimals = __tup_22.tuple_get(1usize);
+            let mut success = __tup_97.tuple_get(0usize);
+            let mut returnedDecimals = __tup_97.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -1266,13 +1266,13 @@ impl ERC4626 {
                 ));
             }
             {
-                let __k0_23 = owner.clone();
-                let __k1_24 = spender.clone();
-                let mut __t0_25 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_23);
+                let __k0_98 = owner.clone();
+                let __k1_99 = spender.clone();
+                let mut __t0_100 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_98);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_25, &__k1_24, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_23, __t0_25);
+                mapping::value_mapping_set(&mut __t0_100, &__k1_99, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_98, __t0_100);
             };
             if (emitEvent.clone()).is_true() {
                 {

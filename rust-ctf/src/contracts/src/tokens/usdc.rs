@@ -660,13 +660,13 @@ impl USDC {
                 ));
             }
             {
-                let __k0_0 = owner.clone();
-                let __k1_1 = spender.clone();
-                let mut __t0_2 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_0);
+                let __k0_148 = owner.clone();
+                let __k1_149 = spender.clone();
+                let mut __t0_150 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_148);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_2, &__k1_1, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_0, __t0_2);
+                mapping::value_mapping_set(&mut __t0_150, &__k1_149, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_148, __t0_150);
             };
             if (emitEvent.clone()).is_true() {
                 {

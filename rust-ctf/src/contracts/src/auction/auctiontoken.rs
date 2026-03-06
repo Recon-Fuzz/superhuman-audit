@@ -955,13 +955,13 @@ impl AuctionToken {
                 ));
             }
             {
-                let __k0_26 = owner.clone();
-                let __k1_27 = spender.clone();
-                let mut __t0_28 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_26);
+                let __k0_154 = owner.clone();
+                let __k1_155 = spender.clone();
+                let mut __t0_156 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_154);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_28, &__k1_27, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_26, __t0_28);
+                mapping::value_mapping_set(&mut __t0_156, &__k1_155, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_154, __t0_156);
             };
             if (emitEvent.clone()).is_true() {
                 {

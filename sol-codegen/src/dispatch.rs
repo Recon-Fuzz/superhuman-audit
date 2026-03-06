@@ -390,6 +390,7 @@ pub(crate) fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entr
                     let getter_return_type = getter_leaf_type_string(ctx.ast, var.type_name)
                         .unwrap_or_else(|| var.type_string.clone());
 
+                    let signature = format!("{}({})", var.name, param_types.join(","));
                     entries.push(DispatchEntry {
                         selector,
                         fn_name: getter_name,
@@ -398,7 +399,7 @@ pub(crate) fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entr
                         param_node_ids: vec![],
                         has_return: true,
                         is_getter: true,
-                        signature: format!("{}()", var.name),
+                        signature,
                         solidity_name: var.name.clone(),
                         return_types: vec![getter_return_type],
                     });

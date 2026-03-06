@@ -1000,13 +1000,13 @@ impl ERC721 {
                 ));
             }
             {
-                let __k0_36 = owner.clone();
-                let __k1_37 = operator.clone();
-                let mut __t0_38 =
-                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_36);
+                let __k0_66 = owner.clone();
+                let __k1_67 = operator.clone();
+                let mut __t0_68 =
+                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_66);
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_38, &__k1_37, __val.clone());
-                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_36, __t0_38);
+                mapping::value_mapping_set(&mut __t0_68, &__k1_67, __val.clone());
+                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_66, __t0_68);
             };
             {
                 let __emit_arg_0 = owner.clone();

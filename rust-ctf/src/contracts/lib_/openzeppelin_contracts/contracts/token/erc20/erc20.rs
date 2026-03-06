@@ -451,12 +451,12 @@ impl ERC20 {
                 ));
             }
             {
-                let __k0_127 = owner.clone();
-                let __k1_128 = spender.clone();
-                let mut __t0_129 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_127);
+                let __k0_135 = owner.clone();
+                let __k1_136 = spender.clone();
+                let mut __t0_137 = mapping::value_mapping_get(&self.allowances.clone(), &__k0_135);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_129, &__k1_128, __val.clone());
-                mapping::value_mapping_set(&mut self.allowances, &__k0_127, __t0_129);
+                mapping::value_mapping_set(&mut __t0_137, &__k1_136, __val.clone());
+                mapping::value_mapping_set(&mut self.allowances, &__k0_135, __t0_137);
             };
             if (emitEvent.clone()).is_true() {
                 {

@@ -1081,4 +1081,251 @@ mod tests {
         }
         assert_eq!(decoded[1].to_u256(), U256::from(500));
     }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Nested dynamic type roundtrip tests
+    // ═══════════════════════════════════════════════════════════════════════
+
+    fn assert_addr(v: &Value, expected: Address) {
+        match v {
+            Value::Address(a) => assert_eq!(*a, expected),
+            _ => panic!("expected Address, got {:?}", v),
+        }
+    }
+    fn assert_bytes(v: &Value, expected: &[u8]) {
+        match v {
+            Value::Bytes(b) => assert_eq!(b.as_slice(), expected),
+            _ => panic!("expected Bytes, got {:?}", v),
+        }
+    }
+    fn assert_string(v: &Value, expected: &str) {
+        match v {
+            Value::String(s) => assert_eq!(s.as_str(), expected),
+            _ => panic!("expected String, got {:?}", v),
+        }
+    }
+
+    #[test]
+    fn test_nested_dynamic_array_of_tuples_with_bytes() {
+        // (address, bytes)[] — dynamic array of tuples with dynamic field
+        let values = vec![Value::Array(vec![
+            Value::Tuple(vec![
+                Value::Address(Address::from([0xAA; 20])),
+                Value::Bytes(vec![0xDE, 0xAD]),
+            ]),
+            Value::Tuple(vec![
+                Value::Address(Address::from([0xBB; 20])),
+                Value::Bytes(vec![0xBE, 0xEF, 0xCA, 0xFE]),
+            ]),
+        ])];
+        let types = vec![AbiType::Array(Box::new(AbiType::Tuple(vec![
+            AbiType::Address,
+            AbiType::Bytes,
+        ])))];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 2);
+                match &arr[0] {
+                    Value::Tuple(t) => {
+                        assert_addr(&t[0], Address::from([0xAA; 20]));
+                        assert_bytes(&t[1], &[0xDE, 0xAD]);
+                    }
+                    _ => panic!("expected tuple"),
+                }
+                match &arr[1] {
+                    Value::Tuple(t) => {
+                        assert_addr(&t[0], Address::from([0xBB; 20]));
+                        assert_bytes(&t[1], &[0xBE, 0xEF, 0xCA, 0xFE]);
+                    }
+                    _ => panic!("expected tuple"),
+                }
+            }
+            _ => panic!("expected array"),
+        }
+    }
+
+    #[test]
+    fn test_nested_array_of_tuples_with_string() {
+        // (uint256, string)[] — array of tuples with dynamic field
+        // Note: abi_encode always encodes Value::Array as dynamic array (with length prefix),
+        // so we decode as Array (not FixedArray) for roundtrip consistency.
+        let values = vec![Value::Array(vec![
+            Value::Tuple(vec![
+                Value::uint(256, U256::from(42)),
+                Value::String("hello".to_string()),
+            ]),
+            Value::Tuple(vec![
+                Value::uint(256, U256::from(99)),
+                Value::String("world".to_string()),
+            ]),
+        ])];
+        let types = vec![AbiType::Array(
+            Box::new(AbiType::Tuple(vec![AbiType::Uint(256), AbiType::String])),
+        )];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 2);
+                match &arr[0] {
+                    Value::Tuple(t) => {
+                        assert_eq!(t[0].to_u256(), U256::from(42));
+                        assert_string(&t[1], "hello");
+                    }
+                    _ => panic!("expected tuple"),
+                }
+                match &arr[1] {
+                    Value::Tuple(t) => {
+                        assert_eq!(t[0].to_u256(), U256::from(99));
+                        assert_string(&t[1], "world");
+                    }
+                    _ => panic!("expected tuple"),
+                }
+            }
+            _ => panic!("expected array"),
+        }
+    }
+
+    #[test]
+    fn test_nested_tuple_containing_dynamic_array() {
+        // (uint256, bytes[]) — tuple containing dynamic array
+        let values = vec![Value::Tuple(vec![
+            Value::uint(256, U256::from(123)),
+            Value::Array(vec![
+                Value::Bytes(vec![0x01, 0x02]),
+                Value::Bytes(vec![0x03, 0x04, 0x05]),
+            ]),
+        ])];
+        let types = vec![AbiType::Tuple(vec![
+            AbiType::Uint(256),
+            AbiType::Array(Box::new(AbiType::Bytes)),
+        ])];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Tuple(t) => {
+                assert_eq!(t[0].to_u256(), U256::from(123));
+                match &t[1] {
+                    Value::Array(arr) => {
+                        assert_eq!(arr.len(), 2);
+                        assert_bytes(&arr[0], &[0x01, 0x02]);
+                        assert_bytes(&arr[1], &[0x03, 0x04, 0x05]);
+                    }
+                    _ => panic!("expected array"),
+                }
+            }
+            _ => panic!("expected tuple"),
+        }
+    }
+
+    #[test]
+    fn test_nested_dynamic_array_of_bytes() {
+        // bytes[] — dynamic array of dynamic type
+        let values = vec![Value::Array(vec![
+            Value::Bytes(vec![0xAA, 0xBB, 0xCC]),
+            Value::Bytes(vec![]),
+            Value::Bytes(vec![0xFF]),
+        ])];
+        let types = vec![AbiType::Array(Box::new(AbiType::Bytes))];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 3);
+                assert_bytes(&arr[0], &[0xAA, 0xBB, 0xCC]);
+                assert_bytes(&arr[1], &[]);
+                assert_bytes(&arr[2], &[0xFF]);
+            }
+            _ => panic!("expected array"),
+        }
+    }
+
+    #[test]
+    fn test_nested_tuple_in_array() {
+        // ((uint256, bytes), address)[] — nested tuple in array
+        let values = vec![Value::Array(vec![
+            Value::Tuple(vec![
+                Value::Tuple(vec![
+                    Value::uint(256, U256::from(1)),
+                    Value::Bytes(vec![0x11, 0x22]),
+                ]),
+                Value::Address(Address::from([0xAA; 20])),
+            ]),
+            Value::Tuple(vec![
+                Value::Tuple(vec![
+                    Value::uint(256, U256::from(2)),
+                    Value::Bytes(vec![0x33]),
+                ]),
+                Value::Address(Address::from([0xBB; 20])),
+            ]),
+        ])];
+        let types = vec![AbiType::Array(Box::new(AbiType::Tuple(vec![
+            AbiType::Tuple(vec![AbiType::Uint(256), AbiType::Bytes]),
+            AbiType::Address,
+        ])))];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 2);
+                match &arr[0] {
+                    Value::Tuple(outer) => {
+                        match &outer[0] {
+                            Value::Tuple(inner) => {
+                                assert_eq!(inner[0].to_u256(), U256::from(1));
+                                assert_bytes(&inner[1], &[0x11, 0x22]);
+                            }
+                            _ => panic!("expected inner tuple"),
+                        }
+                        assert_addr(&outer[1], Address::from([0xAA; 20]));
+                    }
+                    _ => panic!("expected outer tuple"),
+                }
+                match &arr[1] {
+                    Value::Tuple(outer) => {
+                        match &outer[0] {
+                            Value::Tuple(inner) => {
+                                assert_eq!(inner[0].to_u256(), U256::from(2));
+                                assert_bytes(&inner[1], &[0x33]);
+                            }
+                            _ => panic!("expected inner tuple"),
+                        }
+                        assert_addr(&outer[1], Address::from([0xBB; 20]));
+                    }
+                    _ => panic!("expected outer tuple"),
+                }
+            }
+            _ => panic!("expected array"),
+        }
+    }
+
+    #[test]
+    fn test_nested_dynamic_array_of_strings() {
+        // string[] — dynamic array of strings
+        let values = vec![Value::Array(vec![
+            Value::String("alpha".to_string()),
+            Value::String("beta".to_string()),
+            Value::String("gamma".to_string()),
+        ])];
+        let types = vec![AbiType::Array(Box::new(AbiType::String))];
+        let encoded = abi_encode(&values);
+        let decoded = abi_decode(&encoded, &types).unwrap();
+        assert_eq!(decoded.len(), 1);
+        match &decoded[0] {
+            Value::Array(arr) => {
+                assert_eq!(arr.len(), 3);
+                assert_string(&arr[0], "alpha");
+                assert_string(&arr[1], "beta");
+                assert_string(&arr[2], "gamma");
+            }
+            _ => panic!("expected array"),
+        }
+    }
 }
