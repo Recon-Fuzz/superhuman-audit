@@ -703,6 +703,7 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
 
     quote! {
         pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) -> #return_type {
+            let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
             #(#mem_array_prologue)*
             #(#ret_var_inits)*
             #body
@@ -913,6 +914,7 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     quote! {
         pub fn #fn_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
             #payable_guard
+            let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
             #base_init_code
             #(#ret_var_inits)*
             #body

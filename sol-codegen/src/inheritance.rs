@@ -654,6 +654,7 @@ fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) 
 
     quote! {
         pub fn #mangled_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
+            let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
             #(#ret_var_inits)*
             #body
             #implicit_return

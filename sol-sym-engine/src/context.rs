@@ -136,16 +136,35 @@ pub struct ArithGuard {
 }
 
 impl ArithGuard {
+    /// Save the current arith_mode and set it to the given `mode`.
+    ///
+    /// # Safety
+    /// Caller must ensure the `arith_mode` reference remains valid for the
+    /// lifetime of the returned guard.
+    pub unsafe fn enter(arith_mode: &mut ArithMode, mode: ArithMode) -> Self {
+        let saved = *arith_mode;
+        let ptr = arith_mode as *mut ArithMode;
+        *arith_mode = mode;
+        Self { arith_mode_ptr: ptr, saved }
+    }
+
     /// Save the current arith_mode and set it to `Unchecked`.
     ///
     /// # Safety
     /// Caller must ensure the `arith_mode` reference remains valid for the
     /// lifetime of the returned guard.
     pub unsafe fn enter_unchecked(arith_mode: &mut ArithMode) -> Self {
-        let saved = *arith_mode;
-        let ptr = arith_mode as *mut ArithMode;
-        *arith_mode = ArithMode::Unchecked;
-        Self { arith_mode_ptr: ptr, saved }
+        Self::enter(arith_mode, ArithMode::Unchecked)
+    }
+
+    /// Save the current arith_mode and set it to `Checked`.
+    /// Used at function entry to enforce lexical scoping of arithmetic mode.
+    ///
+    /// # Safety
+    /// Caller must ensure the `arith_mode` reference remains valid for the
+    /// lifetime of the returned guard.
+    pub unsafe fn enter_checked(arith_mode: &mut ArithMode) -> Self {
+        Self::enter(arith_mode, ArithMode::Checked)
     }
 }
 

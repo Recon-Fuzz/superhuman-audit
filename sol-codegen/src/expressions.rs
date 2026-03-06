@@ -2287,7 +2287,12 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
         }
         "-" => {
             let sub = codegen_expr(ctx, op.sub_expression);
-            quote! { { let __neg_val = #sub; arithmetic::neg(ctx, &__neg_val, #bits)? } }
+            if ctx.in_constant {
+                // In constant context: no ctx available, do direct two's complement negation
+                quote! { { let __neg_val = #sub; Value::int(#bits, I256::from_raw(U256::ZERO.wrapping_sub(__neg_val.to_u256()))) } }
+            } else {
+                quote! { { let __neg_val = #sub; arithmetic::neg(ctx, &__neg_val, #bits)? } }
+            }
         }
         "++" => {
             let sub_read = codegen_expr(ctx, op.sub_expression);
