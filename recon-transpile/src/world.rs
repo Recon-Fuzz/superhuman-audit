@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use alloy_primitives::{Address, U256};
+use alloy_primitives::{keccak256, Address, U256};
 use sol_sym_engine::calls::{CallHandler, CallKind, CallRegistry, CallResult};
 use sol_sym_engine::context::ExecCtx;
 use sol_sym_engine::errors::{EngineResult, Revert};
@@ -170,6 +170,70 @@ impl World {
         addr
     }
 
+    /// Compute a CREATE2 address per EIP-1014.
+    fn create2_address(deployer: Address, salt: U256, name: &str) -> Address {
+        let init_code = name.as_bytes();
+        let code_hash = keccak256(init_code);
+        let mut buf = Vec::with_capacity(1 + 20 + 32 + 32);
+        buf.push(0xff);
+        buf.extend_from_slice(deployer.as_slice());
+        buf.extend_from_slice(&salt.to_be_bytes::<32>());
+        buf.extend_from_slice(code_hash.as_slice());
+        let hash = keccak256(&buf);
+        Address::from_slice(&hash[12..])
+    }
+
+    /// Deploy a contract handler at a CREATE2-derived address.
+    pub fn deploy_handler_create2(
+        &mut self,
+        salt: U256,
+        deployer: Address,
+        name: &str,
+        handler: Box<dyn CallHandler>,
+        constructor_args: Vec<Value>,
+    ) -> Address {
+        let addr = Self::create2_address(deployer, salt, name);
+
+        self.registry.borrow_mut().register(addr, handler);
+        self.ctx.deploy_code(addr, vec![0xFF]);
+        self.deployed.insert(name.to_string(), addr);
+        self.address_names.insert(addr, name.to_string());
+        self.labels.insert(addr, name.to_string());
+
+        if !constructor_args.is_empty() {
+            let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
+            let _ = self.call_raw(deployer, addr, calldata, U256::ZERO);
+        }
+
+        addr
+    }
+
+    /// Deploy a snapshotable contract handler at a CREATE2-derived address.
+    pub fn deploy_snapshotable_create2(
+        &mut self,
+        salt: U256,
+        deployer: Address,
+        name: &str,
+        handler: Box<dyn Snapshotable>,
+        constructor_args: Vec<Value>,
+    ) -> Address {
+        let addr = Self::create2_address(deployer, salt, name);
+
+        self.snapshotable_addrs.push(addr);
+        self.registry.borrow_mut().register(addr, handler);
+        self.ctx.deploy_code(addr, vec![0xFF]);
+        self.deployed.insert(name.to_string(), addr);
+        self.address_names.insert(addr, name.to_string());
+        self.labels.insert(addr, name.to_string());
+
+        if !constructor_args.is_empty() {
+            let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
+            let _ = self.call_raw(deployer, addr, calldata, U256::ZERO);
+        }
+
+        addr
+    }
+
     /// Call a contract function by selector and args.
     pub fn call(
         &mut self,
@@ -304,10 +368,17 @@ impl World {
         // Handle expect_revert
         if let Some(expect) = self.expect_revert.take() {
             match &result {
-                Err(_) => {
+                Err(revert_err) => {
                     // Expected revert — check selector match if specified
-                    if let Some(_expected_sel) = expect.selector {
-                        // TODO: match selector from revert data
+                    if let Some(expected_sel) = expect.selector {
+                        let revert_data = revert_err.to_bytes();
+                        if revert_data.len() >= 4 && revert_data[..4] != expected_sel {
+                            return Err(Revert::error(format!(
+                                "revert selector mismatch: expected {:02x}{:02x}{:02x}{:02x}, got {:02x}{:02x}{:02x}{:02x}",
+                                expected_sel[0], expected_sel[1], expected_sel[2], expected_sel[3],
+                                revert_data[0], revert_data[1], revert_data[2], revert_data[3],
+                            )));
+                        }
                     }
                     return Ok(vec![]);
                 }
@@ -316,6 +387,29 @@ impl World {
                 }
                 Ok(_) => {
                     return Err(Revert::error("expected revert but call succeeded"));
+                }
+            }
+        }
+
+        // Handle expect_emit — validate emitted events against expectations
+        if !self.expect_emit.is_empty() {
+            let emitted = &self.ctx.events;
+            let expectations = std::mem::take(&mut self.expect_emit);
+            for expect in &expectations {
+                if let Some(ref expected) = expect.expected {
+                    let found = emitted.iter().any(|e| {
+                        let t1_ok = !expect.check_topic1
+                            || e.topics.first() == expected.topics.first();
+                        let t2_ok = !expect.check_topic2
+                            || e.topics.get(1) == expected.topics.get(1);
+                        let t3_ok = !expect.check_topic3
+                            || e.topics.get(2) == expected.topics.get(2);
+                        let data_ok = !expect.check_data || e.data == expected.data;
+                        t1_ok && t2_ok && t3_ok && data_ok
+                    });
+                    if !found {
+                        return Err(Revert::error("expected emit not found"));
+                    }
                 }
             }
         }

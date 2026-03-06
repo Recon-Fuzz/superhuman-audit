@@ -9,7 +9,6 @@ pub mod yul;
 pub mod inheritance;
 pub mod modifiers;
 pub mod storage_layout;
-pub mod abi_codegen;
 pub mod dispatch;
 pub mod storage_ref;
 pub mod proxy;

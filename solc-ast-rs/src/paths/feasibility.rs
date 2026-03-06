@@ -350,8 +350,7 @@ impl IntDomain {
     }
 
     /// Check if this domain definitely contains a value.
-    #[allow(dead_code)]
-    fn contains(&self, v: i128) -> bool {
+    pub fn contains(&self, v: i128) -> bool {
         if self.exclusions.contains(&v) {
             return false;
         }
@@ -367,7 +366,6 @@ pub enum AbsValue {
     /// Known concrete boolean.
     Bool(bool),
     /// Boolean that can be true, false, or both.
-    #[allow(dead_code)]
     BoolDomain { can_be_true: bool, can_be_false: bool },
     /// Integer domain (disjunctive intervals + exclusions).
     IntDomain(IntDomain),
@@ -1359,7 +1357,6 @@ pub fn filter_infeasible_paths(paths: &mut Vec<Path>) -> usize {
 }
 
 /// Run feasibility checking with global range seeding on all paths.
-#[allow(dead_code)]
 pub fn filter_infeasible_paths_with_env(
     paths: &mut Vec<Path>,
     initial_env: &HashMap<VarRef, AbsValue>,

@@ -569,18 +569,26 @@ pub fn yul_staticcall(
     }
 }
 
-/// callcode — deprecated, same as delegatecall for our purposes
+/// callcode — like delegatecall but with value transfer.
+/// Code executes in caller's storage context, but `value` wei is transferred to callee.
 pub fn yul_callcode(
     ctx: &mut ExecCtx,
     mem: &mut Memory,
     gas: U256,
     addr: U256,
-    _value: U256,
+    value: U256,
     args_offset: U256,
     args_length: U256,
     ret_offset: U256,
     ret_length: U256,
 ) -> U256 {
+    // Transfer value before delegating (CALLCODE semantics)
+    if !value.is_zero() {
+        let target = Address::from_slice(&addr.to_be_bytes::<32>()[12..]);
+        if !ctx.transfer_balance(ctx.this, target, value) {
+            return U256::ZERO;
+        }
+    }
     yul_delegatecall(ctx, mem, gas, addr, args_offset, args_length, ret_offset, ret_length)
 }
 

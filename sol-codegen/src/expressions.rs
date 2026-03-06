@@ -3611,20 +3611,18 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             let sig = format!("{}()", &ma.member_name);
             quote! { abi::function_selector(#sig) }
         };
+        // Decode result: build_return_decode_tokens expects `__result` with `.return_data`
+        // so we construct a compatible binding from dispatch's Vec<u8> return.
+        let decode_tokens = build_return_decode_tokens(ctx, ma.referenced_declaration);
         return quote! {
             {
                 let __calldata = abi::abi_encode_with_selector(
                     #selector_expr,
                     &[#(#args),*],
                 );
-                let __result = self.dispatch(ctx, &__calldata)?;
-                if __result.len() >= 32 {
-                    Value::uint(256, U256::from_be_slice(&__result[..32]))
-                } else if __result.is_empty() {
-                    Value::Default
-                } else {
-                    Value::Bytes(__result)
-                }
+                let __raw = self.dispatch(ctx, &__calldata)?;
+                let __result = calls::CallResult { success: true, return_data: __raw };
+                #decode_tokens
             }
         };
     }

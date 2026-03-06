@@ -577,6 +577,18 @@ pub trait DeployTarget {
     where
         H: Constructable + 'static,
         A: ContractApi<Handler = H>;
+
+    /// Deploy using CREATE2 address derivation (salt-based deterministic address).
+    fn execute_deploy_create2<H, A>(
+        &mut self,
+        args: Vec<Value>,
+        from: Option<Address>,
+        name: Option<String>,
+        salt: U256,
+    ) -> EngineResult<A>
+    where
+        H: Constructable + 'static,
+        A: ContractApi<Handler = H>;
 }
 
 impl DeployTarget for World {
@@ -596,6 +608,44 @@ impl DeployTarget for World {
         let addr = self.deploy_handler(&label, Box::new(handler), vec![]);
 
         // Run constructor via raw pointer (same pattern as DeployBuilder::exec)
+        let handler_ptr: Option<*mut H> = {
+            let mut reg = self.registry.borrow_mut();
+            reg.handlers.get_mut(&addr).and_then(|h| {
+                h.as_any_mut().downcast_mut::<H>().map(|h| h as *mut H)
+            })
+        };
+
+        if let Some(ptr) = handler_ptr {
+            let saved_sender = self.ctx.msg.sender;
+            let saved_this = self.ctx.this;
+            self.ctx.msg.sender = deployer;
+            self.ctx.this = addr;
+            let handler = unsafe { &mut *ptr };
+            handler.construct(&mut self.ctx, args)?;
+            self.ctx.msg.sender = saved_sender;
+            self.ctx.this = saved_this;
+        }
+
+        Ok(A::at(addr))
+    }
+
+    fn execute_deploy_create2<H, A>(
+        &mut self,
+        args: Vec<Value>,
+        from: Option<Address>,
+        name: Option<String>,
+        salt: U256,
+    ) -> EngineResult<A>
+    where
+        H: Constructable + 'static,
+        A: ContractApi<Handler = H>,
+    {
+        let deployer = from.unwrap_or(self.deployer);
+        let handler = H::default();
+        let label = name.unwrap_or_else(|| std::any::type_name::<A>().rsplit("::").next().unwrap_or("Contract").to_string());
+        let addr = self.deploy_handler_create2(salt, deployer, &label, Box::new(handler), vec![]);
+
+        // Run constructor via raw pointer
         let handler_ptr: Option<*mut H> = {
             let mut reg = self.registry.borrow_mut();
             reg.handlers.get_mut(&addr).and_then(|h| {
@@ -666,6 +716,64 @@ impl DeployTarget for ExecCtx {
 
         Ok(A::at(addr))
     }
+
+    fn execute_deploy_create2<H, A>(
+        &mut self,
+        args: Vec<Value>,
+        from: Option<Address>,
+        name: Option<String>,
+        salt: U256,
+    ) -> EngineResult<A>
+    where
+        H: Constructable + 'static,
+        A: ContractApi<Handler = H>,
+    {
+        use alloy_primitives::keccak256;
+
+        let deployer = from.unwrap_or(self.this);
+        let label = name.unwrap_or_else(|| std::any::type_name::<A>().rsplit("::").next().unwrap_or("Contract").to_string());
+
+        // CREATE2 address derivation
+        let init_code = label.as_bytes();
+        let code_hash = keccak256(init_code);
+        let mut buf = Vec::with_capacity(1 + 20 + 32 + 32);
+        buf.push(0xff);
+        buf.extend_from_slice(deployer.as_slice());
+        buf.extend_from_slice(&salt.to_be_bytes::<32>());
+        buf.extend_from_slice(code_hash.as_slice());
+        let hash = keccak256(&buf);
+        let addr = Address::from_slice(&hash[12..]);
+
+        self.deploy_code(addr, vec![0xFF]);
+        let handler = H::default();
+        if let Some(ref registry) = self.call_registry {
+            registry.borrow_mut().register(addr, Box::new(handler));
+        }
+
+        // Run constructor via raw pointer
+        if let Some(ref registry) = self.call_registry {
+            let handler_ptr: Option<*mut H> = {
+                let mut reg = registry.borrow_mut();
+                reg.handlers.get_mut(&addr).and_then(|h| {
+                    h.as_any_mut().downcast_mut::<H>().map(|h| h as *mut H)
+                })
+            };
+
+            if let Some(ptr) = handler_ptr {
+                let saved_sender = self.msg.sender;
+                let saved_this = self.this;
+                self.msg.sender = deployer;
+                self.this = addr;
+                let handler = unsafe { &mut *ptr };
+                let result = handler.construct(self, args);
+                self.msg.sender = saved_sender;
+                self.this = saved_this;
+                result?;
+            }
+        }
+
+        Ok(A::at(addr))
+    }
 }
 
 /// Fluent builder returned by `w.deploy::<Api>(args)` and `ctx.deploy::<Api>(args)`.
@@ -677,6 +785,7 @@ where
     args: Vec<Value>,
     from: Option<Address>,
     name: Option<String>,
+    salt: Option<U256>,
     _phantom: PhantomData<A>,
 }
 
@@ -696,10 +805,20 @@ where
         self
     }
 
+    /// Use CREATE2 address derivation with the given salt.
+    pub fn salt(mut self, salt: U256) -> Self {
+        self.salt = Some(salt);
+        self
+    }
+
     /// Deploy the contract, run its constructor, and return the typed API proxy.
     /// Reverts if the constructor fails.
     pub fn exec(self) -> EngineResult<A> {
-        self.target.execute_deploy::<A::Handler, A>(self.args, self.from, self.name)
+        if let Some(salt) = self.salt {
+            self.target.execute_deploy_create2::<A::Handler, A>(self.args, self.from, self.name, salt)
+        } else {
+            self.target.execute_deploy::<A::Handler, A>(self.args, self.from, self.name)
+        }
     }
 }
 
@@ -720,6 +839,7 @@ impl World {
             args,
             from: None,
             name: None,
+            salt: None,
             _phantom: PhantomData,
         }
     }
@@ -750,6 +870,7 @@ impl ExecCtxDeploy for ExecCtx {
             args,
             from: None,
             name: None,
+            salt: None,
             _phantom: PhantomData,
         }
     }

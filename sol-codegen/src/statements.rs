@@ -123,7 +123,9 @@ pub fn codegen_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
+    ctx.loop_kind_stack.push(false); // while-loop
     let body = ctx.codegen_node(stmt.body);
+    ctx.loop_kind_stack.pop();
     quote! {
         while ({ let __c = #cond; __c.is_true() }) #body
     }
@@ -137,7 +139,9 @@ pub fn codegen_do_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
+    ctx.loop_kind_stack.push(false); // do-while loop
     let body = ctx.codegen_node(stmt.body);
+    ctx.loop_kind_stack.pop();
     quote! {
         loop {
             #body
@@ -147,6 +151,8 @@ pub fn codegen_do_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 }
 
 /// Generate code for a ForStatement.
+/// Uses a labeled block `'__for_body` so that `continue` (emitted as `break '__for_body`)
+/// skips the rest of the body but still runs the increment expression.
 pub fn codegen_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let stmt = match ctx.ast.locate(node_id) {
         Some(ASTNode::ForStatement(s)) => s.clone(),
@@ -161,14 +167,24 @@ pub fn codegen_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     }).unwrap_or_default();
     let incr = stmt.loop_expression.map(|id| ctx.codegen_node(id))
         .unwrap_or_default();
+
+    let depth = ctx.loop_kind_stack.iter().filter(|&&is_for| is_for).count();
+    let label = syn::Lifetime::new(
+        &format!("'__for_body_{}", depth),
+        proc_macro2::Span::call_site(),
+    );
+    ctx.loop_kind_stack.push(true); // for-loop
     let body = ctx.codegen_node(stmt.body);
+    ctx.loop_kind_stack.pop();
 
     quote! {
         {
             #init
             loop {
                 #cond
-                #body
+                #label: {
+                    #body
+                }
                 #incr
             }
         }
@@ -356,7 +372,8 @@ pub fn codegen_revert(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             return Err(abi::encode_custom_error(#error_sig, &[#(#args),*]));
         }
     } else {
-        quote! { return Err(Revert::error("revert")); }
+        // Bare revert without error: reverts with empty data (Solidity spec)
+        quote! { return Err(Revert::raw(vec![])); }
     }
 }
 
@@ -561,8 +578,6 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     // Generate match arms for each clause
     let mut ok_arm = TokenStream::new();
-    let mut catch_body = TokenStream::new();
-    
     // Separate success and error clauses
     // The first empty-error-name clause is the success clause; subsequent empty-name
     // clauses are `catch (bytes memory)` fallback handlers.
@@ -609,8 +624,8 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     }
 
     // Build error matching: if/else chain on error type
-    if error_clauses.is_empty() {
-        catch_body = quote! { Err(__e) => { return Err(__e); } };
+    let catch_body = if error_clauses.is_empty() {
+        quote! { Err(__e) => { return Err(__e); } }
     } else {
         let mut branches = Vec::new();
         let mut has_fallback = false;
@@ -752,7 +767,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         // Build the if/else chain
         if branches.len() == 1 && has_fallback {
             let b = &branches[0];
-            catch_body = quote! { Err(__e) => #b };
+            quote! { Err(__e) => #b }
         } else {
             let mut chain = TokenStream::new();
             for (i, branch) in branches.iter().enumerate() {
@@ -767,9 +782,9 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             if !has_fallback {
                 chain = quote! { #chain else { return Err(__e); } };
             }
-            catch_body = quote! { Err(__e) => { #chain } };
+            quote! { Err(__e) => { #chain } }
         }
-    }
+    };
 
     quote! {
         match (|| -> EngineResult<Value> { Ok(#ext_call) })() {

@@ -180,6 +180,10 @@ pub struct CodegenCtx<'a> {
     /// Map of contract name → (creation_bytecode_hex, runtime_bytecode_hex).
     /// Populated from solc compiler output for type(C).creationCode/runtimeCode.
     pub bytecodes: HashMap<String, (String, String)>,
+    /// Stack of loop kinds: `true` = for-loop (continue → break label), `false` = while/do-while.
+    /// When inside a for-loop, `continue` is emitted as `break '__for_body_N` to avoid
+    /// skipping the increment expression.
+    pub loop_kind_stack: Vec<bool>,
     /// Pending value expression for the next typed external call.
     /// Set by FunctionCallOptions handler when `{value: X}` is present,
     /// consumed by the typed external call codegen.
@@ -222,6 +226,7 @@ impl<'a> CodegenCtx<'a> {
             storage_pointer_vars: HashSet::new(),
             namespace_infos: Vec::new(),
             namespace_getter_ids: HashMap::new(),
+            loop_kind_stack: Vec::new(),
             pending_call_value: None,
             storage_layout: None,
             modifier_var_renames: HashMap::new(),
@@ -1775,7 +1780,21 @@ impl<'a> CodegenCtx<'a> {
             ASTNode::TryStatement(_) => crate::statements::codegen_try(self, node_id),
             ASTNode::InlineAssembly(_) => crate::statements::codegen_inline_assembly(self, node_id),
             ASTNode::Break(_) => quote! { break; },
-            ASTNode::Continue(_) => quote! { continue; },
+            ASTNode::Continue(_) => {
+                // If innermost loop is a for-loop, use break-from-body-block
+                // so the increment expression still runs.
+                if self.loop_kind_stack.last() == Some(&true) {
+                    // Count how many for-loops are on the stack (minus 1 for the current)
+                    let depth = self.loop_kind_stack.iter().filter(|&&is_for| is_for).count() - 1;
+                    let label = syn::Lifetime::new(
+                        &format!("'__for_body_{}", depth),
+                        proc_macro2::Span::call_site(),
+                    );
+                    quote! { break #label; }
+                } else {
+                    quote! { continue; }
+                }
+            }
             ASTNode::PlaceholderStatement(_) => {
                 // Placeholder is expanded during modifier inlining
                 quote! { /* _; placeholder */ }

@@ -1293,10 +1293,9 @@ pub fn codegen_error(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(error.parameters) {
             for &param_id in &pl.parameters {
                 if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
-                    // Use type_string from the AST (always present)
-                    let type_str = var.type_string.clone();
-                    // Normalize: "address payable" → "address", "contract X" → "address"
-                    let normalized = normalize_type_for_selector(&type_str);
+                    // Use solidity_abi_type_with_ast which properly handles struct→tuple expansion,
+                    // contract→address, enum→uint8, etc.
+                    let normalized = crate::expressions::solidity_abi_type_with_ast(&var.type_string, ctx.ast);
                     param_types.push(normalized);
                 }
             }
@@ -1307,35 +1306,6 @@ pub fn codegen_error(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     quote! {
         pub fn #const_name() -> [u8; 4] { abi::function_selector(#signature) }
     }
-}
-
-/// Normalize a Solidity type string for use in function/error selector computation.
-fn normalize_type_for_selector(type_str: &str) -> String {
-    let s = type_str.trim();
-    // "contract X" → "address"
-    if s.starts_with("contract ") {
-        return "address".to_string();
-    }
-    // "enum X" → "uint8"
-    if s.starts_with("enum ") {
-        return "uint8".to_string();
-    }
-    // "struct X" → "tuple" (simplified, but usually not in error selectors)
-    if s.starts_with("struct ") {
-        return "uint256".to_string();
-    }
-    // "address payable" → "address"
-    if s == "address payable" {
-        return "address".to_string();
-    }
-    // "uint" → "uint256", "int" → "int256"
-    if s == "uint" {
-        return "uint256".to_string();
-    }
-    if s == "int" {
-        return "int256".to_string();
-    }
-    s.to_string()
 }
 
 /// Generate a public function for a UserDefinedValueTypeDefinition.
