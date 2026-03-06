@@ -222,7 +222,7 @@ fn compute_struct_slots(fields: &indexmap::IndexMap<String, Value>) -> usize {
 
 /// Compute how many storage slots a single array element occupies.
 /// Uses Solidity struct packing: small fields pack right-to-left within a slot.
-fn element_storage_stride(elem_type: &str, sample: Option<&Value>) -> usize {
+fn element_storage_stride(_elem_type: &str, sample: Option<&Value>) -> usize {
     if let Some(Value::Struct(fields)) = sample {
         if !fields.is_empty() {
             return compute_struct_slots(fields);

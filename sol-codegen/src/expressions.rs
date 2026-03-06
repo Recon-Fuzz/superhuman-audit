@@ -653,18 +653,6 @@ fn is_state_var_expr(ctx: &CodegenCtx, node_id: NodeId) -> bool {
     }
 }
 
-/// Check if an expression refers to a storage-backed array (state var or storage param).
-fn is_storage_backed_expr(ctx: &CodegenCtx, node_id: NodeId) -> bool {
-    match ctx.ast.locate(node_id) {
-        Some(ASTNode::Identifier(ident)) => {
-            ctx.is_state_var(ident.referenced_declaration) || ctx.is_storage_param(ident.referenced_declaration)
-        }
-        Some(ASTNode::IndexAccess(ia)) => is_storage_backed_expr(ctx, ia.base_expression),
-        Some(ASTNode::MemberAccess(ma)) => is_storage_backed_expr(ctx, ma.expression),
-        _ => false,
-    }
-}
-
 /// Try to generate a TokenStream expression for the storage slot of a storage-backed array.
 /// Returns None if the array is not storage-backed or the slot cannot be determined.
 fn storage_slot_expr_for_array(ctx: &CodegenCtx, node_id: NodeId) -> Option<proc_macro2::TokenStream> {
