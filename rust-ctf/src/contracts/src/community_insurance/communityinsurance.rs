@@ -85,6 +85,7 @@ impl CommunityInsurance {
         mut withdrawDelay_: Value,
         mut minimalWithdraw_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut name_ = name_.clone();
         let mut symbol_ = symbol_.clone();
         {
@@ -120,7 +121,7 @@ impl CommunityInsurance {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -139,85 +140,90 @@ impl CommunityInsurance {
                     }) {
                         break;
                     }
-                    {
-                        let mut asset: Value =
-                            array::value_array_get(&assets_.clone(), &i.clone(), &mut ctx.mem)?;
-                        if !(Value::Bool(
-                            (comparison::ne(
-                                &cast::uint_to_address(&(asset.clone()))?,
-                                &cast::uint_to_address(
-                                    &(Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    )),
-                                )?,
-                            ))
-                            .is_true()
-                                && (Value::Bool(
-                                    !(mapping::value_mapping_get(
-                                        &self.is_supported.clone(),
-                                        &asset.clone(),
+                    '__for_body_0: {
+                        {
+                            let mut asset: Value =
+                                array::value_array_get(&assets_.clone(), &i.clone(), &mut ctx.mem)?;
+                            if !(Value::Bool(
+                                (comparison::ne(
+                                    &cast::uint_to_address(&(asset.clone()))?,
+                                    &cast::uint_to_address(
+                                        &(Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                        )),
+                                    )?,
+                                ))
+                                .is_true()
+                                    && (Value::Bool(
+                                        !(mapping::value_mapping_get(
+                                            &self.is_supported.clone(),
+                                            &asset.clone(),
+                                        ))
+                                        .is_true(),
                                     ))
                                     .is_true(),
-                                ))
-                                .is_true(),
-                        ))
-                        .is_true()
-                        {
-                            return Err(Revert::error(
-                                Value::String("Invalid or duplicate asset".to_string())
-                                    .to_string_val(),
-                            ));
-                        };
-                        {
-                            let __val = Value::Bool(true);
-                            mapping::value_mapping_set(
-                                &mut self.is_supported,
-                                &asset.clone(),
-                                __val.clone(),
-                            );
-                        };
-                        {
-                            let _ =
-                                array::value_array_push(&mut self.supported_assets, asset.clone());
-                            array::sync_push_to_storage(
-                                ctx,
-                                &self.supported_assets.clone(),
-                                U256::from(10),
-                            );
-                            Value::Default
-                        };
-                        {
-                            let __val = {
-                                let __target = (asset.clone()).to_address();
-                                let __calldata = abi::abi_encode_with_selector(
-                                    abi::function_selector("balanceOf(address)"),
-                                    &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
-                                );
-                                let __result = calls::external_call(
-                                    ctx,
-                                    calls::CallKind::Call,
-                                    __target,
-                                    U256::ZERO,
-                                    __calldata,
-                                )?;
-                                if !__result.success {
-                                    return Err(Revert::raw(__result.return_data));
-                                }
-                                {
-                                    let __types = vec![abi::parse_abi_type("uint256")
-                                        .unwrap_or(abi::AbiType::Uint(256))];
-                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                        .unwrap_or_default();
-                                    __vals.into_iter().next().unwrap_or(Value::Default)
-                                }
+                            ))
+                            .is_true()
+                            {
+                                return Err(Revert::error(
+                                    Value::String("Invalid or duplicate asset".to_string())
+                                        .to_string_val(),
+                                ));
                             };
-                            mapping::value_mapping_set(
-                                &mut self.internal_balance,
-                                &asset.clone(),
-                                __val.clone(),
-                            );
-                        };
+                            {
+                                let __val = Value::Bool(true);
+                                mapping::value_mapping_set(
+                                    &mut self.is_supported,
+                                    &asset.clone(),
+                                    __val.clone(),
+                                );
+                            };
+                            {
+                                let _ = array::value_array_push(
+                                    &mut self.supported_assets,
+                                    asset.clone(),
+                                );
+                                array::sync_push_to_storage(
+                                    ctx,
+                                    &self.supported_assets.clone(),
+                                    U256::from(10),
+                                )?;
+                                Value::Default
+                            };
+                            {
+                                let __val = {
+                                    let __target = (asset.clone()).to_address();
+                                    let __calldata = abi::abi_encode_with_selector(
+                                        abi::function_selector("balanceOf(address)"),
+                                        &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
+                                    );
+                                    let __result = calls::external_call(
+                                        ctx,
+                                        calls::CallKind::Call,
+                                        __target,
+                                        U256::ZERO,
+                                        __calldata,
+                                    )?;
+                                    if !__result.success {
+                                        return Err(Revert::raw(__result.return_data));
+                                    }
+                                    {
+                                        let __types = vec![abi::parse_abi_type("uint256")
+                                            .unwrap_or(abi::AbiType::Uint(256))];
+                                        let __vals =
+                                            abi::abi_decode(&__result.return_data, &__types)
+                                                .unwrap_or_default();
+                                        __vals.into_iter().next().unwrap_or(Value::Default)
+                                    }
+                                };
+                                mapping::value_mapping_set(
+                                    &mut self.internal_balance,
+                                    &asset.clone(),
+                                    __val.clone(),
+                                );
+                            };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -234,6 +240,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut n: Value = match &self.supported_assets.clone() {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
@@ -251,30 +258,32 @@ impl CommunityInsurance {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
+                    '__for_body_0: {
                         {
-                            let __val = mapping::value_mapping_get(
-                                &self.internal_balance.clone(),
-                                &array::value_array_get(
-                                    &self.supported_assets.clone(),
+                            {
+                                let __val = mapping::value_mapping_get(
+                                    &self.internal_balance.clone(),
+                                    &array::value_array_get(
+                                        &self.supported_assets.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?,
+                                );
+                                array::value_array_set(
+                                    &mut arr,
                                     &i.clone(),
+                                    __val.clone(),
                                     &mut ctx.mem,
-                                )?,
-                            );
-                            array::value_array_set(
-                                &mut arr,
-                                &i.clone(),
-                                __val.clone(),
-                                &mut ctx.mem,
-                            )?;
-                        };
+                                )?;
+                            };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -292,6 +301,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut n: Value = match &self.supported_assets.clone() {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
@@ -337,63 +347,71 @@ impl CommunityInsurance {
                 {
                     let mut i: Value =
                         Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                    loop {
+                    '__for_loop_0: loop {
                         if !({
                             let __c = comparison::lt(&i.clone(), &n.clone(), false);
                             __c.is_true()
                         }) {
                             break;
                         }
-                        {
-                            if !(comparison::gt(
-                                &array::value_array_get(&preBal.clone(), &i.clone(), &mut ctx.mem)?,
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
-                                false,
-                            ))
-                            .is_true()
+                        '__for_body_0: {
                             {
-                                return Err(Revert::error(
-                                    Value::String("Zero pool balance".to_string()).to_string_val(),
-                                ));
-                            };
-                            let mut candidate: Value = {
-                                let __l = {
-                                    let __l = array::value_array_get(
-                                        &amounts.clone(),
+                                if !(comparison::gt(
+                                    &array::value_array_get(
+                                        &preBal.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?,
+                                    &Value::uint(
+                                        256u16,
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                    false,
+                                ))
+                                .is_true()
+                                {
+                                    return Err(Revert::error(
+                                        Value::String("Zero pool balance".to_string())
+                                            .to_string_val(),
+                                    ));
+                                };
+                                let mut candidate: Value = {
+                                    let __l = {
+                                        let __l = array::value_array_get(
+                                            &amounts.clone(),
+                                            &i.clone(),
+                                            &mut ctx.mem,
+                                        )?;
+                                        let __r = supply.clone();
+                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                    };
+                                    let __r = array::value_array_get(
+                                        &preBal.clone(),
                                         &i.clone(),
                                         &mut ctx.mem,
                                     )?;
-                                    let __r = supply.clone();
-                                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                                 };
-                                let __r = array::value_array_get(
-                                    &preBal.clone(),
+                                if (comparison::eq(
                                     &i.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            if (comparison::eq(
-                                &i.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
-                            ))
-                            .is_true()
-                            {
-                                mintShares = candidate.clone();
-                            } else {
-                                if !(comparison::eq(&candidate.clone(), &mintShares.clone()))
-                                    .is_true()
+                                    &Value::uint(
+                                        256u16,
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ))
+                                .is_true()
                                 {
-                                    return Err(Revert::error(
-                                        Value::String("Unequal ratio".to_string()).to_string_val(),
-                                    ));
-                                };
+                                    mintShares = candidate.clone();
+                                } else {
+                                    if !(comparison::eq(&candidate.clone(), &mintShares.clone()))
+                                        .is_true()
+                                    {
+                                        return Err(Revert::error(
+                                            Value::String("Unequal ratio".to_string())
+                                                .to_string_val(),
+                                        ));
+                                    };
+                                }
                             }
                         }
                         {
@@ -408,48 +426,53 @@ impl CommunityInsurance {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut asset: Value = array::value_array_get(
-                            &self.supported_assets.clone(),
-                            &i.clone(),
-                            &mut ctx.mem,
-                        )?;
+                    '__for_body_0: {
                         {
-                            let __arg_0 = asset.clone();
-                            let __arg_1 = ctx.msg_sender();
-                            let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                            let __arg_3 =
-                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
-                            SafeERC20::safe_transfer_from_41895(
-                                ctx, __arg_0, __arg_1, __arg_2, __arg_3,
-                            )?
-                        };
-                        {
-                            let __val = {
-                                let __lhs = mapping::value_mapping_get(
-                                    &self.internal_balance.clone(),
-                                    &asset.clone(),
-                                );
-                                let __rhs = array::value_array_get(
+                            let mut asset: Value = array::value_array_get(
+                                &self.supported_assets.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?;
+                            {
+                                let __arg_0 = asset.clone();
+                                let __arg_1 = ctx.msg_sender();
+                                let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
+                                let __arg_3 = array::value_array_get(
                                     &amounts.clone(),
                                     &i.clone(),
                                     &mut ctx.mem,
                                 )?;
-                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                SafeERC20::safe_transfer_from_41895(
+                                    ctx, __arg_0, __arg_1, __arg_2, __arg_3,
+                                )?
                             };
-                            mapping::value_mapping_set(
-                                &mut self.internal_balance,
-                                &asset.clone(),
-                                __val.clone(),
-                            );
-                        };
+                            {
+                                let __val = {
+                                    let __lhs = mapping::value_mapping_get(
+                                        &self.internal_balance.clone(),
+                                        &asset.clone(),
+                                    );
+                                    let __rhs = array::value_array_get(
+                                        &amounts.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?;
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                };
+                                mapping::value_mapping_set(
+                                    &mut self.internal_balance,
+                                    &asset.clone(),
+                                    __val.clone(),
+                                );
+                            };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -475,6 +498,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::gt(
                 &shares.clone(),
@@ -563,6 +587,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut req: Value =
                 mapping::value_mapping_get(&self.withdraw_requests.clone(), &ctx.msg_sender());
@@ -627,50 +652,52 @@ impl CommunityInsurance {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &n.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut asset: Value = array::value_array_get(
-                            &self.supported_assets.clone(),
-                            &i.clone(),
-                            &mut ctx.mem,
-                        )?;
-                        let mut prev: Value = mapping::value_mapping_get(
-                            &self.internal_balance.clone(),
-                            &asset.clone(),
-                        );
-                        let mut out: Value = {
-                            let __l = {
-                                let __l = shares.clone();
-                                let __r = prev.clone();
-                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            let __r = supply.clone();
-                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                        };
+                    '__for_body_0: {
                         {
-                            let __val = {
-                                let __l = prev.clone();
-                                let __r = out.clone();
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            mapping::value_mapping_set(
-                                &mut self.internal_balance,
+                            let mut asset: Value = array::value_array_get(
+                                &self.supported_assets.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?;
+                            let mut prev: Value = mapping::value_mapping_get(
+                                &self.internal_balance.clone(),
                                 &asset.clone(),
-                                __val.clone(),
                             );
-                        };
-                        {
-                            let __arg_0 = asset.clone();
-                            let __arg_1 = ctx.msg_sender();
-                            let __arg_2 = out.clone();
-                            SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                        };
+                            let mut out: Value = {
+                                let __l = {
+                                    let __l = shares.clone();
+                                    let __r = prev.clone();
+                                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                };
+                                let __r = supply.clone();
+                                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                            };
+                            {
+                                let __val = {
+                                    let __l = prev.clone();
+                                    let __r = out.clone();
+                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                };
+                                mapping::value_mapping_set(
+                                    &mut self.internal_balance,
+                                    &asset.clone(),
+                                    __val.clone(),
+                                );
+                            };
+                            {
+                                let __arg_0 = asset.clone();
+                                let __arg_1 = ctx.msg_sender();
+                                let __arg_2 = out.clone();
+                                SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
+                            };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -693,6 +720,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares = Value::uint(256u16, U256::ZERO);
         let mut receivedAmount = Value::uint(256u16, U256::ZERO);
         {
@@ -723,57 +751,59 @@ impl CommunityInsurance {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &count.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let __tup_128 = {
-                            let __target = (fac.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("getTrio(uint256)"),
-                                &[i.clone()],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            {
-                                let __types: Vec<abi::AbiType> = vec![
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                ];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                if __vals.len() == 1 {
-                                    __vals.into_iter().next().unwrap()
-                                } else {
-                                    Value::Tuple(__vals)
-                                }
-                            }
-                        };
-                        let mut m = __tup_128.tuple_get(0usize);
-                        if (comparison::eq(
-                            &cast::uint_to_address(&(m.clone()))?,
-                            &cast::uint_to_address(&(manager.clone()))?,
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            found = Value::Bool(true);
-                            break;
+                            let __tup_95 = {
+                                let __target = (fac.clone()).to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("getTrio(uint256)"),
+                                    &[i.clone()],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
+                                }
+                                {
+                                    let __types: Vec<abi::AbiType> = vec![
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                    ];
+                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                        .unwrap_or_default();
+                                    if __vals.len() == 1 {
+                                        __vals.into_iter().next().unwrap()
+                                    } else {
+                                        Value::Tuple(__vals)
+                                    }
+                                }
+                            };
+                            let mut m = __tup_95.tuple_get(0usize);
+                            if (comparison::eq(
+                                &cast::uint_to_address(&(m.clone()))?,
+                                &cast::uint_to_address(&(manager.clone()))?,
+                            ))
+                            .is_true()
+                            {
+                                found = Value::Bool(true);
+                                break '__for_loop_0;
+                            }
                         }
                     }
                     {
@@ -1140,6 +1170,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = {
@@ -1158,6 +1189,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = { self.total_supply_40550(ctx)? };
@@ -1177,6 +1209,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(
                 &from.clone(),
@@ -1427,18 +1460,22 @@ impl CommunityInsurance {
         Ok(())
     }
     pub fn factory_63466(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_factory());
         Ok(Value::Default)
     }
     pub fn reward_distributor_63472(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_reward_distributor());
         Ok(Value::Default)
     }
     pub fn withdraw_delay_63477(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_withdraw_delay());
         Ok(Value::Default)
     }
     pub fn minimal_withdraw_63482(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_minimal_withdraw());
         Ok(Value::Default)
     }
@@ -1447,6 +1484,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_supported_assets(index));
         Ok(Value::Default)
     }
@@ -1455,6 +1493,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_is_supported(token));
         Ok(Value::Default)
     }
@@ -1463,12 +1502,14 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         let mut timestamp = Value::uint(256u16, U256::ZERO);
         return Ok(self.__get_withdraw_requests(user));
         Ok(Value::Tuple(vec![shares, timestamp]))
     }
     pub fn total_locked_shares_63512(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_total_locked_shares());
         Ok(Value::Default)
     }
@@ -1477,6 +1518,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_internal_balance(token));
         Ok(Value::Default)
     }
@@ -1484,6 +1526,7 @@ impl CommunityInsurance {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
     }
     pub fn __ICommunityInsurance_free_balance_of_63533(
@@ -1491,6 +1534,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "freeBalanceOf"
@@ -1500,6 +1544,7 @@ impl CommunityInsurance {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "freeSupply")));
     }
     pub fn __ICommunityInsurance_deposit_63544(
@@ -1507,6 +1552,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut amounts: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(())
     }
@@ -1515,6 +1561,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "requestWithdraw"
@@ -1525,6 +1572,7 @@ impl CommunityInsurance {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "completeWithdraw"
@@ -1538,6 +1586,7 @@ impl CommunityInsurance {
         mut user: Value,
         mut assetType: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares = Value::uint(256u16, U256::ZERO);
         let mut receivedAmount = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -1550,6 +1599,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__name.clone());
         }
@@ -1559,6 +1609,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__symbol.clone());
         }
@@ -1568,6 +1619,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -1580,6 +1632,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
@@ -1593,6 +1646,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.__ERC20__balances.clone(),
@@ -1610,6 +1664,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -1631,6 +1686,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &owner.clone()),
@@ -1648,6 +1704,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -1670,6 +1727,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -1698,6 +1756,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -1745,6 +1804,7 @@ impl CommunityInsurance {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -1769,8 +1829,7 @@ impl CommunityInsurance {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __l = fromBalance.clone();
@@ -1783,7 +1842,6 @@ impl CommunityInsurance {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             if (comparison::eq(
@@ -1795,19 +1853,16 @@ impl CommunityInsurance {
             .is_true()
             {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     self.__ERC20__total_supply = {
                         let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             } else {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs = mapping::value_mapping_get(
@@ -1823,14 +1878,13 @@ impl CommunityInsurance {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -1844,6 +1898,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -1880,6 +1935,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -1917,6 +1973,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = owner.clone();
@@ -1939,6 +1996,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -1971,20 +2029,20 @@ impl CommunityInsurance {
                 ));
             }
             {
-                let __k0_129 = owner.clone();
-                let __k1_130 = spender.clone();
-                let mut __t0_131 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_129);
+                let __k0_96 = owner.clone();
+                let __k1_97 = spender.clone();
+                let mut __t0_98 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_96);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_131, &__k1_130, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_129, __t0_131);
+                mapping::value_mapping_set(&mut __t0_98, &__k1_97, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_96, __t0_98);
             };
             if (emitEvent.clone()).is_true() {
                 {
                     let __emit_arg_0 = owner.clone();
                     let __emit_arg_1 = spender.clone();
                     let __emit_arg_2 = value.clone();
-                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                 }
             }
         }
@@ -2000,6 +2058,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
@@ -2020,8 +2079,7 @@ impl CommunityInsurance {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __arg_0 = owner.clone();
                         let __arg_1 = spender.clone();
@@ -2033,22 +2091,25 @@ impl CommunityInsurance {
                         let __arg_3 = Value::Bool(false);
                         self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
         }
         Ok(())
     }
     pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
     pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
     pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
     pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
     pub fn __IERC20_balance_of_41012(
@@ -2056,6 +2117,7 @@ impl CommunityInsurance {
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
     pub fn __IERC20_transfer_41022(
@@ -2064,6 +2126,7 @@ impl CommunityInsurance {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
     pub fn __IERC20_allowance_41032(
@@ -2072,6 +2135,7 @@ impl CommunityInsurance {
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
     pub fn __IERC20_approve_41042(
@@ -2080,6 +2144,7 @@ impl CommunityInsurance {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
     pub fn __IERC20_transfer_from_41054(
@@ -2089,6 +2154,7 @@ impl CommunityInsurance {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -2098,6 +2164,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -2107,6 +2174,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -2116,6 +2184,7 @@ impl CommunityInsurance {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -2142,14 +2211,20 @@ impl CommunityInsurance {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(
+        &self,
+        ctx: &mut ExecCtx,
+        from: &Value,
+        to: &Value,
+        value: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
             "",
             &[("from", from.clone()), ("to", to.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn emit_approval_40998(
         &self,
@@ -2157,14 +2232,14 @@ impl CommunityInsurance {
         owner: &Value,
         spender: &Value,
         value: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
             "",
             &[("owner", owner.clone()), ("spender", spender.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn __get_factory(&self) -> Value {
         self.factory.clone()

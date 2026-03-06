@@ -16,6 +16,7 @@ impl InvestmentVaultFactory {
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -57,6 +58,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut investmentVault = Value::Default;
         {
             if !(comparison::ne(
@@ -123,7 +125,7 @@ impl InvestmentVaultFactory {
                     let __nonce = ctx.get_and_increment_nonce(__sender);
                     let __new_addr = yul_ops::create_address(__sender, __nonce);
                     if !__value.is_zero() {
-                        ctx.transfer_balance(__sender, __new_addr, __value);
+                        ctx.transfer_balance(__sender, __new_addr, __value)?;
                     }
                     ctx.deploy_code(__new_addr, "IdleMarket".as_bytes().to_vec());
                     let mut __instance = IdleMarket::new();
@@ -157,7 +159,7 @@ impl InvestmentVaultFactory {
                 {
                     let __emit_arg_0 = asset.clone();
                     let __emit_arg_1 = cast::uint_to_address(&(idleMarket.clone()))?;
-                    self.emit_idle_market_created_64430(ctx, &__emit_arg_0, &__emit_arg_1);
+                    self.emit_idle_market_created_64430(ctx, &__emit_arg_0, &__emit_arg_1)?;
                 }
             } else {
                 idleMarket = mapping::value_mapping_get(&self.idle_markets.clone(), &asset.clone());
@@ -168,7 +170,7 @@ impl InvestmentVaultFactory {
                 let __nonce = ctx.get_and_increment_nonce(__sender);
                 let __new_addr = yul_ops::create_address(__sender, __nonce);
                 if !__value.is_zero() {
-                    ctx.transfer_balance(__sender, __new_addr, __value);
+                    ctx.transfer_balance(__sender, __new_addr, __value)?;
                 }
                 ctx.deploy_code(__new_addr, "InvestmentVault".as_bytes().to_vec());
                 let mut __instance = InvestmentVault::new();
@@ -211,7 +213,7 @@ impl InvestmentVaultFactory {
             {
                 let __emit_arg_0 = asset.clone();
                 let __emit_arg_1 = investmentVault.clone();
-                self.emit_investment_vault_created_64423(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_investment_vault_created_64423(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(investmentVault)
@@ -224,6 +226,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.vaults_by_asset.clone(),
@@ -238,6 +241,7 @@ impl InvestmentVaultFactory {
         mut asset: Value,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_vaults_by_asset(asset, index));
         Ok(Value::Default)
     }
@@ -246,6 +250,7 @@ impl InvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_idle_markets(asset));
         Ok(Value::Default)
     }
@@ -254,6 +259,7 @@ impl InvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_protocol_to_asset(vaultAddress));
         Ok(Value::Default)
     }
@@ -262,6 +268,7 @@ impl InvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getVaultsByAsset"
@@ -275,6 +282,7 @@ impl InvestmentVaultFactory {
         mut symbol: Value,
         mut initialDelay: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut vaultAddress = Value::Default;
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -286,6 +294,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -295,6 +304,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -313,6 +323,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -341,6 +352,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -385,13 +397,14 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -400,6 +413,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -409,6 +423,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -418,6 +433,7 @@ impl InvestmentVaultFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -431,28 +447,28 @@ impl InvestmentVaultFactory {
         ctx: &mut ExecCtx,
         asset: &Value,
         vault: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "InvestmentVaultCreated",
             "",
             &[("asset", asset.clone()), ("vault", vault.clone())],
             &[],
-        );
+        )
     }
     pub fn emit_idle_market_created_64430(
         &self,
         ctx: &mut ExecCtx,
         asset: &Value,
         idleMarket: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "IdleMarketCreated",
             "",
             &[("asset", asset.clone())],
             &[("idleMarket", idleMarket.clone())],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -465,7 +481,7 @@ impl InvestmentVaultFactory {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -475,7 +491,7 @@ impl InvestmentVaultFactory {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_vaults_by_asset(&self, __key0: Value, __key1: Value) -> Value {
         array::value_array_get(

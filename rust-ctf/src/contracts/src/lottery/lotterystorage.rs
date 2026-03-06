@@ -216,30 +216,37 @@ impl LotteryStorage {
         .expect("constant evaluation failed")
     }
     pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_usdc());
         Ok(Value::Default)
     }
     pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_ticket_price());
         Ok(Value::Default)
     }
     pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_random());
         Ok(Value::Default)
     }
     pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_skill());
         Ok(Value::Default)
     }
     pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_winning());
         Ok(Value::Default)
     }
     pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_redeem_delay());
         Ok(Value::Default)
     }
     pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -263,6 +270,7 @@ impl LotteryStorage {
         ]))
     }
     pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_next_ticket_id());
         Ok(Value::Default)
     }
@@ -271,26 +279,32 @@ impl LotteryStorage {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_commitments(index));
         Ok(Value::Default)
     }
     pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_next_commit_index());
         Ok(Value::Default)
     }
     pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_liquidity());
         Ok(Value::Default)
     }
     pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pending_withdrawal_amount());
         Ok(Value::Default)
     }
     pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_withdrawal_request_time());
         Ok(Value::Default)
     }
     pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_withdrawal_requested());
         Ok(Value::Default)
     }

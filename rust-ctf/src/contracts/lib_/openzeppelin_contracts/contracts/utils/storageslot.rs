@@ -236,6 +236,7 @@ pub mod StorageSlot {
         pub const FIELD_NAMES: &[&str] = &["value"];
     }
     pub fn get_address_slot_45021(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -256,6 +257,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_boolean_slot_45032(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -276,6 +278,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_bytes32_slot_45043(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -296,6 +299,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_uint256_slot_45054(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -316,6 +320,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_int256_slot_45065(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -336,6 +341,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_string_slot_45076(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -356,6 +362,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_string_slot_45087(ctx: &mut ExecCtx, store: &mut Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -377,6 +384,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_bytes_slot_45098(ctx: &mut ExecCtx, mut slot: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {
@@ -397,6 +405,7 @@ pub mod StorageSlot {
         Ok(r)
     }
     pub fn get_bytes_slot_45109(ctx: &mut ExecCtx, store: &mut Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::Default;
         {
             {

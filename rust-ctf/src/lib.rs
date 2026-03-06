@@ -24,7 +24,7 @@ pub use sol_sym_engine::bitwise;
 pub use sol_sym_engine::calls;
 pub use sol_sym_engine::cast;
 pub use sol_sym_engine::comparison;
-pub use sol_sym_engine::context::{ArithMode, ExecCtx};
+pub use sol_sym_engine::context::{ArithGuard, ArithMode, ExecCtx};
 pub use sol_sym_engine::errors::{EngineResult, Revert};
 pub use sol_sym_engine::events;
 pub use sol_sym_engine::mapping;

@@ -25,6 +25,7 @@ impl ERC721 {
         mut name_: Value,
         mut symbol_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             self.name = name_.clone();
             self.symbol = symbol_.clone();
@@ -39,6 +40,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bool(
                 (Value::Bool(
@@ -78,6 +80,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -105,6 +108,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = tokenId.clone();
@@ -117,6 +121,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.name.clone());
         }
@@ -126,6 +131,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.symbol.clone());
         }
@@ -139,6 +145,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = tokenId.clone();
@@ -184,6 +191,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::String("".to_string()));
         }
@@ -198,6 +206,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -216,6 +225,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = tokenId.clone();
@@ -237,6 +247,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = { self._msg_sender_44295(ctx)? };
@@ -256,6 +267,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &mapping::value_mapping_get(&self.operator_approvals.clone(), &owner.clone()),
@@ -274,6 +286,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -315,6 +328,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -337,6 +351,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -365,6 +380,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.owners.clone(),
@@ -381,6 +397,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.token_approvals.clone(),
@@ -399,6 +416,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bool(
                 (comparison::ne(
@@ -443,6 +461,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 !({
@@ -486,10 +505,10 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 {
                     let __val = {
                         let __lhs =
@@ -499,7 +518,6 @@ impl ERC721 {
                     };
                     mapping::value_mapping_set(&mut self.balances, &account.clone(), __val.clone());
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(())
@@ -514,6 +532,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut from: Value = {
                 let __arg_0 = tokenId.clone();
@@ -554,8 +573,7 @@ impl ERC721 {
                     self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs =
@@ -572,7 +590,6 @@ impl ERC721 {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             if (comparison::ne(
@@ -584,8 +601,7 @@ impl ERC721 {
             .is_true()
             {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs =
@@ -598,7 +614,6 @@ impl ERC721 {
                         };
                         mapping::value_mapping_set(&mut self.balances, &to.clone(), __val.clone());
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             {
@@ -609,7 +624,7 @@ impl ERC721 {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = tokenId.clone();
-                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
             return Ok(from.clone());
         }
@@ -624,6 +639,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -675,6 +691,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -695,6 +712,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -720,6 +738,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut previousOwner: Value = {
                 let __arg_0 = cast::uint_to_address(
@@ -757,6 +776,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -814,6 +834,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -836,6 +857,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -866,6 +888,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -888,6 +911,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 (emitEvent.clone()).is_true()
@@ -945,7 +969,7 @@ impl ERC721 {
                         let __emit_arg_0 = owner.clone();
                         let __emit_arg_1 = to.clone();
                         let __emit_arg_2 = tokenId.clone();
-                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                     }
                 }
             }
@@ -970,6 +994,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -1000,19 +1025,19 @@ impl ERC721 {
                 ));
             }
             {
-                let __k0_66 = owner.clone();
-                let __k1_67 = operator.clone();
-                let mut __t0_68 =
-                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_66);
+                let __k0_154 = owner.clone();
+                let __k1_155 = operator.clone();
+                let mut __t0_156 =
+                    mapping::value_mapping_get(&self.operator_approvals.clone(), &__k0_154);
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_68, &__k1_67, __val.clone());
-                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_66, __t0_68);
+                mapping::value_mapping_set(&mut __t0_156, &__k1_155, __val.clone());
+                mapping::value_mapping_set(&mut self.operator_approvals, &__k0_154, __t0_156);
             };
             {
                 let __emit_arg_0 = owner.clone();
                 let __emit_arg_1 = operator.clone();
                 let __emit_arg_2 = approved.clone();
-                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -1025,6 +1050,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = {
                 let __arg_0 = tokenId.clone();
@@ -1048,9 +1074,11 @@ impl ERC721 {
         Ok(Value::Default)
     }
     pub fn __IERC721Metadata_name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
     pub fn __IERC721Metadata_symbol_43396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
     pub fn __IERC721Metadata_token_uri_43404(
@@ -1058,6 +1086,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
     }
     pub fn __IERC721_balance_of_43284(
@@ -1065,6 +1094,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut balance = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
@@ -1074,6 +1104,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
@@ -1086,6 +1117,7 @@ impl ERC721 {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -1099,6 +1131,7 @@ impl ERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -1112,6 +1145,7 @@ impl ERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -1124,6 +1158,7 @@ impl ERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
@@ -1133,6 +1168,7 @@ impl ERC721 {
         mut operator: Value,
         mut approved: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForAll"
@@ -1144,6 +1180,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
@@ -1154,6 +1191,7 @@ impl ERC721 {
         mut owner: Value,
         mut operator: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isApprovedForAll"
@@ -1164,6 +1202,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(&interfaceId.clone(), &{
                 let mut __val = [0u8; 32];
@@ -1183,6 +1222,7 @@ impl ERC721 {
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "supportsInterface"
@@ -1192,6 +1232,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -1201,6 +1242,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -1210,6 +1252,7 @@ impl ERC721 {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -1248,7 +1291,7 @@ impl ERC721 {
         from: &Value,
         to: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
@@ -1259,7 +1302,7 @@ impl ERC721 {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_43267(
         &self,
@@ -1267,7 +1310,7 @@ impl ERC721 {
         owner: &Value,
         approved: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
@@ -1278,7 +1321,7 @@ impl ERC721 {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_for_all_43276(
         &self,
@@ -1286,13 +1329,13 @@ impl ERC721 {
         owner: &Value,
         operator: &Value,
         approved: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "ApprovalForAll",
             "",
             &[("owner", owner.clone()), ("operator", operator.clone())],
             &[("approved", approved.clone())],
-        );
+        )
     }
 }

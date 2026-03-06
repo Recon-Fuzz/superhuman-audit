@@ -3,8 +3,21 @@ use crate::errors::{EngineResult, Revert};
 use crate::value::{Value, mask_uint, mask_int};
 
 /// Cast to unsigned int of target bits.
+/// For FixedBytes → uint: Solidity right-shifts the left-aligned bytes to get the integer value.
+/// e.g., bytes4(0x12345678) → uint32 = 0x12345678, → uint256 = 0x12345678 << 224.
 pub fn cast_uint(v: &Value, target_bits: u16) -> EngineResult<Value> {
-    let raw = v.to_u256();
+    let raw = match v {
+        Value::FixedBytes { val, size } => {
+            // FixedBytes is left-aligned: val = [0x12,0x34,0x56,0x78,0,...,0]
+            // to_u256() gives 0x12345678 << 224 (full 32-byte big-endian interpretation).
+            // For uint conversion, Solidity right-shifts by (32-size)*8 bits to extract
+            // the numeric value, then truncates to target_bits.
+            let full = U256::from_be_bytes::<32>(*val);
+            let shift = (32 - *size as u32) * 8;
+            full >> shift as usize
+        }
+        _ => v.to_u256(),
+    };
     Ok(Value::Uint {
         bits: target_bits,
         val: mask_uint(raw, target_bits),
@@ -12,8 +25,16 @@ pub fn cast_uint(v: &Value, target_bits: u16) -> EngineResult<Value> {
 }
 
 /// Cast to signed int of target bits.
+/// For FixedBytes → int: same right-shift as uint conversion, then sign-extend.
 pub fn cast_int(v: &Value, target_bits: u16) -> EngineResult<Value> {
-    let raw = v.to_u256();
+    let raw = match v {
+        Value::FixedBytes { val, size } => {
+            let full = U256::from_be_bytes::<32>(*val);
+            let shift = (32 - *size as u32) * 8;
+            full >> shift as usize
+        }
+        _ => v.to_u256(),
+    };
     Ok(Value::Int {
         bits: target_bits,
         val: mask_int(I256::from_raw(raw), target_bits),
@@ -59,18 +80,9 @@ pub fn address_to_uint(v: &Value) -> EngineResult<Value> {
     }
 }
 
-/// Cast bytesN ↔ uintN (left-aligned bytes ↔ right-aligned uint).
+/// Cast bytesN → uintN. Delegates to cast_uint which handles FixedBytes correctly.
 pub fn fixed_bytes_to_uint(v: &Value, target_bits: u16) -> EngineResult<Value> {
-    match v {
-        Value::FixedBytes { val, size } => {
-            let raw = U256::from_be_slice(&val[..*size as usize]);
-            Ok(Value::Uint {
-                bits: target_bits,
-                val: mask_uint(raw, target_bits),
-            })
-        }
-        _ => cast_uint(v, target_bits),
-    }
+    cast_uint(v, target_bits)
 }
 
 /// Cast uintN → bytesN.
@@ -200,5 +212,56 @@ mod tests {
         let wrapped = udvt_wrap(v.clone());
         let unwrapped = udvt_unwrap(wrapped);
         assert_eq!(unwrapped.to_u256(), U256::from(42));
+    }
+
+    // --- FixedBytes ↔ uint conversion tests ---
+
+    #[test]
+    fn test_bytes4_to_uint32() {
+        // bytes4(0x12345678) → uint32 = 0x12345678
+        let v = Value::fixed_bytes(4, &[0x12, 0x34, 0x56, 0x78]);
+        let r = cast_uint(&v, 32).unwrap();
+        assert_eq!(r.to_u256(), U256::from(0x12345678u64));
+    }
+
+    #[test]
+    fn test_bytes4_to_uint256() {
+        // bytes4(0x12345678) → uint256 = 0x12345678 (right-shifted value, same numeric)
+        let v = Value::fixed_bytes(4, &[0x12, 0x34, 0x56, 0x78]);
+        let r = cast_uint(&v, 256).unwrap();
+        assert_eq!(r.to_u256(), U256::from(0x12345678u64));
+    }
+
+    #[test]
+    fn test_bytes1_to_uint8() {
+        // bytes1(0xAB) → uint8 = 0xAB
+        let v = Value::fixed_bytes(1, &[0xAB]);
+        let r = cast_uint(&v, 8).unwrap();
+        assert_eq!(r.to_u256(), U256::from(0xABu64));
+    }
+
+    #[test]
+    fn test_bytes32_to_uint256() {
+        // bytes32(all 0xFF) → uint256 = U256::MAX
+        let v = Value::fixed_bytes(32, &[0xFF; 32]);
+        let r = cast_uint(&v, 256).unwrap();
+        assert_eq!(r.to_u256(), U256::MAX);
+    }
+
+    #[test]
+    fn test_uint32_to_bytes4_roundtrip() {
+        // uint32(0x12345678) → bytes4 → uint32 should roundtrip
+        let v = Value::uint(32, U256::from(0x12345678u64));
+        let as_bytes = uint_to_fixed_bytes(&v, 4).unwrap();
+        let back = cast_uint(&as_bytes, 32).unwrap();
+        assert_eq!(back.to_u256(), U256::from(0x12345678u64));
+    }
+
+    #[test]
+    fn test_bytes4_to_int32() {
+        // bytes4(0xFF000000) → int32 = -16777216 (sign-extended)
+        let v = Value::fixed_bytes(4, &[0xFF, 0x00, 0x00, 0x00]);
+        let r = cast_int(&v, 32).unwrap();
+        assert_eq!(r.to_i256(), I256::try_from(-16777216i64).unwrap());
     }
 }

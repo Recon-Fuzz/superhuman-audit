@@ -435,7 +435,7 @@ pub fn codegen_getter_methods(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStr
                     if var.constant {
                         let resolved_field = ctx.resolve_state_var_field_name(child_id, &var.name);
                         let getter_name = format_ident!("__get_{}", resolved_field);
-                        let const_fn_name = format_ident!("{}", var.name.to_uppercase());
+                        let const_fn_name = format_ident!("{}", &var.name);
                         getters.extend(quote! {
                             pub fn #getter_name(&self) -> Value {
                                 Self::#const_fn_name()

@@ -122,7 +122,7 @@ impl World {
         name: &str,
         handler: Box<dyn CallHandler>,
         constructor_args: Vec<Value>,
-    ) -> Address {
+    ) -> EngineResult<Address> {
         let addr = self.next_deploy_address();
 
         // Register in call registry
@@ -139,10 +139,10 @@ impl World {
         // Call constructor if there are args (selector 0x00000000 = constructor)
         if !constructor_args.is_empty() {
             let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
-            let _ = self.call_raw(self.deployer, addr, calldata, U256::ZERO);
+            self.call_raw(self.deployer, addr, calldata, U256::ZERO)?;
         }
 
-        addr
+        Ok(addr)
     }
 
     /// Deploy a contract that supports snapshot/restore.
@@ -151,7 +151,7 @@ impl World {
         name: &str,
         handler: Box<dyn Snapshotable>,
         constructor_args: Vec<Value>,
-    ) -> Address {
+    ) -> EngineResult<Address> {
         let addr = self.next_deploy_address();
 
         self.snapshotable_addrs.push(addr);
@@ -164,10 +164,10 @@ impl World {
 
         if !constructor_args.is_empty() {
             let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
-            let _ = self.call_raw(self.deployer, addr, calldata, U256::ZERO);
+            self.call_raw(self.deployer, addr, calldata, U256::ZERO)?;
         }
 
-        addr
+        Ok(addr)
     }
 
     /// Compute a CREATE2 address per EIP-1014.
@@ -191,7 +191,7 @@ impl World {
         name: &str,
         handler: Box<dyn CallHandler>,
         constructor_args: Vec<Value>,
-    ) -> Address {
+    ) -> EngineResult<Address> {
         let addr = Self::create2_address(deployer, salt, name);
 
         self.registry.borrow_mut().register(addr, handler);
@@ -202,10 +202,10 @@ impl World {
 
         if !constructor_args.is_empty() {
             let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
-            let _ = self.call_raw(deployer, addr, calldata, U256::ZERO);
+            self.call_raw(deployer, addr, calldata, U256::ZERO)?;
         }
 
-        addr
+        Ok(addr)
     }
 
     /// Deploy a snapshotable contract handler at a CREATE2-derived address.
@@ -216,7 +216,7 @@ impl World {
         name: &str,
         handler: Box<dyn Snapshotable>,
         constructor_args: Vec<Value>,
-    ) -> Address {
+    ) -> EngineResult<Address> {
         let addr = Self::create2_address(deployer, salt, name);
 
         self.snapshotable_addrs.push(addr);
@@ -228,10 +228,10 @@ impl World {
 
         if !constructor_args.is_empty() {
             let calldata = sol_sym_engine::abi::abi_encode(&constructor_args);
-            let _ = self.call_raw(deployer, addr, calldata, U256::ZERO);
+            self.call_raw(deployer, addr, calldata, U256::ZERO)?;
         }
 
-        addr
+        Ok(addr)
     }
 
     /// Call a contract function by selector and args.
@@ -289,13 +289,18 @@ impl World {
         }
 
         // Transfer value if non-zero
-        if value > U256::ZERO && !self.ctx.transfer_balance(effective_sender, to, value) {
-            // Restore context
-            self.ctx.msg.sender = saved_sender;
-            self.ctx.msg.value = saved_value;
-            self.ctx.this = saved_this;
-            self.ctx.msg.data = saved_data;
-            return Err(Revert::error("insufficient balance for value transfer"));
+        if value > U256::ZERO {
+            match self.ctx.transfer_balance(effective_sender, to, value) {
+                Ok(true) => {} // success
+                _ => {
+                    // Restore context
+                    self.ctx.msg.sender = saved_sender;
+                    self.ctx.msg.value = saved_value;
+                    self.ctx.this = saved_this;
+                    self.ctx.msg.data = saved_data;
+                    return Err(Revert::error("insufficient balance for value transfer"));
+                }
+            }
         }
 
         // Snapshot target handler BEFORE marking active (no raw pointers yet).
@@ -574,7 +579,7 @@ mod tests {
     fn test_deploy() {
         let mut world = World::new(2);
         let mock = MockCallHandler::new();
-        let addr = world.deploy_handler("TestContract", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("TestContract", Box::new(mock), vec![]).unwrap();
         assert_ne!(addr, Address::ZERO);
         assert_eq!(world.deployed.get("TestContract"), Some(&addr));
     }
@@ -583,11 +588,11 @@ mod tests {
     fn test_deterministic_deploy() {
         let mut world1 = World::new(1);
         let mock1 = MockCallHandler::new();
-        let addr1 = world1.deploy_handler("A", Box::new(mock1), vec![]);
+        let addr1 = world1.deploy_handler("A", Box::new(mock1), vec![]).unwrap();
 
         let mut world2 = World::new(1);
         let mock2 = MockCallHandler::new();
-        let addr2 = world2.deploy_handler("A", Box::new(mock2), vec![]);
+        let addr2 = world2.deploy_handler("A", Box::new(mock2), vec![]).unwrap();
 
         assert_eq!(addr1, addr2);
     }
@@ -599,7 +604,7 @@ mod tests {
         let mut ret = vec![0u8; 32];
         ret[31] = 1; // true
         mock.on_selector([0xa9, 0x05, 0x9c, 0xbb], ret.clone());
-        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]).unwrap();
 
         let result = world.call(
             world.deployer,
@@ -632,7 +637,7 @@ mod tests {
     fn test_call_view_no_state_change() {
         let mut world = World::new(1);
         let mock = MockCallHandler::new();
-        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]).unwrap();
 
         let initial_balance = world.balance_of(world.deployer);
         let _ = world.call_view(world.deployer, addr, [0x00; 4], vec![]);
@@ -644,7 +649,7 @@ mod tests {
         let mut world = World::new(1);
         let mut mock = MockCallHandler::new();
         mock.will_revert();
-        let addr = world.deploy_handler("Reverter", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Reverter", Box::new(mock), vec![]).unwrap();
 
         world.expect_revert = Some(ExpectRevert { selector: None });
         let result = world.call(world.deployer, addr, [0x01; 4], vec![], U256::ZERO);
@@ -656,7 +661,7 @@ mod tests {
     fn test_all_addresses() {
         let mut world = World::new(2);
         let mock = MockCallHandler::new();
-        let addr = world.deploy_handler("Token", Box::new(mock), vec![]);
+        let addr = world.deploy_handler("Token", Box::new(mock), vec![]).unwrap();
 
         let addrs = world.all_addresses();
         assert!(addrs.contains(&world.deployer));

@@ -22,6 +22,7 @@ impl USDC {
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         let mut name_ = Value::String("USD Certora".to_string());
         let mut symbol_ = Value::String("USDC".to_string());
@@ -67,6 +68,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.decimals.clone());
         }
@@ -81,6 +83,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -106,6 +109,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -126,6 +130,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -135,6 +140,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -153,6 +159,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -181,6 +188,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -225,13 +233,14 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -240,6 +249,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__name.clone());
         }
@@ -249,12 +259,14 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__symbol.clone());
         }
         Ok(Value::Default)
     }
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -266,6 +278,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
@@ -279,6 +292,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.__ERC20__balances.clone(),
@@ -296,6 +310,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -317,6 +332,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &owner.clone()),
@@ -334,6 +350,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -356,6 +373,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -384,6 +402,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -434,6 +453,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -458,8 +478,7 @@ impl USDC {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __l = fromBalance.clone();
@@ -472,7 +491,6 @@ impl USDC {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             if (comparison::eq(
@@ -484,19 +502,16 @@ impl USDC {
             .is_true()
             {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     self.__ERC20__total_supply = {
                         let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             } else {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs = mapping::value_mapping_get(
@@ -512,14 +527,13 @@ impl USDC {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -533,6 +547,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -569,6 +584,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -606,6 +622,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = owner.clone();
@@ -628,6 +645,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -660,20 +678,20 @@ impl USDC {
                 ));
             }
             {
-                let __k0_148 = owner.clone();
-                let __k1_149 = spender.clone();
-                let mut __t0_150 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_148);
+                let __k0_28 = owner.clone();
+                let __k1_29 = spender.clone();
+                let mut __t0_30 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_28);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_150, &__k1_149, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_148, __t0_150);
+                mapping::value_mapping_set(&mut __t0_30, &__k1_29, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_28, __t0_30);
             };
             if (emitEvent.clone()).is_true() {
                 {
                     let __emit_arg_0 = owner.clone();
                     let __emit_arg_1 = spender.clone();
                     let __emit_arg_2 = value.clone();
-                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                 }
             }
         }
@@ -689,6 +707,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
@@ -709,8 +728,7 @@ impl USDC {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __arg_0 = owner.clone();
                         let __arg_1 = spender.clone();
@@ -722,22 +740,25 @@ impl USDC {
                         let __arg_3 = Value::Bool(false);
                         self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
         }
         Ok(())
     }
     pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
     pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
     pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
     pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
     pub fn __IERC20_balance_of_41012(
@@ -745,6 +766,7 @@ impl USDC {
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
     pub fn __IERC20_transfer_41022(
@@ -753,6 +775,7 @@ impl USDC {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
     pub fn __IERC20_allowance_41032(
@@ -761,6 +784,7 @@ impl USDC {
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
     pub fn __IERC20_approve_41042(
@@ -769,6 +793,7 @@ impl USDC {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
     pub fn __IERC20_transfer_from_41054(
@@ -778,6 +803,7 @@ impl USDC {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -787,6 +813,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -796,6 +823,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -805,6 +833,7 @@ impl USDC {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -824,7 +853,7 @@ impl USDC {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -834,7 +863,7 @@ impl USDC {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn ERROR_ERC20INSUFFICIENTBALANCE() -> [u8; 4] {
         abi::function_selector("ERC20InsufficientBalance(address,uint256,uint256)")
@@ -854,14 +883,20 @@ impl USDC {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(
+        &self,
+        ctx: &mut ExecCtx,
+        from: &Value,
+        to: &Value,
+        value: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
             "",
             &[("from", from.clone()), ("to", to.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn emit_approval_40998(
         &self,
@@ -869,14 +904,14 @@ impl USDC {
         owner: &Value,
         spender: &Value,
         value: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
             "",
             &[("owner", owner.clone()), ("spender", spender.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {

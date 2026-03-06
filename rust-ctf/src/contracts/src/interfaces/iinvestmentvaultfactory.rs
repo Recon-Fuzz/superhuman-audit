@@ -14,6 +14,7 @@ impl IInvestmentVaultFactory {
         mut asset: Value,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "vaultsByAsset"
@@ -25,6 +26,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "idleMarkets")));
         Ok(Value::Default)
     }
@@ -33,6 +35,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "protocolToAsset"
@@ -44,6 +47,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getVaultsByAsset"
@@ -58,6 +62,7 @@ impl IInvestmentVaultFactory {
         mut symbol: Value,
         mut initialDelay: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut vaultAddress = Value::Default;
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -70,27 +75,27 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         asset: &Value,
         vault: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "InvestmentVaultCreated",
             "",
             &[("asset", asset.clone()), ("vault", vault.clone())],
             &[],
-        );
+        )
     }
     pub fn emit_idle_market_created_64430(
         &self,
         ctx: &mut ExecCtx,
         asset: &Value,
         idleMarket: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "IdleMarketCreated",
             "",
             &[("asset", asset.clone())],
             &[("idleMarket", idleMarket.clone())],
-        );
+        )
     }
 }

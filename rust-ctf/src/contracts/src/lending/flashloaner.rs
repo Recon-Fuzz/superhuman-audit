@@ -77,6 +77,7 @@ impl FlashLoaner {
         mut _flashloanFee: Value,
         mut _flashloanFeeRecipient: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -134,6 +135,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut trioCount: Value = {
                 let __target = (self.factory.clone()).to_address();
@@ -175,7 +177,7 @@ impl FlashLoaner {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = Value::Bool(
                             (comparison::lt(&i.clone(), &trioCount.clone(), false)).is_true()
@@ -190,80 +192,13 @@ impl FlashLoaner {
                     }) {
                         break;
                     }
-                    {
-                        let __tup_138 = {
-                            let __target = (self.factory.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("getTrio(uint256)"),
-                                &[i.clone()],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            {
-                                let __types: Vec<abi::AbiType> = vec![
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                ];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                if __vals.len() == 1 {
-                                    __vals.into_iter().next().unwrap()
-                                } else {
-                                    Value::Tuple(__vals)
-                                }
-                            }
-                        };
-                        let mut poolA = __tup_138.tuple_get(1usize);
-                        let mut poolB = __tup_138.tuple_get(2usize);
-                        if (comparison::eq(
-                            &cast::uint_to_address(
-                                &({
-                                    let __target = (poolA.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("asset()"),
-                                        &[],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("address")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                }),
-                            )?,
-                            &cast::uint_to_address(&(asset.clone()))?,
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            let mut poolCash: Value = {
-                                let __target = (poolA.clone()).to_address();
+                            let __tup_6 = {
+                                let __target = (self.factory.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
-                                    abi::function_selector("getCash()"),
-                                    &[],
+                                    abi::function_selector("getTrio(uint256)"),
+                                    &[i.clone()],
                                 );
                                 let __result = calls::external_call(
                                     ctx,
@@ -276,102 +211,29 @@ impl FlashLoaner {
                                     return Err(Revert::raw(__result.return_data));
                                 }
                                 {
-                                    let __types = vec![abi::parse_abi_type("uint256")
-                                        .unwrap_or(abi::AbiType::Uint(256))];
+                                    let __types: Vec<abi::AbiType> = vec![
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                    ];
                                     let __vals = abi::abi_decode(&__result.return_data, &__types)
                                         .unwrap_or_default();
-                                    __vals.into_iter().next().unwrap_or(Value::Default)
+                                    if __vals.len() == 1 {
+                                        __vals.into_iter().next().unwrap()
+                                    } else {
+                                        Value::Tuple(__vals)
+                                    }
                                 }
                             };
-                            if (comparison::gt(
-                                &poolCash.clone(),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                ),
-                                false,
-                            ))
-                            .is_true()
-                            {
-                                let mut amountToGet: Value = {
-                                    let __l = amount.clone();
-                                    let __r = totalWithdrawn.clone();
-                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                };
-                                let mut toWithdraw: Value = if (comparison::lt(
-                                    &amountToGet.clone(),
-                                    &poolCash.clone(),
-                                    false,
-                                ))
-                                .is_true()
-                                {
-                                    amountToGet.clone()
-                                } else {
-                                    poolCash.clone()
-                                };
-                                let mut withdrawn: Value = {
-                                    let __target = (poolA.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("flashloanWithdraw(uint256)"),
-                                        &[toWithdraw.clone()],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                };
-                                totalWithdrawn = {
-                                    let __lhs = totalWithdrawn.clone();
-                                    let __rhs = withdrawn.clone();
-                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                                };
-                                {
-                                    let __val = {
-                                        let mut __map = IndexMap::new();
-                                        __map.insert("pool".to_string(), poolA.clone());
-                                        __map.insert(
-                                            "withdrawnAmount".to_string(),
-                                            withdrawn.clone(),
-                                        );
-                                        Value::Struct(__map)
-                                    };
-                                    array::value_array_set(
-                                        &mut withdrawals,
-                                        &wIndex.clone(),
-                                        __val.clone(),
-                                        &mut ctx.mem,
-                                    )?;
-                                };
-                                {
-                                    let __old_val = wIndex.clone();
-                                    let __new_val =
-                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                    wIndex = __new_val;
-                                    __old_val
-                                };
-                            }
-                        }
-                        if (comparison::lt(&totalWithdrawn.clone(), &amount.clone(), false))
-                            .is_true()
-                        {
+                            let mut poolA = __tup_6.tuple_get(1usize);
+                            let mut poolB = __tup_6.tuple_get(2usize);
                             if (comparison::eq(
                                 &cast::uint_to_address(
                                     &({
-                                        let __target = (poolB.clone()).to_address();
+                                        let __target = (poolA.clone()).to_address();
                                         let __calldata = abi::abi_encode_with_selector(
                                             abi::function_selector("asset()"),
                                             &[],
@@ -401,7 +263,7 @@ impl FlashLoaner {
                             .is_true()
                             {
                                 let mut poolCash: Value = {
-                                    let __target = (poolB.clone()).to_address();
+                                    let __target = (poolA.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
                                         abi::function_selector("getCash()"),
                                         &[],
@@ -452,7 +314,7 @@ impl FlashLoaner {
                                         poolCash.clone()
                                     };
                                     let mut withdrawn: Value = {
-                                        let __target = (poolB.clone()).to_address();
+                                        let __target = (poolA.clone()).to_address();
                                         let __calldata = abi::abi_encode_with_selector(
                                             abi::function_selector("flashloanWithdraw(uint256)"),
                                             &[toWithdraw.clone()],
@@ -484,7 +346,7 @@ impl FlashLoaner {
                                     {
                                         let __val = {
                                             let mut __map = IndexMap::new();
-                                            __map.insert("pool".to_string(), poolB.clone());
+                                            __map.insert("pool".to_string(), poolA.clone());
                                             __map.insert(
                                                 "withdrawnAmount".to_string(),
                                                 withdrawn.clone(),
@@ -505,6 +367,156 @@ impl FlashLoaner {
                                         wIndex = __new_val;
                                         __old_val
                                     };
+                                }
+                            }
+                            if (comparison::lt(&totalWithdrawn.clone(), &amount.clone(), false))
+                                .is_true()
+                            {
+                                if (comparison::eq(
+                                    &cast::uint_to_address(
+                                        &({
+                                            let __target = (poolB.clone()).to_address();
+                                            let __calldata = abi::abi_encode_with_selector(
+                                                abi::function_selector("asset()"),
+                                                &[],
+                                            );
+                                            let __result = calls::external_call(
+                                                ctx,
+                                                calls::CallKind::Call,
+                                                __target,
+                                                U256::ZERO,
+                                                __calldata,
+                                            )?;
+                                            if !__result.success {
+                                                return Err(Revert::raw(__result.return_data));
+                                            }
+                                            {
+                                                let __types = vec![abi::parse_abi_type("address")
+                                                    .unwrap_or(abi::AbiType::Uint(256))];
+                                                let __vals = abi::abi_decode(
+                                                    &__result.return_data,
+                                                    &__types,
+                                                )
+                                                .unwrap_or_default();
+                                                __vals.into_iter().next().unwrap_or(Value::Default)
+                                            }
+                                        }),
+                                    )?,
+                                    &cast::uint_to_address(&(asset.clone()))?,
+                                ))
+                                .is_true()
+                                {
+                                    let mut poolCash: Value = {
+                                        let __target = (poolB.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("getCash()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    if (comparison::gt(
+                                        &poolCash.clone(),
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        false,
+                                    ))
+                                    .is_true()
+                                    {
+                                        let mut amountToGet: Value = {
+                                            let __l = amount.clone();
+                                            let __r = totalWithdrawn.clone();
+                                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                        };
+                                        let mut toWithdraw: Value = if (comparison::lt(
+                                            &amountToGet.clone(),
+                                            &poolCash.clone(),
+                                            false,
+                                        ))
+                                        .is_true()
+                                        {
+                                            amountToGet.clone()
+                                        } else {
+                                            poolCash.clone()
+                                        };
+                                        let mut withdrawn: Value = {
+                                            let __target = (poolB.clone()).to_address();
+                                            let __calldata = abi::abi_encode_with_selector(
+                                                abi::function_selector(
+                                                    "flashloanWithdraw(uint256)",
+                                                ),
+                                                &[toWithdraw.clone()],
+                                            );
+                                            let __result = calls::external_call(
+                                                ctx,
+                                                calls::CallKind::Call,
+                                                __target,
+                                                U256::ZERO,
+                                                __calldata,
+                                            )?;
+                                            if !__result.success {
+                                                return Err(Revert::raw(__result.return_data));
+                                            }
+                                            {
+                                                let __types = vec![abi::parse_abi_type("uint256")
+                                                    .unwrap_or(abi::AbiType::Uint(256))];
+                                                let __vals = abi::abi_decode(
+                                                    &__result.return_data,
+                                                    &__types,
+                                                )
+                                                .unwrap_or_default();
+                                                __vals.into_iter().next().unwrap_or(Value::Default)
+                                            }
+                                        };
+                                        totalWithdrawn = {
+                                            let __lhs = totalWithdrawn.clone();
+                                            let __rhs = withdrawn.clone();
+                                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        };
+                                        {
+                                            let __val = {
+                                                let mut __map = IndexMap::new();
+                                                __map.insert("pool".to_string(), poolB.clone());
+                                                __map.insert(
+                                                    "withdrawnAmount".to_string(),
+                                                    withdrawn.clone(),
+                                                );
+                                                Value::Struct(__map)
+                                            };
+                                            array::value_array_set(
+                                                &mut withdrawals,
+                                                &wIndex.clone(),
+                                                __val.clone(),
+                                                &mut ctx.mem,
+                                            )?;
+                                        };
+                                        {
+                                            let __old_val = wIndex.clone();
+                                            let __new_val = arithmetic::increment(
+                                                ctx, &__old_val, 256u16, false,
+                                            )?;
+                                            wIndex = __new_val;
+                                            __old_val
+                                        };
+                                    }
                                 }
                             }
                         }
@@ -717,61 +729,63 @@ impl FlashLoaner {
             {
                 let mut j: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&j.clone(), &wIndex.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
+                    '__for_body_0: {
                         {
-                            let __arg_0 = token.clone();
-                            let __arg_1 = cast::uint_to_address(
-                                &((array::value_array_get(
+                            {
+                                let __arg_0 = token.clone();
+                                let __arg_1 = cast::uint_to_address(
+                                    &((array::value_array_get(
+                                        &withdrawals.clone(),
+                                        &j.clone(),
+                                        &mut ctx.mem,
+                                    )?)
+                                    .get_field("pool")),
+                                )?;
+                                let __arg_2 = (array::value_array_get(
                                     &withdrawals.clone(),
                                     &j.clone(),
                                     &mut ctx.mem,
                                 )?)
-                                .get_field("pool")),
-                            )?;
-                            let __arg_2 = (array::value_array_get(
-                                &withdrawals.clone(),
-                                &j.clone(),
-                                &mut ctx.mem,
-                            )?)
-                            .get_field("withdrawnAmount");
-                            SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-                        };
-                        {
-                            let __target = ((array::value_array_get(
-                                &withdrawals.clone(),
-                                &j.clone(),
-                                &mut ctx.mem,
-                            )?)
-                            .get_field("pool"))
-                            .to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("flashloanReturn(uint256)"),
-                                &[(array::value_array_get(
+                                .get_field("withdrawnAmount");
+                                SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
+                            };
+                            {
+                                let __target = ((array::value_array_get(
                                     &withdrawals.clone(),
                                     &j.clone(),
                                     &mut ctx.mem,
                                 )?)
-                                .get_field("withdrawnAmount")],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            Value::Default
-                        };
+                                .get_field("pool"))
+                                .to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("flashloanReturn(uint256)"),
+                                    &[(array::value_array_get(
+                                        &withdrawals.clone(),
+                                        &j.clone(),
+                                        &mut ctx.mem,
+                                    )?)
+                                    .get_field("withdrawnAmount")],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
+                                }
+                                Value::Default
+                            };
+                        }
                     }
                     {
                         let __old_val = j.clone();
@@ -837,6 +851,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut maxAmount = Value::uint(256u16, U256::ZERO);
         {
             let mut trioCount: Value = {
@@ -864,173 +879,175 @@ impl FlashLoaner {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &trioCount.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let __tup_139 = {
-                            let __target = (self.factory.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("getTrio(uint256)"),
-                                &[i.clone()],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            {
-                                let __types: Vec<abi::AbiType> = vec![
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                    abi::parse_abi_type("address")
-                                        .unwrap_or(abi::AbiType::Uint(256)),
-                                ];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                if __vals.len() == 1 {
-                                    __vals.into_iter().next().unwrap()
-                                } else {
-                                    Value::Tuple(__vals)
+                    '__for_body_0: {
+                        {
+                            let __tup_7 = {
+                                let __target = (self.factory.clone()).to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("getTrio(uint256)"),
+                                    &[i.clone()],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
                                 }
+                                {
+                                    let __types: Vec<abi::AbiType> = vec![
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                        abi::parse_abi_type("address")
+                                            .unwrap_or(abi::AbiType::Uint(256)),
+                                    ];
+                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                        .unwrap_or_default();
+                                    if __vals.len() == 1 {
+                                        __vals.into_iter().next().unwrap()
+                                    } else {
+                                        Value::Tuple(__vals)
+                                    }
+                                }
+                            };
+                            let mut poolA = __tup_7.tuple_get(1usize);
+                            let mut poolB = __tup_7.tuple_get(2usize);
+                            if (comparison::eq(
+                                &cast::uint_to_address(
+                                    &({
+                                        let __target = (poolA.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("asset()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("address")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    }),
+                                )?,
+                                &cast::uint_to_address(&(asset.clone()))?,
+                            ))
+                            .is_true()
+                            {
+                                maxAmount = {
+                                    let __lhs = maxAmount.clone();
+                                    let __rhs = {
+                                        let __target = (poolA.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("getCash()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                };
                             }
-                        };
-                        let mut poolA = __tup_139.tuple_get(1usize);
-                        let mut poolB = __tup_139.tuple_get(2usize);
-                        if (comparison::eq(
-                            &cast::uint_to_address(
-                                &({
-                                    let __target = (poolA.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("asset()"),
-                                        &[],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("address")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                }),
-                            )?,
-                            &cast::uint_to_address(&(asset.clone()))?,
-                        ))
-                        .is_true()
-                        {
-                            maxAmount = {
-                                let __lhs = maxAmount.clone();
-                                let __rhs = {
-                                    let __target = (poolA.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("getCash()"),
-                                        &[],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
+                            if (comparison::eq(
+                                &cast::uint_to_address(
+                                    &({
+                                        let __target = (poolB.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("asset()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("address")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    }),
+                                )?,
+                                &cast::uint_to_address(&(asset.clone()))?,
+                            ))
+                            .is_true()
+                            {
+                                maxAmount = {
+                                    let __lhs = maxAmount.clone();
+                                    let __rhs = {
+                                        let __target = (poolB.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("getCash()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                            };
-                        }
-                        if (comparison::eq(
-                            &cast::uint_to_address(
-                                &({
-                                    let __target = (poolB.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("asset()"),
-                                        &[],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("address")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                }),
-                            )?,
-                            &cast::uint_to_address(&(asset.clone()))?,
-                        ))
-                        .is_true()
-                        {
-                            maxAmount = {
-                                let __lhs = maxAmount.clone();
-                                let __rhs = {
-                                    let __target = (poolB.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("getCash()"),
-                                        &[],
-                                    );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                };
-                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                            };
+                            }
                         }
                     }
                     {
@@ -1049,6 +1066,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 if !(comparison::eq(&ctx.msg_sender(), &self.flashloan_fee_recipient.clone()))
@@ -1097,14 +1115,17 @@ impl FlashLoaner {
         Ok(())
     }
     pub fn factory_64017(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_factory());
         Ok(Value::Default)
     }
     pub fn flashloan_fee_64022(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_flashloan_fee());
         Ok(Value::Default)
     }
     pub fn flashloan_fee_recipient_64027(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_flashloan_fee_recipient());
         Ok(Value::Default)
     }
@@ -1113,6 +1134,7 @@ impl FlashLoaner {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_accrued_fees(asset));
         Ok(Value::Default)
     }
@@ -1121,6 +1143,7 @@ impl FlashLoaner {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getMaxFlashLoanAmount"
@@ -1134,6 +1157,7 @@ impl FlashLoaner {
         mut receiver: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
@@ -1142,6 +1166,7 @@ impl FlashLoaner {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawFees"
@@ -1152,6 +1177,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -1161,6 +1187,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -1179,6 +1206,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1207,6 +1235,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1251,13 +1280,14 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -1266,6 +1296,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -1275,6 +1306,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -1284,6 +1316,7 @@ impl FlashLoaner {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -1303,7 +1336,7 @@ impl FlashLoaner {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -1313,7 +1346,7 @@ impl FlashLoaner {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_factory(&self) -> Value {
         self.factory.clone()

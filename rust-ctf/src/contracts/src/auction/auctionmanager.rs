@@ -201,6 +201,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -212,7 +213,7 @@ impl AuctionManager {
                     }
                     .to_u256()
                         + U256::from(0u64);
-                    ctx.sstore(__slot, __val.to_u256());
+                    ctx.sstore(__slot, __val.to_u256())?;
                 };
             }
         }
@@ -257,6 +258,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::eq(
                 &cast::uint_to_address(
@@ -281,7 +283,7 @@ impl AuctionManager {
                 let __nonce = ctx.get_and_increment_nonce(__sender);
                 let __new_addr = yul_ops::create_address(__sender, __nonce);
                 if !__value.is_zero() {
-                    ctx.transfer_balance(__sender, __new_addr, __value);
+                    ctx.transfer_balance(__sender, __new_addr, __value)?;
                 }
                 ctx.deploy_code(__new_addr, "AuctionToken".as_bytes().to_vec());
                 let mut __instance = AuctionToken::new();
@@ -341,6 +343,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -400,6 +403,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -460,6 +464,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -498,6 +503,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -543,6 +549,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -622,7 +629,7 @@ impl AuctionManager {
                                 &__emit_arg_0,
                                 &__emit_arg_1,
                                 &__emit_arg_2,
-                            );
+                            )?;
                         }
                     }
                     None
@@ -646,6 +653,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -817,7 +825,7 @@ impl AuctionManager {
                                 &__emit_arg_0,
                                 &__emit_arg_1,
                                 &__emit_arg_2,
-                            );
+                            )?;
                         }
                     }
                     None
@@ -845,6 +853,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut auctionId = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -976,7 +985,7 @@ impl AuctionManager {
                                 &__emit_arg_7,
                                 &__emit_arg_8,
                                 &__emit_arg_9,
-                            );
+                            )?;
                         }
                         {
                             let __old_val = self.auction_count.clone();
@@ -1006,6 +1015,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1162,11 +1172,11 @@ impl AuctionManager {
                                 ));
                             };
                             {
-                                let __k0_84 = ctx.msg_sender();
-                                let __k1_85 = underlying.clone();
-                                let mut __t0_86 = mapping::value_mapping_get(
+                                let __k0_11 = ctx.msg_sender();
+                                let __k1_12 = underlying.clone();
+                                let mut __t0_13 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_84,
+                                    &__k0_11,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1179,11 +1189,11 @@ impl AuctionManager {
                                     let __rhs = additionalRequired.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_86, &__k1_85, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_13, &__k1_12, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_84,
-                                    __t0_86,
+                                    &__k0_11,
+                                    __t0_13,
                                 );
                             };
                             {
@@ -1223,15 +1233,15 @@ impl AuctionManager {
                             .is_true()
                             {
                                 {
-                                    let __k0_87 = (mapping::value_mapping_get(
+                                    let __k0_14 = (mapping::value_mapping_get(
                                         &self.auctions,
                                         &auctionId.clone(),
                                     ))
                                     .get_field("highestBidder");
-                                    let __k1_88 = underlying.clone();
-                                    let mut __t0_89 = mapping::value_mapping_get(
+                                    let __k1_15 = underlying.clone();
+                                    let mut __t0_16 = mapping::value_mapping_get(
                                         &self.locked_tokens.clone(),
-                                        &__k0_87,
+                                        &__k0_14,
                                     );
                                     let __val = {
                                         let __lhs = mapping::value_mapping_get(
@@ -1253,23 +1263,23 @@ impl AuctionManager {
                                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
                                     mapping::value_mapping_set(
-                                        &mut __t0_89,
-                                        &__k1_88,
+                                        &mut __t0_16,
+                                        &__k1_15,
                                         __val.clone(),
                                     );
                                     mapping::value_mapping_set(
                                         &mut self.locked_tokens,
-                                        &__k0_87,
-                                        __t0_89,
+                                        &__k0_14,
+                                        __t0_16,
                                     );
                                 };
                             }
                             {
-                                let __k0_90 = ctx.msg_sender();
-                                let __k1_91 = underlying.clone();
-                                let mut __t0_92 = mapping::value_mapping_get(
+                                let __k0_17 = ctx.msg_sender();
+                                let __k1_18 = underlying.clone();
+                                let mut __t0_19 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_90,
+                                    &__k0_17,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1282,11 +1292,11 @@ impl AuctionManager {
                                     let __rhs = bidAmount.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_92, &__k1_91, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_19, &__k1_18, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_90,
-                                    __t0_92,
+                                    &__k0_17,
+                                    __t0_19,
                                 );
                             };
                             {
@@ -1329,7 +1339,7 @@ impl AuctionManager {
                                 &__emit_arg_0,
                                 &__emit_arg_1,
                                 &__emit_arg_2,
-                            );
+                            )?;
                         }
                         if (comparison::ge(
                             &bidAmount.clone(),
@@ -1380,6 +1390,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::ge(
                 &ctx.block_timestamp(),
@@ -1482,11 +1493,11 @@ impl AuctionManager {
                     Value::Default
                 };
                 {
-                    let __k0_93 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    let __k0_20 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                         .get_field("highestBidder");
-                    let __k1_94 = underlying.clone();
-                    let mut __t0_95 =
-                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_93);
+                    let __k1_21 = underlying.clone();
+                    let mut __t0_22 =
+                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_20);
                     let __val = {
                         let __lhs = mapping::value_mapping_get(
                             &mapping::value_mapping_get(
@@ -1501,8 +1512,8 @@ impl AuctionManager {
                                 .get_field("highestBid");
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    mapping::value_mapping_set(&mut __t0_95, &__k1_94, __val.clone());
-                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_93, __t0_95);
+                    mapping::value_mapping_set(&mut __t0_22, &__k1_21, __val.clone());
+                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_20, __t0_22);
                 };
                 {
                     let __target = (token.clone()).to_address();
@@ -1570,7 +1581,7 @@ impl AuctionManager {
                     .get_field("highestBidder");
                 let __emit_arg_2 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                     .get_field("highestBid");
-                self.emit_auction_settled_63276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_auction_settled_63276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -1583,6 +1594,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1621,6 +1633,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1770,7 +1783,7 @@ impl AuctionManager {
                                 &__emit_arg_7,
                                 &__emit_arg_8,
                                 &__emit_arg_9,
-                            );
+                            )?;
                         }
                         {
                             let __old_val = self.auction_count.clone();
@@ -1799,6 +1812,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                 .get_field("isDutch"))
@@ -1863,6 +1877,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2026,7 +2041,7 @@ impl AuctionManager {
                                 &__emit_arg_0,
                                 &__emit_arg_1,
                                 &__emit_arg_2,
-                            );
+                            )?;
                         }
                     }
                     None
@@ -2049,6 +2064,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2148,7 +2164,7 @@ impl AuctionManager {
                                 &__emit_arg_0,
                                 &__emit_arg_1,
                                 &__emit_arg_2,
-                            );
+                            )?;
                         }
                     }
                     None
@@ -2164,6 +2180,7 @@ impl AuctionManager {
         Ok(())
     }
     pub fn vault_63034(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_vault());
         Ok(Value::Default)
     }
@@ -2172,6 +2189,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_auction_tokens(underlying));
         Ok(Value::Default)
     }
@@ -2181,6 +2199,7 @@ impl AuctionManager {
         mut account: Value,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_locked_tokens(account, underlying));
         Ok(Value::Default)
     }
@@ -2189,10 +2208,12 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_is_token_approved(underlying));
         Ok(Value::Default)
     }
     pub fn auction_count_63066(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_auction_count());
         Ok(Value::Default)
     }
@@ -2201,6 +2222,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut seller = Value::Address(alloy_primitives::Address::ZERO);
         let mut nftContract = Value::Default;
         let mut tokenId = Value::uint(256u16, U256::ZERO);
@@ -2234,6 +2256,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getCurrentPrice"
@@ -2246,6 +2269,7 @@ impl AuctionManager {
         mut name: Value,
         mut symbol: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "registerAuctionToken"
@@ -2257,6 +2281,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "approveToken"
@@ -2269,6 +2294,7 @@ impl AuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "rescueTokens"
@@ -2281,6 +2307,7 @@ impl AuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "investInStrategy"
@@ -2293,6 +2320,7 @@ impl AuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "divestFromStrategy"
@@ -2305,6 +2333,7 @@ impl AuctionManager {
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "depositERC20"
@@ -2317,6 +2346,7 @@ impl AuctionManager {
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawERC20"
@@ -2333,6 +2363,7 @@ impl AuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut auctionId = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -2346,6 +2377,7 @@ impl AuctionManager {
         mut auctionId: Value,
         mut bidAmount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "bid")));
         Ok(())
     }
@@ -2354,6 +2386,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "settleAuction"
@@ -2370,6 +2403,7 @@ impl AuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "createDutchAuction"
@@ -2381,6 +2415,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "buy")));
         Ok(())
     }
@@ -2389,6 +2424,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "cancelDutchAuction"
@@ -2399,6 +2435,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -2408,6 +2445,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -2426,6 +2464,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2454,6 +2493,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2498,13 +2538,14 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -2513,6 +2554,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -2522,6 +2564,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -2531,6 +2574,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -2543,6 +2587,7 @@ impl AuctionManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
@@ -2557,6 +2602,7 @@ impl AuctionManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 self.__ReentrancyGuard__non_reentrant_before_view_44935(ctx)?
@@ -2569,7 +2615,7 @@ impl AuctionManager {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2578,6 +2624,7 @@ impl AuctionManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __val = ReentrancyGuard::NOT_ENTERED();
@@ -2587,7 +2634,7 @@ impl AuctionManager {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2596,6 +2643,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(
                 &{
@@ -2619,6 +2667,7 @@ impl AuctionManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
         }
@@ -2630,14 +2679,14 @@ impl AuctionManager {
         user: &Value,
         token: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "DepositERC20",
             "",
             &[("user", user.clone()), ("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_withdraw_erc20_63236(
         &self,
@@ -2645,14 +2694,14 @@ impl AuctionManager {
         user: &Value,
         token: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "WithdrawERC20",
             "",
             &[("user", user.clone()), ("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_auction_created_63260(
         &self,
@@ -2667,7 +2716,7 @@ impl AuctionManager {
         startTime: &Value,
         endTime: &Value,
         isDutch: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "AuctionCreated",
@@ -2684,7 +2733,7 @@ impl AuctionManager {
                 ("endTime", endTime.clone()),
                 ("isDutch", isDutch.clone()),
             ],
-        );
+        )
     }
     pub fn emit_new_bid_63268(
         &self,
@@ -2692,7 +2741,7 @@ impl AuctionManager {
         auctionId: &Value,
         bidder: &Value,
         bidAmount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "NewBid",
@@ -2702,7 +2751,7 @@ impl AuctionManager {
                 ("auctionId", auctionId.clone()),
                 ("bidAmount", bidAmount.clone()),
             ],
-        );
+        )
     }
     pub fn emit_auction_settled_63276(
         &self,
@@ -2710,7 +2759,7 @@ impl AuctionManager {
         auctionId: &Value,
         highestBidder: &Value,
         highestBid: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "AuctionSettled",
@@ -2721,7 +2770,7 @@ impl AuctionManager {
                 ("highestBidder", highestBidder.clone()),
                 ("highestBid", highestBid.clone()),
             ],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -2734,7 +2783,7 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -2744,7 +2793,7 @@ impl AuctionManager {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
         abi::function_selector("ReentrancyGuardReentrantCall()")

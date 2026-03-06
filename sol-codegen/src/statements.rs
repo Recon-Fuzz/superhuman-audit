@@ -123,7 +123,7 @@ pub fn codegen_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
-    ctx.loop_kind_stack.push(false); // while-loop
+    ctx.loop_kind_stack.push(0); // while-loop
     let body = ctx.codegen_node(stmt.body);
     ctx.loop_kind_stack.pop();
     quote! {
@@ -139,12 +139,19 @@ pub fn codegen_do_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
-    ctx.loop_kind_stack.push(false); // do-while loop
+    let depth = ctx.loop_kind_stack.iter().filter(|&&k| k == 2).count();
+    let body_label = syn::Lifetime::new(
+        &format!("'__dowhile_body_{}", depth),
+        proc_macro2::Span::call_site(),
+    );
+    ctx.loop_kind_stack.push(2); // do-while loop
     let body = ctx.codegen_node(stmt.body);
     ctx.loop_kind_stack.pop();
     quote! {
         loop {
-            #body
+            #body_label: {
+                #body
+            }
             if !({ let __c = #cond; __c.is_true() }) { break; }
         }
     }
@@ -168,21 +175,25 @@ pub fn codegen_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let incr = stmt.loop_expression.map(|id| ctx.codegen_node(id))
         .unwrap_or_default();
 
-    let depth = ctx.loop_kind_stack.iter().filter(|&&is_for| is_for).count();
-    let label = syn::Lifetime::new(
+    let depth = ctx.loop_kind_stack.iter().filter(|&&k| k == 1).count();
+    let body_label = syn::Lifetime::new(
         &format!("'__for_body_{}", depth),
         proc_macro2::Span::call_site(),
     );
-    ctx.loop_kind_stack.push(true); // for-loop
+    let loop_label = syn::Lifetime::new(
+        &format!("'__for_loop_{}", depth),
+        proc_macro2::Span::call_site(),
+    );
+    ctx.loop_kind_stack.push(1); // for-loop
     let body = ctx.codegen_node(stmt.body);
     ctx.loop_kind_stack.pop();
 
     quote! {
         {
             #init
-            loop {
+            #loop_label: loop {
                 #cond
-                #label: {
+                #body_label: {
                     #body
                 }
                 #incr
@@ -339,11 +350,11 @@ pub fn codegen_emit(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             let fn_name = format_ident!("{}", emit_name);
             if let Some(lib_name) = event_lib {
                 let lib_mod = format_ident!("{}", crate::names::to_rust_struct_name(&lib_name));
-                return quote! { { #(#pre_stmts)* #lib_mod::#fn_name(ctx, #(#arg_refs),*); } };
+                return quote! { { #(#pre_stmts)* #lib_mod::#fn_name(ctx, #(#arg_refs),*)?; } };
             } else if ctx.in_library {
-                return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_refs),*); } };
+                return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_refs),*)?; } };
             } else {
-                return quote! { { #(#pre_stmts)* self.#fn_name(ctx, #(#arg_refs),*); } };
+                return quote! { { #(#pre_stmts)* self.#fn_name(ctx, #(#arg_refs),*)?; } };
             }
         }
     }

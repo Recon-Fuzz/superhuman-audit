@@ -250,6 +250,7 @@ impl InvestmentVault {
         mut _symbol: Value,
         mut _idleMarket: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = _owner.clone();
         let mut asset_ = _asset.clone();
         let mut name_ = _name.clone();
@@ -262,12 +263,12 @@ impl InvestmentVault {
         }
         {
             {
-                let __tup_59 = {
+                let __tup_88 = {
                     let __arg_0 = asset_.clone();
                     self.__ERC4626__try_get_asset_decimals_41225(ctx, __arg_0)?
                 };
-                let mut success = __tup_59.tuple_get(0usize);
-                let mut assetDecimals = __tup_59.tuple_get(1usize);
+                let mut success = __tup_88.tuple_get(0usize);
+                let mut assetDecimals = __tup_88.tuple_get(1usize);
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
@@ -312,7 +313,7 @@ impl InvestmentVault {
                     }
                     .to_u256()
                         + U256::from(0u64);
-                    ctx.sstore(__slot, __val.to_u256());
+                    ctx.sstore(__slot, __val.to_u256())?;
                 };
             }
         }
@@ -433,7 +434,7 @@ impl InvestmentVault {
                     &mut self.markets,
                     cast::uint_to_address(&(_idleMarket.clone()))?,
                 );
-                array::sync_push_to_storage(ctx, &self.markets.clone(), U256::from(9));
+                array::sync_push_to_storage(ctx, &self.markets.clone(), U256::from(9))?;
                 Value::Default
             };
             {
@@ -466,6 +467,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.markets.clone());
         }
@@ -480,6 +482,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -599,7 +602,7 @@ impl InvestmentVault {
                             &__emit_arg_0,
                             &__emit_arg_1,
                             &__emit_arg_2,
-                        );
+                        )?;
                     }
                 }
             }
@@ -614,6 +617,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -735,7 +739,7 @@ impl InvestmentVault {
                                         ctx,
                                         &self.markets.clone(),
                                         U256::from(9),
-                                    );
+                                    )?;
                                     Value::Default
                                 };
                                 {
@@ -787,7 +791,7 @@ impl InvestmentVault {
                                         ctx,
                                         &__emit_arg_0,
                                         &__emit_arg_1,
-                                    );
+                                    )?;
                                 }
                             }
                             None
@@ -812,6 +816,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -876,7 +881,11 @@ impl InvestmentVault {
                             let __r = self.delay.clone();
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
-                        self.emit_market_removal_submitted_64309(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_market_removal_submitted_64309(
+                            ctx,
+                            &__emit_arg_0,
+                            &__emit_arg_1,
+                        )?;
                     }
                 }
             }
@@ -891,6 +900,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1000,7 +1010,7 @@ impl InvestmentVault {
                             256u16,
                             U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                         );
-                        loop {
+                        '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(
                                     &i.clone(),
@@ -1018,78 +1028,80 @@ impl InvestmentVault {
                             }) {
                                 break;
                             }
-                            {
-                                if (comparison::eq(
-                                    &array::value_array_get(
-                                        &self.markets.clone(),
-                                        &i.clone(),
-                                        &mut ctx.mem,
-                                    )?,
-                                    &market.clone(),
-                                ))
-                                .is_true()
+                            '__for_body_0: {
                                 {
-                                    {
-                                        let __val = array::value_array_get(
+                                    if (comparison::eq(
+                                        &array::value_array_get(
                                             &self.markets.clone(),
-                                            &{
-                                                let __l = len.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("2", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
-                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                            },
-                                            &mut ctx.mem,
-                                        )?;
-                                        array::value_array_set(
-                                            &mut self.markets,
                                             &i.clone(),
-                                            __val.clone(),
                                             &mut ctx.mem,
-                                        )?;
-                                    };
+                                        )?,
+                                        &market.clone(),
+                                    ))
+                                    .is_true()
                                     {
-                                        let __val = array::value_array_get(
-                                            &self.markets.clone(),
-                                            &{
-                                                let __l = len.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("1", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
-                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                            },
-                                            &mut ctx.mem,
-                                        )?;
-                                        array::value_array_set(
-                                            &mut self.markets,
-                                            &{
-                                                let __l = len.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("2", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
-                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                            },
-                                            __val.clone(),
-                                            &mut ctx.mem,
-                                        )?;
-                                    };
-                                    {
-                                        let __pop_result =
-                                            array::value_array_pop(&mut self.markets)?;
-                                        array::sync_pop_to_storage(
-                                            ctx,
-                                            &self.markets.clone(),
-                                            U256::from(9),
-                                        );
-                                        __pop_result
-                                    };
-                                    break;
+                                        {
+                                            let __val = array::value_array_get(
+                                                &self.markets.clone(),
+                                                &{
+                                                    let __l = len.clone();
+                                                    let __r = Value::uint(
+                                                        256u16,
+                                                        U256::from_str_radix("2", 10)
+                                                            .unwrap_or(U256::ZERO),
+                                                    );
+                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                },
+                                                &mut ctx.mem,
+                                            )?;
+                                            array::value_array_set(
+                                                &mut self.markets,
+                                                &i.clone(),
+                                                __val.clone(),
+                                                &mut ctx.mem,
+                                            )?;
+                                        };
+                                        {
+                                            let __val = array::value_array_get(
+                                                &self.markets.clone(),
+                                                &{
+                                                    let __l = len.clone();
+                                                    let __r = Value::uint(
+                                                        256u16,
+                                                        U256::from_str_radix("1", 10)
+                                                            .unwrap_or(U256::ZERO),
+                                                    );
+                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                },
+                                                &mut ctx.mem,
+                                            )?;
+                                            array::value_array_set(
+                                                &mut self.markets,
+                                                &{
+                                                    let __l = len.clone();
+                                                    let __r = Value::uint(
+                                                        256u16,
+                                                        U256::from_str_radix("2", 10)
+                                                            .unwrap_or(U256::ZERO),
+                                                    );
+                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                },
+                                                __val.clone(),
+                                                &mut ctx.mem,
+                                            )?;
+                                        };
+                                        {
+                                            let __pop_result =
+                                                array::value_array_pop(&mut self.markets)?;
+                                            array::sync_pop_to_storage(
+                                                ctx,
+                                                &self.markets.clone(),
+                                                U256::from(9),
+                                            )?;
+                                            __pop_result
+                                        };
+                                        break '__for_loop_0;
+                                    }
                                 }
                             }
                             {
@@ -1123,7 +1135,7 @@ impl InvestmentVault {
                     };
                     {
                         let __emit_arg_0 = market.clone();
-                        self.emit_market_removal_accepted_64314(ctx, &__emit_arg_0);
+                        self.emit_market_removal_accepted_64314(ctx, &__emit_arg_0)?;
                     }
                 }
             }
@@ -1139,6 +1151,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1197,7 +1210,7 @@ impl InvestmentVault {
                             &__emit_arg_0,
                             &__emit_arg_1,
                             &__emit_arg_2,
-                        );
+                        )?;
                     }
                 }
             }
@@ -1212,6 +1225,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1268,7 +1282,7 @@ impl InvestmentVault {
                             ctx,
                             &__emit_arg_0,
                             &__emit_arg_1,
-                        );
+                        )?;
                     }
                 }
             }
@@ -1283,6 +1297,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1333,7 +1348,7 @@ impl InvestmentVault {
                             let __r = self.delay.clone();
                             arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                         };
-                        self.emit_delay_change_submitted_64336(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_delay_change_submitted_64336(ctx, &__emit_arg_0, &__emit_arg_1)?;
                     }
                 }
             }
@@ -1344,6 +1359,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1378,7 +1394,7 @@ impl InvestmentVault {
                     };
                     {
                         let __emit_arg_0 = self.delay.clone();
-                        self.emit_delay_change_accepted_64340(ctx, &__emit_arg_0);
+                        self.emit_delay_change_accepted_64340(ctx, &__emit_arg_0)?;
                     }
                 }
             }
@@ -1393,6 +1409,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -1413,7 +1430,7 @@ impl InvestmentVault {
                                         256u16,
                                         U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                                     );
-                                    loop {
+                                    '__for_loop_0: loop {
                                         if !({
                                             let __c = comparison::lt(
                                                 &i.clone(),
@@ -1441,208 +1458,43 @@ impl InvestmentVault {
                                         }) {
                                             break;
                                         }
-                                        {
-                                            let mut alloc: Value = array::value_array_get(
-                                                &allocations.clone(),
-                                                &i.clone(),
-                                                &mut ctx.mem,
-                                            )?;
-                                            let __tup_60 = {
-                                                let __arg_0 = (alloc.clone()).get_field("market");
-                                                self.market_balance_57522(ctx, __arg_0)?
-                                            };
-                                            let mut currentAssets = __tup_60.tuple_get(0usize);
-                                            if (comparison::eq(
-                                                &(alloc.clone()).get_field("assets"),
-                                                &Value::uint(256, U256::MAX),
-                                            ))
-                                            .is_true()
+                                        '__for_body_0: {
                                             {
-                                                let mut toDeposit: Value = {
-                                                    let __l = totalWithdrawn.clone();
-                                                    let __r = totalDeposited.clone();
-                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                let mut alloc: Value = array::value_array_get(
+                                                    &allocations.clone(),
+                                                    &i.clone(),
+                                                    &mut ctx.mem,
+                                                )?;
+                                                let __tup_89 = {
+                                                    let __arg_0 =
+                                                        (alloc.clone()).get_field("market");
+                                                    self.market_balance_57522(ctx, __arg_0)?
                                                 };
-                                                if (comparison::gt(
-                                                    &toDeposit.clone(),
-                                                    &Value::uint(
-                                                        256u16,
-                                                        U256::from_str_radix("0", 10)
-                                                            .unwrap_or(U256::ZERO),
-                                                    ),
-                                                    false,
-                                                ))
-                                                .is_true()
-                                                {
-                                                    let mut info: Value =
-                                                        mapping::value_mapping_get(
-                                                            &self.market_info.clone(),
-                                                            &(alloc.clone()).get_field("market"),
-                                                        );
-                                                    if !(comparison::le(
-                                                        &{
-                                                            let __l = currentAssets.clone();
-                                                            let __r = toDeposit.clone();
-                                                            arithmetic::add(
-                                                                ctx, &__l, &__r, 256u16, false,
-                                                            )?
-                                                        },
-                                                        &(info.clone()).get_field("cap"),
-                                                        false,
-                                                    ))
-                                                    .is_true()
-                                                    {
-                                                        return Err(Revert::error(
-                                                            Value::String(
-                                                                "Cap exceeded".to_string(),
-                                                            )
-                                                            .to_string_val(),
-                                                        ));
-                                                    };
-                                                    {
-                                                        let __target = ((alloc.clone())
-                                                            .get_field("market"))
-                                                        .to_address();
-                                                        let __calldata =
-                                                            abi::abi_encode_with_selector(
-                                                                abi::function_selector(
-                                                                    "deposit(uint256,address)",
-                                                                ),
-                                                                &[
-                                                                    toDeposit.clone(),
-                                                                    cast::uint_to_address(
-                                                                        &(Value::Address(ctx.this)),
-                                                                    )?,
-                                                                ],
-                                                            );
-                                                        let __result = calls::external_call(
-                                                            ctx,
-                                                            calls::CallKind::Call,
-                                                            __target,
-                                                            U256::ZERO,
-                                                            __calldata,
-                                                        )?;
-                                                        if !__result.success {
-                                                            return Err(Revert::raw(
-                                                                __result.return_data,
-                                                            ));
-                                                        }
-                                                        {
-                                                            let __types = vec![
-                                                                abi::parse_abi_type("uint256")
-                                                                    .unwrap_or(abi::AbiType::Uint(
-                                                                        256,
-                                                                    )),
-                                                            ];
-                                                            let __vals = abi::abi_decode(
-                                                                &__result.return_data,
-                                                                &__types,
-                                                            )
-                                                            .unwrap_or_default();
-                                                            __vals
-                                                                .into_iter()
-                                                                .next()
-                                                                .unwrap_or(Value::Default)
-                                                        }
-                                                    };
-                                                    totalDeposited = {
-                                                        let __lhs = totalDeposited.clone();
-                                                        let __rhs = toDeposit.clone();
-                                                        arithmetic::add(
-                                                            ctx, &__lhs, &__rhs, 256u16, false,
-                                                        )?
-                                                    };
-                                                    {
-                                                        let __emit_arg_0 =
-                                                            (alloc.clone()).get_field("market");
-                                                        let __emit_arg_1 = toDeposit.clone();
-                                                        self.emit_market_reallocated_deposit_64347(
-                                                            ctx,
-                                                            &__emit_arg_0,
-                                                            &__emit_arg_1,
-                                                        );
-                                                    }
-                                                }
-                                            } else {
-                                                if (comparison::gt(
-                                                    &currentAssets.clone(),
+                                                let mut currentAssets = __tup_89.tuple_get(0usize);
+                                                if (comparison::eq(
                                                     &(alloc.clone()).get_field("assets"),
-                                                    false,
+                                                    &Value::uint(256, U256::MAX),
                                                 ))
                                                 .is_true()
                                                 {
-                                                    let mut toWithdraw: Value = {
-                                                        let __l = currentAssets.clone();
-                                                        let __r =
-                                                            (alloc.clone()).get_field("assets");
+                                                    let mut toDeposit: Value = {
+                                                        let __l = totalWithdrawn.clone();
+                                                        let __r = totalDeposited.clone();
                                                         arithmetic::sub(
                                                             ctx, &__l, &__r, 256u16, false,
                                                         )?
                                                     };
-                                                    {
-                                                        let __target = ((alloc.clone())
-                                                            .get_field("market"))
-                                                        .to_address();
-                                                        let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("withdraw(uint256,address,address)") , & [toWithdraw . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ? , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
-                                                        let __result = calls::external_call(
-                                                            ctx,
-                                                            calls::CallKind::Call,
-                                                            __target,
-                                                            U256::ZERO,
-                                                            __calldata,
-                                                        )?;
-                                                        if !__result.success {
-                                                            return Err(Revert::raw(
-                                                                __result.return_data,
-                                                            ));
-                                                        }
-                                                        {
-                                                            let __types = vec![
-                                                                abi::parse_abi_type("uint256")
-                                                                    .unwrap_or(abi::AbiType::Uint(
-                                                                        256,
-                                                                    )),
-                                                            ];
-                                                            let __vals = abi::abi_decode(
-                                                                &__result.return_data,
-                                                                &__types,
-                                                            )
-                                                            .unwrap_or_default();
-                                                            __vals
-                                                                .into_iter()
-                                                                .next()
-                                                                .unwrap_or(Value::Default)
-                                                        }
-                                                    };
-                                                    totalWithdrawn = {
-                                                        let __lhs = totalWithdrawn.clone();
-                                                        let __rhs = toWithdraw.clone();
-                                                        arithmetic::add(
-                                                            ctx, &__lhs, &__rhs, 256u16, false,
-                                                        )?
-                                                    };
-                                                    {
-                                                        let __emit_arg_0 =
-                                                            (alloc.clone()).get_field("market");
-                                                        let __emit_arg_1 = toWithdraw.clone();
-                                                        self . emit_market_reallocated_withdraw_64354 (ctx , & __emit_arg_0 , & __emit_arg_1) ;
-                                                    }
-                                                } else {
                                                     if (comparison::gt(
-                                                        &(alloc.clone()).get_field("assets"),
-                                                        &currentAssets.clone(),
+                                                        &toDeposit.clone(),
+                                                        &Value::uint(
+                                                            256u16,
+                                                            U256::from_str_radix("0", 10)
+                                                                .unwrap_or(U256::ZERO),
+                                                        ),
                                                         false,
                                                     ))
                                                     .is_true()
                                                     {
-                                                        let mut toDeposit: Value = {
-                                                            let __l =
-                                                                (alloc.clone()).get_field("assets");
-                                                            let __r = currentAssets.clone();
-                                                            arithmetic::sub(
-                                                                ctx, &__l, &__r, 256u16, false,
-                                                            )?
-                                                        };
                                                         let mut info: Value =
                                                             mapping::value_mapping_get(
                                                                 &self.market_info.clone(),
@@ -1650,7 +1502,13 @@ impl InvestmentVault {
                                                                     .get_field("market"),
                                                             );
                                                         if !(comparison::le(
-                                                            &(alloc.clone()).get_field("assets"),
+                                                            &{
+                                                                let __l = currentAssets.clone();
+                                                                let __r = toDeposit.clone();
+                                                                arithmetic::add(
+                                                                    ctx, &__l, &__r, 256u16, false,
+                                                                )?
+                                                            },
                                                             &(info.clone()).get_field("cap"),
                                                             false,
                                                         ))
@@ -1723,7 +1581,163 @@ impl InvestmentVault {
                                                             let __emit_arg_0 =
                                                                 (alloc.clone()).get_field("market");
                                                             let __emit_arg_1 = toDeposit.clone();
-                                                            self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ;
+                                                            self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                        }
+                                                    }
+                                                } else {
+                                                    if (comparison::gt(
+                                                        &currentAssets.clone(),
+                                                        &(alloc.clone()).get_field("assets"),
+                                                        false,
+                                                    ))
+                                                    .is_true()
+                                                    {
+                                                        let mut toWithdraw: Value = {
+                                                            let __l = currentAssets.clone();
+                                                            let __r =
+                                                                (alloc.clone()).get_field("assets");
+                                                            arithmetic::sub(
+                                                                ctx, &__l, &__r, 256u16, false,
+                                                            )?
+                                                        };
+                                                        {
+                                                            let __target = ((alloc.clone())
+                                                                .get_field("market"))
+                                                            .to_address();
+                                                            let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("withdraw(uint256,address,address)") , & [toWithdraw . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ? , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
+                                                            let __result = calls::external_call(
+                                                                ctx,
+                                                                calls::CallKind::Call,
+                                                                __target,
+                                                                U256::ZERO,
+                                                                __calldata,
+                                                            )?;
+                                                            if !__result.success {
+                                                                return Err(Revert::raw(
+                                                                    __result.return_data,
+                                                                ));
+                                                            }
+                                                            {
+                                                                let __types =
+                                                                    vec![abi::parse_abi_type(
+                                                                        "uint256",
+                                                                    )
+                                                                    .unwrap_or(abi::AbiType::Uint(
+                                                                        256,
+                                                                    ))];
+                                                                let __vals = abi::abi_decode(
+                                                                    &__result.return_data,
+                                                                    &__types,
+                                                                )
+                                                                .unwrap_or_default();
+                                                                __vals
+                                                                    .into_iter()
+                                                                    .next()
+                                                                    .unwrap_or(Value::Default)
+                                                            }
+                                                        };
+                                                        totalWithdrawn = {
+                                                            let __lhs = totalWithdrawn.clone();
+                                                            let __rhs = toWithdraw.clone();
+                                                            arithmetic::add(
+                                                                ctx, &__lhs, &__rhs, 256u16, false,
+                                                            )?
+                                                        };
+                                                        {
+                                                            let __emit_arg_0 =
+                                                                (alloc.clone()).get_field("market");
+                                                            let __emit_arg_1 = toWithdraw.clone();
+                                                            self . emit_market_reallocated_withdraw_64354 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                        }
+                                                    } else {
+                                                        if (comparison::gt(
+                                                            &(alloc.clone()).get_field("assets"),
+                                                            &currentAssets.clone(),
+                                                            false,
+                                                        ))
+                                                        .is_true()
+                                                        {
+                                                            let mut toDeposit: Value = {
+                                                                let __l = (alloc.clone())
+                                                                    .get_field("assets");
+                                                                let __r = currentAssets.clone();
+                                                                arithmetic::sub(
+                                                                    ctx, &__l, &__r, 256u16, false,
+                                                                )?
+                                                            };
+                                                            let mut info: Value =
+                                                                mapping::value_mapping_get(
+                                                                    &self.market_info.clone(),
+                                                                    &(alloc.clone())
+                                                                        .get_field("market"),
+                                                                );
+                                                            if !(comparison::le(
+                                                                &(alloc.clone())
+                                                                    .get_field("assets"),
+                                                                &(info.clone()).get_field("cap"),
+                                                                false,
+                                                            ))
+                                                            .is_true()
+                                                            {
+                                                                return Err(Revert::error(
+                                                                    Value::String(
+                                                                        "Cap exceeded".to_string(),
+                                                                    )
+                                                                    .to_string_val(),
+                                                                ));
+                                                            };
+                                                            {
+                                                                let __target = ((alloc.clone())
+                                                                    .get_field("market"))
+                                                                .to_address();
+                                                                let __calldata = abi :: abi_encode_with_selector (abi :: function_selector ("deposit(uint256,address)") , & [toDeposit . clone () , cast :: uint_to_address (& (Value :: Address (ctx . this))) ?] ,) ;
+                                                                let __result =
+                                                                    calls::external_call(
+                                                                        ctx,
+                                                                        calls::CallKind::Call,
+                                                                        __target,
+                                                                        U256::ZERO,
+                                                                        __calldata,
+                                                                    )?;
+                                                                if !__result.success {
+                                                                    return Err(Revert::raw(
+                                                                        __result.return_data,
+                                                                    ));
+                                                                }
+                                                                {
+                                                                    let __types =
+                                                                        vec![abi::parse_abi_type(
+                                                                            "uint256",
+                                                                        )
+                                                                        .unwrap_or(
+                                                                            abi::AbiType::Uint(256),
+                                                                        )];
+                                                                    let __vals = abi::abi_decode(
+                                                                        &__result.return_data,
+                                                                        &__types,
+                                                                    )
+                                                                    .unwrap_or_default();
+                                                                    __vals
+                                                                        .into_iter()
+                                                                        .next()
+                                                                        .unwrap_or(Value::Default)
+                                                                }
+                                                            };
+                                                            totalDeposited = {
+                                                                let __lhs = totalDeposited.clone();
+                                                                let __rhs = toDeposit.clone();
+                                                                arithmetic::add(
+                                                                    ctx, &__lhs, &__rhs, 256u16,
+                                                                    false,
+                                                                )?
+                                                            };
+                                                            {
+                                                                let __emit_arg_0 = (alloc.clone())
+                                                                    .get_field("market");
+                                                                let __emit_arg_1 =
+                                                                    toDeposit.clone();
+                                                                self . emit_market_reallocated_deposit_64347 (ctx , & __emit_arg_0 , & __emit_arg_1) ? ;
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -1773,6 +1787,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
@@ -1836,6 +1851,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1873,6 +1889,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1911,6 +1928,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1956,6 +1974,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1995,6 +2014,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             let mut length: Value = match &self.markets.clone() {
@@ -2008,27 +2028,29 @@ impl InvestmentVault {
             };
             {
                 let mut i: Value = Value::uint(256u16, U256::ZERO);
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &length.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut market: Value = array::value_array_get(
-                            &self.markets.clone(),
-                            &i.clone(),
-                            &mut ctx.mem,
-                        )?;
-                        assets = {
-                            let __lhs = assets.clone();
-                            let __rhs = {
-                                let __arg_0 = market.clone();
-                                self._expected_supply_assets_57917(ctx, __arg_0)?
+                    '__for_body_0: {
+                        {
+                            let mut market: Value = array::value_array_get(
+                                &self.markets.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?;
+                            assets = {
+                                let __lhs = assets.clone();
+                                let __rhs = {
+                                    let __arg_0 = market.clone();
+                                    self._expected_supply_assets_57917(ctx, __arg_0)?
+                                };
+                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                             };
-                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
+                        }
                     }
                     {
                         let __new_val = arithmetic::increment(ctx, &i.clone(), 256u16, false)?;
@@ -2048,12 +2070,13 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut remaining: Value = assets.clone();
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -2072,100 +2095,110 @@ impl InvestmentVault {
                     }) {
                         break;
                     }
-                    {
-                        let mut market: Value = array::value_array_get(
-                            &self.markets.clone(),
-                            &i.clone(),
-                            &mut ctx.mem,
-                        )?;
-                        let mut info: Value =
-                            mapping::value_mapping_get(&self.market_info.clone(), &market.clone());
-                        if (Value::Bool(
-                            (Value::Bool(!((info.clone()).get_field("enabled")).is_true()))
-                                .is_true()
-                                || (comparison::eq(
-                                    &(info.clone()).get_field("cap"),
-                                    &Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                                    ),
-                                ))
-                                .is_true(),
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            continue;
-                        }
-                        let __tup_61 = {
-                            let __arg_0 = market.clone();
-                            self.market_balance_57522(ctx, __arg_0)?
-                        };
-                        let mut currentAssets = __tup_61.tuple_get(0usize);
-                        let mut availableCap: Value = if (comparison::gt(
-                            &(info.clone()).get_field("cap"),
-                            &currentAssets.clone(),
-                            false,
-                        ))
-                        .is_true()
-                        {
+                            let mut market: Value = array::value_array_get(
+                                &self.markets.clone(),
+                                &i.clone(),
+                                &mut ctx.mem,
+                            )?;
+                            let mut info: Value = mapping::value_mapping_get(
+                                &self.market_info.clone(),
+                                &market.clone(),
+                            );
+                            if (Value::Bool(
+                                (Value::Bool(!((info.clone()).get_field("enabled")).is_true()))
+                                    .is_true()
+                                    || (comparison::eq(
+                                        &(info.clone()).get_field("cap"),
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                    ))
+                                    .is_true(),
+                            ))
+                            .is_true()
                             {
-                                let __l = (info.clone()).get_field("cap");
-                                let __r = currentAssets.clone();
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                break '__for_body_0;
                             }
-                        } else {
-                            Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))
-                        };
-                        let mut toDeposit: Value =
-                            if (comparison::lt(&availableCap.clone(), &remaining.clone(), false))
-                                .is_true()
+                            let __tup_90 = {
+                                let __arg_0 = market.clone();
+                                self.market_balance_57522(ctx, __arg_0)?
+                            };
+                            let mut currentAssets = __tup_90.tuple_get(0usize);
+                            let mut availableCap: Value = if (comparison::gt(
+                                &(info.clone()).get_field("cap"),
+                                &currentAssets.clone(),
+                                false,
+                            ))
+                            .is_true()
+                            {
+                                {
+                                    let __l = (info.clone()).get_field("cap");
+                                    let __r = currentAssets.clone();
+                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                }
+                            } else {
+                                Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                )
+                            };
+                            let mut toDeposit: Value = if (comparison::lt(
+                                &availableCap.clone(),
+                                &remaining.clone(),
+                                false,
+                            ))
+                            .is_true()
                             {
                                 availableCap.clone()
                             } else {
                                 remaining.clone()
                             };
-                        {
-                            let __target = (market.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("deposit(uint256,address)"),
-                                &[
-                                    toDeposit.clone(),
-                                    cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                ],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
                             {
-                                let __types = vec![abi::parse_abi_type("uint256")
-                                    .unwrap_or(abi::AbiType::Uint(256))];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                __vals.into_iter().next().unwrap_or(Value::Default)
+                                let __target = (market.clone()).to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("deposit(uint256,address)"),
+                                    &[
+                                        toDeposit.clone(),
+                                        cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                    ],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
+                                }
+                                {
+                                    let __types = vec![abi::parse_abi_type("uint256")
+                                        .unwrap_or(abi::AbiType::Uint(256))];
+                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                        .unwrap_or_default();
+                                    __vals.into_iter().next().unwrap_or(Value::Default)
+                                }
+                            };
+                            remaining = {
+                                let __lhs = remaining.clone();
+                                let __rhs = toDeposit.clone();
+                                arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                            };
+                            if (comparison::eq(
+                                &remaining.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                            ))
+                            .is_true()
+                            {
+                                break '__for_loop_0;
                             }
-                        };
-                        remaining = {
-                            let __lhs = remaining.clone();
-                            let __rhs = toDeposit.clone();
-                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        if (comparison::eq(
-                            &remaining.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        ))
-                        .is_true()
-                        {
-                            break;
                         }
                     }
                     {
@@ -2198,6 +2231,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut remaining: Value = assets.clone();
             {
@@ -2210,7 +2244,7 @@ impl InvestmentVault {
                     }
                     _ => Value::uint(256, U256::ZERO),
                 };
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::gt(
                             &i.clone(),
@@ -2224,112 +2258,116 @@ impl InvestmentVault {
                     }) {
                         break;
                     }
-                    {
-                        let mut market: Value = array::value_array_get(
-                            &self.markets.clone(),
-                            &{
-                                let __l = i.clone();
-                                let __r = Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
-                                );
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                            },
-                            &mut ctx.mem,
-                        )?;
-                        let mut available: Value = {
-                            let __target = (market.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("maxWithdraw(address)"),
-                                &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            {
-                                let __types = vec![abi::parse_abi_type("uint256")
-                                    .unwrap_or(abi::AbiType::Uint(256))];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                __vals.into_iter().next().unwrap_or(Value::Default)
-                            }
-                        };
-                        let mut toWithdraw: Value =
-                            if (comparison::lt(&available.clone(), &remaining.clone(), false))
-                                .is_true()
-                            {
-                                available.clone()
-                            } else {
-                                remaining.clone()
-                            };
-                        if (comparison::gt(
-                            &toWithdraw.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                            false,
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            match (|| -> EngineResult<Value> {
-                                Ok({
-                                    let __target = (market.clone()).to_address();
-                                    let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("withdraw(uint256,address,address)"),
-                                        &[
-                                            toWithdraw.clone(),
-                                            cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                            cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                        ],
+                            let mut market: Value = array::value_array_get(
+                                &self.markets.clone(),
+                                &{
+                                    let __l = i.clone();
+                                    let __r = Value::uint(
+                                        256u16,
+                                        U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                                     );
-                                    let __result = calls::external_call(
-                                        ctx,
-                                        calls::CallKind::Call,
-                                        __target,
-                                        U256::ZERO,
-                                        __calldata,
-                                    )?;
-                                    if !__result.success {
-                                        return Err(Revert::raw(__result.return_data));
-                                    }
-                                    {
-                                        let __types = vec![abi::parse_abi_type("uint256")
-                                            .unwrap_or(abi::AbiType::Uint(256))];
-                                        let __vals =
-                                            abi::abi_decode(&__result.return_data, &__types)
-                                                .unwrap_or_default();
-                                        __vals.into_iter().next().unwrap_or(Value::Default)
-                                    }
-                                })
-                            })() {
-                                Ok(_unnamed) => {
-                                    remaining = {
-                                        let __lhs = remaining.clone();
-                                        let __rhs = toWithdraw.clone();
-                                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                                    };
+                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                },
+                                &mut ctx.mem,
+                            )?;
+                            let mut available: Value = {
+                                let __target = (market.clone()).to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("maxWithdraw(address)"),
+                                    &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
                                 }
-                                Err(__e) => {}
+                                {
+                                    let __types = vec![abi::parse_abi_type("uint256")
+                                        .unwrap_or(abi::AbiType::Uint(256))];
+                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                        .unwrap_or_default();
+                                    __vals.into_iter().next().unwrap_or(Value::Default)
+                                }
+                            };
+                            let mut toWithdraw: Value =
+                                if (comparison::lt(&available.clone(), &remaining.clone(), false))
+                                    .is_true()
+                                {
+                                    available.clone()
+                                } else {
+                                    remaining.clone()
+                                };
+                            if (comparison::gt(
+                                &toWithdraw.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                                false,
+                            ))
+                            .is_true()
+                            {
+                                match (|| -> EngineResult<Value> {
+                                    Ok({
+                                        let __target = (market.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector(
+                                                "withdraw(uint256,address,address)",
+                                            ),
+                                            &[
+                                                toWithdraw.clone(),
+                                                cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                                cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                            ],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    })
+                                })() {
+                                    Ok(_unnamed) => {
+                                        remaining = {
+                                            let __lhs = remaining.clone();
+                                            let __rhs = toWithdraw.clone();
+                                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                                        };
+                                    }
+                                    Err(__e) => {}
+                                }
                             }
-                        }
-                        if (comparison::eq(
-                            &remaining.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        ))
-                        .is_true()
-                        {
-                            break;
+                            if (comparison::eq(
+                                &remaining.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                            ))
+                            .is_true()
+                            {
+                                break '__for_loop_0;
+                            }
                         }
                     }
                     {
@@ -2361,6 +2399,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             assets = {
@@ -2418,38 +2457,46 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC4626_decimals_41240(ctx)?);
         }
         Ok(Value::Default)
     }
     pub fn dec_offset_64141(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_dec_offset());
         Ok(Value::Default)
     }
     pub fn wad_64146(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_wad());
         Ok(Value::Default)
     }
     pub fn min_delay_64151(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_min_delay());
         Ok(Value::Default)
     }
     pub fn max_delay_64156(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_delay());
         Ok(Value::Default)
     }
     pub fn delay_64161(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_delay());
         Ok(Value::Default)
     }
     pub fn pending_delay_64168(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Ok(self.__get_pending_delay());
         Ok(Value::Tuple(vec![value, validAt]))
     }
     pub fn markets_64176(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_markets(index));
         Ok(Value::Default)
     }
@@ -2457,6 +2504,7 @@ impl InvestmentVault {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "getMarkets")));
     }
     pub fn market_info_64195(
@@ -2464,6 +2512,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut cap = Value::uint(256u16, U256::ZERO);
         let mut enabled = Value::Bool(false);
         let mut pendingRemovalTimestamp = Value::uint(256u16, U256::ZERO);
@@ -2475,6 +2524,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Ok(self.__get_pending_market_addition(market));
@@ -2485,12 +2535,14 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Ok(self.__get_pending_market_limit(market));
         Ok(Value::Tuple(vec![value, validAt]))
     }
     pub fn idle_market_64221(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_idle_market());
         Ok(Value::Default)
     }
@@ -2500,6 +2552,7 @@ impl InvestmentVault {
         mut market: Value,
         mut cap: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketAddition"
@@ -2511,6 +2564,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketAddition"
@@ -2522,6 +2576,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketRemoval"
@@ -2533,6 +2588,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketRemoval"
@@ -2545,6 +2601,7 @@ impl InvestmentVault {
         mut market: Value,
         mut newCap: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketLimitUpdate"
@@ -2556,6 +2613,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketLimitUpdate"
@@ -2567,6 +2625,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut newDelay: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitDelayChange"
@@ -2577,6 +2636,7 @@ impl InvestmentVault {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptDelayChange"
@@ -2588,6 +2648,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -2601,6 +2662,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut allocations: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "reallocate")));
         Ok(())
     }
@@ -2608,6 +2670,7 @@ impl InvestmentVault {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
@@ -2622,6 +2685,7 @@ impl InvestmentVault {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 self.__ReentrancyGuard__non_reentrant_before_view_44935(ctx)?
@@ -2634,7 +2698,7 @@ impl InvestmentVault {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2643,6 +2707,7 @@ impl InvestmentVault {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __val = ReentrancyGuard::NOT_ENTERED();
@@ -2652,7 +2717,7 @@ impl InvestmentVault {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2661,6 +2726,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(
                 &{
@@ -2684,6 +2750,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
         }
@@ -2693,6 +2760,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -2702,6 +2770,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -2720,6 +2789,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2748,6 +2818,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2792,13 +2863,14 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -2808,11 +2880,12 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut asset_: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut ok = Value::Bool(false);
         let mut assetDecimals = Value::uint(8u16, U256::ZERO);
         {
             let mut ptr: Value = { Memory::get_free_memory_pointer_44490(ctx)? };
-            let __tup_62 = {
+            let __tup_91 = {
                 let __arg_0 = cast::uint_to_address(&(asset_.clone()))?;
                 let __arg_1 = {
                     let __sel = abi::function_selector("decimals()");
@@ -2825,8 +2898,8 @@ impl InvestmentVault {
                 };
                 LowLevelCall::staticcall_return64_bytes_44414(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_62.tuple_get(0usize);
-            let mut returnedDecimals = __tup_62.tuple_get(1usize);
+            let mut success = __tup_91.tuple_get(0usize);
+            let mut returnedDecimals = __tup_91.tuple_get(1usize);
             {
                 let __arg_0 = ptr.clone();
                 Memory::unsafe_set_free_memory_pointer_44499(ctx, __arg_0)?
@@ -2873,6 +2946,7 @@ impl InvestmentVault {
         Ok(Value::Tuple(vec![ok, assetDecimals]))
     }
     pub fn __ERC4626_decimals_41240(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = self.__ERC4626__underlying_decimals.clone();
@@ -2885,12 +2959,14 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(cast::uint_to_address(&(self.__ERC4626__asset.clone()))?);
         }
         Ok(Value::Default)
     }
     pub fn __ERC4626_total_assets_41270(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __target = ({ self.asset_41252(ctx)? }).to_address();
@@ -2926,6 +3002,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = assets.clone();
@@ -2943,6 +3020,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = shares.clone();
@@ -2960,6 +3038,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(256, U256::MAX));
         }
@@ -2973,6 +3052,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(256, U256::MAX));
         }
@@ -2986,6 +3066,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = {
@@ -3001,6 +3082,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = owner.clone();
@@ -3017,6 +3099,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = assets.clone();
@@ -3034,6 +3117,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = shares.clone();
@@ -3051,6 +3135,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = assets.clone();
@@ -3068,6 +3153,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = shares.clone();
@@ -3083,6 +3169,7 @@ impl InvestmentVault {
         mut assets: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut maxAssets: Value = {
                 let __arg_0 = receiver.clone();
@@ -3114,6 +3201,7 @@ impl InvestmentVault {
         mut shares: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut maxShares: Value = {
                 let __arg_0 = receiver.clone();
@@ -3146,6 +3234,7 @@ impl InvestmentVault {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut maxAssets: Value = {
                 let __arg_0 = owner.clone();
@@ -3179,6 +3268,7 @@ impl InvestmentVault {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut maxShares: Value = {
                 let __arg_0 = owner.clone();
@@ -3214,6 +3304,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = assets.clone();
@@ -3250,6 +3341,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = shares.clone();
@@ -3288,6 +3380,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = caller.clone();
@@ -3310,7 +3403,7 @@ impl InvestmentVault {
                     &__emit_arg_1,
                     &__emit_arg_2,
                     &__emit_arg_3,
-                );
+                )?;
             }
         }
         Ok(())
@@ -3327,6 +3420,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&caller.clone(), &owner.clone())).is_true() {
                 {
@@ -3359,7 +3453,7 @@ impl InvestmentVault {
                     &__emit_arg_2,
                     &__emit_arg_3,
                     &__emit_arg_4,
-                );
+                )?;
             }
         }
         Ok(())
@@ -3373,6 +3467,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = { self.asset_41252(ctx)? };
@@ -3393,6 +3488,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = { self.asset_41252(ctx)? };
@@ -3407,6 +3503,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -3416,11 +3513,13 @@ impl InvestmentVault {
         Ok(Value::Default)
     }
     pub fn __IERC4626_asset_40194(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assetTokenAddress = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "asset")));
         Ok(assetTokenAddress)
     }
     pub fn __IERC4626_total_assets_40200(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut totalManagedAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
         Ok(totalManagedAssets)
@@ -3430,6 +3529,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -3442,6 +3542,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -3454,6 +3555,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut maxAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxDeposit")));
         Ok(maxAssets)
@@ -3463,6 +3565,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -3476,6 +3579,7 @@ impl InvestmentVault {
         mut assets: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(shares)
@@ -3485,6 +3589,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut maxShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxMint")));
         Ok(maxShares)
@@ -3494,6 +3599,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "previewMint")));
         Ok(assets)
@@ -3504,6 +3610,7 @@ impl InvestmentVault {
         mut shares: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "mint")));
         Ok(assets)
@@ -3513,6 +3620,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut maxAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxWithdraw")));
         Ok(maxAssets)
@@ -3522,6 +3630,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -3536,6 +3645,7 @@ impl InvestmentVault {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "withdraw")));
         Ok(shares)
@@ -3545,6 +3655,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut maxShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxRedeem")));
         Ok(maxShares)
@@ -3554,6 +3665,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -3568,6 +3680,7 @@ impl InvestmentVault {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "redeem")));
         Ok(assets)
@@ -3576,6 +3689,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__name.clone());
         }
@@ -3585,12 +3699,14 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__symbol.clone());
         }
         Ok(Value::Default)
     }
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -3602,6 +3718,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC20__total_supply.clone());
         }
@@ -3615,6 +3732,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.__ERC20__balances.clone(),
@@ -3632,6 +3750,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -3653,6 +3772,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &owner.clone()),
@@ -3670,6 +3790,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -3692,6 +3813,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut spender: Value = { self._msg_sender_44295(ctx)? };
             {
@@ -3720,6 +3842,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -3770,6 +3893,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &from.clone(),
@@ -3794,8 +3918,7 @@ impl InvestmentVault {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __l = fromBalance.clone();
@@ -3808,7 +3931,6 @@ impl InvestmentVault {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             if (comparison::eq(
@@ -3820,19 +3942,16 @@ impl InvestmentVault {
             .is_true()
             {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     self.__ERC20__total_supply = {
                         let __lhs = self.__ERC20__total_supply.clone();
                         let __rhs = value.clone();
                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             } else {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs = mapping::value_mapping_get(
@@ -3848,14 +3967,13 @@ impl InvestmentVault {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -3869,6 +3987,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -3905,6 +4024,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &account.clone(),
@@ -3942,6 +4062,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = owner.clone();
@@ -3964,6 +4085,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -3996,20 +4118,20 @@ impl InvestmentVault {
                 ));
             }
             {
-                let __k0_63 = owner.clone();
-                let __k1_64 = spender.clone();
-                let mut __t0_65 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_63);
+                let __k0_92 = owner.clone();
+                let __k1_93 = spender.clone();
+                let mut __t0_94 =
+                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_92);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_65, &__k1_64, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_63, __t0_65);
+                mapping::value_mapping_set(&mut __t0_94, &__k1_93, __val.clone());
+                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_92, __t0_94);
             };
             if (emitEvent.clone()).is_true() {
                 {
                     let __emit_arg_0 = owner.clone();
                     let __emit_arg_1 = spender.clone();
                     let __emit_arg_2 = value.clone();
-                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                 }
             }
         }
@@ -4025,6 +4147,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut currentAllowance: Value = {
                 let __arg_0 = owner.clone();
@@ -4045,8 +4168,7 @@ impl InvestmentVault {
                     ));
                 }
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __arg_0 = owner.clone();
                         let __arg_1 = spender.clone();
@@ -4058,22 +4180,25 @@ impl InvestmentVault {
                         let __arg_3 = Value::Bool(false);
                         self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
         }
         Ok(())
     }
     pub fn __IERC20Metadata_name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
     pub fn __IERC20Metadata_symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
     pub fn __IERC20Metadata_decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
     }
     pub fn __IERC20_total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
     }
     pub fn __IERC20_balance_of_41012(
@@ -4081,6 +4206,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
     }
     pub fn __IERC20_transfer_41022(
@@ -4089,6 +4215,7 @@ impl InvestmentVault {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
     }
     pub fn __IERC20_allowance_41032(
@@ -4097,6 +4224,7 @@ impl InvestmentVault {
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
     }
     pub fn __IERC20_approve_41042(
@@ -4105,6 +4233,7 @@ impl InvestmentVault {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
     }
     pub fn __IERC20_transfer_from_41054(
@@ -4114,6 +4243,7 @@ impl InvestmentVault {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -4123,6 +4253,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -4132,6 +4263,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -4141,6 +4273,7 @@ impl InvestmentVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -4155,51 +4288,55 @@ impl InvestmentVault {
         market: &Value,
         cap: &Value,
         validAt: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketAdditionSubmitted",
             "",
             &[("market", market.clone())],
             &[("cap", cap.clone()), ("validAt", validAt.clone())],
-        );
+        )
     }
     pub fn emit_market_addition_accepted_64302(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
         cap: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketAdditionAccepted",
             "",
             &[("market", market.clone())],
             &[("cap", cap.clone())],
-        );
+        )
     }
     pub fn emit_market_removal_submitted_64309(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
         validAt: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketRemovalSubmitted",
             "",
             &[("market", market.clone())],
             &[("validAt", validAt.clone())],
-        );
+        )
     }
-    pub fn emit_market_removal_accepted_64314(&self, ctx: &mut ExecCtx, market: &Value) {
+    pub fn emit_market_removal_accepted_64314(
+        &self,
+        ctx: &mut ExecCtx,
+        market: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketRemovalAccepted",
             "",
             &[("market", market.clone())],
             &[],
-        );
+        )
     }
     pub fn emit_market_limit_update_submitted_64323(
         &self,
@@ -4207,79 +4344,83 @@ impl InvestmentVault {
         market: &Value,
         newCap: &Value,
         validAt: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketLimitUpdateSubmitted",
             "",
             &[("market", market.clone())],
             &[("newCap", newCap.clone()), ("validAt", validAt.clone())],
-        );
+        )
     }
     pub fn emit_market_limit_update_accepted_64330(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
         newCap: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketLimitUpdateAccepted",
             "",
             &[("market", market.clone())],
             &[("newCap", newCap.clone())],
-        );
+        )
     }
     pub fn emit_delay_change_submitted_64336(
         &self,
         ctx: &mut ExecCtx,
         newDelay: &Value,
         validAt: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "DelayChangeSubmitted",
             "",
             &[],
             &[("newDelay", newDelay.clone()), ("validAt", validAt.clone())],
-        );
+        )
     }
-    pub fn emit_delay_change_accepted_64340(&self, ctx: &mut ExecCtx, newDelay: &Value) {
+    pub fn emit_delay_change_accepted_64340(
+        &self,
+        ctx: &mut ExecCtx,
+        newDelay: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "DelayChangeAccepted",
             "",
             &[],
             &[("newDelay", newDelay.clone())],
-        );
+        )
     }
     pub fn emit_market_reallocated_deposit_64347(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
         deposited: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketReallocatedDeposit",
             "",
             &[("market", market.clone())],
             &[("deposited", deposited.clone())],
-        );
+        )
     }
     pub fn emit_market_reallocated_withdraw_64354(
         &self,
         ctx: &mut ExecCtx,
         market: &Value,
         withdrawn: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "MarketReallocatedWithdraw",
             "",
             &[("market", market.clone())],
             &[("withdrawn", withdrawn.clone())],
-        );
+        )
     }
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
         abi::function_selector("ReentrancyGuardReentrantCall()")
@@ -4295,7 +4436,7 @@ impl InvestmentVault {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -4305,7 +4446,7 @@ impl InvestmentVault {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn ERROR_ERC4626EXCEEDEDMAXDEPOSIT() -> [u8; 4] {
         abi::function_selector("ERC4626ExceededMaxDeposit(address,uint256,uint256)")
@@ -4326,14 +4467,14 @@ impl InvestmentVault {
         owner: &Value,
         assets: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Deposit",
             "",
             &[("sender", sender.clone()), ("owner", owner.clone())],
             &[("assets", assets.clone()), ("shares", shares.clone())],
-        );
+        )
     }
     pub fn emit_withdraw_40188(
         &self,
@@ -4343,7 +4484,7 @@ impl InvestmentVault {
         owner: &Value,
         assets: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Withdraw",
@@ -4354,7 +4495,7 @@ impl InvestmentVault {
                 ("owner", owner.clone()),
             ],
             &[("assets", assets.clone()), ("shares", shares.clone())],
-        );
+        )
     }
     pub fn ERROR_ERC20INSUFFICIENTBALANCE() -> [u8; 4] {
         abi::function_selector("ERC20InsufficientBalance(address,uint256,uint256)")
@@ -4374,14 +4515,20 @@ impl InvestmentVault {
     pub fn ERROR_ERC20INVALIDSPENDER() -> [u8; 4] {
         abi::function_selector("ERC20InvalidSpender(address)")
     }
-    pub fn emit_transfer_40989(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_40989(
+        &self,
+        ctx: &mut ExecCtx,
+        from: &Value,
+        to: &Value,
+        value: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
             "",
             &[("from", from.clone()), ("to", to.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn emit_approval_40998(
         &self,
@@ -4389,14 +4536,14 @@ impl InvestmentVault {
         owner: &Value,
         spender: &Value,
         value: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
             "",
             &[("owner", owner.clone()), ("spender", spender.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn __get_dec_offset(&self) -> Value {
         self.dec_offset.clone()

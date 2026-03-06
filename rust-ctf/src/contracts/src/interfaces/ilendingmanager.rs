@@ -149,38 +149,47 @@ impl ILendingManager {
         Self {}
     }
     pub fn pool_a_64631(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "poolA")));
         Ok(Value::Default)
     }
     pub fn pool_b_64637(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "poolB")));
         Ok(Value::Default)
     }
     pub fn asset_a_64643(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "assetA")));
         Ok(Value::Default)
     }
     pub fn asset_b_64649(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "assetB")));
         Ok(Value::Default)
     }
     pub fn ltv_64654(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "LTV")));
         Ok(Value::Default)
     }
     pub fn lt_64659(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "LT")));
         Ok(Value::Default)
     }
     pub fn price_oracle_64665(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "priceOracle")));
         Ok(Value::Default)
     }
     pub fn pools_set_64670(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "poolsSet")));
         Ok(Value::Default)
     }
     pub fn min_collateral_usd_64675(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "MIN_COLLATERAL_USD"
@@ -188,14 +197,17 @@ impl ILendingManager {
         Ok(Value::Default)
     }
     pub fn debtors_a_64682(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "debtorsA")));
         Ok(Value::Default)
     }
     pub fn debtors_b_64689(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "debtorsB")));
         Ok(Value::Default)
     }
     pub fn positions_64702(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralAShares = Value::uint(256u16, U256::ZERO);
         let mut normalizedBorrowB = Value::uint(256u16, U256::ZERO);
         let mut collateralBShares = Value::uint(256u16, U256::ZERO);
@@ -209,10 +221,12 @@ impl ILendingManager {
         ]))
     }
     pub fn is_debtor_a_64709(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "isDebtorA")));
         Ok(Value::Default)
     }
     pub fn is_debtor_b_64716(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "isDebtorB")));
         Ok(Value::Default)
     }
@@ -222,6 +236,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getDebt")));
         Ok(actualDebt)
@@ -232,6 +247,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "canLiquidate"
@@ -244,6 +260,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "isBadDebt")));
         Ok(Value::Default)
     }
@@ -252,6 +269,7 @@ impl ILendingManager {
         ctx: &mut ExecCtx,
         mut assetType: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut users = Value::Array(Vec::new());
         let mut collateralShares = Value::Array(Vec::new());
         let mut debtAmounts = Value::Array(Vec::new());
@@ -267,6 +285,7 @@ impl ILendingManager {
         mut poolA_: Value,
         mut poolB_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "setPools")));
         Ok(())
     }
@@ -276,6 +295,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "lockCollateral"
@@ -288,6 +308,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "unlockCollateral"
@@ -300,6 +321,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "borrow")));
         Ok(())
     }
@@ -309,6 +331,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "repay")));
         Ok(())
     }
@@ -318,6 +341,7 @@ impl ILendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "liquidate")));
         Ok(collateralShares)
@@ -328,14 +352,14 @@ impl ILendingManager {
         user: &Value,
         asset: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "LockedCollateral",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("shares", shares.clone())],
-        );
+        )
     }
     pub fn emit_unlocked_collateral_64830(
         &self,
@@ -343,14 +367,14 @@ impl ILendingManager {
         user: &Value,
         asset: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "UnlockedCollateral",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("shares", shares.clone())],
-        );
+        )
     }
     pub fn emit_borrowed_64839(
         &self,
@@ -358,14 +382,14 @@ impl ILendingManager {
         user: &Value,
         asset: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Borrowed",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_repaid_64848(
         &self,
@@ -373,14 +397,14 @@ impl ILendingManager {
         user: &Value,
         asset: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Repaid",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_liquidation_64864(
         &self,
@@ -391,7 +415,7 @@ impl ILendingManager {
         debtRepaid: &Value,
         collateralAsset: &Value,
         collateralSeized: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Liquidation",
@@ -406,6 +430,6 @@ impl ILendingManager {
                 ("collateralAsset", collateralAsset.clone()),
                 ("collateralSeized", collateralSeized.clone()),
             ],
-        );
+        )
     }
 }

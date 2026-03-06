@@ -15,6 +15,7 @@ pub mod SafeERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 !({
@@ -43,6 +44,7 @@ pub mod SafeERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 !({
@@ -71,6 +73,7 @@ pub mod SafeERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = token.clone();
@@ -89,6 +92,7 @@ pub mod SafeERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = token.clone();
@@ -107,6 +111,7 @@ pub mod SafeERC20 {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldAllowance: Value = {
                 let __target = (token.clone()).to_address();
@@ -154,10 +159,10 @@ pub mod SafeERC20 {
         mut spender: Value,
         mut requestedDecrease: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut currentAllowance: Value = {
                     let __target = (token.clone()).to_address();
                     let __calldata = abi::abi_encode_with_selector(
@@ -207,7 +212,6 @@ pub mod SafeERC20 {
                     };
                     force_approve_42065(ctx, __arg_0, __arg_1, __arg_2)?
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(())
@@ -218,6 +222,7 @@ pub mod SafeERC20 {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 !({
@@ -279,6 +284,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
@@ -348,6 +354,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
@@ -419,6 +426,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {
@@ -487,6 +495,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut bubble: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             let mut selector: Value = {
@@ -577,7 +586,7 @@ pub mod SafeERC20 {
                                     __yul_arg_0,
                                     __yul_arg_1,
                                     __yul_arg_2,
-                                )
+                                )?
                             };
                             {
                                 let __yul_arg_0 = fmp;
@@ -625,6 +634,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut bubble: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             let mut selector: Value = {
@@ -726,7 +736,7 @@ pub mod SafeERC20 {
                                     __yul_arg_0,
                                     __yul_arg_1,
                                     __yul_arg_2,
-                                )
+                                )?
                             };
                             {
                                 let __yul_arg_0 = fmp;
@@ -778,6 +788,7 @@ pub mod SafeERC20 {
         mut value: Value,
         mut bubble: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             let mut selector: Value = {
@@ -868,7 +879,7 @@ pub mod SafeERC20 {
                                     __yul_arg_0,
                                     __yul_arg_1,
                                     __yul_arg_2,
-                                )
+                                )?
                             };
                             {
                                 let __yul_arg_0 = fmp;

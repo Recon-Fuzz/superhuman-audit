@@ -22,6 +22,7 @@ impl ProductPool {
         mut _token1: Value,
         mut _poolName: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::lt(
                 &cast::uint_to_address(&(_token0.clone()))?,
@@ -50,6 +51,7 @@ impl ProductPool {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lpMint = Value::uint(256u16, U256::ZERO);
         {
             if !(Value::Bool(
@@ -191,6 +193,7 @@ impl ProductPool {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut amountsOut = Value::Array(Vec::new());
         {
             if !(comparison::eq(
@@ -286,6 +289,7 @@ impl ProductPool {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut outputAmount = Value::uint(256u16, U256::ZERO);
         {
             if !(comparison::eq(
@@ -394,6 +398,7 @@ impl ProductPool {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut y = Value::uint(256u16, U256::ZERO);
         {
             if (comparison::eq(
@@ -448,6 +453,7 @@ impl ProductPool {
         mut amountsSupplied: Value,
         mut lpTotalSupply: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lpMint = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -462,6 +468,7 @@ impl ProductPool {
         mut lpAmount: Value,
         mut lpTotalSupply: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut amountsOut = Value::Array(Vec::new());
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -477,6 +484,7 @@ impl ProductPool {
         mut tokenIn: Value,
         mut tokenOut: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut outputAmount = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -485,6 +493,7 @@ impl ProductPool {
         Ok(outputAmount)
     }
     pub fn pool_name_65417(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pool_name());
         Ok(Value::Default)
     }

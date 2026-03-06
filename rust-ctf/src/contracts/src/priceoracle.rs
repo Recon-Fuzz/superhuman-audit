@@ -16,6 +16,7 @@ impl PriceOracle {
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -55,6 +56,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -94,7 +96,7 @@ impl PriceOracle {
                     {
                         let __emit_arg_0 = asset.clone();
                         let __emit_arg_1 = price.clone();
-                        self.emit_price_set_65447(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_price_set_65447(ctx, &__emit_arg_0, &__emit_arg_1)?;
                     }
                 }
             }
@@ -105,6 +107,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut p: Value = mapping::value_mapping_get(&self.prices.clone(), &asset.clone());
             if !(comparison::ne(
@@ -127,6 +130,7 @@ impl PriceOracle {
         mut asset: Value,
         mut price: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "setPrice")));
         Ok(())
     }
@@ -135,12 +139,14 @@ impl PriceOracle {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "getPrice")));
     }
     pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -150,6 +156,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -168,6 +175,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -196,6 +204,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -240,13 +249,14 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -255,6 +265,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -264,6 +275,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -273,6 +285,7 @@ impl PriceOracle {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -281,14 +294,19 @@ impl PriceOracle {
         }
         Ok(Value::Default)
     }
-    pub fn emit_price_set_65447(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
+    pub fn emit_price_set_65447(
+        &self,
+        ctx: &mut ExecCtx,
+        asset: &Value,
+        price: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "PriceSet",
             "",
             &[("asset", asset.clone())],
             &[("price", price.clone())],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -301,7 +319,7 @@ impl PriceOracle {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -311,7 +329,7 @@ impl PriceOracle {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
         if __calldata.is_empty() {

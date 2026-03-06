@@ -180,6 +180,7 @@ impl Drop for ArithGuard {
 pub struct CtxRollbackSnapshot {
     pub storage: HashMap<Address, ContractStorage>,
     pub balances: HashMap<Address, U256>,
+    pub code: HashMap<Address, Vec<u8>>,
     pub nonces: HashMap<Address, u64>,
     pub destroyed: HashSet<Address>,
     pub transient_storage: HashMap<(Address, U256), U256>,
@@ -187,6 +188,7 @@ pub struct CtxRollbackSnapshot {
     pub vm_state: VmState,
     pub keccak_log: Option<KeccakLog>,
     pub mem: Memory,
+    pub arith_mode: ArithMode,
 }
 
 pub struct ExecCtx {
@@ -292,6 +294,7 @@ impl ExecCtx {
         CtxRollbackSnapshot {
             storage: self.storage.clone(),
             balances: self.balances.clone(),
+            code: self.code.clone(),
             nonces: self.nonces.clone(),
             destroyed: self.destroyed.clone(),
             transient_storage: self.transient_storage.clone(),
@@ -299,6 +302,7 @@ impl ExecCtx {
             vm_state: self.vm_state.clone(),
             keccak_log: self.keccak_log.clone(),
             mem: self.mem.clone(),
+            arith_mode: self.arith_mode,
         }
     }
 
@@ -307,25 +311,28 @@ impl ExecCtx {
     pub fn restore_from_rollback(&mut self, snap: CtxRollbackSnapshot) {
         self.storage = snap.storage;
         self.balances = snap.balances;
+        self.code = snap.code;
         self.nonces = snap.nonces;
         self.destroyed = snap.destroyed;
         self.transient_storage = snap.transient_storage;
         self.vm_state = snap.vm_state;
         self.keccak_log = snap.keccak_log;
         self.mem = snap.mem;
+        self.arith_mode = snap.arith_mode;
         // Truncate events to pre-call length (revert discards emitted events)
         self.events.truncate(snap.events_len);
     }
 
-    pub fn emit(&mut self, topics: Vec<[u8; 32]>, data: Vec<u8>) {
+    pub fn emit(&mut self, topics: Vec<[u8; 32]>, data: Vec<u8>) -> crate::errors::EngineResult<()> {
         if self.read_only {
-            return;
+            return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
         }
         self.events.push(EmittedEvent {
             address: self.this,
             topics,
             data,
         });
+        Ok(())
     }
 
     /// Get storage for the current contract (self.this).
@@ -338,18 +345,17 @@ impl ExecCtx {
     }
 
     /// Set storage for the current contract.
-    /// Panics (via revert) if in read-only mode (STATICCALL context).
-    pub fn sstore(&mut self, slot: U256, value: U256) {
+    /// Returns error if in read-only mode (STATICCALL context), matching EVM behavior.
+    pub fn sstore(&mut self, slot: U256, value: U256) -> crate::errors::EngineResult<()> {
         if self.read_only {
-            // In a real EVM this would be an exceptional halt.
-            // We silently skip to match snapshot-rollback semantics.
-            return;
+            return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
         }
         self.storage
             .entry(self.this)
             .or_default()
             .slots
             .insert(slot, value);
+        Ok(())
     }
 
     /// Get balance of an address.
@@ -362,16 +368,20 @@ impl ExecCtx {
         self.balances.insert(addr, val);
     }
 
-    /// Transfer ether from one address to another. Returns false if insufficient balance.
-    pub fn transfer_balance(&mut self, from: Address, to: Address, amount: U256) -> bool {
+    /// Transfer ether from one address to another.
+    /// Returns Err if in STATICCALL context, false if insufficient balance.
+    pub fn transfer_balance(&mut self, from: Address, to: Address, amount: U256) -> crate::errors::EngineResult<bool> {
+        if self.read_only {
+            return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
+        }
         let from_bal = self.get_balance(from);
         if from_bal < amount {
-            return false;
+            return Ok(false);
         }
         self.set_balance(from, from_bal - amount);
         let to_bal = self.get_balance(to);
         self.set_balance(to, to_bal + amount);
-        true
+        Ok(true)
     }
 
     /// Register deployed bytecode for an address (makes it a "contract").
@@ -406,11 +416,12 @@ impl ExecCtx {
     }
 
     /// Store to transient storage (EIP-1153) for the current contract.
-    pub fn tstore(&mut self, slot: U256, value: U256) {
+    pub fn tstore(&mut self, slot: U256, value: U256) -> crate::errors::EngineResult<()> {
         if self.read_only {
-            return;
+            return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
         }
         self.transient_storage.insert((self.this, slot), value);
+        Ok(())
     }
 
     /// Clear all transient storage (EIP-1153: cleared per transaction).
@@ -425,9 +436,9 @@ impl ExecCtx {
     }
 
     /// Mark an address as self-destructed: transfer balance to beneficiary.
-    pub fn self_destruct(&mut self, addr: Address, beneficiary: Address) {
+    pub fn self_destruct(&mut self, addr: Address, beneficiary: Address) -> crate::errors::EngineResult<()> {
         if self.read_only {
-            return;
+            return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
         }
         let bal = self.get_balance(addr);
         if !bal.is_zero() {
@@ -436,6 +447,7 @@ impl ExecCtx {
             self.set_balance(addr, U256::ZERO);
         }
         self.destroyed.insert(addr);
+        Ok(())
     }
 }
 

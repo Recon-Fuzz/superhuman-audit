@@ -281,6 +281,7 @@ impl LendingFactory {
         }
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -319,6 +320,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -361,6 +363,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -395,7 +398,7 @@ impl LendingFactory {
                         let __nonce = ctx.get_and_increment_nonce(__sender);
                         let __new_addr = yul_ops::create_address(__sender, __nonce);
                         if !__value.is_zero() {
-                            ctx.transfer_balance(__sender, __new_addr, __value);
+                            ctx.transfer_balance(__sender, __new_addr, __value)?;
                         }
                         ctx.deploy_code(__new_addr, "LendingManager".as_bytes().to_vec());
                         let mut __instance = LendingManager::new();
@@ -464,7 +467,7 @@ impl LendingFactory {
                             __map.insert("poolB".to_string(), poolB.clone());
                             Value::Struct(__map)
                         });
-                        array::sync_push_to_storage(ctx, &self.trios.clone(), U256::from(2));
+                        array::sync_push_to_storage(ctx, &self.trios.clone(), U256::from(2))?;
                         Value::Default
                     };
                     {
@@ -476,7 +479,7 @@ impl LendingFactory {
                             &__emit_arg_0,
                             &__emit_arg_1,
                             &__emit_arg_2,
-                        );
+                        )?;
                     }
                     return Ok(Value::Tuple(vec![
                         lendingManager.clone(),
@@ -501,6 +504,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __sender = ctx.this;
@@ -508,7 +512,7 @@ impl LendingFactory {
                 let __nonce = ctx.get_and_increment_nonce(__sender);
                 let __new_addr = yul_ops::create_address(__sender, __nonce);
                 if !__value.is_zero() {
-                    ctx.transfer_balance(__sender, __new_addr, __value);
+                    ctx.transfer_balance(__sender, __new_addr, __value)?;
                 }
                 ctx.deploy_code(__new_addr, "LendingPool".as_bytes().to_vec());
                 let mut __instance = LendingPool::new();
@@ -553,6 +557,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(Value::Bool(
                 (comparison::ge(
@@ -654,6 +659,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -712,7 +718,7 @@ impl LendingFactory {
                     };
                     {
                         let __pop_result = array::value_array_pop(&mut self.trios)?;
-                        array::sync_pop_to_storage(ctx, &self.trios.clone(), U256::from(2));
+                        array::sync_pop_to_storage(ctx, &self.trios.clone(), U256::from(2))?;
                         __pop_result
                     };
                     {
@@ -726,7 +732,7 @@ impl LendingFactory {
                             &__emit_arg_1,
                             &__emit_arg_2,
                             &__emit_arg_3,
-                        );
+                        )?;
                     }
                 }
             }
@@ -737,6 +743,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(match &self.trios.clone() {
                 Value::Array(a) => Value::uint(256, U256::from(a.len())),
@@ -754,6 +761,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -788,10 +796,12 @@ impl LendingFactory {
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
     pub fn flash_loaner_64489(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_flash_loaner());
         Ok(Value::Default)
     }
     pub fn trios_64504(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -802,6 +812,7 @@ impl LendingFactory {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getTrioCount"
@@ -812,6 +823,7 @@ impl LendingFactory {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -823,6 +835,7 @@ impl LendingFactory {
         ctx: &mut ExecCtx,
         mut flashLoaner_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setFlashLoaner"
@@ -834,6 +847,7 @@ impl LendingFactory {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "removeTrio")));
         Ok(())
     }
@@ -846,6 +860,7 @@ impl LendingFactory {
         mut feeInfo: Value,
         mut priceOracle: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -856,6 +871,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -865,6 +881,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -883,6 +900,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -911,6 +929,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -955,13 +974,14 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -970,6 +990,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -979,6 +1000,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -988,6 +1010,7 @@ impl LendingFactory {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -1002,14 +1025,14 @@ impl LendingFactory {
         lendingManager: &Value,
         poolA: &Value,
         poolB: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "TrioCreated",
             "",
             &[("lendingManager", lendingManager.clone())],
             &[("poolA", poolA.clone()), ("poolB", poolB.clone())],
-        );
+        )
     }
     pub fn emit_trio_removed_64589(
         &self,
@@ -1018,7 +1041,7 @@ impl LendingFactory {
         lendingManager: &Value,
         poolA: &Value,
         poolB: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "TrioRemoved",
@@ -1029,7 +1052,7 @@ impl LendingFactory {
                 ("poolA", poolA.clone()),
                 ("poolB", poolB.clone()),
             ],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -1042,7 +1065,7 @@ impl LendingFactory {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -1052,7 +1075,7 @@ impl LendingFactory {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_flash_loaner(&self) -> Value {
         self.flash_loaner.clone()

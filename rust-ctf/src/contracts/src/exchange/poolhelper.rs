@@ -17,6 +17,7 @@ impl PoolHelper {
         ctx: &mut ExecCtx,
         mut _exchangeVault: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             self.exchange_vault = _exchangeVault.clone();
         }
@@ -32,6 +33,7 @@ impl PoolHelper {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut tokens: Value = {
                 let __target = (self.exchange_vault.clone()).to_address();
@@ -60,7 +62,7 @@ impl PoolHelper {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -79,18 +81,46 @@ impl PoolHelper {
                     }) {
                         break;
                     }
-                    {
-                        let mut feeAmount: Value = {
-                            let __l = {
-                                let __l = array::value_array_get(
-                                    &amounts.clone(),
-                                    &i.clone(),
-                                    &mut ctx.mem,
-                                )?;
+                    '__for_body_0: {
+                        {
+                            let mut feeAmount: Value = {
+                                let __l = {
+                                    let __l = array::value_array_get(
+                                        &amounts.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?;
+                                    let __r = {
+                                        let __target = (self.exchange_vault.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("fee()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                };
                                 let __r = {
                                     let __target = (self.exchange_vault.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("fee()"),
+                                        abi::function_selector("PERCENT_DIVISOR()"),
                                         &[],
                                     );
                                     let __result = calls::external_call(
@@ -112,42 +142,59 @@ impl PoolHelper {
                                         __vals.into_iter().next().unwrap_or(Value::Default)
                                     }
                                 };
-                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                             };
-                            let __r = {
-                                let __target = (self.exchange_vault.clone()).to_address();
-                                let __calldata = abi::abi_encode_with_selector(
-                                    abi::function_selector("PERCENT_DIVISOR()"),
-                                    &[],
-                                );
-                                let __result = calls::external_call(
-                                    ctx,
-                                    calls::CallKind::Call,
-                                    __target,
-                                    U256::ZERO,
-                                    __calldata,
+                            let mut totalAmount: Value = {
+                                let __l = array::value_array_get(
+                                    &amounts.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
                                 )?;
-                                if !__result.success {
-                                    return Err(Revert::raw(__result.return_data));
-                                }
-                                {
-                                    let __types = vec![abi::parse_abi_type("uint256")
-                                        .unwrap_or(abi::AbiType::Uint(256))];
-                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                        .unwrap_or_default();
-                                    __vals.into_iter().next().unwrap_or(Value::Default)
-                                }
+                                let __r = feeAmount.clone();
+                                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                             };
-                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let mut totalAmount: Value = {
-                            let __l =
-                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
-                            let __r = feeAmount.clone();
-                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        if !(comparison::ge(
-                            &{
+                            if !(comparison::ge(
+                                &{
+                                    let __target = (array::value_array_get(
+                                        &tokens.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?)
+                                    .to_address();
+                                    let __calldata = abi::abi_encode_with_selector(
+                                        abi::function_selector("balanceOf(address)"),
+                                        &[ctx.msg_sender()],
+                                    );
+                                    let __result = calls::external_call(
+                                        ctx,
+                                        calls::CallKind::Call,
+                                        __target,
+                                        U256::ZERO,
+                                        __calldata,
+                                    )?;
+                                    if !__result.success {
+                                        return Err(Revert::raw(__result.return_data));
+                                    }
+                                    {
+                                        let __types = vec![abi::parse_abi_type("uint256")
+                                            .unwrap_or(abi::AbiType::Uint(256))];
+                                        let __vals =
+                                            abi::abi_decode(&__result.return_data, &__types)
+                                                .unwrap_or_default();
+                                        __vals.into_iter().next().unwrap_or(Value::Default)
+                                    }
+                                },
+                                &totalAmount.clone(),
+                                false,
+                            ))
+                            .is_true()
+                            {
+                                return Err(Revert::error(
+                                    Value::String("Insufficient token balance".to_string())
+                                        .to_string_val(),
+                                ));
+                            };
+                            if !({
                                 let __target = (array::value_array_get(
                                     &tokens.clone(),
                                     &i.clone(),
@@ -155,8 +202,12 @@ impl PoolHelper {
                                 )?)
                                 .to_address();
                                 let __calldata = abi::abi_encode_with_selector(
-                                    abi::function_selector("balanceOf(address)"),
-                                    &[ctx.msg_sender()],
+                                    abi::function_selector("transferFrom(address,address,uint256)"),
+                                    &[
+                                        ctx.msg_sender(),
+                                        cast::uint_to_address(&(Value::Address(ctx.this)))?,
+                                        totalAmount.clone(),
+                                    ],
                                 );
                                 let __result = calls::external_call(
                                     ctx,
@@ -169,102 +220,58 @@ impl PoolHelper {
                                     return Err(Revert::raw(__result.return_data));
                                 }
                                 {
-                                    let __types = vec![abi::parse_abi_type("uint256")
+                                    let __types = vec![abi::parse_abi_type("bool")
                                         .unwrap_or(abi::AbiType::Uint(256))];
                                     let __vals = abi::abi_decode(&__result.return_data, &__types)
                                         .unwrap_or_default();
                                     __vals.into_iter().next().unwrap_or(Value::Default)
                                 }
-                            },
-                            &totalAmount.clone(),
-                            false,
-                        ))
-                        .is_true()
-                        {
-                            return Err(Revert::error(
-                                Value::String("Insufficient token balance".to_string())
-                                    .to_string_val(),
-                            ));
-                        };
-                        if !({
-                            let __target = (array::value_array_get(
-                                &tokens.clone(),
-                                &i.clone(),
-                                &mut ctx.mem,
-                            )?)
-                            .to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("transferFrom(address,address,uint256)"),
-                                &[
-                                    ctx.msg_sender(),
-                                    cast::uint_to_address(&(Value::Address(ctx.this)))?,
-                                    totalAmount.clone(),
-                                ],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
+                            })
+                            .is_true()
                             {
-                                let __types =
-                                    vec![abi::parse_abi_type("bool")
+                                return Err(Revert::error(
+                                    Value::String("Transfer failed".to_string()).to_string_val(),
+                                ));
+                            };
+                            if !({
+                                let __target = (array::value_array_get(
+                                    &tokens.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?)
+                                .to_address();
+                                let __calldata = abi::abi_encode_with_selector(
+                                    abi::function_selector("approve(address,uint256)"),
+                                    &[
+                                        cast::uint_to_address(&(self.exchange_vault.clone()))?,
+                                        totalAmount.clone(),
+                                    ],
+                                );
+                                let __result = calls::external_call(
+                                    ctx,
+                                    calls::CallKind::Call,
+                                    __target,
+                                    U256::ZERO,
+                                    __calldata,
+                                )?;
+                                if !__result.success {
+                                    return Err(Revert::raw(__result.return_data));
+                                }
+                                {
+                                    let __types = vec![abi::parse_abi_type("bool")
                                         .unwrap_or(abi::AbiType::Uint(256))];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                __vals.into_iter().next().unwrap_or(Value::Default)
-                            }
-                        })
-                        .is_true()
-                        {
-                            return Err(Revert::error(
-                                Value::String("Transfer failed".to_string()).to_string_val(),
-                            ));
-                        };
-                        if !({
-                            let __target = (array::value_array_get(
-                                &tokens.clone(),
-                                &i.clone(),
-                                &mut ctx.mem,
-                            )?)
-                            .to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("approve(address,uint256)"),
-                                &[
-                                    cast::uint_to_address(&(self.exchange_vault.clone()))?,
-                                    totalAmount.clone(),
-                                ],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
+                                    let __vals = abi::abi_decode(&__result.return_data, &__types)
+                                        .unwrap_or_default();
+                                    __vals.into_iter().next().unwrap_or(Value::Default)
+                                }
+                            })
+                            .is_true()
                             {
-                                let __types =
-                                    vec![abi::parse_abi_type("bool")
-                                        .unwrap_or(abi::AbiType::Uint(256))];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                __vals.into_iter().next().unwrap_or(Value::Default)
-                            }
-                        })
-                        .is_true()
-                        {
-                            return Err(Revert::error(
-                                Value::String("Approve failed".to_string()).to_string_val(),
-                            ));
-                        };
+                                return Err(Revert::error(
+                                    Value::String("Approve failed".to_string()).to_string_val(),
+                                ));
+                            };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -321,6 +328,7 @@ impl PoolHelper {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut tokens: Value = {
                 let __target = (self.exchange_vault.clone()).to_address();
@@ -349,7 +357,7 @@ impl PoolHelper {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -368,18 +376,46 @@ impl PoolHelper {
                     }) {
                         break;
                     }
-                    {
-                        let mut feeAmount: Value = {
-                            let __l = {
-                                let __l = array::value_array_get(
-                                    &amounts.clone(),
-                                    &i.clone(),
-                                    &mut ctx.mem,
-                                )?;
+                    '__for_body_0: {
+                        {
+                            let mut feeAmount: Value = {
+                                let __l = {
+                                    let __l = array::value_array_get(
+                                        &amounts.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?;
+                                    let __r = {
+                                        let __target = (self.exchange_vault.clone()).to_address();
+                                        let __calldata = abi::abi_encode_with_selector(
+                                            abi::function_selector("fee()"),
+                                            &[],
+                                        );
+                                        let __result = calls::external_call(
+                                            ctx,
+                                            calls::CallKind::Call,
+                                            __target,
+                                            U256::ZERO,
+                                            __calldata,
+                                        )?;
+                                        if !__result.success {
+                                            return Err(Revert::raw(__result.return_data));
+                                        }
+                                        {
+                                            let __types = vec![abi::parse_abi_type("uint256")
+                                                .unwrap_or(abi::AbiType::Uint(256))];
+                                            let __vals =
+                                                abi::abi_decode(&__result.return_data, &__types)
+                                                    .unwrap_or_default();
+                                            __vals.into_iter().next().unwrap_or(Value::Default)
+                                        }
+                                    };
+                                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                };
                                 let __r = {
                                     let __target = (self.exchange_vault.clone()).to_address();
                                     let __calldata = abi::abi_encode_with_selector(
-                                        abi::function_selector("fee()"),
+                                        abi::function_selector("PERCENT_DIVISOR()"),
                                         &[],
                                     );
                                     let __result = calls::external_call(
@@ -401,13 +437,29 @@ impl PoolHelper {
                                         __vals.into_iter().next().unwrap_or(Value::Default)
                                     }
                                 };
-                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                             };
-                            let __r = {
+                            let mut totalAmount: Value = {
+                                let __l = array::value_array_get(
+                                    &amounts.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
+                                let __r = feeAmount.clone();
+                                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                            };
+                            {
                                 let __target = (self.exchange_vault.clone()).to_address();
                                 let __calldata = abi::abi_encode_with_selector(
-                                    abi::function_selector("PERCENT_DIVISOR()"),
-                                    &[],
+                                    abi::function_selector("settle(address,uint256)"),
+                                    &[
+                                        array::value_array_get(
+                                            &tokens.clone(),
+                                            &i.clone(),
+                                            &mut ctx.mem,
+                                        )?,
+                                        totalAmount.clone(),
+                                    ],
                                 );
                                 let __result = calls::external_call(
                                     ctx,
@@ -427,45 +479,7 @@ impl PoolHelper {
                                     __vals.into_iter().next().unwrap_or(Value::Default)
                                 }
                             };
-                            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let mut totalAmount: Value = {
-                            let __l =
-                                array::value_array_get(&amounts.clone(), &i.clone(), &mut ctx.mem)?;
-                            let __r = feeAmount.clone();
-                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        {
-                            let __target = (self.exchange_vault.clone()).to_address();
-                            let __calldata = abi::abi_encode_with_selector(
-                                abi::function_selector("settle(address,uint256)"),
-                                &[
-                                    array::value_array_get(
-                                        &tokens.clone(),
-                                        &i.clone(),
-                                        &mut ctx.mem,
-                                    )?,
-                                    totalAmount.clone(),
-                                ],
-                            );
-                            let __result = calls::external_call(
-                                ctx,
-                                calls::CallKind::Call,
-                                __target,
-                                U256::ZERO,
-                                __calldata,
-                            )?;
-                            if !__result.success {
-                                return Err(Revert::raw(__result.return_data));
-                            }
-                            {
-                                let __types = vec![abi::parse_abi_type("uint256")
-                                    .unwrap_or(abi::AbiType::Uint(256))];
-                                let __vals = abi::abi_decode(&__result.return_data, &__types)
-                                    .unwrap_or_default();
-                                __vals.into_iter().next().unwrap_or(Value::Default)
-                            }
-                        };
+                        }
                     }
                     {
                         let __old_val = i.clone();
@@ -509,6 +523,7 @@ impl PoolHelper {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut feeAmount: Value = {
                 let __l = {
@@ -726,6 +741,7 @@ impl PoolHelper {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __target = (self.exchange_vault.clone()).to_address();

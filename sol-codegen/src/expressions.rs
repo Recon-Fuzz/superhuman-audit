@@ -691,17 +691,20 @@ fn storage_slot_expr_for_array(ctx: &CodegenCtx, node_id: NodeId) -> Option<proc
     }
 }
 
-/// Compute the storage offset of a struct field from its declaration ID.
+/// Compute the storage slot offset of a struct field from its declaration ID.
+/// Uses proper Solidity storage packing rules (not just field index).
 fn compute_field_offset(ctx: &CodegenCtx, field_ref_id: i64) -> u64 {
     // Look up the VariableDeclaration for the field
     if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(field_ref_id) {
         // Find the containing struct to determine field ordering
-        if let Some(ASTNode::StructDefinition(sd)) = ctx.ast.locate(var.scope) {
-            for (i, &member_id) in sd.members.iter().enumerate() {
-                if member_id == field_ref_id {
-                    // Simple layout: each field takes 1 slot (for dynamic types like arrays/mappings)
-                    return i as u64;
-                }
+        if let Some(ASTNode::StructDefinition(_)) = ctx.ast.locate(var.scope) {
+            // Use the proper packing-aware layout computation
+            if let Some((slot_offset, _byte_offset)) = crate::storage_layout::compute_struct_field_slot_offset(
+                ctx.ast,
+                var.scope,
+                &var.name,
+            ) {
+                return slot_offset;
             }
         }
     }
@@ -1016,16 +1019,32 @@ fn normalize_number_literal(s: &str) -> String {
         let (base, exp_str) = s.split_at(pos);
         let exp_str = &exp_str[1..]; // skip the 'e'
         if let Ok(exp) = exp_str.parse::<u32>() {
-            // Handle base with decimal point (e.g., "1.5e18")
+            // Handle base with decimal point (e.g., "1.5e18", "3.14e2", "1.5e1")
             if let Some(dot_pos) = base.find('.') {
                 let int_part = &base[..dot_pos];
                 let frac_part = &base[dot_pos + 1..];
                 let frac_len = frac_part.len() as u32;
                 if exp >= frac_len {
-                    // Shift decimal right: "1.5e18" → "15" + "0"*(18-1)
+                    // Shift decimal right past all frac digits: "1.5e18" → "15" + "0"*(18-1)
                     let mut result = format!("{}{}", int_part, frac_part);
                     for _ in 0..(exp - frac_len) {
                         result.push('0');
+                    }
+                    return result;
+                } else {
+                    // Exponent smaller than frac digits: "3.14e2" → "314", "1.5e1" → "15"
+                    // Move decimal point right by `exp` positions within frac_part
+                    let exp_usize = exp as usize;
+                    let result = format!("{}{}.{}", int_part, &frac_part[..exp_usize], &frac_part[exp_usize..]);
+                    // If result still has decimal point with trailing zeros only, it's an integer
+                    // But Solidity number literals in constant expressions are always integers,
+                    // so the remaining fractional part must be zero (compiler enforces this).
+                    // Strip the decimal if the fractional remainder is all zeros.
+                    if let Some(dot) = result.find('.') {
+                        let frac_remainder = &result[dot + 1..];
+                        if frac_remainder.chars().all(|c| c == '0') {
+                            return result[..dot].to_string();
+                        }
                     }
                     return result;
                 }
@@ -1154,8 +1173,12 @@ fn codegen_number_literal(type_info: &type_mapping::TypeInfo, val_str: &str) -> 
                         if __s.starts_with('-') {
                             let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
                             I256::from_raw(U256::ZERO.wrapping_sub(__abs))
+                        } else if let Ok(__v) = __s.parse::<i128>() {
+                            I256::try_from(__v).unwrap()
                         } else {
-                            I256::try_from(__s.parse::<i128>().unwrap_or(0)).unwrap()
+                            // Value too large for i128 — parse as U256 and interpret as I256
+                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
+                            I256::from_raw(__u)
                         }
                     })
                 }
@@ -1520,7 +1543,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                             {
                                 let __val = #rhs;
                                 let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
-                                ctx.sstore(__slot, __val.to_u256());
+                                ctx.sstore(__slot, __val.to_u256())?;
                                 #val_return
                             }
                         };
@@ -1536,7 +1559,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                                 let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
                                 let __cleared = __existing & !((__mask) << #bit_offset as usize);
                                 let __new = __cleared | ((__val.to_u256() & __mask) << #bit_offset as usize);
-                                ctx.sstore(__slot, __new);
+                                ctx.sstore(__slot, __new)?;
                                 #val_return
                             }
                         };
@@ -1647,7 +1670,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                         {
                             let __val = #rhs;
                             let __slot = #slot_expr.to_u256() + U256::from(#field_offset_u64);
-                            ctx.sstore(__slot, __val.to_u256());
+                            ctx.sstore(__slot, __val.to_u256())?;
                             #storage_ref_writeback
                             #val_return
                         }
@@ -1663,7 +1686,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                             let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
                             let __cleared = __existing & !((__mask) << #bit_offset as usize);
                             let __new = __cleared | ((__val.to_u256() & __mask) << #bit_offset as usize);
-                            ctx.sstore(__slot, __new);
+                            ctx.sstore(__slot, __new)?;
                             #val_return
                         }
                     };
@@ -2206,14 +2229,14 @@ fn codegen_binary_op(ctx: &mut CodegenCtx, op: &BinaryOperation) -> TokenStream 
             "+" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_add((#right).to_u256()))) },
             "-" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_sub((#right).to_u256()))) },
             "*" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_mul((#right).to_u256()))) },
-            "/" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256() / (#right).to_u256())) },
-            "%" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256() % (#right).to_u256())) },
+            "/" if use_signed => quote! { Value::int(#bits, { let __a = (#left).to_i256(); let __b = (#right).to_i256(); if __b.is_zero() { I256::ZERO } else { __a.wrapping_div(__b) } }) },
+            "%" if use_signed => quote! { Value::int(#bits, { let __a = (#left).to_i256(); let __b = (#right).to_i256(); if __b.is_zero() { I256::ZERO } else { __a.wrapping_rem(__b) } }) },
             "**" if use_signed => quote! { Value::int(#bits, I256::from_raw((#left).to_u256().wrapping_pow((#right).to_u256()))) },
             "+" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_add((#right).to_u256())) },
             "-" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_sub((#right).to_u256())) },
             "*" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_mul((#right).to_u256())) },
-            "/" => quote! { Value::uint(#bits, (#left).to_u256() / (#right).to_u256()) },
-            "%" => quote! { Value::uint(#bits, (#left).to_u256() % (#right).to_u256()) },
+            "/" => quote! { Value::uint(#bits, { let __a = (#left).to_u256(); let __b = (#right).to_u256(); if __b.is_zero() { U256::ZERO } else { __a / __b } }) },
+            "%" => quote! { Value::uint(#bits, { let __a = (#left).to_u256(); let __b = (#right).to_u256(); if __b.is_zero() { U256::ZERO } else { __a % __b } }) },
             "**" => quote! { Value::uint(#bits, (#left).to_u256().wrapping_pow((#right).to_u256())) },
             "==" => quote! { comparison::eq(&#left, &#right) },
             "!=" => quote! { comparison::ne(&#left, &#right) },
@@ -2590,7 +2613,7 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     let __value = #value_tokens;
                     #addr_computation
                     if !__value.is_zero() {
-                        ctx.transfer_balance(__sender, __new_addr, __value);
+                        ctx.transfer_balance(__sender, __new_addr, __value)?;
                     }
                     // Deploy marker code so extcodesize > 0
                     ctx.deploy_code(__new_addr, #name_lit.as_bytes().to_vec());
@@ -2785,7 +2808,7 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     return quote! {
                         {
                             let __addr = (#addr).to_address();
-                            ctx.self_destruct(ctx.this, __addr);
+                            ctx.self_destruct(ctx.this, __addr)?;
                             Value::Default
                         }
                     };
@@ -3276,7 +3299,7 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                 let base = codegen_base_assign_tokens(ctx, ma.expression);
                 let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
                     let base_read = codegen_expr(ctx, ma.expression);
-                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr); }
+                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr)?; }
                 } else { quote! {} };
                 return quote! {
                     {
@@ -3290,7 +3313,7 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                 let base = codegen_base_assign_tokens(ctx, ma.expression);
                 let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
                     let base_read = codegen_expr(ctx, ma.expression);
-                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr); }
+                    quote! { array::sync_push_to_storage(ctx, &#base_read, #slot_expr)?; }
                 } else { quote! {} };
                 return quote! {
                     {
@@ -3305,7 +3328,7 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             let base = codegen_base_assign_tokens(ctx, ma.expression);
             let sync = if let Some(slot_expr) = storage_slot_expr_for_array(ctx, ma.expression) {
                 let base_read = codegen_expr(ctx, ma.expression);
-                quote! { array::sync_pop_to_storage(ctx, &#base_read, #slot_expr); }
+                quote! { array::sync_pop_to_storage(ctx, &#base_read, #slot_expr)?; }
             } else { quote! {} };
             return quote! {
                 {
@@ -4948,4 +4971,46 @@ fn resolve_struct_abi_tuple(ast: &solc_ast_rs::ast::context::ASTContext, type_st
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_normalize_scientific_integer() {
+        assert_eq!(normalize_number_literal("1e18"), "1000000000000000000");
+        assert_eq!(normalize_number_literal("5e3"), "5000");
+    }
+
+    #[test]
+    fn test_normalize_scientific_decimal_exp_gt_frac() {
+        assert_eq!(normalize_number_literal("1.5e18"), "1500000000000000000");
+        assert_eq!(normalize_number_literal("2.5e3"), "2500");
+    }
+
+    #[test]
+    fn test_normalize_scientific_decimal_exp_eq_frac() {
+        assert_eq!(normalize_number_literal("1.5e1"), "15");
+        assert_eq!(normalize_number_literal("3.14e2"), "314");
+    }
+
+    #[test]
+    fn test_normalize_scientific_decimal_exp_lt_frac() {
+        // 1.234e1 = 12.34 — Solidity only allows integer results,
+        // so this would be a compiler error. Our function returns the decimal form.
+        assert_eq!(normalize_number_literal("1.234e1"), "12.34");
+    }
+
+    #[test]
+    fn test_normalize_underscores() {
+        assert_eq!(normalize_number_literal("1_000_000"), "1000000");
+        assert_eq!(normalize_number_literal("1_000e3"), "1000000");
+    }
+
+    #[test]
+    fn test_normalize_plain() {
+        assert_eq!(normalize_number_literal("42"), "42");
+        assert_eq!(normalize_number_literal("0"), "0");
+    }
 }

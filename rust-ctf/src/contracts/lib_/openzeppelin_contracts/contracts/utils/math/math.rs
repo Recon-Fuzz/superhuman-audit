@@ -11,6 +11,7 @@ pub mod Math {
         pub const COUNT: u8 = 4u8;
     }
     pub fn add512_46682(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut high = Value::uint(256u16, U256::ZERO);
         let mut low = Value::uint(256u16, U256::ZERO);
         {
@@ -26,6 +27,7 @@ pub mod Math {
         Ok(Value::Tuple(vec![high, low]))
     }
     pub fn mul512_46696(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut high = Value::uint(256u16, U256::ZERO);
         let mut low = Value::uint(256u16, U256::ZERO);
         {
@@ -52,12 +54,12 @@ pub mod Math {
         Ok(Value::Tuple(vec![high, low]))
     }
     pub fn try_add_46731(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut c: Value = {
                     let __l = a.clone();
                     let __r = b.clone();
@@ -72,18 +74,17 @@ pub mod Math {
                     };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Tuple(vec![success, result]))
     }
     pub fn try_sub_46766(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut c: Value = {
                     let __l = a.clone();
                     let __r = b.clone();
@@ -98,18 +99,17 @@ pub mod Math {
                     };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Tuple(vec![success, result]))
     }
     pub fn try_mul_46796(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut c: Value = {
                     let __l = a.clone();
                     let __r = b.clone();
@@ -136,18 +136,17 @@ pub mod Math {
                     };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Tuple(vec![success, result]))
     }
     pub fn try_div_46817(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 success = comparison::gt(
                     &b.clone(),
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -160,18 +159,17 @@ pub mod Math {
                     }
                     ctx.mem = __mem;
                 }
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Tuple(vec![success, result]))
     }
     pub fn try_mod_46838(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 success = comparison::gt(
                     &b.clone(),
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -184,7 +182,6 @@ pub mod Math {
                     }
                     ctx.mem = __mem;
                 }
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Tuple(vec![success, result]))
@@ -194,14 +191,15 @@ pub mod Math {
         mut a: Value,
         mut b: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_69 = {
+            let __tup_41 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_add_46731(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_69.tuple_get(0usize);
-            let mut result = __tup_69.tuple_get(1usize);
+            let mut success = __tup_41.tuple_get(0usize);
+            let mut result = __tup_41.tuple_get(1usize);
             return Ok({
                 let __arg_0 = success.clone();
                 let __arg_1 = result.clone();
@@ -216,13 +214,14 @@ pub mod Math {
         mut a: Value,
         mut b: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_70 = {
+            let __tup_42 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_sub_46766(ctx, __arg_0, __arg_1)?
             };
-            let mut result = __tup_70.tuple_get(1usize);
+            let mut result = __tup_42.tuple_get(1usize);
             return Ok(result.clone());
         }
         Ok(Value::Default)
@@ -232,14 +231,15 @@ pub mod Math {
         mut a: Value,
         mut b: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_71 = {
+            let __tup_43 = {
                 let __arg_0 = a.clone();
                 let __arg_1 = b.clone();
                 try_mul_46796(ctx, __arg_0, __arg_1)?
             };
-            let mut success = __tup_71.tuple_get(0usize);
-            let mut result = __tup_71.tuple_get(1usize);
+            let mut success = __tup_43.tuple_get(0usize);
+            let mut result = __tup_43.tuple_get(1usize);
             return Ok({
                 let __arg_0 = success.clone();
                 let __arg_1 = result.clone();
@@ -255,10 +255,10 @@ pub mod Math {
         mut a: Value,
         mut b: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok(bitwise::xor(
                     &b.clone(),
                     &{
@@ -271,12 +271,12 @@ pub mod Math {
                     },
                     256u16,
                 ));
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn max_46964(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = comparison::gt(&a.clone(), &b.clone(), false);
@@ -288,6 +288,7 @@ pub mod Math {
         Ok(Value::Default)
     }
     pub fn min_46983(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = comparison::lt(&a.clone(), &b.clone(), false);
@@ -299,10 +300,10 @@ pub mod Math {
         Ok(Value::Default)
     }
     pub fn average_47007(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok({
                     let __l = bitwise::and(&a.clone(), &b.clone(), 256u16);
                     let __r = {
@@ -315,12 +316,12 @@ pub mod Math {
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn ceil_div_47048(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &b.clone(),
@@ -334,8 +335,7 @@ pub mod Math {
                 };
             }
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok({
                     let __l = {
                         let __arg_0 = comparison::gt(
@@ -369,7 +369,6 @@ pub mod Math {
                     };
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
@@ -380,18 +379,18 @@ pub mod Math {
         mut y: Value,
         mut denominator: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
-                let __tup_72 = {
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
+                let __tup_44 = {
                     let __arg_0 = x.clone();
                     let __arg_1 = y.clone();
                     mul512_46696(ctx, __arg_0, __arg_1)?
                 };
-                let mut high = __tup_72.tuple_get(0usize);
-                let mut low = __tup_72.tuple_get(1usize);
+                let mut high = __tup_44.tuple_get(0usize);
+                let mut low = __tup_44.tuple_get(1usize);
                 if (comparison::eq(
                     &high.clone(),
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -599,7 +598,6 @@ pub mod Math {
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
                 return Ok(result.clone());
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(result)
@@ -611,6 +609,7 @@ pub mod Math {
         mut denominator: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = {
@@ -658,18 +657,18 @@ pub mod Math {
         mut y: Value,
         mut n: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
-                let __tup_73 = {
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
+                let __tup_45 = {
                     let __arg_0 = x.clone();
                     let __arg_1 = y.clone();
                     mul512_46696(ctx, __arg_0, __arg_1)?
                 };
-                let mut high = __tup_73.tuple_get(0usize);
-                let mut low = __tup_73.tuple_get(1usize);
+                let mut high = __tup_45.tuple_get(0usize);
+                let mut low = __tup_45.tuple_get(1usize);
                 if (comparison::ge(
                     &high.clone(),
                     &bitwise::shl(
@@ -702,7 +701,6 @@ pub mod Math {
                     &bitwise::shr(&low.clone(), &n.clone(), 256u16),
                     256u16,
                 ));
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(result)
@@ -714,6 +712,7 @@ pub mod Math {
         mut n: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = {
@@ -764,10 +763,10 @@ pub mod Math {
         Ok(Value::Default)
     }
     pub fn inv_mod_47407(ctx: &mut ExecCtx, mut a: Value, mut n: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 if (comparison::eq(
                     &n.clone(),
                     &Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO)),
@@ -802,7 +801,7 @@ pub mod Math {
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     {
-                        let __tup_74 = Value::Tuple(vec![remainder.clone(), {
+                        let __tup_46 = Value::Tuple(vec![remainder.clone(), {
                             let __l = gcd.clone();
                             let __r = {
                                 let __l = remainder.clone();
@@ -811,12 +810,12 @@ pub mod Math {
                             };
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         }]);
-                        gcd = __tup_74.tuple_get(0usize);
-                        remainder = __tup_74.tuple_get(1usize);
+                        gcd = __tup_46.tuple_get(0usize);
+                        remainder = __tup_46.tuple_get(1usize);
                         Value::Default
                     };
                     {
-                        let __tup_75 = Value::Tuple(vec![y.clone(), {
+                        let __tup_47 = Value::Tuple(vec![y.clone(), {
                             let __l = x.clone();
                             let __r = {
                                 let __l = y.clone();
@@ -825,8 +824,8 @@ pub mod Math {
                             };
                             arithmetic::sub(ctx, &__l, &__r, 256u16, true)?
                         }]);
-                        x = __tup_75.tuple_get(0usize);
-                        y = __tup_75.tuple_get(1usize);
+                        x = __tup_47.tuple_get(0usize);
+                        y = __tup_47.tuple_get(1usize);
                         Value::Default
                     };
                 }
@@ -861,7 +860,6 @@ pub mod Math {
                     let __arg_2 = cast::cast_uint(&(x.clone()), 256u16)?;
                     ternary_46945(ctx, __arg_0, __arg_1, __arg_2)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
@@ -871,10 +869,10 @@ pub mod Math {
         mut a: Value,
         mut p: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok({
                     let __arg_0 = a.clone();
                     let __arg_1 = {
@@ -888,7 +886,6 @@ pub mod Math {
                     let __arg_2 = p.clone();
                     Math::mod_exp_47464(ctx, __arg_0, __arg_1, __arg_2)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
@@ -899,15 +896,16 @@ pub mod Math {
         mut e: Value,
         mut m: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_76 = {
+            let __tup_48 = {
                 let __arg_0 = b.clone();
                 let __arg_1 = e.clone();
                 let __arg_2 = m.clone();
                 try_mod_exp_47488(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_76.tuple_get(0usize);
-            let mut result = __tup_76.tuple_get(1usize);
+            let mut success = __tup_48.tuple_get(0usize);
+            let mut result = __tup_48.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 {
                     let __arg_0 = Panic::DIVISION_BY_ZERO();
@@ -924,6 +922,7 @@ pub mod Math {
         mut e: Value,
         mut m: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::uint(256u16, U256::ZERO);
         {
@@ -1017,15 +1016,16 @@ pub mod Math {
         mut e: Value,
         mut m: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_77 = {
+            let __tup_49 = {
                 let __arg_0 = b.clone();
                 let __arg_1 = e.clone();
                 let __arg_2 = m.clone();
                 try_mod_exp_47570(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_77.tuple_get(0usize);
-            let mut result = __tup_77.tuple_get(1usize);
+            let mut success = __tup_49.tuple_get(0usize);
+            let mut result = __tup_49.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 {
                     let __arg_0 = Panic::DIVISION_BY_ZERO();
@@ -1042,6 +1042,7 @@ pub mod Math {
         mut e: Value,
         mut m: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result = Value::Bytes(Vec::new());
         {
@@ -1169,12 +1170,13 @@ pub mod Math {
         }]))
     }
     pub fn _zero_bytes_47617(ctx: &mut ExecCtx, mut buffer: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut chunk: Value = Value::uint(256u16, U256::ZERO);
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -1193,95 +1195,100 @@ pub mod Math {
                     }) {
                         break;
                     }
-                    {
+                    '__for_body_0: {
                         {
-                            let mut __mem = std::mem::take(&mut ctx.mem);
-                            buffer = match &buffer {
-                                Value::Uint { .. } => buffer.clone(),
-                                _ => {
-                                    let __bytes_data = buffer.to_bytes();
-                                    let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
-                                    let __ptr = if __ptr.is_zero() {
-                                        U256::from(0x80u64)
-                                    } else {
-                                        __ptr
-                                    };
-                                    yul_ops::mstore(
-                                        &mut __mem,
-                                        __ptr,
-                                        U256::from(__bytes_data.len()),
-                                    );
-                                    __mem.write_bytes(
-                                        (__ptr + U256::from(32u64)).to::<u64>() as usize,
-                                        &__bytes_data,
-                                    );
-                                    let __new_fp = __ptr
-                                        + U256::from(32u64)
-                                        + U256::from((__bytes_data.len() + 31) / 32 * 32);
-                                    yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
-                                    Value::uint(256u16, __ptr)
-                                }
-                            };
                             {
-                                chunk = Value::uint(256u16, {
-                                    let __yul_arg_0 = yul_ops::add(
-                                        yul_ops::add(
-                                            buffer.to_u256(),
-                                            U256::from_str_radix("20", 16).unwrap(),
-                                        ),
-                                        i.to_u256(),
-                                    );
-                                    yul_ops::mload(&mut __mem, __yul_arg_0)
-                                });
-                            }
-                            ctx.mem = __mem;
-                        }
-                        if (comparison::ne(
-                            &bitwise::shr(
-                                &chunk.clone(),
-                                &{
-                                    let __l = Value::uint(
-                                        256u16,
-                                        U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
-                                    );
-                                    let __r = {
-                                        let __arg_0 = {
-                                            let __l = i.clone();
-                                            let __r = Value::uint(
-                                                256u16,
+                                let mut __mem = std::mem::take(&mut ctx.mem);
+                                buffer = match &buffer {
+                                    Value::Uint { .. } => buffer.clone(),
+                                    _ => {
+                                        let __bytes_data = buffer.to_bytes();
+                                        let __ptr = yul_ops::mload(&mut __mem, U256::from(0x40u64));
+                                        let __ptr = if __ptr.is_zero() {
+                                            U256::from(0x80u64)
+                                        } else {
+                                            __ptr
+                                        };
+                                        yul_ops::mstore(
+                                            &mut __mem,
+                                            __ptr,
+                                            U256::from(__bytes_data.len()),
+                                        );
+                                        __mem.write_bytes(
+                                            (__ptr + U256::from(32u64)).to::<u64>() as usize,
+                                            &__bytes_data,
+                                        );
+                                        let __new_fp = __ptr
+                                            + U256::from(32u64)
+                                            + U256::from((__bytes_data.len() + 31) / 32 * 32);
+                                        yul_ops::mstore(&mut __mem, U256::from(0x40u64), __new_fp);
+                                        Value::uint(256u16, __ptr)
+                                    }
+                                };
+                                {
+                                    chunk = Value::uint(256u16, {
+                                        let __yul_arg_0 = yul_ops::add(
+                                            yul_ops::add(
+                                                buffer.to_u256(),
                                                 U256::from_str_radix("20", 16).unwrap(),
-                                            );
-                                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                                            ),
+                                            i.to_u256(),
+                                        );
+                                        yul_ops::mload(&mut __mem, __yul_arg_0)
+                                    });
+                                }
+                                ctx.mem = __mem;
+                            }
+                            if (comparison::ne(
+                                &bitwise::shr(
+                                    &chunk.clone(),
+                                    &{
+                                        let __l = Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("8", 10).unwrap_or(U256::ZERO),
+                                        );
+                                        let __r = {
+                                            let __arg_0 = {
+                                                let __l = i.clone();
+                                                let __r = Value::uint(
+                                                    256u16,
+                                                    U256::from_str_radix("20", 16).unwrap(),
+                                                );
+                                                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                                            };
+                                            let __arg_1 = match &buffer.clone() {
+                                                Value::Array(a) => {
+                                                    Value::uint(256, U256::from(a.len()))
+                                                }
+                                                Value::Bytes(b) => {
+                                                    Value::uint(256, U256::from(b.len()))
+                                                }
+                                                Value::String(s) => {
+                                                    Value::uint(256, U256::from(s.len()))
+                                                }
+                                                Value::Uint { val, .. } if !val.is_zero() => {
+                                                    Value::uint(
+                                                        256,
+                                                        yul_ops::mload(&mut ctx.mem, *val),
+                                                    )
+                                                }
+                                                _ => Value::uint(256, U256::ZERO),
+                                            };
+                                            saturating_sub_46888(ctx, __arg_0, __arg_1)?
                                         };
-                                        let __arg_1 = match &buffer.clone() {
-                                            Value::Array(a) => {
-                                                Value::uint(256, U256::from(a.len()))
-                                            }
-                                            Value::Bytes(b) => {
-                                                Value::uint(256, U256::from(b.len()))
-                                            }
-                                            Value::String(s) => {
-                                                Value::uint(256, U256::from(s.len()))
-                                            }
-                                            Value::Uint { val, .. } if !val.is_zero() => {
-                                                Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                                            }
-                                            _ => Value::uint(256, U256::ZERO),
-                                        };
-                                        saturating_sub_46888(ctx, __arg_0, __arg_1)?
-                                    };
-                                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                                },
-                                256u16,
-                            ),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        ))
-                        .is_true()
-                        {
-                            return Ok(Value::Bool(false));
+                                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                    },
+                                    256u16,
+                                ),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
+                            ))
+                            .is_true()
+                            {
+                                return Ok(Value::Bool(false));
+                            }
                         }
                     }
                     i = {
@@ -1296,10 +1303,10 @@ pub mod Math {
         Ok(Value::Default)
     }
     pub fn sqrt_47836(ctx: &mut ExecCtx, mut a: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 if (comparison::le(
                     &a.clone(),
                     &Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO)),
@@ -1573,16 +1580,15 @@ pub mod Math {
                     };
                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn sqrt_47870(ctx: &mut ExecCtx, mut a: Value, mut rounding: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut result: Value = {
                     let __arg_0 = a.clone();
                     sqrt_47836(ctx, __arg_0)?
@@ -1611,12 +1617,12 @@ pub mod Math {
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn log2_47961(ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::uint(256u16, U256::ZERO);
         {
             r = bitwise::shl(
@@ -1732,10 +1738,10 @@ pub mod Math {
         mut value: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut result: Value = {
                     let __arg_0 = value.clone();
                     log2_47961(ctx, __arg_0)?
@@ -1767,18 +1773,17 @@ pub mod Math {
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn log10_48124(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut result: Value =
                 Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 if (comparison::ge(
                     &value.clone(),
                     &{
@@ -2051,7 +2056,6 @@ pub mod Math {
                         arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
                 }
-                ctx.arith_mode = __saved_arith;
             }
             return Ok(result.clone());
         }
@@ -2062,10 +2066,10 @@ pub mod Math {
         mut value: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut result: Value = {
                     let __arg_0 = value.clone();
                     log10_48124(ctx, __arg_0)?
@@ -2097,12 +2101,12 @@ pub mod Math {
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn log256_48235(ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut r = Value::uint(256u16, U256::ZERO);
         {
             r = bitwise::shl(
@@ -2195,10 +2199,10 @@ pub mod Math {
         mut value: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut result: Value = {
                     let __arg_0 = value.clone();
                     log256_48235(ctx, __arg_0)?
@@ -2237,12 +2241,12 @@ pub mod Math {
                     };
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn unsigned_rounds_up_48291(ctx: &mut ExecCtx, mut rounding: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(
                 &{
@@ -2257,6 +2261,7 @@ pub mod Math {
         Ok(Value::Default)
     }
     pub fn clz_48312(ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = comparison::eq(

@@ -235,11 +235,10 @@ impl Lottery {
         mut _usdc: Value,
         mut _extension: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut name_ = Value::String("Lottery Ticket".to_string());
         let mut symbol_ = Value::String("LOTTERY".to_string());
         let mut owner_ = ctx.msg_sender();
-        let mut name_ = Value::String("Lottery Ticket".to_string());
-        let mut symbol_ = Value::String("LOTTERY".to_string());
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -304,6 +303,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -363,6 +363,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -381,6 +382,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -464,6 +466,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -472,7 +475,7 @@ impl Lottery {
                 {
                     {
                         let _ = array::value_array_push(&mut self.commitments, commitment.clone());
-                        array::sync_push_to_storage(ctx, &self.commitments.clone(), U256::from(4));
+                        array::sync_push_to_storage(ctx, &self.commitments.clone(), U256::from(4))?;
                         Value::Default
                     };
                 }
@@ -484,6 +487,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __l = match &self.commitments.clone() {
@@ -509,6 +513,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut ticketId = Value::uint(256u16, U256::ZERO);
         {
             if !(comparison::ge(
@@ -651,6 +656,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -756,47 +762,53 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut count: Value =
                 Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &self.next_ticket_id.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        if (Value::Bool(
-                            (Value::Bool(
-                                !((mapping::value_mapping_get(&self.tickets.clone(), &i.clone()))
-                                    .get_field("redeemed"))
-                                .is_true(),
-                            ))
-                            .is_true()
-                                && (comparison::lt(
-                                    &ctx.block_timestamp(),
-                                    &(mapping::value_mapping_get(
+                    '__for_body_0: {
+                        {
+                            if (Value::Bool(
+                                (Value::Bool(
+                                    !((mapping::value_mapping_get(
                                         &self.tickets.clone(),
                                         &i.clone(),
                                     ))
-                                    .get_field("expirationTime"),
-                                    false,
+                                    .get_field("redeemed"))
+                                    .is_true(),
                                 ))
-                                .is_true(),
-                        ))
-                        .is_true()
-                        {
+                                .is_true()
+                                    && (comparison::lt(
+                                        &ctx.block_timestamp(),
+                                        &(mapping::value_mapping_get(
+                                            &self.tickets.clone(),
+                                            &i.clone(),
+                                        ))
+                                        .get_field("expirationTime"),
+                                        false,
+                                    ))
+                                    .is_true(),
+                            ))
+                            .is_true()
                             {
-                                let __old_val = count.clone();
-                                let __new_val =
-                                    arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                count = __new_val;
-                                __old_val
-                            };
+                                {
+                                    let __old_val = count.clone();
+                                    let __new_val =
+                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
+                                    count = __new_val;
+                                    __old_val
+                                };
+                            }
                         }
                     }
                     {
@@ -824,6 +836,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -847,6 +860,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -870,6 +884,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -893,6 +908,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -916,6 +932,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -939,6 +956,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -962,6 +980,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -985,6 +1004,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1008,6 +1028,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1031,6 +1052,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1054,6 +1076,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1077,6 +1100,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1100,6 +1124,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1123,6 +1148,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1146,6 +1172,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1169,6 +1196,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1192,6 +1220,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1215,6 +1244,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1238,6 +1268,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1261,6 +1292,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1284,6 +1316,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1307,6 +1340,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1330,6 +1364,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1353,6 +1388,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = ticketId.clone();
@@ -1368,6 +1404,7 @@ impl Lottery {
         Ok(())
     }
     pub fn __fallback(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::ne(
                 &cast::uint_to_address(&(self.extension.clone()))?,
@@ -1381,7 +1418,7 @@ impl Lottery {
                     Value::String("Extension not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_78 = {
+            let __tup_50 = {
                 let __target = (cast::uint_to_address(&(self.extension.clone()))?).to_address();
                 let __calldata = (Value::Bytes(ctx.msg.data.clone())).to_bytes();
                 let __result = calls::external_call(
@@ -1396,8 +1433,8 @@ impl Lottery {
                     Value::Bytes(__result.return_data),
                 ])
             };
-            let mut success = __tup_78.tuple_get(0usize);
-            let mut returnData = __tup_78.tuple_get(1usize);
+            let mut success = __tup_50.tuple_get(0usize);
+            let mut returnData = __tup_50.tuple_get(1usize);
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
                 returnData = match &returnData {
@@ -1432,8 +1469,8 @@ impl Lottery {
                         U256::from_str_radix("20", 16).unwrap(),
                     );
                     {
-                        let __sw_80 = success.to_u256();
-                        if __sw_80 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
+                        let __sw_52 = success.to_u256();
+                        if __sw_52 == U256::from_str_radix("0", 10).unwrap_or(U256::ZERO) {
                             {
                                 let __yul_arg_0 = ptr;
                                 let __yul_arg_1 = size;
@@ -1466,6 +1503,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "depositLiquidity"
@@ -1477,6 +1515,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "requestWithdrawal"
@@ -1484,6 +1523,7 @@ impl Lottery {
         Ok(())
     }
     pub fn __ILottery_execute_withdrawal_64997(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "executeWithdrawal"
@@ -1495,6 +1535,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut commitment: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "addCommitment"
@@ -1506,6 +1547,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut userRandom: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut ticketId = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -1519,6 +1561,7 @@ impl Lottery {
         mut ticketId: Value,
         mut reveal: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "revealRandom"
@@ -1529,6 +1572,7 @@ impl Lottery {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "pendingMaxWinnings"
@@ -1538,6 +1582,7 @@ impl Lottery {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getAvailableTickets"
@@ -1549,6 +1594,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod15053"
@@ -1561,6 +1607,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod18015"
@@ -1573,6 +1620,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod19248"
@@ -1585,6 +1633,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod25536"
@@ -1597,6 +1646,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod28111"
@@ -1609,6 +1659,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod30726"
@@ -1621,6 +1672,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod34651"
@@ -1633,6 +1685,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod38257"
@@ -1645,6 +1698,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod44864"
@@ -1657,6 +1711,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod48351"
@@ -1669,6 +1724,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod53568"
@@ -1681,6 +1737,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod53604"
@@ -1693,6 +1750,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod61073"
@@ -1705,6 +1763,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod63592"
@@ -1717,6 +1776,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod68324"
@@ -1729,6 +1789,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod69175"
@@ -1741,6 +1802,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod72570"
@@ -1753,6 +1815,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod74676"
@@ -1765,6 +1828,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod77566"
@@ -1777,6 +1841,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod79137"
@@ -1789,6 +1854,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod79579"
@@ -1801,6 +1867,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod81474"
@@ -1813,6 +1880,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod82984"
@@ -1825,6 +1893,7 @@ impl Lottery {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod85887"
@@ -1832,6 +1901,7 @@ impl Lottery {
         Ok(())
     }
     pub fn __ILottery__unnamed_65197(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "")));
         Ok(())
     }
@@ -1843,6 +1913,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 (Value::Bool(
@@ -1881,6 +1952,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::eq(
                 &{
@@ -2058,6 +2130,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut ticketId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getBasePrize"
@@ -2071,6 +2144,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bool(
                 (Value::Bool(
@@ -2110,6 +2184,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -2137,6 +2212,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = tokenId.clone();
@@ -2149,6 +2225,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC721__name.clone());
         }
@@ -2158,6 +2235,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__ERC721__symbol.clone());
         }
@@ -2171,6 +2249,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = tokenId.clone();
@@ -2216,6 +2295,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::String("".to_string()));
         }
@@ -2230,6 +2310,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -2248,6 +2329,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = tokenId.clone();
@@ -2269,6 +2351,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = { self._msg_sender_44295(ctx)? };
@@ -2288,6 +2371,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &mapping::value_mapping_get(
@@ -2309,6 +2393,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -2350,6 +2435,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -2372,6 +2458,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -2400,6 +2487,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.__ERC721__owners.clone(),
@@ -2416,6 +2504,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(mapping::value_mapping_get(
                 &self.__ERC721__token_approvals.clone(),
@@ -2434,6 +2523,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bool(
                 (comparison::ne(
@@ -2478,6 +2568,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 !({
@@ -2521,10 +2612,10 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 {
                     let __val = {
                         let __lhs = mapping::value_mapping_get(
@@ -2540,7 +2631,6 @@ impl Lottery {
                         __val.clone(),
                     );
                 };
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(())
@@ -2555,6 +2645,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut from: Value = {
                 let __arg_0 = tokenId.clone();
@@ -2595,8 +2686,7 @@ impl Lottery {
                     self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
                 };
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs = mapping::value_mapping_get(
@@ -2615,7 +2705,6 @@ impl Lottery {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             if (comparison::ne(
@@ -2627,8 +2716,7 @@ impl Lottery {
             .is_true()
             {
                 {
-                    let __saved_arith = ctx.arith_mode;
-                    ctx.arith_mode = ArithMode::Unchecked;
+                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                     {
                         let __val = {
                             let __lhs = mapping::value_mapping_get(
@@ -2647,7 +2735,6 @@ impl Lottery {
                             __val.clone(),
                         );
                     };
-                    ctx.arith_mode = __saved_arith;
                 }
             }
             {
@@ -2662,7 +2749,7 @@ impl Lottery {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = tokenId.clone();
-                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
             return Ok(from.clone());
         }
@@ -2677,6 +2764,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -2728,6 +2816,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -2748,6 +2837,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -2773,6 +2863,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut previousOwner: Value = {
                 let __arg_0 = cast::uint_to_address(
@@ -2810,6 +2901,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &to.clone(),
@@ -2867,6 +2959,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -2889,6 +2982,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = from.clone();
@@ -2919,6 +3013,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __arg_0 = to.clone();
@@ -2941,6 +3036,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (Value::Bool(
                 (emitEvent.clone()).is_true()
@@ -2998,7 +3094,7 @@ impl Lottery {
                         let __emit_arg_0 = owner.clone();
                         let __emit_arg_1 = to.clone();
                         let __emit_arg_2 = tokenId.clone();
-                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                     }
                 }
             }
@@ -3023,6 +3119,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(
                 &owner.clone(),
@@ -3053,25 +3150,25 @@ impl Lottery {
                 ));
             }
             {
-                let __k0_81 = owner.clone();
-                let __k1_82 = operator.clone();
-                let mut __t0_83 = mapping::value_mapping_get(
+                let __k0_53 = owner.clone();
+                let __k1_54 = operator.clone();
+                let mut __t0_55 = mapping::value_mapping_get(
                     &self.__ERC721__operator_approvals.clone(),
-                    &__k0_81,
+                    &__k0_53,
                 );
                 let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_83, &__k1_82, __val.clone());
+                mapping::value_mapping_set(&mut __t0_55, &__k1_54, __val.clone());
                 mapping::value_mapping_set(
                     &mut self.__ERC721__operator_approvals,
-                    &__k0_81,
-                    __t0_83,
+                    &__k0_53,
+                    __t0_55,
                 );
             };
             {
                 let __emit_arg_0 = owner.clone();
                 let __emit_arg_1 = operator.clone();
                 let __emit_arg_2 = approved.clone();
-                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -3084,6 +3181,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut owner: Value = {
                 let __arg_0 = tokenId.clone();
@@ -3107,9 +3205,11 @@ impl Lottery {
         Ok(Value::Default)
     }
     pub fn __IERC721Metadata_name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "name")));
     }
     pub fn __IERC721Metadata_symbol_43396(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
     }
     pub fn __IERC721Metadata_token_uri_43404(
@@ -3117,6 +3217,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "tokenURI")));
     }
     pub fn __IERC721_balance_of_43284(
@@ -3124,6 +3225,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut balance = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
@@ -3133,6 +3235,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
@@ -3145,6 +3248,7 @@ impl Lottery {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -3158,6 +3262,7 @@ impl Lottery {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -3171,6 +3276,7 @@ impl Lottery {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -3183,6 +3289,7 @@ impl Lottery {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
@@ -3192,6 +3299,7 @@ impl Lottery {
         mut operator: Value,
         mut approved: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForAll"
@@ -3203,6 +3311,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
@@ -3213,6 +3322,7 @@ impl Lottery {
         mut owner: Value,
         mut operator: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isApprovedForAll"
@@ -3223,6 +3333,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(&interfaceId.clone(), &{
                 let mut __val = [0u8; 32];
@@ -3242,6 +3353,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "supportsInterface"
@@ -3251,6 +3363,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -3260,6 +3373,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -3278,6 +3392,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -3306,6 +3421,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -3350,13 +3466,14 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -3365,6 +3482,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -3374,6 +3492,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -3383,6 +3502,7 @@ impl Lottery {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -3392,30 +3512,37 @@ impl Lottery {
         Ok(Value::Default)
     }
     pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_usdc());
         Ok(Value::Default)
     }
     pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_ticket_price());
         Ok(Value::Default)
     }
     pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_random());
         Ok(Value::Default)
     }
     pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_skill());
         Ok(Value::Default)
     }
     pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_max_winning());
         Ok(Value::Default)
     }
     pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_redeem_delay());
         Ok(Value::Default)
     }
     pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -3439,6 +3566,7 @@ impl Lottery {
         ]))
     }
     pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_next_ticket_id());
         Ok(Value::Default)
     }
@@ -3447,26 +3575,32 @@ impl Lottery {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_commitments(index));
         Ok(Value::Default)
     }
     pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_next_commit_index());
         Ok(Value::Default)
     }
     pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_liquidity());
         Ok(Value::Default)
     }
     pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pending_withdrawal_amount());
         Ok(Value::Default)
     }
     pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_withdrawal_request_time());
         Ok(Value::Default)
     }
     pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_withdrawal_requested());
         Ok(Value::Default)
     }
@@ -3500,7 +3634,7 @@ impl Lottery {
         from: &Value,
         to: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
@@ -3511,7 +3645,7 @@ impl Lottery {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_43267(
         &self,
@@ -3519,7 +3653,7 @@ impl Lottery {
         owner: &Value,
         approved: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
@@ -3530,7 +3664,7 @@ impl Lottery {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_for_all_43276(
         &self,
@@ -3538,14 +3672,14 @@ impl Lottery {
         owner: &Value,
         operator: &Value,
         approved: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "ApprovalForAll",
             "",
             &[("owner", owner.clone()), ("operator", operator.clone())],
             &[("approved", approved.clone())],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -3558,7 +3692,7 @@ impl Lottery {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -3568,7 +3702,7 @@ impl Lottery {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_usdc(&self) -> Value {
         self.usdc.clone()

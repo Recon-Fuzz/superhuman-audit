@@ -1252,26 +1252,26 @@ pub fn codegen_event(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     if ctx.in_library {
         quote! {
-            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) {
+            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) -> EngineResult<()> {
                 events::emit_event(
                     ctx,
                     #event_name,
                     #signature,
                     &[#(#indexed_args),*],
                     &[#(#data_args),*],
-                );
+                )
             }
         }
     } else {
         quote! {
-            pub fn #fn_name(&self, ctx: &mut ExecCtx, #(#params),*) {
+            pub fn #fn_name(&self, ctx: &mut ExecCtx, #(#params),*) -> EngineResult<()> {
                 events::emit_event(
                     ctx,
                     #event_name,
                     #signature,
                     &[#(#indexed_args),*],
                     &[#(#data_args),*],
-                );
+                )
             }
         }
     }

@@ -54,10 +54,12 @@ impl IFlashLoaner {
         Self {}
     }
     pub fn factory_64017(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "factory")));
         Ok(Value::Default)
     }
     pub fn flashloan_fee_64022(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFee"
@@ -65,6 +67,7 @@ impl IFlashLoaner {
         Ok(Value::Default)
     }
     pub fn flashloan_fee_recipient_64027(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFeeRecipient"
@@ -76,6 +79,7 @@ impl IFlashLoaner {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "accruedFees")));
         Ok(Value::Default)
     }
@@ -84,6 +88,7 @@ impl IFlashLoaner {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getMaxFlashLoanAmount"
@@ -98,10 +103,12 @@ impl IFlashLoaner {
         mut receiver: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
     pub fn withdraw_fees_64061(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawFees"
@@ -116,6 +123,7 @@ impl IFlashLoanReceiver {
         Self {}
     }
     pub fn on_callback_64067(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "onCallback")));
         Ok(())
     }

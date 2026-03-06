@@ -237,7 +237,7 @@ pub fn gen_state_machine_test(harness: &HarnessInfo) -> String {
     let mut deploy_lines = Vec::new();
     for dep in &harness.deployed_contracts {
         deploy_lines.push(format!(
-            "        let {snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+            "        let {snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]).expect(\"deploy {name}\");",
             snake = dep.contract_name.to_snake_case(),
             name = dep.contract_name,
         ));
@@ -245,7 +245,7 @@ pub fn gen_state_machine_test(harness: &HarnessInfo) -> String {
 
     // Generate the harness deploy
     deploy_lines.push(format!(
-        "        let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+        "        let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]).expect(\"deploy {name}\");",
         name = harness.contract_name,
     ));
 
@@ -567,13 +567,13 @@ pub fn gen_harness_test_file_runtime(
     let mut deploy_lines = Vec::new();
     for dep in &harness.deployed_contracts {
         deploy_lines.push(format!(
-            "    let _{snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+            "    let _{snake}_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]).expect(\"deploy {name}\");",
             snake = dep.contract_name.to_snake_case(),
             name = dep.contract_name,
         ));
     }
     deploy_lines.push(format!(
-        "    let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]);",
+        "    let harness_addr = world.deploy_handler(\"{name}\", Box::new(contracts::{name}::new()), vec![]).expect(\"deploy {name}\");",
         name = harness.contract_name,
     ));
 

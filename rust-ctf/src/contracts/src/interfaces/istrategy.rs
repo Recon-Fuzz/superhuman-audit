@@ -12,6 +12,7 @@ impl IStrategy {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "invest")));
         Ok(())
     }
@@ -21,6 +22,7 @@ impl IStrategy {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "divest")));
         Ok(Value::Default)
     }
@@ -29,6 +31,7 @@ impl IStrategy {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "getBalance")));
         Ok(Value::Default)
     }

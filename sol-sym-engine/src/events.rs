@@ -86,7 +86,10 @@ pub fn emit_event(
     signature: &str,
     indexed_values: &[(&str, Value)],
     data_values: &[(&str, Value)],
-) {
+) -> crate::errors::EngineResult<()> {
+    if ctx.read_only {
+        return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
+    }
     let mut topics = Vec::new();
 
     // Topic 0: event selector
@@ -139,6 +142,7 @@ pub fn emit_event(
         topics: event.topics,
         data: event.data,
     });
+    Ok(())
 }
 
 /// Emit an anonymous event (no selector topic).
@@ -146,12 +150,16 @@ pub fn emit_anonymous(
     ctx: &mut ExecCtx,
     topics: Vec<[u8; 32]>,
     data: Vec<u8>,
-) {
+) -> crate::errors::EngineResult<()> {
+    if ctx.read_only {
+        return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
+    }
     ctx.events.push(crate::context::EmittedEvent {
         address: ctx.this,
         topics,
         data,
     });
+    Ok(())
 }
 
 /// Get all events from context (for test assertions).

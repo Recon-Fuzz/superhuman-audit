@@ -180,10 +180,11 @@ pub struct CodegenCtx<'a> {
     /// Map of contract name → (creation_bytecode_hex, runtime_bytecode_hex).
     /// Populated from solc compiler output for type(C).creationCode/runtimeCode.
     pub bytecodes: HashMap<String, (String, String)>,
-    /// Stack of loop kinds: `true` = for-loop (continue → break label), `false` = while/do-while.
-    /// When inside a for-loop, `continue` is emitted as `break '__for_body_N` to avoid
-    /// skipping the increment expression.
-    pub loop_kind_stack: Vec<bool>,
+    /// Stack of loop kinds: 0 = while, 1 = for-loop, 2 = do-while.
+    /// For-loops: `continue` → `break '__for_body_N` (skips rest of body, runs increment).
+    /// Do-while: `continue` → `break '__dowhile_body_N` (skips rest of body, checks condition).
+    /// While: `continue` → plain `continue;`.
+    pub loop_kind_stack: Vec<u8>,
     /// Pending value expression for the next typed external call.
     /// Set by FunctionCallOptions handler when `{value: X}` is present,
     /// consumed by the typed external call codegen.
@@ -968,22 +969,43 @@ impl<'a> CodegenCtx<'a> {
             }
 
             if !api_entries.is_empty() {
-                // Handle name conflicts: first occurrence keeps bare name, subsequent get _2, _3, etc.
+                // Handle name conflicts: when multiple source files export the same Api name,
+                // prefer the one whose module name matches (e.g., testownable2step.rs for TestOwnable2StepApi).
+                // Group entries by api_name to detect conflicts.
+                let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
+                for (i, (api_name, _)) in api_entries.iter().enumerate() {
+                    by_name.entry(api_name.clone()).or_default().push(i);
+                }
+                // For each group with conflicts, determine which index gets the bare name.
+                let mut bare_winner: HashMap<String, usize> = HashMap::new();
+                for (api_name, indices) in &by_name {
+                    if indices.len() == 1 {
+                        bare_winner.insert(api_name.clone(), indices[0]);
+                    } else {
+                        // Prefer the entry whose module name matches the contract name (strip "Api" suffix, lowercase).
+                        let contract_lower = api_name.strip_suffix("Api").unwrap_or(api_name).to_lowercase();
+                        let best = indices.iter().find(|&&i| {
+                            let (_, mod_name) = &api_entries[i].1;
+                            mod_name == &contract_lower
+                        }).copied().unwrap_or(indices[0]);
+                        bare_winner.insert(api_name.clone(), best);
+                    }
+                }
+
                 let mut name_counts: HashMap<String, usize> = HashMap::new();
                 let mut reexports: Vec<TokenStream> = Vec::new();
 
-                for (api_name, (dir, mod_name)) in &api_entries {
-                    let count = name_counts.entry(api_name.clone()).or_insert(0);
-                    *count += 1;
-
+                for (i, (api_name, (dir, mod_name))) in api_entries.iter().enumerate() {
                     let mod_path = build_crate_path_with_prefix(dir, mod_name, self.config.module_prefix.as_deref());
                     let original_ident = format_ident!("{}", api_name);
 
-                    if *count == 1 {
+                    if bare_winner.get(api_name) == Some(&i) {
                         reexports.push(quote! {
                             pub use #mod_path::#original_ident;
                         });
                     } else {
+                        let count = name_counts.entry(api_name.clone()).or_insert(1);
+                        *count += 1;
                         let alias = format_ident!("{}_{}", api_name, count);
                         reexports.push(quote! {
                             pub use #mod_path::#original_ident as #alias;
@@ -1357,7 +1379,7 @@ impl<'a> CodegenCtx<'a> {
         let fn_name = format_ident!("{}", emit_name);
         let params = self.generate_stub_params(ev.parameters);
         quote! {
-            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) { }
+            pub fn #fn_name(ctx: &mut ExecCtx, #(#params),*) -> EngineResult<()> { Ok(()) }
         }
     }
 
@@ -1779,20 +1801,46 @@ impl<'a> CodegenCtx<'a> {
             }
             ASTNode::TryStatement(_) => crate::statements::codegen_try(self, node_id),
             ASTNode::InlineAssembly(_) => crate::statements::codegen_inline_assembly(self, node_id),
-            ASTNode::Break(_) => quote! { break; },
+            ASTNode::Break(_) => {
+                // If innermost loop is a for-loop, we need a labeled break
+                // because the body is wrapped in a labeled block '__for_body_N
+                match self.loop_kind_stack.last() {
+                    Some(&1) => {
+                        // for-loop: break the labeled loop
+                        let depth = self.loop_kind_stack.iter().filter(|&&k| k == 1).count() - 1;
+                        let label = syn::Lifetime::new(
+                            &format!("'__for_loop_{}", depth),
+                            proc_macro2::Span::call_site(),
+                        );
+                        quote! { break #label; }
+                    }
+                    _ => quote! { break; }
+                }
+            }
             ASTNode::Continue(_) => {
-                // If innermost loop is a for-loop, use break-from-body-block
-                // so the increment expression still runs.
-                if self.loop_kind_stack.last() == Some(&true) {
-                    // Count how many for-loops are on the stack (minus 1 for the current)
-                    let depth = self.loop_kind_stack.iter().filter(|&&is_for| is_for).count() - 1;
-                    let label = syn::Lifetime::new(
-                        &format!("'__for_body_{}", depth),
-                        proc_macro2::Span::call_site(),
-                    );
-                    quote! { break #label; }
-                } else {
-                    quote! { continue; }
+                match self.loop_kind_stack.last() {
+                    Some(&1) => {
+                        // for-loop: break from body block so increment still runs
+                        let depth = self.loop_kind_stack.iter().filter(|&&k| k == 1).count() - 1;
+                        let label = syn::Lifetime::new(
+                            &format!("'__for_body_{}", depth),
+                            proc_macro2::Span::call_site(),
+                        );
+                        quote! { break #label; }
+                    }
+                    Some(&2) => {
+                        // do-while: break from body block so condition check still runs
+                        let depth = self.loop_kind_stack.iter().filter(|&&k| k == 2).count() - 1;
+                        let label = syn::Lifetime::new(
+                            &format!("'__dowhile_body_{}", depth),
+                            proc_macro2::Span::call_site(),
+                        );
+                        quote! { break #label; }
+                    }
+                    _ => {
+                        // while-loop: plain continue
+                        quote! { continue; }
+                    }
                 }
             }
             ASTNode::PlaceholderStatement(_) => {

@@ -72,6 +72,7 @@ pub mod Panic {
         .expect("constant evaluation failed")
     }
     pub fn panic_44872(ctx: &mut ExecCtx, mut code: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);

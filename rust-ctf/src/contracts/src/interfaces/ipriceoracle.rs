@@ -12,20 +12,27 @@ impl IPriceOracle {
         mut asset: Value,
         mut price: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "setPrice")));
         Ok(())
     }
     pub fn get_price_65440(&mut self, ctx: &mut ExecCtx, mut asset: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "getPrice")));
         Ok(Value::Default)
     }
-    pub fn emit_price_set_65447(&self, ctx: &mut ExecCtx, asset: &Value, price: &Value) {
+    pub fn emit_price_set_65447(
+        &self,
+        ctx: &mut ExecCtx,
+        asset: &Value,
+        price: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "PriceSet",
             "",
             &[("asset", asset.clone())],
             &[("price", price.clone())],
-        );
+        )
     }
 }

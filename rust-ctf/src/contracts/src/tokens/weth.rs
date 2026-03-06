@@ -25,32 +25,48 @@ impl WETH {
             allowance: mapping::value_mapping_default(),
         }
     }
-    pub fn emit_deposit_65783(&self, ctx: &mut ExecCtx, dst: &Value, wad: &Value) {
+    pub fn emit_deposit_65783(
+        &self,
+        ctx: &mut ExecCtx,
+        dst: &Value,
+        wad: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Deposit",
             "",
             &[("dst", dst.clone())],
             &[("wad", wad.clone())],
-        );
+        )
     }
-    pub fn emit_withdrawal_65789(&self, ctx: &mut ExecCtx, src: &Value, wad: &Value) {
+    pub fn emit_withdrawal_65789(
+        &self,
+        ctx: &mut ExecCtx,
+        src: &Value,
+        wad: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Withdrawal",
             "",
             &[("src", src.clone())],
             &[("wad", wad.clone())],
-        );
+        )
     }
-    pub fn emit_transfer_65797(&self, ctx: &mut ExecCtx, from: &Value, to: &Value, value: &Value) {
+    pub fn emit_transfer_65797(
+        &self,
+        ctx: &mut ExecCtx,
+        from: &Value,
+        to: &Value,
+        value: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
             "",
             &[("from", from.clone()), ("to", to.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn emit_approval_65805(
         &self,
@@ -58,16 +74,17 @@ impl WETH {
         owner: &Value,
         spender: &Value,
         value: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
             "",
             &[("owner", owner.clone()), ("spender", spender.clone())],
             &[("value", value.clone())],
-        );
+        )
     }
     pub fn __receive(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 self.deposit_65843(ctx)?
@@ -76,6 +93,7 @@ impl WETH {
         Ok(())
     }
     pub fn deposit_65843(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __val = {
@@ -89,7 +107,7 @@ impl WETH {
             {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = ctx.msg_value();
-                self.emit_deposit_65783(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_deposit_65783(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
             {
                 let __emit_arg_0 = cast::uint_to_address(
@@ -97,7 +115,7 @@ impl WETH {
                 )?;
                 let __emit_arg_1 = ctx.msg_sender();
                 let __emit_arg_2 = ctx.msg_value();
-                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -106,6 +124,7 @@ impl WETH {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::ge(
                 &mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender()),
@@ -138,7 +157,7 @@ impl WETH {
             {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = wad.clone();
-                self.emit_withdrawal_65789(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_withdrawal_65789(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
             {
                 let __emit_arg_0 = ctx.msg_sender();
@@ -146,7 +165,7 @@ impl WETH {
                     &(Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO))),
                 )?;
                 let __emit_arg_2 = wad.clone();
-                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -155,6 +174,7 @@ impl WETH {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256,
@@ -172,6 +192,7 @@ impl WETH {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::ge(
                 &mapping::value_mapping_get(&self.balance_of.clone(), &ctx.msg_sender()),
@@ -205,7 +226,7 @@ impl WETH {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
             return Ok(Value::Bool(true));
         }
@@ -220,20 +241,21 @@ impl WETH {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __k0_122 = ctx.msg_sender();
-                let __k1_123 = spender.clone();
-                let mut __t0_124 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_122);
+                let __k0_0 = ctx.msg_sender();
+                let __k1_1 = spender.clone();
+                let mut __t0_2 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_0);
                 let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_124, &__k1_123, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_122, __t0_124);
+                mapping::value_mapping_set(&mut __t0_2, &__k1_1, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_0, __t0_2);
             };
             {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = spender.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_approval_65805(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_approval_65805(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
             return Ok(Value::Bool(true));
         }
@@ -249,6 +271,7 @@ impl WETH {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(comparison::ge(
                 &mapping::value_mapping_get(&self.balance_of.clone(), &from.clone()),
@@ -292,9 +315,9 @@ impl WETH {
                 mapping::value_mapping_set(&mut self.balance_of, &to.clone(), __val.clone());
             };
             {
-                let __k0_125 = from.clone();
-                let __k1_126 = ctx.msg_sender();
-                let mut __t0_127 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_125);
+                let __k0_3 = from.clone();
+                let __k1_4 = ctx.msg_sender();
+                let mut __t0_5 = mapping::value_mapping_get(&self.allowance.clone(), &__k0_3);
                 let __val = {
                     let __lhs = mapping::value_mapping_get(
                         &mapping::value_mapping_get(&self.allowance.clone(), &from.clone()),
@@ -303,14 +326,14 @@ impl WETH {
                     let __rhs = value.clone();
                     arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-                mapping::value_mapping_set(&mut __t0_127, &__k1_126, __val.clone());
-                mapping::value_mapping_set(&mut self.allowance, &__k0_125, __t0_127);
+                mapping::value_mapping_set(&mut __t0_5, &__k1_4, __val.clone());
+                mapping::value_mapping_set(&mut self.allowance, &__k0_3, __t0_5);
             };
             {
                 let __emit_arg_0 = from.clone();
                 let __emit_arg_1 = to.clone();
                 let __emit_arg_2 = value.clone();
-                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_transfer_65797(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
             return Ok(Value::Bool(true));
         }

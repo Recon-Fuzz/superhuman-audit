@@ -11,6 +11,7 @@ pub mod ERC721Utils {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &match &Value::Bytes(ctx.code_bytes((to.clone()).to_address()).to_vec()) {

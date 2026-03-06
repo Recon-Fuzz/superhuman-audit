@@ -312,7 +312,7 @@ pub fn external_call(
     if value > U256::ZERO {
         match kind {
             CallKind::Call => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     // Restore and return failure (insufficient balance)
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
@@ -326,7 +326,7 @@ pub fn external_call(
                 }
             }
             CallKind::Transfer => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
@@ -336,7 +336,7 @@ pub fn external_call(
                 }
             }
             CallKind::Send => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
@@ -524,7 +524,19 @@ pub fn external_call(
                 }
             }
         }
-        dispatch_result
+        // For low-level call/delegatecall/staticcall/send, convert Err to Ok(success=false).
+        // In Solidity, these never revert — they return (false, revertdata).
+        // Only transfer() propagates the revert.
+        match dispatch_result {
+            Err(e) => match kind {
+                CallKind::Transfer => Err(e),
+                _ => Ok(CallResult {
+                    success: false,
+                    return_data: e.to_bytes(),
+                }),
+            },
+            other => other,
+        }
     } else {
         match kind {
             CallKind::Transfer => {
@@ -560,9 +572,10 @@ pub fn external_call(
     ctx.this = saved_this;
     ctx.call_stack.pop();
 
-    // Update returndata
-    if let Ok(ref r) = result {
-        ctx.returndata = r.return_data.clone();
+    // Update returndata — set on both success and failure (EVM spec)
+    match &result {
+        Ok(r) => ctx.returndata = r.return_data.clone(),
+        Err(e) => ctx.returndata = e.to_bytes(),
     }
 
     result
@@ -594,7 +607,7 @@ pub fn external_call_via_registry(
     if value > U256::ZERO {
         match kind {
             CallKind::Call => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
@@ -607,7 +620,7 @@ pub fn external_call_via_registry(
                 }
             }
             CallKind::Transfer => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
@@ -617,7 +630,7 @@ pub fn external_call_via_registry(
                 }
             }
             CallKind::Send => {
-                if !ctx.transfer_balance(saved_this, target, value) {
+                if !ctx.transfer_balance(saved_this, target, value)? {
                     ctx.msg.sender = saved_sender;
                     ctx.msg.value = saved_value;
                     ctx.msg.data = saved_data;
@@ -656,17 +669,58 @@ pub fn external_call_via_registry(
         ctx.msg.sig = [0u8; 4];
     }
 
-    let result = registry.dispatch(ctx, kind, target, value, &calldata);
+    // Set read_only for STATICCALL — prevents state modifications during execution
+    let saved_read_only = ctx.read_only;
+    if kind == CallKind::StaticCall {
+        ctx.read_only = true;
+    }
+
+    // Snapshot for rollback on revert
+    let ctx_snapshot = ctx.clone_for_rollback();
+    let handler_snapshot = registry.snapshot_all_handlers();
+
+    let dispatch_result = registry.dispatch(ctx, kind, target, value, &calldata);
+
+    // Check if we need to rollback
+    let needs_rollback = match &dispatch_result {
+        Err(_) => true,
+        Ok(r) if !r.success => true,
+        _ => false,
+    };
+
+    if needs_rollback {
+        if !handler_snapshot.is_empty() {
+            registry.restore_all_handlers(handler_snapshot);
+        }
+        ctx.restore_from_rollback(ctx_snapshot);
+    }
+
+    // For low-level call/delegatecall/staticcall/send, convert Err to Ok(success=false).
+    // In Solidity, these never revert — they return (false, revertdata).
+    // Only transfer() propagates the revert.
+    let result = match dispatch_result {
+        Err(e) => match kind {
+            CallKind::Transfer => Err(e),
+            _ => Ok(CallResult {
+                success: false,
+                return_data: e.to_bytes(),
+            }),
+        },
+        other => other,
+    };
 
     // Restore context
+    ctx.read_only = saved_read_only;
     ctx.msg.sender = saved_sender;
     ctx.msg.value = saved_value;
     ctx.msg.data = saved_data;
     ctx.this = saved_this;
     ctx.call_stack.pop();
 
-    if let Ok(ref r) = result {
-        ctx.returndata = r.return_data.clone();
+    // Update returndata — set on both success and failure (EVM spec)
+    match &result {
+        Ok(r) => ctx.returndata = r.return_data.clone(),
+        Err(e) => ctx.returndata = e.to_bytes(),
     }
 
     result

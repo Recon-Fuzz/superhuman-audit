@@ -82,10 +82,10 @@ pub mod Strings {
         abi::function_selector("StringsInvalidAddressFormat()")
     }
     pub fn to_string_45203(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut length: Value = {
                     let __l = {
                         let __arg_0 = value.clone();
@@ -188,12 +188,12 @@ pub mod Strings {
                         .read_bytes((__ptr + U256::from(32u64)).to::<u64>() as usize, __len);
                     Value::String(String::from_utf8_lossy(&__data).to_string())
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn to_string_signed_45229(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let mut __result = Vec::new();
@@ -227,10 +227,10 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn to_hex_string_45249(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok({
                     let __arg_0 = value.clone();
                     let __arg_1 = {
@@ -246,7 +246,6 @@ pub mod Strings {
                     };
                     to_hex_string_45332(ctx, __arg_0, __arg_1)?
                 });
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
@@ -256,6 +255,7 @@ pub mod Strings {
         mut value: Value,
         mut length: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut localValue: Value = value.clone();
             let mut buffer: Value = Value::Bytes(vec![
@@ -308,7 +308,7 @@ pub mod Strings {
                         Value::uint(256u16, U256::from_str_radix("1", 10).unwrap_or(U256::ZERO));
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::gt(
                             &i.clone(),
@@ -322,45 +322,51 @@ pub mod Strings {
                     }) {
                         break;
                     }
-                    {
+                    '__for_body_0: {
                         {
-                            let __val = {
-                                let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
-                                let __i = (bitwise::and(
-                                    &localValue.clone(),
-                                    &Value::uint(256u16, U256::from_str_radix("f", 16).unwrap()),
-                                    256u16,
-                                ))
-                                .to_u256()
-                                .as_limbs()[0] as usize;
-                                if __i < 16usize {
-                                    Value::FixedBytes {
-                                        size: 1,
-                                        val: {
-                                            let mut __a = [0u8; 32];
-                                            __a[0] = __raw[__i];
-                                            __a
-                                        },
+                            {
+                                let __val = {
+                                    let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
+                                    let __i = (bitwise::and(
+                                        &localValue.clone(),
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("f", 16).unwrap(),
+                                        ),
+                                        256u16,
+                                    ))
+                                    .to_u256()
+                                    .as_limbs()[0]
+                                        as usize;
+                                    if __i < 16usize {
+                                        Value::FixedBytes {
+                                            size: 1,
+                                            val: {
+                                                let mut __a = [0u8; 32];
+                                                __a[0] = __raw[__i];
+                                                __a
+                                            },
+                                        }
+                                    } else {
+                                        Value::Default
                                     }
-                                } else {
-                                    Value::Default
-                                }
+                                };
+                                array::value_array_set(
+                                    &mut buffer,
+                                    &i.clone(),
+                                    __val.clone(),
+                                    &mut ctx.mem,
+                                )?;
                             };
-                            array::value_array_set(
-                                &mut buffer,
-                                &i.clone(),
-                                __val.clone(),
-                                &mut ctx.mem,
-                            )?;
-                        };
-                        localValue = bitwise::shr(
-                            &localValue.clone(),
-                            &Value::uint(
+                            localValue = bitwise::shr(
+                                &localValue.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                                ),
                                 256u16,
-                                U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
-                            ),
-                            256u16,
-                        );
+                            );
+                        }
                     }
                     {
                         let __new_val = arithmetic::decrement(ctx, &i.clone(), 256u16, false)?;
@@ -385,6 +391,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn to_hex_string_45352(ctx: &mut ExecCtx, mut addr: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 =
@@ -396,6 +403,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn to_checksum_hex_string_45417(ctx: &mut ExecCtx, mut addr: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut buffer: Value = {
                 let __arg_0 = addr.clone();
@@ -444,7 +452,7 @@ pub mod Strings {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("41", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::gt(
                             &i.clone(),
@@ -458,66 +466,74 @@ pub mod Strings {
                     }) {
                         break;
                     }
-                    {
-                        if (Value::Bool(
-                            (comparison::gt(
-                                &bitwise::and(
-                                    &hashValue.clone(),
-                                    &Value::uint(256u16, U256::from_str_radix("f", 16).unwrap()),
-                                    256u16,
-                                ),
-                                &Value::uint(
-                                    256u16,
-                                    U256::from_str_radix("7", 10).unwrap_or(U256::ZERO),
-                                ),
-                                false,
-                            ))
-                            .is_true()
-                                && (comparison::gt(
-                                    &cast::cast_uint(
-                                        &(array::value_array_get(
-                                            &buffer.clone(),
-                                            &i.clone(),
-                                            &mut ctx.mem,
-                                        )?),
-                                        8u16,
-                                    )?,
+                    '__for_body_0: {
+                        {
+                            if (Value::Bool(
+                                (comparison::gt(
+                                    &bitwise::and(
+                                        &hashValue.clone(),
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("f", 16).unwrap(),
+                                        ),
+                                        256u16,
+                                    ),
                                     &Value::uint(
                                         256u16,
-                                        U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                        U256::from_str_radix("7", 10).unwrap_or(U256::ZERO),
                                     ),
                                     false,
                                 ))
-                                .is_true(),
-                        ))
-                        .is_true()
-                        {
+                                .is_true()
+                                    && (comparison::gt(
+                                        &cast::cast_uint(
+                                            &(array::value_array_get(
+                                                &buffer.clone(),
+                                                &i.clone(),
+                                                &mut ctx.mem,
+                                            )?),
+                                            8u16,
+                                        )?,
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("96", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        false,
+                                    ))
+                                    .is_true(),
+                            ))
+                            .is_true()
                             {
-                                let __val = bitwise::xor(
-                                    &array::value_array_get(
-                                        &buffer.clone(),
+                                {
+                                    let __val = bitwise::xor(
+                                        &array::value_array_get(
+                                            &buffer.clone(),
+                                            &i.clone(),
+                                            &mut ctx.mem,
+                                        )?,
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("20", 16).unwrap(),
+                                        ),
+                                        8u16,
+                                    );
+                                    array::value_array_set(
+                                        &mut buffer,
                                         &i.clone(),
+                                        __val.clone(),
                                         &mut ctx.mem,
-                                    )?,
-                                    &Value::uint(256u16, U256::from_str_radix("20", 16).unwrap()),
-                                    8u16,
-                                );
-                                array::value_array_set(
-                                    &mut buffer,
-                                    &i.clone(),
-                                    __val.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                            };
-                        }
-                        hashValue = bitwise::shr(
-                            &hashValue.clone(),
-                            &Value::uint(
+                                    )?;
+                                };
+                            }
+                            hashValue = bitwise::shr(
+                                &hashValue.clone(),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                                ),
                                 256u16,
-                                U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
-                            ),
-                            256u16,
-                        );
+                            );
+                        }
                     }
                     {
                         let __new_val = arithmetic::decrement(ctx, &i.clone(), 256u16, false)?;
@@ -538,10 +554,10 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn to_hex_string_45506(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut buffer: Value = Value::Bytes(vec![
                     0u8;
                     ({
@@ -592,7 +608,7 @@ pub mod Strings {
                 {
                     let mut i: Value =
                         Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                    loop {
+                    '__for_loop_0: loop {
                         if !({
                             let __c = comparison::lt(
                                 &i.clone(),
@@ -611,111 +627,115 @@ pub mod Strings {
                         }) {
                             break;
                         }
-                        {
-                            let mut v: Value = cast::cast_uint(
-                                &(array::value_array_get(
-                                    &input.clone(),
-                                    &i.clone(),
-                                    &mut ctx.mem,
-                                )?),
-                                8u16,
-                            )?;
+                        '__for_body_0: {
                             {
-                                let __val = {
-                                    let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
-                                    let __i = (bitwise::shr(
-                                        &v.clone(),
-                                        &Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
-                                        ),
-                                        8u16,
-                                    ))
-                                    .to_u256()
-                                    .as_limbs()[0]
-                                        as usize;
-                                    if __i < 16usize {
-                                        Value::FixedBytes {
-                                            size: 1,
-                                            val: {
-                                                let mut __a = [0u8; 32];
-                                                __a[0] = __raw[__i];
-                                                __a
-                                            },
+                                let mut v: Value = cast::cast_uint(
+                                    &(array::value_array_get(
+                                        &input.clone(),
+                                        &i.clone(),
+                                        &mut ctx.mem,
+                                    )?),
+                                    8u16,
+                                )?;
+                                {
+                                    let __val = {
+                                        let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
+                                        let __i = (bitwise::shr(
+                                            &v.clone(),
+                                            &Value::uint(
+                                                256u16,
+                                                U256::from_str_radix("4", 10).unwrap_or(U256::ZERO),
+                                            ),
+                                            8u16,
+                                        ))
+                                        .to_u256()
+                                        .as_limbs()[0]
+                                            as usize;
+                                        if __i < 16usize {
+                                            Value::FixedBytes {
+                                                size: 1,
+                                                val: {
+                                                    let mut __a = [0u8; 32];
+                                                    __a[0] = __raw[__i];
+                                                    __a
+                                                },
+                                            }
+                                        } else {
+                                            Value::Default
                                         }
-                                    } else {
-                                        Value::Default
-                                    }
-                                };
-                                array::value_array_set(
-                                    &mut buffer,
-                                    &{
-                                        let __l = {
-                                            let __l = Value::uint(
+                                    };
+                                    array::value_array_set(
+                                        &mut buffer,
+                                        &{
+                                            let __l = {
+                                                let __l = Value::uint(
+                                                    256u16,
+                                                    U256::from_str_radix("2", 10)
+                                                        .unwrap_or(U256::ZERO),
+                                                );
+                                                let __r = i.clone();
+                                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                            };
+                                            let __r = Value::uint(
                                                 256u16,
                                                 U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
                                             );
-                                            let __r = i.clone();
-                                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                                        };
-                                        let __r = Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
-                                        );
-                                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                                    },
-                                    __val.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                            };
-                            {
-                                let __val = {
-                                    let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
-                                    let __i = (bitwise::and(
-                                        &v.clone(),
-                                        &Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("f", 16).unwrap(),
-                                        ),
-                                        8u16,
-                                    ))
-                                    .to_u256()
-                                    .as_limbs()[0]
-                                        as usize;
-                                    if __i < 16usize {
-                                        Value::FixedBytes {
-                                            size: 1,
-                                            val: {
-                                                let mut __a = [0u8; 32];
-                                                __a[0] = __raw[__i];
-                                                __a
-                                            },
-                                        }
-                                    } else {
-                                        Value::Default
-                                    }
+                                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                                        },
+                                        __val.clone(),
+                                        &mut ctx.mem,
+                                    )?;
                                 };
-                                array::value_array_set(
-                                    &mut buffer,
-                                    &{
-                                        let __l = {
-                                            let __l = Value::uint(
+                                {
+                                    let __val = {
+                                        let __raw = (HEX_DIGITS()).to_fixed_bytes_raw();
+                                        let __i = (bitwise::and(
+                                            &v.clone(),
+                                            &Value::uint(
                                                 256u16,
-                                                U256::from_str_radix("2", 10).unwrap_or(U256::ZERO),
+                                                U256::from_str_radix("f", 16).unwrap(),
+                                            ),
+                                            8u16,
+                                        ))
+                                        .to_u256()
+                                        .as_limbs()[0]
+                                            as usize;
+                                        if __i < 16usize {
+                                            Value::FixedBytes {
+                                                size: 1,
+                                                val: {
+                                                    let mut __a = [0u8; 32];
+                                                    __a[0] = __raw[__i];
+                                                    __a
+                                                },
+                                            }
+                                        } else {
+                                            Value::Default
+                                        }
+                                    };
+                                    array::value_array_set(
+                                        &mut buffer,
+                                        &{
+                                            let __l = {
+                                                let __l = Value::uint(
+                                                    256u16,
+                                                    U256::from_str_radix("2", 10)
+                                                        .unwrap_or(U256::ZERO),
+                                                );
+                                                let __r = i.clone();
+                                                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                                            };
+                                            let __r = Value::uint(
+                                                256u16,
+                                                U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
                                             );
-                                            let __r = i.clone();
-                                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                                        };
-                                        let __r = Value::uint(
-                                            256u16,
-                                            U256::from_str_radix("3", 10).unwrap_or(U256::ZERO),
-                                        );
-                                        arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                                    },
-                                    __val.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                            };
+                                            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                                        },
+                                        __val.clone(),
+                                        &mut ctx.mem,
+                                    )?;
+                                };
+                            }
                         }
                         {
                             let __new_val = arithmetic::increment(ctx, &i.clone(), 256u16, false)?;
@@ -725,12 +745,12 @@ pub mod Strings {
                     }
                 }
                 return Ok(buffer.clone());
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn equal_45529(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = a.clone();
@@ -741,6 +761,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn parse_uint_45548(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = input.clone();
@@ -766,15 +787,16 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_101 = {
+            let __tup_82 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_uint_45637(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_101.tuple_get(0usize);
-            let mut value = __tup_101.tuple_get(1usize);
+            let mut success = __tup_82.tuple_get(0usize);
+            let mut value = __tup_82.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -783,6 +805,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn try_parse_uint_45600(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -810,6 +833,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -852,6 +876,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -860,56 +885,58 @@ pub mod Strings {
                 Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
             {
                 let mut i: Value = begin.clone();
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &end.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut chr: Value = {
-                            let __arg_0 = cast::cast_fixed_bytes(
-                                &({
-                                    let __arg_0 = buffer.clone();
-                                    let __arg_1 = i.clone();
-                                    _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
-                                }),
-                                1u8,
-                            )?;
-                            _try_parse_chr_46387(ctx, __arg_0)?
-                        };
-                        if (comparison::gt(
-                            &chr.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("9", 10).unwrap_or(U256::ZERO),
-                            ),
-                            false,
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            return Ok(Value::Tuple(vec![
-                                Value::Bool(false),
-                                Value::uint(
+                            let mut chr: Value = {
+                                let __arg_0 = cast::cast_fixed_bytes(
+                                    &({
+                                        let __arg_0 = buffer.clone();
+                                        let __arg_1 = i.clone();
+                                        _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
+                                    }),
+                                    1u8,
+                                )?;
+                                _try_parse_chr_46387(ctx, __arg_0)?
+                            };
+                            if (comparison::gt(
+                                &chr.clone(),
+                                &Value::uint(
                                     256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    U256::from_str_radix("9", 10).unwrap_or(U256::ZERO),
                                 ),
-                            ]));
+                                false,
+                            ))
+                            .is_true()
+                            {
+                                return Ok(Value::Tuple(vec![
+                                    Value::Bool(false),
+                                    Value::uint(
+                                        256u16,
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ]));
+                            }
+                            result = {
+                                let __lhs = result.clone();
+                                let __rhs = Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
+                                );
+                                arithmetic::mul(ctx, &__lhs, &__rhs, 256u16, false)?
+                            };
+                            result = {
+                                let __lhs = result.clone();
+                                let __rhs = chr.clone();
+                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                            };
                         }
-                        result = {
-                            let __lhs = result.clone();
-                            let __rhs = Value::uint(
-                                256u16,
-                                U256::from_str_radix("10", 10).unwrap_or(U256::ZERO),
-                            );
-                            arithmetic::mul(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        result = {
-                            let __lhs = result.clone();
-                            let __rhs = chr.clone();
-                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
                     }
                     {
                         let __new_val = arithmetic::increment(ctx, &i.clone(), 256u16, false)?;
@@ -923,6 +950,7 @@ pub mod Strings {
         Ok(Value::Tuple(vec![success, value]))
     }
     pub fn parse_int_45726(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = input.clone();
@@ -948,15 +976,16 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_102 = {
+            let __tup_83 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_int_45820(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_102.tuple_get(0usize);
-            let mut value = __tup_102.tuple_get(1usize);
+            let mut success = __tup_83.tuple_get(0usize);
+            let mut value = __tup_83.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -965,6 +994,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn try_parse_int_45778(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::int(256u16, I256::ZERO);
         {
@@ -992,6 +1022,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::int(256u16, I256::ZERO);
         {
@@ -1034,6 +1065,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::int(256u16, I256::ZERO);
         {
@@ -1067,7 +1099,7 @@ pub mod Strings {
                 );
                 SafeCast::to_uint_50077(ctx, __arg_0)?
             };
-            let __tup_103 = {
+            let __tup_84 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = {
                     let __l = begin.clone();
@@ -1077,8 +1109,8 @@ pub mod Strings {
                 let __arg_2 = end.clone();
                 try_parse_uint_45637(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut absSuccess = __tup_103.tuple_get(0usize);
-            let mut absValue = __tup_103.tuple_get(1usize);
+            let mut absSuccess = __tup_84.tuple_get(0usize);
+            let mut absValue = __tup_84.tuple_get(1usize);
             if (Value::Bool(
                 (absSuccess.clone()).is_true()
                     && (comparison::lt(&absValue.clone(), &ABS_MIN_INT256(), false)).is_true(),
@@ -1124,6 +1156,7 @@ pub mod Strings {
         Ok(Value::Tuple(vec![success, value]))
     }
     pub fn parse_hex_uint_45960(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = input.clone();
@@ -1149,15 +1182,16 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_104 = {
+            let __tup_85 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_hex_uint_46049(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_104.tuple_get(0usize);
-            let mut value = __tup_104.tuple_get(1usize);
+            let mut success = __tup_85.tuple_get(0usize);
+            let mut value = __tup_85.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidChar", &[]));
             }
@@ -1166,6 +1200,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn try_parse_hex_uint_46012(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -1193,6 +1228,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -1235,6 +1271,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::uint(256u16, U256::ZERO);
         {
@@ -1282,60 +1319,61 @@ pub mod Strings {
                     let __r = offset.clone();
                     arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &end.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut chr: Value = {
-                            let __arg_0 = cast::cast_fixed_bytes(
-                                &({
-                                    let __arg_0 = buffer.clone();
-                                    let __arg_1 = i.clone();
-                                    _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
-                                }),
-                                1u8,
-                            )?;
-                            _try_parse_chr_46387(ctx, __arg_0)?
-                        };
-                        if (comparison::gt(
-                            &chr.clone(),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("15", 10).unwrap_or(U256::ZERO),
-                            ),
-                            false,
-                        ))
-                        .is_true()
+                    '__for_body_0: {
                         {
-                            return Ok(Value::Tuple(vec![
-                                Value::Bool(false),
-                                Value::uint(
+                            let mut chr: Value = {
+                                let __arg_0 = cast::cast_fixed_bytes(
+                                    &({
+                                        let __arg_0 = buffer.clone();
+                                        let __arg_1 = i.clone();
+                                        _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
+                                    }),
+                                    1u8,
+                                )?;
+                                _try_parse_chr_46387(ctx, __arg_0)?
+                            };
+                            if (comparison::gt(
+                                &chr.clone(),
+                                &Value::uint(
                                     256u16,
-                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    U256::from_str_radix("15", 10).unwrap_or(U256::ZERO),
                                 ),
-                            ]));
-                        }
-                        result = {
-                            let __lhs = result.clone();
-                            let __rhs = Value::uint(
-                                256u16,
-                                U256::from_str_radix("16", 10).unwrap_or(U256::ZERO),
-                            );
-                            arithmetic::mul(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        {
-                            let __saved_arith = ctx.arith_mode;
-                            ctx.arith_mode = ArithMode::Unchecked;
+                                false,
+                            ))
+                            .is_true()
+                            {
+                                return Ok(Value::Tuple(vec![
+                                    Value::Bool(false),
+                                    Value::uint(
+                                        256u16,
+                                        U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                    ),
+                                ]));
+                            }
                             result = {
                                 let __lhs = result.clone();
-                                let __rhs = chr.clone();
-                                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                let __rhs = Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("16", 10).unwrap_or(U256::ZERO),
+                                );
+                                arithmetic::mul(ctx, &__lhs, &__rhs, 256u16, false)?
                             };
-                            ctx.arith_mode = __saved_arith;
+                            {
+                                let __arith_guard =
+                                    unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
+                                result = {
+                                    let __lhs = result.clone();
+                                    let __rhs = chr.clone();
+                                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                                };
+                            }
                         }
                     }
                     {
@@ -1350,6 +1388,7 @@ pub mod Strings {
         Ok(Value::Tuple(vec![success, value]))
     }
     pub fn parse_address_46171(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = input.clone();
@@ -1375,15 +1414,16 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_105 = {
+            let __tup_86 = {
                 let __arg_0 = input.clone();
                 let __arg_1 = begin.clone();
                 let __arg_2 = end.clone();
                 try_parse_address_46327(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            let mut success = __tup_105.tuple_get(0usize);
-            let mut value = __tup_105.tuple_get(1usize);
+            let mut success = __tup_86.tuple_get(0usize);
+            let mut value = __tup_86.tuple_get(1usize);
             if (Value::Bool(!(success.clone()).is_true())).is_true() {
                 return Err(abi::encode_custom_error("StringsInvalidAddressFormat", &[]));
             }
@@ -1392,6 +1432,7 @@ pub mod Strings {
         Ok(Value::Default)
     }
     pub fn try_parse_address_46223(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::Address(alloy_primitives::Address::ZERO);
         {
@@ -1419,6 +1460,7 @@ pub mod Strings {
         mut begin: Value,
         mut end: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut value = Value::Address(alloy_primitives::Address::ZERO);
         {
@@ -1498,14 +1540,14 @@ pub mod Strings {
             ))
             .is_true()
             {
-                let __tup_106 = {
+                let __tup_87 = {
                     let __arg_0 = input.clone();
                     let __arg_1 = begin.clone();
                     let __arg_2 = end.clone();
                     _try_parse_hex_uint_unchecked_bounds_46152(ctx, __arg_0, __arg_1, __arg_2)?
                 };
-                let mut s = __tup_106.tuple_get(0usize);
-                let mut v = __tup_106.tuple_get(1usize);
+                let mut s = __tup_87.tuple_get(0usize);
+                let mut v = __tup_87.tuple_get(1usize);
                 return Ok(Value::Tuple(vec![
                     s.clone(),
                     cast::uint_to_address(&(cast::cast_uint(&(v.clone()), 160u16)?))?,
@@ -1522,11 +1564,11 @@ pub mod Strings {
         Ok(Value::Tuple(vec![success, value]))
     }
     pub fn _try_parse_chr_46387(ctx: &mut ExecCtx, mut chr: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut value: Value = cast::cast_uint(&(chr.clone()), 8u16)?;
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 if (Value::Bool(
                     (comparison::gt(
                         &value.clone(),
@@ -1624,13 +1666,13 @@ pub mod Strings {
                         }
                     }
                 }
-                ctx.arith_mode = __saved_arith;
             }
             return Ok(value.clone());
         }
         Ok(Value::Default)
     }
     pub fn escape_json_46595(ctx: &mut ExecCtx, mut input: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut buffer: Value = input.clone();
             let mut output: Value = Value::Bytes(Vec::new());
@@ -1671,7 +1713,7 @@ pub mod Strings {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(
                             &i.clone(),
@@ -1690,53 +1732,36 @@ pub mod Strings {
                     }) {
                         break;
                     }
-                    {
-                        let mut char: Value = cast::cast_uint(
-                            &(cast::cast_fixed_bytes(
-                                &({
-                                    let __arg_0 = buffer.clone();
-                                    let __arg_1 = i.clone();
-                                    _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
-                                }),
-                                1u8,
-                            )?),
-                            8u16,
-                        )?;
-                        if (comparison::ne(
-                            &bitwise::and(
-                                &SPECIAL_CHARS_LOOKUP(),
-                                &bitwise::shl(
-                                    &Value::uint(
+                    '__for_body_0: {
+                        {
+                            let mut char: Value = cast::cast_uint(
+                                &(cast::cast_fixed_bytes(
+                                    &({
+                                        let __arg_0 = buffer.clone();
+                                        let __arg_1 = i.clone();
+                                        _unsafe_read_bytes_offset_46607(ctx, __arg_0, __arg_1)?
+                                    }),
+                                    1u8,
+                                )?),
+                                8u16,
+                            )?;
+                            if (comparison::ne(
+                                &bitwise::and(
+                                    &SPECIAL_CHARS_LOOKUP(),
+                                    &bitwise::shl(
+                                        &Value::uint(
+                                            256u16,
+                                            U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
+                                        ),
+                                        &char.clone(),
                                         256u16,
-                                        U256::from_str_radix("1", 10).unwrap_or(U256::ZERO),
                                     ),
-                                    &char.clone(),
                                     256u16,
                                 ),
-                                256u16,
-                            ),
-                            &Value::uint(
-                                256u16,
-                                U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
-                            ),
-                        ))
-                        .is_true()
-                        {
-                            {
-                                let __arg_0 = output.clone();
-                                let __arg_1 = {
-                                    let __old_val = outputLength.clone();
-                                    let __new_val =
-                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                    outputLength = __new_val;
-                                    __old_val
-                                };
-                                let __arg_2 = Value::String("\\".to_string());
-                                _unsafe_write_bytes_offset_46619(ctx, __arg_0, __arg_1, __arg_2)?
-                            };
-                            if (comparison::eq(
-                                &char.clone(),
-                                &Value::uint(256u16, U256::from_str_radix("08", 16).unwrap()),
+                                &Value::uint(
+                                    256u16,
+                                    U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
+                                ),
                             ))
                             .is_true()
                             {
@@ -1749,15 +1774,14 @@ pub mod Strings {
                                         outputLength = __new_val;
                                         __old_val
                                     };
-                                    let __arg_2 = Value::String("b".to_string());
+                                    let __arg_2 = Value::String("\\".to_string());
                                     _unsafe_write_bytes_offset_46619(
                                         ctx, __arg_0, __arg_1, __arg_2,
                                     )?
                                 };
-                            } else {
                                 if (comparison::eq(
                                     &char.clone(),
-                                    &Value::uint(256u16, U256::from_str_radix("09", 16).unwrap()),
+                                    &Value::uint(256u16, U256::from_str_radix("08", 16).unwrap()),
                                 ))
                                 .is_true()
                                 {
@@ -1771,7 +1795,7 @@ pub mod Strings {
                                             outputLength = __new_val;
                                             __old_val
                                         };
-                                        let __arg_2 = Value::String("t".to_string());
+                                        let __arg_2 = Value::String("b".to_string());
                                         _unsafe_write_bytes_offset_46619(
                                             ctx, __arg_0, __arg_1, __arg_2,
                                         )?
@@ -1781,7 +1805,7 @@ pub mod Strings {
                                         &char.clone(),
                                         &Value::uint(
                                             256u16,
-                                            U256::from_str_radix("0a", 16).unwrap(),
+                                            U256::from_str_radix("09", 16).unwrap(),
                                         ),
                                     ))
                                     .is_true()
@@ -1796,7 +1820,7 @@ pub mod Strings {
                                                 outputLength = __new_val;
                                                 __old_val
                                             };
-                                            let __arg_2 = Value::String("n".to_string());
+                                            let __arg_2 = Value::String("t".to_string());
                                             _unsafe_write_bytes_offset_46619(
                                                 ctx, __arg_0, __arg_1, __arg_2,
                                             )?
@@ -1806,7 +1830,7 @@ pub mod Strings {
                                             &char.clone(),
                                             &Value::uint(
                                                 256u16,
-                                                U256::from_str_radix("0c", 16).unwrap(),
+                                                U256::from_str_radix("0a", 16).unwrap(),
                                             ),
                                         ))
                                         .is_true()
@@ -1821,7 +1845,7 @@ pub mod Strings {
                                                     outputLength = __new_val;
                                                     __old_val
                                                 };
-                                                let __arg_2 = Value::String("f".to_string());
+                                                let __arg_2 = Value::String("n".to_string());
                                                 _unsafe_write_bytes_offset_46619(
                                                     ctx, __arg_0, __arg_1, __arg_2,
                                                 )?
@@ -1831,7 +1855,7 @@ pub mod Strings {
                                                 &char.clone(),
                                                 &Value::uint(
                                                     256u16,
-                                                    U256::from_str_radix("0d", 16).unwrap(),
+                                                    U256::from_str_radix("0c", 16).unwrap(),
                                                 ),
                                             ))
                                             .is_true()
@@ -1846,7 +1870,7 @@ pub mod Strings {
                                                         outputLength = __new_val;
                                                         __old_val
                                                     };
-                                                    let __arg_2 = Value::String("r".to_string());
+                                                    let __arg_2 = Value::String("f".to_string());
                                                     _unsafe_write_bytes_offset_46619(
                                                         ctx, __arg_0, __arg_1, __arg_2,
                                                     )?
@@ -1856,7 +1880,7 @@ pub mod Strings {
                                                     &char.clone(),
                                                     &Value::uint(
                                                         256u16,
-                                                        U256::from_str_radix("5c", 16).unwrap(),
+                                                        U256::from_str_radix("0d", 16).unwrap(),
                                                     ),
                                                 ))
                                                 .is_true()
@@ -1872,7 +1896,7 @@ pub mod Strings {
                                                             __old_val
                                                         };
                                                         let __arg_2 =
-                                                            Value::String("\\".to_string());
+                                                            Value::String("r".to_string());
                                                         _unsafe_write_bytes_offset_46619(
                                                             ctx, __arg_0, __arg_1, __arg_2,
                                                         )?
@@ -1882,7 +1906,7 @@ pub mod Strings {
                                                         &char.clone(),
                                                         &Value::uint(
                                                             256u16,
-                                                            U256::from_str_radix("22", 16).unwrap(),
+                                                            U256::from_str_radix("5c", 16).unwrap(),
                                                         ),
                                                     ))
                                                     .is_true()
@@ -1901,183 +1925,218 @@ pub mod Strings {
                                                                 __old_val
                                                             };
                                                             let __arg_2 =
-                                                                Value::String("\"".to_string());
+                                                                Value::String("\\".to_string());
                                                             _unsafe_write_bytes_offset_46619(
                                                                 ctx, __arg_0, __arg_1, __arg_2,
                                                             )?
                                                         };
                                                     } else {
+                                                        if (comparison::eq(
+                                                            &char.clone(),
+                                                            &Value::uint(
+                                                                256u16,
+                                                                U256::from_str_radix("22", 16)
+                                                                    .unwrap(),
+                                                            ),
+                                                        ))
+                                                        .is_true()
                                                         {
-                                                            let __arg_0 = output.clone();
-                                                            let __arg_1 = {
-                                                                let __old_val =
-                                                                    outputLength.clone();
-                                                                let __new_val =
-                                                                    arithmetic::increment(
-                                                                        ctx, &__old_val, 256u16,
-                                                                        false,
-                                                                    )?;
-                                                                outputLength = __new_val;
-                                                                __old_val
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 =
+                                                                    Value::String("\"".to_string());
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            let __arg_2 =
-                                                                Value::String("u".to_string());
-                                                            _unsafe_write_bytes_offset_46619(
-                                                                ctx, __arg_0, __arg_1, __arg_2,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __arg_0 = output.clone();
-                                                            let __arg_1 = {
-                                                                let __old_val =
-                                                                    outputLength.clone();
-                                                                let __new_val =
-                                                                    arithmetic::increment(
-                                                                        ctx, &__old_val, 256u16,
-                                                                        false,
-                                                                    )?;
-                                                                outputLength = __new_val;
-                                                                __old_val
+                                                        } else {
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 =
+                                                                    Value::String("u".to_string());
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            let __arg_2 =
-                                                                Value::String("0".to_string());
-                                                            _unsafe_write_bytes_offset_46619(
-                                                                ctx, __arg_0, __arg_1, __arg_2,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __arg_0 = output.clone();
-                                                            let __arg_1 = {
-                                                                let __old_val =
-                                                                    outputLength.clone();
-                                                                let __new_val =
-                                                                    arithmetic::increment(
-                                                                        ctx, &__old_val, 256u16,
-                                                                        false,
-                                                                    )?;
-                                                                outputLength = __new_val;
-                                                                __old_val
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 =
+                                                                    Value::String("0".to_string());
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            let __arg_2 =
-                                                                Value::String("0".to_string());
-                                                            _unsafe_write_bytes_offset_46619(
-                                                                ctx, __arg_0, __arg_1, __arg_2,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __arg_0 = output.clone();
-                                                            let __arg_1 = {
-                                                                let __old_val =
-                                                                    outputLength.clone();
-                                                                let __new_val =
-                                                                    arithmetic::increment(
-                                                                        ctx, &__old_val, 256u16,
-                                                                        false,
-                                                                    )?;
-                                                                outputLength = __new_val;
-                                                                __old_val
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 =
+                                                                    Value::String("0".to_string());
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            let __arg_2 = {
-                                                                let __raw = (HEX_DIGITS())
-                                                                    .to_fixed_bytes_raw();
-                                                                let __i = (bitwise::shr(
-                                                                    &char.clone(),
-                                                                    &Value::uint(
-                                                                        256u16,
-                                                                        U256::from_str_radix(
-                                                                            "4", 10,
-                                                                        )
-                                                                        .unwrap_or(U256::ZERO),
-                                                                    ),
-                                                                    8u16,
-                                                                ))
-                                                                .to_u256()
-                                                                .as_limbs()[0]
-                                                                    as usize;
-                                                                if __i < 16usize {
-                                                                    Value::FixedBytes {
-                                                                        size: 1,
-                                                                        val: {
-                                                                            let mut __a = [0u8; 32];
-                                                                            __a[0] = __raw[__i];
-                                                                            __a
-                                                                        },
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 = {
+                                                                    let __raw = (HEX_DIGITS())
+                                                                        .to_fixed_bytes_raw();
+                                                                    let __i = (bitwise::shr(
+                                                                        &char.clone(),
+                                                                        &Value::uint(
+                                                                            256u16,
+                                                                            U256::from_str_radix(
+                                                                                "4", 10,
+                                                                            )
+                                                                            .unwrap_or(U256::ZERO),
+                                                                        ),
+                                                                        8u16,
+                                                                    ))
+                                                                    .to_u256()
+                                                                    .as_limbs()[0]
+                                                                        as usize;
+                                                                    if __i < 16usize {
+                                                                        Value::FixedBytes {
+                                                                            size: 1,
+                                                                            val: {
+                                                                                let mut __a =
+                                                                                    [0u8; 32];
+                                                                                __a[0] = __raw[__i];
+                                                                                __a
+                                                                            },
+                                                                        }
+                                                                    } else {
+                                                                        Value::Default
                                                                     }
-                                                                } else {
-                                                                    Value::Default
-                                                                }
+                                                                };
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            _unsafe_write_bytes_offset_46619(
-                                                                ctx, __arg_0, __arg_1, __arg_2,
-                                                            )?
-                                                        };
-                                                        {
-                                                            let __arg_0 = output.clone();
-                                                            let __arg_1 = {
-                                                                let __old_val =
-                                                                    outputLength.clone();
-                                                                let __new_val =
-                                                                    arithmetic::increment(
-                                                                        ctx, &__old_val, 256u16,
-                                                                        false,
-                                                                    )?;
-                                                                outputLength = __new_val;
-                                                                __old_val
-                                                            };
-                                                            let __arg_2 = {
-                                                                let __raw = (HEX_DIGITS())
-                                                                    .to_fixed_bytes_raw();
-                                                                let __i = (bitwise::and(
-                                                                    &char.clone(),
-                                                                    &Value::uint(
-                                                                        256u16,
-                                                                        U256::from_str_radix(
-                                                                            "0f", 16,
-                                                                        )
-                                                                        .unwrap(),
-                                                                    ),
-                                                                    8u16,
-                                                                ))
-                                                                .to_u256()
-                                                                .as_limbs()[0]
-                                                                    as usize;
-                                                                if __i < 16usize {
-                                                                    Value::FixedBytes {
-                                                                        size: 1,
-                                                                        val: {
-                                                                            let mut __a = [0u8; 32];
-                                                                            __a[0] = __raw[__i];
-                                                                            __a
-                                                                        },
+                                                            {
+                                                                let __arg_0 = output.clone();
+                                                                let __arg_1 = {
+                                                                    let __old_val =
+                                                                        outputLength.clone();
+                                                                    let __new_val =
+                                                                        arithmetic::increment(
+                                                                            ctx, &__old_val,
+                                                                            256u16, false,
+                                                                        )?;
+                                                                    outputLength = __new_val;
+                                                                    __old_val
+                                                                };
+                                                                let __arg_2 = {
+                                                                    let __raw = (HEX_DIGITS())
+                                                                        .to_fixed_bytes_raw();
+                                                                    let __i = (bitwise::and(
+                                                                        &char.clone(),
+                                                                        &Value::uint(
+                                                                            256u16,
+                                                                            U256::from_str_radix(
+                                                                                "0f", 16,
+                                                                            )
+                                                                            .unwrap(),
+                                                                        ),
+                                                                        8u16,
+                                                                    ))
+                                                                    .to_u256()
+                                                                    .as_limbs()[0]
+                                                                        as usize;
+                                                                    if __i < 16usize {
+                                                                        Value::FixedBytes {
+                                                                            size: 1,
+                                                                            val: {
+                                                                                let mut __a =
+                                                                                    [0u8; 32];
+                                                                                __a[0] = __raw[__i];
+                                                                                __a
+                                                                            },
+                                                                        }
+                                                                    } else {
+                                                                        Value::Default
                                                                     }
-                                                                } else {
-                                                                    Value::Default
-                                                                }
+                                                                };
+                                                                _unsafe_write_bytes_offset_46619(
+                                                                    ctx, __arg_0, __arg_1, __arg_2,
+                                                                )?
                                                             };
-                                                            _unsafe_write_bytes_offset_46619(
-                                                                ctx, __arg_0, __arg_1, __arg_2,
-                                                            )?
-                                                        };
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
-                        } else {
-                            {
-                                let __arg_0 = output.clone();
-                                let __arg_1 = {
-                                    let __old_val = outputLength.clone();
-                                    let __new_val =
-                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                    outputLength = __new_val;
-                                    __old_val
+                            } else {
+                                {
+                                    let __arg_0 = output.clone();
+                                    let __arg_1 = {
+                                        let __old_val = outputLength.clone();
+                                        let __new_val =
+                                            arithmetic::increment(ctx, &__old_val, 256u16, false)?;
+                                        outputLength = __new_val;
+                                        __old_val
+                                    };
+                                    let __arg_2 = cast::cast_fixed_bytes(&(char.clone()), 1u8)?;
+                                    _unsafe_write_bytes_offset_46619(
+                                        ctx, __arg_0, __arg_1, __arg_2,
+                                    )?
                                 };
-                                let __arg_2 = cast::cast_fixed_bytes(&(char.clone()), 1u8)?;
-                                _unsafe_write_bytes_offset_46619(ctx, __arg_0, __arg_1, __arg_2)?
-                            };
+                            }
                         }
                     }
                     {
@@ -2147,6 +2206,7 @@ pub mod Strings {
         mut buffer: Value,
         mut offset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut value = Value::fixed_bytes(32u8, &[]);
         {
             {
@@ -2200,6 +2260,7 @@ pub mod Strings {
         mut offset: Value,
         mut value: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);

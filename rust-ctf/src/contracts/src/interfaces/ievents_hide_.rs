@@ -10,7 +10,7 @@ impl Events {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -20,6 +20,6 @@ impl Events {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
 }

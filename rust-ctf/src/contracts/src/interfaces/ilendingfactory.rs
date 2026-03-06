@@ -268,10 +268,12 @@ impl ILendingFactory {
         Self {}
     }
     pub fn flash_loaner_64489(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "flashLoaner")));
         Ok(Value::Default)
     }
     pub fn trios_64504(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -279,6 +281,7 @@ impl ILendingFactory {
         Ok(Value::Tuple(vec![lendingManager, poolA, poolB]))
     }
     pub fn get_trio_count_64510(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getTrioCount"
@@ -286,6 +289,7 @@ impl ILendingFactory {
         Ok(Value::Default)
     }
     pub fn get_trio_64525(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -297,6 +301,7 @@ impl ILendingFactory {
         ctx: &mut ExecCtx,
         mut flashLoaner_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setFlashLoaner"
@@ -304,6 +309,7 @@ impl ILendingFactory {
         Ok(())
     }
     pub fn remove_trio_64537(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "removeTrio")));
         Ok(())
     }
@@ -316,6 +322,7 @@ impl ILendingFactory {
         mut feeInfo: Value,
         mut priceOracle: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut lendingManager = Value::Default;
         let mut poolA = Value::Default;
         let mut poolB = Value::Default;
@@ -328,14 +335,14 @@ impl ILendingFactory {
         lendingManager: &Value,
         poolA: &Value,
         poolB: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "TrioCreated",
             "",
             &[("lendingManager", lendingManager.clone())],
             &[("poolA", poolA.clone()), ("poolB", poolB.clone())],
-        );
+        )
     }
     pub fn emit_trio_removed_64589(
         &self,
@@ -344,7 +351,7 @@ impl ILendingFactory {
         lendingManager: &Value,
         poolA: &Value,
         poolB: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "TrioRemoved",
@@ -355,6 +362,6 @@ impl ILendingFactory {
                 ("poolA", poolA.clone()),
                 ("poolB", poolB.clone()),
             ],
-        );
+        )
     }
 }

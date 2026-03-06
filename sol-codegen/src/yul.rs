@@ -398,12 +398,12 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
             // Materialize/reconcile at assembly boundaries handles converting
             // between high-level Value fields and flat slot storage.
             let (a, b) = (&args[0], &args[1]);
-            quote! { yul_ops::sstore(ctx, #a, #b) }
+            quote! { yul_ops::sstore(ctx, #a, #b)? }
         }
 
         // Transient Storage (EIP-1153)
         "tload" => { let a = &args[0]; quote! { yul_ops::tload(ctx, #a) } }
-        "tstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::tstore(ctx, #a, #b) } }
+        "tstore" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::tstore(ctx, #a, #b)? } }
 
         // Hash
         "keccak256" => { let (a, b) = (&args[0], &args[1]); quote! { yul_ops::yul_keccak256(ctx, &mut __mem, #a, #b) } }
@@ -440,7 +440,7 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         "returndatasize" => quote! { yul_ops::returndatasize(ctx) },
         "returndatacopy" => {
             let (d, o, s) = (&args[0], &args[1], &args[2]);
-            quote! { yul_ops::returndatacopy(ctx, &mut __mem, #d, #o, #s) }
+            quote! { yul_ops::returndatacopy(ctx, &mut __mem, #d, #o, #s)? }
         }
 
         // Calls — pre-evaluate args to avoid double mutable borrow of __mem
@@ -474,13 +474,13 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
         "invalid" => quote! { return Err(yul_ops::invalid()) },
 
         // Log
-        "log0" => { let (o, s) = (&args[0], &args[1]); quote! { yul_ops::log0(ctx, &mut __mem, #o, #s) } }
-        "log1" => { let (o, s, t1) = (&args[0], &args[1], &args[2]); quote! { yul_ops::log1(ctx, &mut __mem, #o, #s, #t1) } }
-        "log2" => { let (o, s, t1, t2) = (&args[0], &args[1], &args[2], &args[3]); quote! { yul_ops::log2(ctx, &mut __mem, #o, #s, #t1, #t2) } }
-        "log3" => { let (o, s, t1, t2, t3) = (&args[0], &args[1], &args[2], &args[3], &args[4]); quote! { yul_ops::log3(ctx, &mut __mem, #o, #s, #t1, #t2, #t3) } }
+        "log0" => { let (o, s) = (&args[0], &args[1]); quote! { yul_ops::log0(ctx, &mut __mem, #o, #s)? } }
+        "log1" => { let (o, s, t1) = (&args[0], &args[1], &args[2]); quote! { yul_ops::log1(ctx, &mut __mem, #o, #s, #t1)? } }
+        "log2" => { let (o, s, t1, t2) = (&args[0], &args[1], &args[2], &args[3]); quote! { yul_ops::log2(ctx, &mut __mem, #o, #s, #t1, #t2)? } }
+        "log3" => { let (o, s, t1, t2, t3) = (&args[0], &args[1], &args[2], &args[3], &args[4]); quote! { yul_ops::log3(ctx, &mut __mem, #o, #s, #t1, #t2, #t3)? } }
         "log4" => {
             let (o, s, t1, t2, t3, t4) = (&args[0], &args[1], &args[2], &args[3], &args[4], &args[5]);
-            quote! { yul_ops::log4(ctx, &mut __mem, #o, #s, #t1, #t2, #t3, #t4) }
+            quote! { yul_ops::log4(ctx, &mut __mem, #o, #s, #t1, #t2, #t3, #t4)? }
         }
 
         // Code/ext
@@ -507,7 +507,7 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
 
         // Misc
         "pop" => { let a = &args[0]; quote! { yul_ops::pop(#a) } }
-        "selfdestruct" => { let a = &args[0]; quote! { yul_ops::selfdestruct(ctx, #a) } }
+        "selfdestruct" => { let a = &args[0]; quote! { yul_ops::selfdestruct(ctx, #a)? } }
 
         // User-defined Yul function
         _ => {

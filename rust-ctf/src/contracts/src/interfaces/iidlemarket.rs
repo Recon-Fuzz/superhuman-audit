@@ -6,6 +6,7 @@ impl IIdleMarket {
         Self {}
     }
     pub fn flashloan_fee_64081(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "flashloanFee"
@@ -13,6 +14,7 @@ impl IIdleMarket {
         Ok(Value::Default)
     }
     pub fn factory_64087(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "factory")));
         Ok(Value::Default)
     }
@@ -21,6 +23,7 @@ impl IIdleMarket {
         ctx: &mut ExecCtx,
         mut _fee: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setFlashloanFee"
@@ -34,6 +37,7 @@ impl IIdleMarket {
         mut receiver: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "flashloan")));
         Ok(())
     }
@@ -43,13 +47,13 @@ impl IIdleMarket {
         receiver: &Value,
         amount: &Value,
         fee: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "FlashloanExecuted",
             "",
             &[("receiver", receiver.clone())],
             &[("amount", amount.clone()), ("fee", fee.clone())],
-        );
+        )
     }
 }

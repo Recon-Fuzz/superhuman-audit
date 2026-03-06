@@ -11,6 +11,7 @@ impl IAuctionVault {
         Self {}
     }
     pub fn auction_manager_63343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "auctionManager"
@@ -18,6 +19,7 @@ impl IAuctionVault {
         Ok(Value::Default)
     }
     pub fn current_strategy_63349(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "currentStrategy"
@@ -25,6 +27,7 @@ impl IAuctionVault {
         Ok(Value::Default)
     }
     pub fn pending_strategy_63355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "pendingStrategy"
@@ -32,6 +35,7 @@ impl IAuctionVault {
         Ok(Value::Default)
     }
     pub fn strategy_timelock_63360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "strategyTimelock"
@@ -39,6 +43,7 @@ impl IAuctionVault {
         Ok(Value::Default)
     }
     pub fn timelock_duration_63365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "TIMELOCK_DURATION"
@@ -50,6 +55,7 @@ impl IAuctionVault {
         ctx: &mut ExecCtx,
         mut _auctionManager: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setAuctionManager"
@@ -61,6 +67,7 @@ impl IAuctionVault {
         ctx: &mut ExecCtx,
         mut _newStrategy: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "proposeStrategy"
@@ -68,6 +75,7 @@ impl IAuctionVault {
         Ok(())
     }
     pub fn update_strategy_63380(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "updateStrategy"
@@ -79,6 +87,7 @@ impl IAuctionVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForERC20"
@@ -91,6 +100,7 @@ impl IAuctionVault {
         mut nftContract: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForNFT"
@@ -102,6 +112,7 @@ impl IAuctionVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getTotalUnderlying"
@@ -114,6 +125,7 @@ impl IAuctionVault {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "invest")));
         Ok(())
     }
@@ -123,6 +135,7 @@ impl IAuctionVault {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "divest")));
         Ok(Value::Default)
     }
@@ -131,7 +144,7 @@ impl IAuctionVault {
         ctx: &mut ExecCtx,
         newStrategy: &Value,
         timelock: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "StrategyChangeProposed",
@@ -141,33 +154,47 @@ impl IAuctionVault {
                 ("newStrategy", newStrategy.clone()),
                 ("timelock", timelock.clone()),
             ],
-        );
+        )
     }
-    pub fn emit_strategy_changed_63432(&self, ctx: &mut ExecCtx, newStrategy: &Value) {
+    pub fn emit_strategy_changed_63432(
+        &self,
+        ctx: &mut ExecCtx,
+        newStrategy: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "StrategyChanged",
             "",
             &[],
             &[("newStrategy", newStrategy.clone())],
-        );
+        )
     }
-    pub fn emit_funds_invested_63439(&self, ctx: &mut ExecCtx, token: &Value, amount: &Value) {
+    pub fn emit_funds_invested_63439(
+        &self,
+        ctx: &mut ExecCtx,
+        token: &Value,
+        amount: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "FundsInvested",
             "",
             &[("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
-    pub fn emit_funds_divested_63446(&self, ctx: &mut ExecCtx, token: &Value, amount: &Value) {
+    pub fn emit_funds_divested_63446(
+        &self,
+        ctx: &mut ExecCtx,
+        token: &Value,
+        amount: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "FundsDivested",
             "",
             &[("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
 }

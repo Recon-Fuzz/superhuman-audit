@@ -14,6 +14,7 @@ pub mod SafeCast {
         abi::function_selector("SafeCastOverflowedUintToInt(uint256)")
     }
     pub fn to_uint248_48368(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -38,6 +39,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint240_48396(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -62,6 +64,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint232_48424(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -86,6 +89,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint224_48452(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -110,6 +114,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint216_48480(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -134,6 +139,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint208_48508(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -158,6 +164,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint200_48536(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -182,6 +189,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint192_48564(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -206,6 +214,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint184_48592(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -230,6 +239,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint176_48620(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -254,6 +264,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint168_48648(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -278,6 +289,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint160_48676(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -302,6 +314,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint152_48704(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -326,6 +339,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint144_48732(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -350,6 +364,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint136_48760(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -374,6 +389,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint128_48788(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -398,6 +414,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint120_48816(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -422,6 +439,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint112_48844(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -446,6 +464,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint104_48872(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -470,6 +489,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint96_48900(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -491,6 +511,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint88_48928(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -512,6 +533,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint80_48956(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -533,6 +555,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint72_48984(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -554,6 +577,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint64_49012(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -575,6 +599,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint56_49040(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -596,6 +621,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint48_49068(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -617,6 +643,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint40_49096(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -638,6 +665,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint32_49124(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -659,6 +687,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint24_49152(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -680,6 +709,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint16_49180(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -701,6 +731,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint8_49208(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -722,6 +753,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint256_49231(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::lt(
                 &value.clone(),
@@ -740,6 +772,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_int248_49257(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(248u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 248u16)?;
@@ -759,6 +792,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int240_49283(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(240u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 240u16)?;
@@ -778,6 +812,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int232_49309(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(232u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 232u16)?;
@@ -797,6 +832,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int224_49335(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(224u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 224u16)?;
@@ -816,6 +852,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int216_49361(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(216u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 216u16)?;
@@ -835,6 +872,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int208_49387(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(208u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 208u16)?;
@@ -854,6 +892,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int200_49413(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(200u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 200u16)?;
@@ -873,6 +912,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int192_49439(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(192u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 192u16)?;
@@ -892,6 +932,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int184_49465(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(184u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 184u16)?;
@@ -911,6 +952,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int176_49491(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(176u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 176u16)?;
@@ -930,6 +972,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int168_49517(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(168u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 168u16)?;
@@ -949,6 +992,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int160_49543(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(160u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 160u16)?;
@@ -968,6 +1012,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int152_49569(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(152u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 152u16)?;
@@ -987,6 +1032,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int144_49595(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(144u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 144u16)?;
@@ -1006,6 +1052,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int136_49621(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(136u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 136u16)?;
@@ -1025,6 +1072,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int128_49647(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(128u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 128u16)?;
@@ -1044,6 +1092,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int120_49673(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(120u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 120u16)?;
@@ -1063,6 +1112,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int112_49699(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(112u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 112u16)?;
@@ -1082,6 +1132,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int104_49725(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(104u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 104u16)?;
@@ -1101,6 +1152,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int96_49751(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(96u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 96u16)?;
@@ -1117,6 +1169,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int88_49777(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(88u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 88u16)?;
@@ -1133,6 +1186,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int80_49803(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(80u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 80u16)?;
@@ -1149,6 +1203,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int72_49829(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(72u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 72u16)?;
@@ -1165,6 +1220,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int64_49855(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(64u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 64u16)?;
@@ -1181,6 +1237,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int56_49881(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(56u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 56u16)?;
@@ -1197,6 +1254,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int48_49907(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(48u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 48u16)?;
@@ -1213,6 +1271,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int40_49933(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(40u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 40u16)?;
@@ -1229,6 +1288,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int32_49959(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(32u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 32u16)?;
@@ -1245,6 +1305,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int24_49985(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(24u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 24u16)?;
@@ -1261,6 +1322,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int16_50011(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(16u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 16u16)?;
@@ -1277,6 +1339,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int8_50037(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut downcasted = Value::int(8u16, I256::ZERO);
         {
             downcasted = cast::cast_int(&(value.clone()), 8u16)?;
@@ -1293,6 +1356,7 @@ pub mod SafeCast {
         Ok(downcasted)
     }
     pub fn to_int256_50067(ctx: &mut ExecCtx, mut value: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &value.clone(),
@@ -1317,6 +1381,7 @@ pub mod SafeCast {
         Ok(Value::Default)
     }
     pub fn to_uint_50077(ctx: &mut ExecCtx, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut u = Value::uint(256u16, U256::ZERO);
         {
             {

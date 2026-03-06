@@ -4,6 +4,7 @@ use crate::*;
 pub mod Memory {
     use super::*;
     pub fn get_free_memory_pointer_44490(ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut ptr = Value::Default;
         {
             {
@@ -23,6 +24,7 @@ pub mod Memory {
         ctx: &mut ExecCtx,
         mut ptr: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
@@ -43,6 +45,7 @@ pub mod Memory {
         mut ptr: Value,
         mut offset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(cast::cast_fixed_bytes(
                 &({
@@ -56,12 +59,14 @@ pub mod Memory {
         Ok(Value::Default)
     }
     pub fn equal_44551(ctx: &mut ExecCtx, mut ptr1: Value, mut ptr2: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(&ptr1.clone(), &ptr2.clone()));
         }
         Ok(Value::Default)
     }
     pub fn as_slice_44564(ctx: &mut ExecCtx, mut self_: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Default;
         {
             {
@@ -106,6 +111,7 @@ pub mod Memory {
         Ok(result)
     }
     pub fn length_44575(ctx: &mut ExecCtx, mut self_: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -129,6 +135,7 @@ pub mod Memory {
         mut self_: Value,
         mut offset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &offset.clone(),
@@ -173,6 +180,7 @@ pub mod Memory {
         mut offset: Value,
         mut len: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::gt(
                 &{
@@ -213,6 +221,7 @@ pub mod Memory {
         mut self_: Value,
         mut offset: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut value = Value::fixed_bytes(32u8, &[]);
         {
             let mut outOfBoundBytes: Value = {
@@ -283,6 +292,7 @@ pub mod Memory {
         Ok(value)
     }
     pub fn to_bytes_44717(ctx: &mut ExecCtx, mut self_: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Bytes(Vec::new());
         {
             let mut len: Value = {
@@ -356,6 +366,7 @@ pub mod Memory {
         })
     }
     pub fn equal_44761(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Bool(false);
         {
             let mut ptrA: Value = {
@@ -399,6 +410,7 @@ pub mod Memory {
         Ok(result)
     }
     pub fn is_reserved_44794(ctx: &mut ExecCtx, mut self_: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Bool(false);
         {
             let mut fmp: Value = { get_free_memory_pointer_44490(ctx)? };
@@ -431,6 +443,7 @@ pub mod Memory {
         mut len: Value,
         mut ptr: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Default;
         {
             {
@@ -453,6 +466,7 @@ pub mod Memory {
         Ok(result)
     }
     pub fn _pointer_44820(ctx: &mut ExecCtx, mut self_: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Default;
         {
             {

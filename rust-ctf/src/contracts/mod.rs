@@ -14,7 +14,7 @@ use sol_sym_engine::bitwise;
 use sol_sym_engine::calls;
 use sol_sym_engine::cast;
 use sol_sym_engine::comparison;
-use sol_sym_engine::context::{ArithMode, ExecCtx};
+use sol_sym_engine::context::{ArithGuard, ArithMode, ExecCtx};
 use sol_sym_engine::errors::{EngineResult, Revert};
 use sol_sym_engine::events;
 use sol_sym_engine::mapping;

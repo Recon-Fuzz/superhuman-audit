@@ -257,43 +257,46 @@ pub fn value_array_pop(arr: &mut Value) -> EngineResult<Value> {
 
 /// Full synchronize a Value::Array to EVM storage.
 /// Writes ALL elements + length. Use targeted sync functions when possible.
-pub fn sync_array_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+pub fn sync_array_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) -> EngineResult<()> {
     if let Value::Array(elems) = arr {
         let base = keccak::keccak256_u256(slot);
         for (i, elem) in elems.iter().enumerate() {
-            ctx.sstore(base + U256::from(i), elem.to_u256());
+            ctx.sstore(base + U256::from(i), elem.to_u256())?;
         }
-        ctx.sstore(slot, U256::from(elems.len()));
+        ctx.sstore(slot, U256::from(elems.len()))?;
     }
+    Ok(())
 }
 
 /// Sync after push: update the length AND write the newly pushed element to storage.
 /// Struct elements are skipped (they span multiple slots and need reconcile).
 /// Only the LAST element is written — existing elements are NOT overwritten,
 /// preserving any sstore modifications (e.g., from _sift_up swaps).
-pub fn sync_push_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+pub fn sync_push_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) -> EngineResult<()> {
     if let Value::Array(elems) = arr {
         let new_len = elems.len();
-        ctx.sstore(slot, U256::from(new_len));
+        ctx.sstore(slot, U256::from(new_len))?;
         if new_len > 0 {
             let last_elem = &elems[new_len - 1];
             // Only write primitive (single-slot) elements.
             // Struct elements span multiple slots; reconcile handles them.
             if !matches!(last_elem, Value::Struct(_)) {
                 let base = keccak::keccak256_u256(slot);
-                ctx.sstore(base + U256::from(new_len - 1), last_elem.to_u256());
+                ctx.sstore(base + U256::from(new_len - 1), last_elem.to_u256())?;
             }
         }
     }
+    Ok(())
 }
 
 /// Sync after pop: update ONLY the storage length.
 /// Element positions are NOT overwritten, preserving sstore modifications
 /// (e.g., from _swap / _sift_down that ran before the pop).
-pub fn sync_pop_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) {
+pub fn sync_pop_to_storage(ctx: &mut crate::context::ExecCtx, arr: &Value, slot: U256) -> EngineResult<()> {
     if let Value::Array(elems) = arr {
-        ctx.sstore(slot, U256::from(elems.len()));
+        ctx.sstore(slot, U256::from(elems.len()))?;
     }
+    Ok(())
 }
 
 /// Reverse sync: read array data from storage back into a Value::Array.

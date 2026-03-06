@@ -40,6 +40,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         mut _defaultStrategy: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -80,6 +81,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -116,6 +118,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -131,7 +134,11 @@ impl AuctionVault {
                     {
                         let __emit_arg_0 = _newStrategy.clone();
                         let __emit_arg_1 = self.strategy_timelock.clone();
-                        self.emit_strategy_change_proposed_63427(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_strategy_change_proposed_63427(
+                            ctx,
+                            &__emit_arg_0,
+                            &__emit_arg_1,
+                        )?;
                     }
                 }
             }
@@ -142,6 +149,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -182,7 +190,7 @@ impl AuctionVault {
                         Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
                     {
                         let __emit_arg_0 = self.current_strategy.clone();
-                        self.emit_strategy_changed_63432(ctx, &__emit_arg_0);
+                        self.emit_strategy_changed_63432(ctx, &__emit_arg_0)?;
                     }
                 }
             }
@@ -197,6 +205,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 if !(comparison::eq(
@@ -231,6 +240,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 if !(comparison::eq(
@@ -279,6 +289,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut vaultBalance: Value = {
                 let __target = (token.clone()).to_address();
@@ -355,6 +366,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 if !(comparison::eq(
@@ -460,7 +472,7 @@ impl AuctionVault {
                     {
                         let __emit_arg_0 = token.clone();
                         let __emit_arg_1 = amount.clone();
-                        self.emit_funds_invested_63439(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_funds_invested_63439(ctx, &__emit_arg_0, &__emit_arg_1)?;
                     }
                 }
             }
@@ -476,6 +488,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 if !(comparison::eq(
@@ -561,7 +574,7 @@ impl AuctionVault {
                     {
                         let __emit_arg_0 = token.clone();
                         let __emit_arg_1 = actualReceived.clone();
-                        self.emit_funds_divested_63446(ctx, &__emit_arg_0, &__emit_arg_1);
+                        self.emit_funds_divested_63446(ctx, &__emit_arg_0, &__emit_arg_1)?;
                     }
                     return Ok(actualReceived.clone());
                 }
@@ -580,6 +593,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __sel =
@@ -598,22 +612,27 @@ impl AuctionVault {
         Ok(Value::Default)
     }
     pub fn auction_manager_63343(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_auction_manager());
         Ok(Value::Default)
     }
     pub fn current_strategy_63349(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_current_strategy());
         Ok(Value::Default)
     }
     pub fn pending_strategy_63355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pending_strategy());
         Ok(Value::Default)
     }
     pub fn strategy_timelock_63360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_strategy_timelock());
         Ok(Value::Default)
     }
     pub fn timelock_duration_63365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_timelock_duration());
         Ok(Value::Default)
     }
@@ -622,6 +641,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         mut _auctionManager: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setAuctionManager"
@@ -633,6 +653,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         mut _newStrategy: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "proposeStrategy"
@@ -640,6 +661,7 @@ impl AuctionVault {
         Ok(())
     }
     pub fn __IAuctionVault_update_strategy_63380(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "updateStrategy"
@@ -651,6 +673,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForERC20"
@@ -663,6 +686,7 @@ impl AuctionVault {
         mut nftContract: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForNFT"
@@ -674,6 +698,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getTotalUnderlying"
@@ -685,6 +710,7 @@ impl AuctionVault {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "invest")));
         Ok(())
     }
@@ -694,12 +720,14 @@ impl AuctionVault {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "divest")));
     }
     pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -709,6 +737,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -727,6 +756,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -755,6 +785,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -799,13 +830,14 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -818,6 +850,7 @@ impl AuctionVault {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "onERC721Received"
@@ -827,6 +860,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -836,6 +870,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -845,6 +880,7 @@ impl AuctionVault {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -858,7 +894,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         newStrategy: &Value,
         timelock: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "StrategyChangeProposed",
@@ -868,34 +904,48 @@ impl AuctionVault {
                 ("newStrategy", newStrategy.clone()),
                 ("timelock", timelock.clone()),
             ],
-        );
+        )
     }
-    pub fn emit_strategy_changed_63432(&self, ctx: &mut ExecCtx, newStrategy: &Value) {
+    pub fn emit_strategy_changed_63432(
+        &self,
+        ctx: &mut ExecCtx,
+        newStrategy: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "StrategyChanged",
             "",
             &[],
             &[("newStrategy", newStrategy.clone())],
-        );
+        )
     }
-    pub fn emit_funds_invested_63439(&self, ctx: &mut ExecCtx, token: &Value, amount: &Value) {
+    pub fn emit_funds_invested_63439(
+        &self,
+        ctx: &mut ExecCtx,
+        token: &Value,
+        amount: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "FundsInvested",
             "",
             &[("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
-    pub fn emit_funds_divested_63446(&self, ctx: &mut ExecCtx, token: &Value, amount: &Value) {
+    pub fn emit_funds_divested_63446(
+        &self,
+        ctx: &mut ExecCtx,
+        token: &Value,
+        amount: &Value,
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "FundsDivested",
             "",
             &[("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn ERROR_OWNABLEUNAUTHORIZEDACCOUNT() -> [u8; 4] {
         abi::function_selector("OwnableUnauthorizedAccount(address)")
@@ -908,7 +958,7 @@ impl AuctionVault {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -918,7 +968,7 @@ impl AuctionVault {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_auction_manager(&self) -> Value {
         self.auction_manager.clone()

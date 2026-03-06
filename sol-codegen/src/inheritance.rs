@@ -231,9 +231,9 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
             for &child_id in &base.children {
                 if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
-                    if var.state_variable && var.constant && seen_constant_names.insert(var.name.to_uppercase()) {
+                    if var.state_variable && var.constant && seen_constant_names.insert(var.name.clone()) {
                         if let Some(init_id) = var.value {
-                            let const_name = format_ident!("{}", var.name.to_uppercase());
+                            let const_name = format_ident!("{}", &var.name);
                             ctx.in_constant = true;
                             let init_expr = crate::expressions::codegen_expr(ctx, init_id);
                             ctx.in_constant = false;
@@ -691,7 +691,9 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
 
     // Pass 1: Collect param bindings from most-derived to least-derived.
     // Use forward iteration of linearized_base_contracts (most-derived first).
+    // Track seen param names to avoid shadowing when two bases have same-named params.
     let mut all_bindings = Vec::new();
+    let mut seen_params: std::collections::HashSet<String> = std::collections::HashSet::new();
     for &base_id in &contract.linearized_base_contracts {
         if base_id == contract_id {
             continue;
@@ -719,6 +721,12 @@ pub fn generate_base_constructor_chain(ctx: &mut CodegenCtx, func: &FunctionDefi
             let arg_exprs = resolve_base_constructor_args_inline(ctx, &contract, base_id, func);
 
             for (i, param_ident) in param_names.iter().enumerate() {
+                let param_name = param_ident.to_string();
+                // Skip if we already have a binding for this name (most-derived wins)
+                if seen_params.contains(&param_name) {
+                    continue;
+                }
+                seen_params.insert(param_name);
                 let val_expr = if let Some(expr) = arg_exprs.get(i) {
                     expr.clone()
                 } else {

@@ -6,6 +6,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             return Ok({
@@ -24,6 +25,7 @@ pub mod LowLevelCall {
         mut value: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             {
@@ -89,6 +91,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result1 = Value::fixed_bytes(32u8, &[]);
         let mut result2 = Value::fixed_bytes(32u8, &[]);
@@ -109,6 +112,7 @@ pub mod LowLevelCall {
         mut value: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result1 = Value::fixed_bytes(32u8, &[]);
         let mut result2 = Value::fixed_bytes(32u8, &[]);
@@ -198,6 +202,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             {
@@ -261,6 +266,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result1 = Value::fixed_bytes(32u8, &[]);
         let mut result2 = Value::fixed_bytes(32u8, &[]);
@@ -348,6 +354,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         {
             {
@@ -411,6 +418,7 @@ pub mod LowLevelCall {
         mut target: Value,
         mut data: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut success = Value::Bool(false);
         let mut result1 = Value::fixed_bytes(32u8, &[]);
         let mut result2 = Value::fixed_bytes(32u8, &[]);
@@ -494,6 +502,7 @@ pub mod LowLevelCall {
         Ok(Value::Tuple(vec![success, result1, result2]))
     }
     pub fn return_data_size_44450(ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut size = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -507,6 +516,7 @@ pub mod LowLevelCall {
         Ok(size)
     }
     pub fn return_data_44458(ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut result = Value::Bytes(Vec::new());
         {
             {
@@ -554,7 +564,7 @@ pub mod LowLevelCall {
                             __yul_arg_0,
                             __yul_arg_1,
                             __yul_arg_2,
-                        )
+                        )?
                     };
                     {
                         let __yul_arg_0 = U256::from_str_radix("40", 16).unwrap();
@@ -581,6 +591,7 @@ pub mod LowLevelCall {
         })
     }
     pub fn bubble_revert_44464(ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);
@@ -599,7 +610,7 @@ pub mod LowLevelCall {
                             __yul_arg_0,
                             __yul_arg_1,
                             __yul_arg_2,
-                        )
+                        )?
                     };
                     {
                         let __yul_arg_0 = fmp;
@@ -616,6 +627,7 @@ pub mod LowLevelCall {
         Ok(())
     }
     pub fn bubble_revert_44471(ctx: &mut ExecCtx, mut returndata: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let mut __mem = std::mem::take(&mut ctx.mem);

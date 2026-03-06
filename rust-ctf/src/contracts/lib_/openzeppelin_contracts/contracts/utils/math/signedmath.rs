@@ -8,10 +8,10 @@ pub mod SignedMath {
         mut a: Value,
         mut b: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 return Ok(bitwise::xor(
                     &b.clone(),
                     &{
@@ -27,12 +27,12 @@ pub mod SignedMath {
                     },
                     256u16,
                 ));
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)
     }
     pub fn max_50132(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = comparison::gt(&a.clone(), &b.clone(), true);
@@ -44,6 +44,7 @@ pub mod SignedMath {
         Ok(Value::Default)
     }
     pub fn min_50151(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok({
                 let __arg_0 = comparison::lt(&a.clone(), &b.clone(), true);
@@ -55,6 +56,7 @@ pub mod SignedMath {
         Ok(Value::Default)
     }
     pub fn average_50195(ctx: &mut ExecCtx, mut a: Value, mut b: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut x: Value = {
                 let __l = bitwise::and(&a.clone(), &b.clone(), 256u16);
@@ -88,10 +90,10 @@ pub mod SignedMath {
         Ok(Value::Default)
     }
     pub fn abs_50221(ctx: &mut ExecCtx, mut n: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
-                let __saved_arith = ctx.arith_mode;
-                ctx.arith_mode = ArithMode::Unchecked;
+                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
                 let mut mask: Value = bitwise::sar(
                     &n.clone(),
                     &Value::uint(
@@ -112,7 +114,6 @@ pub mod SignedMath {
                     )),
                     256u16,
                 )?);
-                ctx.arith_mode = __saved_arith;
             }
         }
         Ok(Value::Default)

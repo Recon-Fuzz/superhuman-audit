@@ -241,6 +241,7 @@ impl LendingManager {
         mut _LTV: Value,
         mut _LT: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -278,7 +279,7 @@ impl LendingManager {
                     }
                     .to_u256()
                         + U256::from(0u64);
-                    ctx.sstore(__slot, __val.to_u256());
+                    ctx.sstore(__slot, __val.to_u256())?;
                 };
             }
         }
@@ -298,6 +299,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(Value::Bool(!(self.pools_set.clone()).is_true())).is_true() {
                 return Err(Revert::error(
@@ -362,6 +364,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut pool = Value::Default;
         let mut asset = Value::Default;
         let mut collateralField = Value::uint(256u16, U256::ZERO);
@@ -435,16 +438,17 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         let mut underlying = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_107 = {
+            let __tup_67 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_107.tuple_get(0usize);
-            let mut asset = __tup_107.tuple_get(1usize);
+            let mut pool = __tup_67.tuple_get(0usize);
+            let mut asset = __tup_67.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 shares = (pos.clone()).get_field("collateralAShares");
             } else {
@@ -546,16 +550,17 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut normalizedDebt = Value::uint(256u16, U256::ZERO);
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         let mut usdValue = Value::uint(256u16, U256::ZERO);
         {
-            let __tup_108 = {
+            let __tup_68 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_108.tuple_get(0usize);
-            let mut asset = __tup_108.tuple_get(1usize);
+            let mut pool = __tup_68.tuple_get(0usize);
+            let mut asset = __tup_68.tuple_get(1usize);
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 normalizedDebt = (pos.clone()).get_field("normalizedBorrowA");
             } else {
@@ -664,18 +669,19 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if !(self.pools_set.clone()).is_true() {
                 return Err(Revert::error(
                     Value::String("LendingManager: Pools not set".to_string()).to_string_val(),
                 ));
             };
-            let __tup_109 = {
+            let __tup_69 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_109.tuple_get(0usize);
-            let mut asset = __tup_109.tuple_get(1usize);
+            let mut pool = __tup_69.tuple_get(0usize);
+            let mut asset = __tup_69.tuple_get(1usize);
             {
                 let __target = (pool.clone()).to_address();
                 let __calldata = abi::abi_encode_with_selector(
@@ -737,7 +743,7 @@ impl LendingManager {
                     mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __elem);
                 };
             }
-            let __tup_110 = {
+            let __tup_70 = {
                 let mut __arg_0 =
                     mapping::value_mapping_get(&self.positions.clone(), &ctx.msg_sender());
                 let __arg_1 = assetType.clone();
@@ -759,7 +765,7 @@ impl LendingManager {
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut totalUSD = __tup_110.tuple_get(2usize);
+            let mut totalUSD = __tup_70.tuple_get(2usize);
             if !(comparison::ge(&totalUSD.clone(), &Self::MIN_COLLATERAL_USD(), false)).is_true() {
                 return Err(Revert::error(
                     Value::String("LendingManager: collateral below minimum".to_string())
@@ -770,7 +776,12 @@ impl LendingManager {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = asset.clone();
                 let __emit_arg_2 = shares.clone();
-                self.emit_locked_collateral_64821(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_locked_collateral_64821(
+                    ctx,
+                    &__emit_arg_0,
+                    &__emit_arg_1,
+                    &__emit_arg_2,
+                )?;
             }
         }
         Ok(())
@@ -784,13 +795,14 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_111 = {
+            let __tup_71 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_111.tuple_get(0usize);
-            let mut asset = __tup_111.tuple_get(1usize);
+            let mut pool = __tup_71.tuple_get(0usize);
+            let mut asset = __tup_71.tuple_get(1usize);
             let mut lockedShares: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -900,14 +912,14 @@ impl LendingManager {
                 };
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
             };
-            let __tup_112 = {
+            let __tup_72 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &ctx.msg_sender());
                 let __arg_1 = opposingType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &ctx.msg_sender(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_112.tuple_get(2usize);
+            let mut debtUSD = __tup_72.tuple_get(2usize);
             if !(comparison::ge(
                 &{
                     let __l = {
@@ -1009,7 +1021,7 @@ impl LendingManager {
                     &__emit_arg_0,
                     &__emit_arg_1,
                     &__emit_arg_2,
-                );
+                )?;
             }
         }
         Ok(())
@@ -1023,25 +1035,26 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_113 = {
+            let __tup_73 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut borrowPool = __tup_113.tuple_get(0usize);
-            let mut borrowAsset = __tup_113.tuple_get(1usize);
+            let mut borrowPool = __tup_73.tuple_get(0usize);
+            let mut borrowAsset = __tup_73.tuple_get(1usize);
             let mut collateralType: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     Value::Enum(AssetType::B)
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_114 = {
+            let __tup_74 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_114.tuple_get(0usize);
-            let mut collateralAsset = __tup_114.tuple_get(1usize);
+            let mut collateralPool = __tup_74.tuple_get(0usize);
+            let mut collateralAsset = __tup_74.tuple_get(1usize);
             let mut collateralShares: Value = if (comparison::eq(
                 &collateralType.clone(),
                 &Value::Enum(AssetType::A),
@@ -1447,7 +1460,7 @@ impl LendingManager {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = borrowAsset.clone();
                 let __emit_arg_2 = amount.clone();
-                self.emit_borrowed_64839(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_borrowed_64839(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -1461,13 +1474,14 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            let __tup_115 = {
+            let __tup_75 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut pool = __tup_115.tuple_get(0usize);
-            let mut asset = __tup_115.tuple_get(1usize);
+            let mut pool = __tup_75.tuple_get(0usize);
+            let mut asset = __tup_75.tuple_get(1usize);
             let mut normalizedDebt: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                     (mapping::value_mapping_get(&self.positions, &ctx.msg_sender()))
@@ -1680,7 +1694,7 @@ impl LendingManager {
                 let __emit_arg_0 = ctx.msg_sender();
                 let __emit_arg_1 = asset.clone();
                 let __emit_arg_2 = amount.clone();
-                self.emit_repaid_64848(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2);
+                self.emit_repaid_64848(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -1694,6 +1708,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut normalizedDebt: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
@@ -1717,22 +1732,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_116 = {
+            let __tup_76 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_116.tuple_get(2usize);
-            let __tup_117 = {
+            let mut debtUSD = __tup_76.tuple_get(2usize);
+            let __tup_77 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_117.tuple_get(2usize);
+            let mut collateralUSD = __tup_77.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &{
@@ -1761,6 +1776,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut normalizedDebt: Value =
                 if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
@@ -1784,22 +1800,22 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_118 = {
+            let __tup_78 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = assetType.clone();
                 let __call_result = self._get_debt_info_59425(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut debtUSD = __tup_118.tuple_get(2usize);
-            let __tup_119 = {
+            let mut debtUSD = __tup_78.tuple_get(2usize);
+            let __tup_79 = {
                 let mut __arg_0 = mapping::value_mapping_get(&self.positions, &target.clone());
                 let __arg_1 = collateralType.clone();
                 let __call_result = self._get_collateral_59341(ctx, &mut __arg_0, __arg_1)?;
                 mapping::value_mapping_set(&mut self.positions, &target.clone(), __arg_0);
                 __call_result
             };
-            let mut collateralUSD = __tup_119.tuple_get(2usize);
+            let mut collateralUSD = __tup_79.tuple_get(2usize);
             return Ok(comparison::gt(
                 &debtUSD.clone(),
                 &collateralUSD.clone(),
@@ -1817,6 +1833,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         {
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
@@ -1900,6 +1917,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares_ = Value::uint(256u16, U256::ZERO);
         {
             if !({
@@ -1914,12 +1932,12 @@ impl LendingManager {
                         .to_string_val(),
                 ));
             };
-            let __tup_120 = {
+            let __tup_80 = {
                 let __arg_0 = assetType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut debtPool = __tup_120.tuple_get(0usize);
-            let mut debtAsset = __tup_120.tuple_get(1usize);
+            let mut debtPool = __tup_80.tuple_get(0usize);
+            let mut debtAsset = __tup_80.tuple_get(1usize);
             let mut actualDebt: Value = {
                 let __arg_0 = assetType.clone();
                 let __arg_1 = target.clone();
@@ -2045,12 +2063,12 @@ impl LendingManager {
                 } else {
                     Value::Enum(AssetType::A)
                 };
-            let __tup_121 = {
+            let __tup_81 = {
                 let __arg_0 = collateralType.clone();
                 self._get_pool_and_asset_59264(ctx, __arg_0)?
             };
-            let mut collateralPool = __tup_121.tuple_get(0usize);
-            let mut collateralAsset = __tup_121.tuple_get(1usize);
+            let mut collateralPool = __tup_81.tuple_get(0usize);
+            let mut collateralAsset = __tup_81.tuple_get(1usize);
             if (comparison::eq(&collateralType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 collateralShares_ = (mapping::value_mapping_get(&self.positions, &target.clone()))
                     .get_field("collateralAShares");
@@ -2125,7 +2143,7 @@ impl LendingManager {
                     &__emit_arg_3,
                     &__emit_arg_4,
                     &__emit_arg_5,
-                );
+                )?;
             }
         }
         Ok(collateralShares_)
@@ -2138,6 +2156,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut users = Value::Array(Vec::new());
         let mut collateralShares = Value::Array(Vec::new());
         let mut debtAmounts = Value::Array(Vec::new());
@@ -2162,29 +2181,34 @@ impl LendingManager {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &total.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        if ({
-                            let __arg_0 = assetType.clone();
-                            let __arg_1 =
-                                array::value_array_get(&debtors.clone(), &i.clone(), &mut ctx.mem)?;
-                            self.can_liquidate_60147(ctx, __arg_0, __arg_1)?
-                        })
-                        .is_true()
+                    '__for_body_0: {
                         {
+                            if ({
+                                let __arg_0 = assetType.clone();
+                                let __arg_1 = array::value_array_get(
+                                    &debtors.clone(),
+                                    &i.clone(),
+                                    &mut ctx.mem,
+                                )?;
+                                self.can_liquidate_60147(ctx, __arg_0, __arg_1)?
+                            })
+                            .is_true()
                             {
-                                let __old_val = count.clone();
-                                let __new_val =
-                                    arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                count = __new_val;
-                                __old_val
-                            };
+                                {
+                                    let __old_val = count.clone();
+                                    let __new_val =
+                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
+                                    count = __new_val;
+                                    __old_val
+                                };
+                            }
                         }
                     }
                     {
@@ -2211,91 +2235,98 @@ impl LendingManager {
             {
                 let mut i: Value =
                     Value::uint(256u16, U256::from_str_radix("0", 10).unwrap_or(U256::ZERO));
-                loop {
+                '__for_loop_0: loop {
                     if !({
                         let __c = comparison::lt(&i.clone(), &total.clone(), false);
                         __c.is_true()
                     }) {
                         break;
                     }
-                    {
-                        let mut usr: Value =
-                            array::value_array_get(&debtors.clone(), &i.clone(), &mut ctx.mem)?;
-                        if ({
-                            let __arg_0 = assetType.clone();
-                            let __arg_1 = usr.clone();
-                            self.can_liquidate_60147(ctx, __arg_0, __arg_1)?
-                        })
-                        .is_true()
+                    '__for_body_0: {
                         {
+                            let mut usr: Value =
+                                array::value_array_get(&debtors.clone(), &i.clone(), &mut ctx.mem)?;
+                            if ({
+                                let __arg_0 = assetType.clone();
+                                let __arg_1 = usr.clone();
+                                self.can_liquidate_60147(ctx, __arg_0, __arg_1)?
+                            })
+                            .is_true()
                             {
-                                let __val = usr.clone();
-                                array::value_array_set(
-                                    &mut users,
-                                    &idx.clone(),
-                                    __val.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                            };
-                            let mut collateralType: Value =
-                                if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A)))
-                                    .is_true()
+                                {
+                                    let __val = usr.clone();
+                                    array::value_array_set(
+                                        &mut users,
+                                        &idx.clone(),
+                                        __val.clone(),
+                                        &mut ctx.mem,
+                                    )?;
+                                };
+                                let mut collateralType: Value = if (comparison::eq(
+                                    &assetType.clone(),
+                                    &Value::Enum(AssetType::A),
+                                ))
+                                .is_true()
                                 {
                                     Value::Enum(AssetType::B)
                                 } else {
                                     Value::Enum(AssetType::A)
                                 };
-                            if (comparison::eq(&collateralType.clone(), &Value::Enum(AssetType::A)))
+                                if (comparison::eq(
+                                    &collateralType.clone(),
+                                    &Value::Enum(AssetType::A),
+                                ))
                                 .is_true()
-                            {
                                 {
-                                    let __val = (mapping::value_mapping_get(
-                                        &self.positions.clone(),
-                                        &usr.clone(),
-                                    ))
-                                    .get_field("collateralAShares");
+                                    {
+                                        let __val = (mapping::value_mapping_get(
+                                            &self.positions.clone(),
+                                            &usr.clone(),
+                                        ))
+                                        .get_field("collateralAShares");
+                                        array::value_array_set(
+                                            &mut collateralShares,
+                                            &idx.clone(),
+                                            __val.clone(),
+                                            &mut ctx.mem,
+                                        )?;
+                                    };
+                                } else {
+                                    {
+                                        let __val = (mapping::value_mapping_get(
+                                            &self.positions.clone(),
+                                            &usr.clone(),
+                                        ))
+                                        .get_field("collateralBShares");
+                                        array::value_array_set(
+                                            &mut collateralShares,
+                                            &idx.clone(),
+                                            __val.clone(),
+                                            &mut ctx.mem,
+                                        )?;
+                                    };
+                                }
+                                {
+                                    let __val = {
+                                        let __arg_0 = assetType.clone();
+                                        let __arg_1 = usr.clone();
+                                        self.get_debt_60271(ctx, __arg_0, __arg_1)?
+                                    };
                                     array::value_array_set(
-                                        &mut collateralShares,
+                                        &mut debtAmounts,
                                         &idx.clone(),
                                         __val.clone(),
                                         &mut ctx.mem,
                                     )?;
                                 };
-                            } else {
                                 {
-                                    let __val = (mapping::value_mapping_get(
-                                        &self.positions.clone(),
-                                        &usr.clone(),
-                                    ))
-                                    .get_field("collateralBShares");
-                                    array::value_array_set(
-                                        &mut collateralShares,
-                                        &idx.clone(),
-                                        __val.clone(),
-                                        &mut ctx.mem,
-                                    )?;
+                                    let __old_val = idx.clone();
+                                    let __new_val =
+                                        arithmetic::increment(ctx, &__old_val, 256u16, false)?;
+                                    idx = __new_val;
+                                    __old_val
                                 };
                             }
-                            {
-                                let __val = {
-                                    let __arg_0 = assetType.clone();
-                                    let __arg_1 = usr.clone();
-                                    self.get_debt_60271(ctx, __arg_0, __arg_1)?
-                                };
-                                array::value_array_set(
-                                    &mut debtAmounts,
-                                    &idx.clone(),
-                                    __val.clone(),
-                                    &mut ctx.mem,
-                                )?;
-                            };
-                            {
-                                let __old_val = idx.clone();
-                                let __new_val =
-                                    arithmetic::increment(ctx, &__old_val, 256u16, false)?;
-                                idx = __new_val;
-                                __old_val
-                            };
                         }
                     }
                     {
@@ -2317,6 +2348,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 if (Value::Bool(
@@ -2335,7 +2367,7 @@ impl LendingManager {
                     };
                     {
                         let _ = array::value_array_push(&mut self.debtors_a, user.clone());
-                        array::sync_push_to_storage(ctx, &self.debtors_a.clone(), U256::from(10));
+                        array::sync_push_to_storage(ctx, &self.debtors_a.clone(), U256::from(10))?;
                         Value::Default
                     };
                 }
@@ -2356,7 +2388,7 @@ impl LendingManager {
                     };
                     {
                         let _ = array::value_array_push(&mut self.debtors_b, user.clone());
-                        array::sync_push_to_storage(ctx, &self.debtors_b.clone(), U256::from(11));
+                        array::sync_push_to_storage(ctx, &self.debtors_b.clone(), U256::from(11))?;
                         Value::Default
                     };
                 }
@@ -2373,6 +2405,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::eq(&assetType.clone(), &Value::Enum(AssetType::A))).is_true() {
                 if (mapping::value_mapping_get(&self.is_debtor_a.clone(), &user.clone())).is_true()
@@ -2399,56 +2432,58 @@ impl LendingManager {
                             256u16,
                             U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                         );
-                        loop {
+                        '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(&i.clone(), &len.clone(), false);
                                 __c.is_true()
                             }) {
                                 break;
                             }
-                            {
-                                if (comparison::eq(
-                                    &array::value_array_get(
-                                        &self.debtors_a.clone(),
-                                        &i.clone(),
-                                        &mut ctx.mem,
-                                    )?,
-                                    &user.clone(),
-                                ))
-                                .is_true()
+                            '__for_body_0: {
                                 {
-                                    {
-                                        let __val = array::value_array_get(
+                                    if (comparison::eq(
+                                        &array::value_array_get(
                                             &self.debtors_a.clone(),
-                                            &{
-                                                let __l = len.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("1", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
-                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                            },
-                                            &mut ctx.mem,
-                                        )?;
-                                        array::value_array_set(
-                                            &mut self.debtors_a,
                                             &i.clone(),
-                                            __val.clone(),
                                             &mut ctx.mem,
-                                        )?;
-                                    };
+                                        )?,
+                                        &user.clone(),
+                                    ))
+                                    .is_true()
                                     {
-                                        let __pop_result =
-                                            array::value_array_pop(&mut self.debtors_a)?;
-                                        array::sync_pop_to_storage(
-                                            ctx,
-                                            &self.debtors_a.clone(),
-                                            U256::from(10),
-                                        );
-                                        __pop_result
-                                    };
-                                    break;
+                                        {
+                                            let __val = array::value_array_get(
+                                                &self.debtors_a.clone(),
+                                                &{
+                                                    let __l = len.clone();
+                                                    let __r = Value::uint(
+                                                        256u16,
+                                                        U256::from_str_radix("1", 10)
+                                                            .unwrap_or(U256::ZERO),
+                                                    );
+                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                },
+                                                &mut ctx.mem,
+                                            )?;
+                                            array::value_array_set(
+                                                &mut self.debtors_a,
+                                                &i.clone(),
+                                                __val.clone(),
+                                                &mut ctx.mem,
+                                            )?;
+                                        };
+                                        {
+                                            let __pop_result =
+                                                array::value_array_pop(&mut self.debtors_a)?;
+                                            array::sync_pop_to_storage(
+                                                ctx,
+                                                &self.debtors_a.clone(),
+                                                U256::from(10),
+                                            )?;
+                                            __pop_result
+                                        };
+                                        break '__for_loop_0;
+                                    }
                                 }
                             }
                             {
@@ -2485,56 +2520,58 @@ impl LendingManager {
                             256u16,
                             U256::from_str_radix("0", 10).unwrap_or(U256::ZERO),
                         );
-                        loop {
+                        '__for_loop_0: loop {
                             if !({
                                 let __c = comparison::lt(&i.clone(), &len.clone(), false);
                                 __c.is_true()
                             }) {
                                 break;
                             }
-                            {
-                                if (comparison::eq(
-                                    &array::value_array_get(
-                                        &self.debtors_b.clone(),
-                                        &i.clone(),
-                                        &mut ctx.mem,
-                                    )?,
-                                    &user.clone(),
-                                ))
-                                .is_true()
+                            '__for_body_0: {
                                 {
-                                    {
-                                        let __val = array::value_array_get(
+                                    if (comparison::eq(
+                                        &array::value_array_get(
                                             &self.debtors_b.clone(),
-                                            &{
-                                                let __l = len.clone();
-                                                let __r = Value::uint(
-                                                    256u16,
-                                                    U256::from_str_radix("1", 10)
-                                                        .unwrap_or(U256::ZERO),
-                                                );
-                                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                                            },
-                                            &mut ctx.mem,
-                                        )?;
-                                        array::value_array_set(
-                                            &mut self.debtors_b,
                                             &i.clone(),
-                                            __val.clone(),
                                             &mut ctx.mem,
-                                        )?;
-                                    };
+                                        )?,
+                                        &user.clone(),
+                                    ))
+                                    .is_true()
                                     {
-                                        let __pop_result =
-                                            array::value_array_pop(&mut self.debtors_b)?;
-                                        array::sync_pop_to_storage(
-                                            ctx,
-                                            &self.debtors_b.clone(),
-                                            U256::from(11),
-                                        );
-                                        __pop_result
-                                    };
-                                    break;
+                                        {
+                                            let __val = array::value_array_get(
+                                                &self.debtors_b.clone(),
+                                                &{
+                                                    let __l = len.clone();
+                                                    let __r = Value::uint(
+                                                        256u16,
+                                                        U256::from_str_radix("1", 10)
+                                                            .unwrap_or(U256::ZERO),
+                                                    );
+                                                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                                                },
+                                                &mut ctx.mem,
+                                            )?;
+                                            array::value_array_set(
+                                                &mut self.debtors_b,
+                                                &i.clone(),
+                                                __val.clone(),
+                                                &mut ctx.mem,
+                                            )?;
+                                        };
+                                        {
+                                            let __pop_result =
+                                                array::value_array_pop(&mut self.debtors_b)?;
+                                            array::sync_pop_to_storage(
+                                                ctx,
+                                                &self.debtors_b.clone(),
+                                                U256::from(11),
+                                            )?;
+                                            __pop_result
+                                        };
+                                        break '__for_loop_0;
+                                    }
                                 }
                             }
                             {
@@ -2551,50 +2588,62 @@ impl LendingManager {
         Ok(())
     }
     pub fn pool_a_64631(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pool_a());
         Ok(Value::Default)
     }
     pub fn pool_b_64637(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pool_b());
         Ok(Value::Default)
     }
     pub fn asset_a_64643(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_asset_a());
         Ok(Value::Default)
     }
     pub fn asset_b_64649(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_asset_b());
         Ok(Value::Default)
     }
     pub fn ltv_64654(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_ltv());
         Ok(Value::Default)
     }
     pub fn lt_64659(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_lt());
         Ok(Value::Default)
     }
     pub fn price_oracle_64665(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_price_oracle());
         Ok(Value::Default)
     }
     pub fn pools_set_64670(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_pools_set());
         Ok(Value::Default)
     }
     pub fn min_collateral_usd_64675(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_min_collateral_usd());
         Ok(Value::Default)
     }
     pub fn debtors_a_64682(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_debtors_a(index));
         Ok(Value::Default)
     }
     pub fn debtors_b_64689(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_debtors_b(index));
         Ok(Value::Default)
     }
     pub fn positions_64702(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralAShares = Value::uint(256u16, U256::ZERO);
         let mut normalizedBorrowB = Value::uint(256u16, U256::ZERO);
         let mut collateralBShares = Value::uint(256u16, U256::ZERO);
@@ -2608,10 +2657,12 @@ impl LendingManager {
         ]))
     }
     pub fn is_debtor_a_64709(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_is_debtor_a(user));
         Ok(Value::Default)
     }
     pub fn is_debtor_b_64716(&mut self, ctx: &mut ExecCtx, mut user: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Ok(self.__get_is_debtor_b(user));
         Ok(Value::Default)
     }
@@ -2621,6 +2672,7 @@ impl LendingManager {
         mut assetType: Value,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut actualDebt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getDebt")));
         Ok(actualDebt)
@@ -2631,6 +2683,7 @@ impl LendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "canLiquidate"
@@ -2642,6 +2695,7 @@ impl LendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "isBadDebt")));
     }
     pub fn __ILendingManager_get_liquidatable_64761(
@@ -2649,6 +2703,7 @@ impl LendingManager {
         ctx: &mut ExecCtx,
         mut assetType: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut users = Value::Array(Vec::new());
         let mut collateralShares = Value::Array(Vec::new());
         let mut debtAmounts = Value::Array(Vec::new());
@@ -2664,6 +2719,7 @@ impl LendingManager {
         mut poolA_: Value,
         mut poolB_: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "setPools")));
         Ok(())
     }
@@ -2673,6 +2729,7 @@ impl LendingManager {
         mut assetType: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "lockCollateral"
@@ -2685,6 +2742,7 @@ impl LendingManager {
         mut assetType: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "unlockCollateral"
@@ -2697,6 +2755,7 @@ impl LendingManager {
         mut assetType: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "borrow")));
         Ok(())
     }
@@ -2706,6 +2765,7 @@ impl LendingManager {
         mut assetType: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "repay")));
         Ok(())
     }
@@ -2715,6 +2775,7 @@ impl LendingManager {
         mut assetType: Value,
         mut target: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "liquidate")));
         Ok(collateralShares)
@@ -2723,6 +2784,7 @@ impl LendingManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
                 return Err(abi::encode_custom_error(
@@ -2737,6 +2799,7 @@ impl LendingManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 self.__ReentrancyGuard__non_reentrant_before_view_44935(ctx)?
@@ -2749,7 +2812,7 @@ impl LendingManager {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2758,6 +2821,7 @@ impl LendingManager {
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 let __val = ReentrancyGuard::NOT_ENTERED();
@@ -2767,7 +2831,7 @@ impl LendingManager {
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256());
+                ctx.sstore(__slot, __val.to_u256())?;
             };
         }
         Ok(())
@@ -2776,6 +2840,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(comparison::eq(
                 &{
@@ -2799,6 +2864,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
         }
@@ -2808,6 +2874,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(self.__Ownable__owner.clone());
         }
@@ -2817,6 +2884,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
                 self._msg_sender_44295(ctx)?
@@ -2835,6 +2903,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2863,6 +2932,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             {
                 {
@@ -2907,13 +2977,14 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             let mut oldOwner: Value = self.__Ownable__owner.clone();
             self.__Ownable__owner = newOwner.clone();
             {
                 let __emit_arg_0 = oldOwner.clone();
                 let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1);
+                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
             }
         }
         Ok(())
@@ -2922,6 +2993,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(ctx.msg_sender());
         }
@@ -2931,6 +3003,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::Bytes(ctx.msg.data.clone()));
         }
@@ -2940,6 +3013,7 @@ impl LendingManager {
         if ctx.msg_value().to_u256() > U256::ZERO {
             return Err(Revert::error("non-payable function received ether"));
         }
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             return Ok(Value::uint(
                 256u16,
@@ -2954,14 +3028,14 @@ impl LendingManager {
         user: &Value,
         asset: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "LockedCollateral",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("shares", shares.clone())],
-        );
+        )
     }
     pub fn emit_unlocked_collateral_64830(
         &self,
@@ -2969,14 +3043,14 @@ impl LendingManager {
         user: &Value,
         asset: &Value,
         shares: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "UnlockedCollateral",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("shares", shares.clone())],
-        );
+        )
     }
     pub fn emit_borrowed_64839(
         &self,
@@ -2984,14 +3058,14 @@ impl LendingManager {
         user: &Value,
         asset: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Borrowed",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_repaid_64848(
         &self,
@@ -2999,14 +3073,14 @@ impl LendingManager {
         user: &Value,
         asset: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Repaid",
             "",
             &[("user", user.clone()), ("asset", asset.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_liquidation_64864(
         &self,
@@ -3017,7 +3091,7 @@ impl LendingManager {
         debtRepaid: &Value,
         collateralAsset: &Value,
         collateralSeized: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Liquidation",
@@ -3032,7 +3106,7 @@ impl LendingManager {
                 ("collateralAsset", collateralAsset.clone()),
                 ("collateralSeized", collateralSeized.clone()),
             ],
-        );
+        )
     }
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
         abi::function_selector("ReentrancyGuardReentrantCall()")
@@ -3048,7 +3122,7 @@ impl LendingManager {
         ctx: &mut ExecCtx,
         previousOwner: &Value,
         newOwner: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "OwnershipTransferred",
@@ -3058,7 +3132,7 @@ impl LendingManager {
                 ("newOwner", newOwner.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn __get_pool_a(&self) -> Value {
         self.pool_a.clone()

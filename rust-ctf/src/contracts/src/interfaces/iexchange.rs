@@ -7,14 +7,17 @@ impl IExchange {
         Self {}
     }
     pub fn usdc_63703(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "usdc")));
         Ok(Value::Default)
     }
     pub fn rate_63708(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "RATE")));
         Ok(Value::Default)
     }
     pub fn swap_et_hfor_usdc_63711(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "swapETHforUSDC"
@@ -26,6 +29,7 @@ impl IExchange {
         ctx: &mut ExecCtx,
         mut usdcAmount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "swapUSDCforETH"
@@ -33,6 +37,7 @@ impl IExchange {
         Ok(())
     }
     pub fn __receive(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "")));
         Ok(())
     }

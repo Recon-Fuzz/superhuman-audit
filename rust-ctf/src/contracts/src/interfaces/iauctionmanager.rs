@@ -133,6 +133,7 @@ impl IAuctionManager {
         Self {}
     }
     pub fn vault_63034(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "vault")));
         Ok(Value::Default)
     }
@@ -141,6 +142,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "auctionTokens"
@@ -153,6 +155,7 @@ impl IAuctionManager {
         mut account: Value,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "lockedTokens"
@@ -164,6 +167,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isTokenApproved"
@@ -171,6 +175,7 @@ impl IAuctionManager {
         Ok(Value::Default)
     }
     pub fn auction_count_63066(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "auctionCount"
@@ -182,6 +187,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut seller = Value::Address(alloy_primitives::Address::ZERO);
         let mut nftContract = Value::Default;
         let mut tokenId = Value::uint(256u16, U256::ZERO);
@@ -215,6 +221,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getCurrentPrice"
@@ -228,6 +235,7 @@ impl IAuctionManager {
         mut name: Value,
         mut symbol: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "registerAuctionToken"
@@ -239,6 +247,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "approveToken"
@@ -251,6 +260,7 @@ impl IAuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "rescueTokens"
@@ -263,6 +273,7 @@ impl IAuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "investInStrategy"
@@ -275,6 +286,7 @@ impl IAuctionManager {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "divestFromStrategy"
@@ -287,6 +299,7 @@ impl IAuctionManager {
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "depositERC20"
@@ -299,6 +312,7 @@ impl IAuctionManager {
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawERC20"
@@ -315,6 +329,7 @@ impl IAuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut auctionId = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -328,6 +343,7 @@ impl IAuctionManager {
         mut auctionId: Value,
         mut bidAmount: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "bid")));
         Ok(())
     }
@@ -336,6 +352,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "settleAuction"
@@ -352,6 +369,7 @@ impl IAuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "createDutchAuction"
@@ -359,6 +377,7 @@ impl IAuctionManager {
         Ok(())
     }
     pub fn buy_63213(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "buy")));
         Ok(())
     }
@@ -367,6 +386,7 @@ impl IAuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "cancelDutchAuction"
@@ -379,14 +399,14 @@ impl IAuctionManager {
         user: &Value,
         token: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "DepositERC20",
             "",
             &[("user", user.clone()), ("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_withdraw_erc20_63236(
         &self,
@@ -394,14 +414,14 @@ impl IAuctionManager {
         user: &Value,
         token: &Value,
         amount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "WithdrawERC20",
             "",
             &[("user", user.clone()), ("token", token.clone())],
             &[("amount", amount.clone())],
-        );
+        )
     }
     pub fn emit_auction_created_63260(
         &self,
@@ -416,7 +436,7 @@ impl IAuctionManager {
         startTime: &Value,
         endTime: &Value,
         isDutch: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "AuctionCreated",
@@ -433,7 +453,7 @@ impl IAuctionManager {
                 ("endTime", endTime.clone()),
                 ("isDutch", isDutch.clone()),
             ],
-        );
+        )
     }
     pub fn emit_new_bid_63268(
         &self,
@@ -441,7 +461,7 @@ impl IAuctionManager {
         auctionId: &Value,
         bidder: &Value,
         bidAmount: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "NewBid",
@@ -451,7 +471,7 @@ impl IAuctionManager {
                 ("auctionId", auctionId.clone()),
                 ("bidAmount", bidAmount.clone()),
             ],
-        );
+        )
     }
     pub fn emit_auction_settled_63276(
         &self,
@@ -459,7 +479,7 @@ impl IAuctionManager {
         auctionId: &Value,
         highestBidder: &Value,
         highestBid: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "AuctionSettled",
@@ -470,6 +490,6 @@ impl IAuctionManager {
                 ("highestBidder", highestBidder.clone()),
                 ("highestBid", highestBid.clone()),
             ],
-        );
+        )
     }
 }

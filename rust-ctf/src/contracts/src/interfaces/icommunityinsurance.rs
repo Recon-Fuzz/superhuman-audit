@@ -49,10 +49,12 @@ impl ICommunityInsurance {
         Self {}
     }
     pub fn factory_63466(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "factory")));
         Ok(Value::Default)
     }
     pub fn reward_distributor_63472(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "rewardDistributor"
@@ -60,6 +62,7 @@ impl ICommunityInsurance {
         Ok(Value::Default)
     }
     pub fn withdraw_delay_63477(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawDelay"
@@ -67,6 +70,7 @@ impl ICommunityInsurance {
         Ok(Value::Default)
     }
     pub fn minimal_withdraw_63482(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "minimalWithdraw"
@@ -78,6 +82,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "supportedAssets"
@@ -89,6 +94,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "isSupported")));
         Ok(Value::Default)
     }
@@ -97,6 +103,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut shares = Value::uint(256u16, U256::ZERO);
         let mut timestamp = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -106,6 +113,7 @@ impl ICommunityInsurance {
         Ok(Value::Tuple(vec![shares, timestamp]))
     }
     pub fn total_locked_shares_63512(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "totalLockedShares"
@@ -117,6 +125,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "internalBalance"
@@ -124,6 +133,7 @@ impl ICommunityInsurance {
         Ok(Value::Default)
     }
     pub fn total_assets_63526(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
         Ok(Value::Default)
     }
@@ -132,6 +142,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut user: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "freeBalanceOf"
@@ -139,10 +150,12 @@ impl ICommunityInsurance {
         Ok(Value::Default)
     }
     pub fn free_supply_63538(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "freeSupply")));
         Ok(Value::Default)
     }
     pub fn deposit_63544(&mut self, ctx: &mut ExecCtx, mut amounts: Value) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(())
     }
@@ -151,6 +164,7 @@ impl ICommunityInsurance {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "requestWithdraw"
@@ -158,6 +172,7 @@ impl ICommunityInsurance {
         Ok(())
     }
     pub fn complete_withdraw_63552(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "completeWithdraw"
@@ -171,6 +186,7 @@ impl ICommunityInsurance {
         mut user: Value,
         mut assetType: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut collateralShares = Value::uint(256u16, U256::ZERO);
         let mut receivedAmount = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(

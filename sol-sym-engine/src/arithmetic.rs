@@ -23,21 +23,6 @@ fn int_min(bits: u16) -> I256 {
     }
 }
 
-fn int_max(bits: u16) -> I256 {
-    if bits >= 256 {
-        I256::MAX
-    } else {
-        // 2^(bits-1) - 1
-        let raw = (U256::from(1) << (bits - 1)) - U256::from(1);
-        I256::from_raw(raw)
-    }
-}
-
-/// Check if an I256 value fits in the given signed bit width.
-fn int_in_range(val: I256, bits: u16) -> bool {
-    val >= int_min(bits) && val <= int_max(bits)
-}
-
 /// Check if a U256 value fits in the given unsigned bit width.
 fn uint_in_range(val: U256, bits: u16) -> bool {
     val <= uint_max(bits)
@@ -50,20 +35,10 @@ pub fn add(ctx: &ExecCtx, a: &Value, b: &Value, bits: u16, signed: bool) -> Engi
     if signed {
         let av = a.to_i256();
         let bv = b.to_i256();
-        // Wrapping add on raw bits
+        // Wrapping add on raw bits, then mask to target bit width
         let raw = av.into_raw().wrapping_add(bv.into_raw());
         let result = mask_int(I256::from_raw(raw), bits);
-        if ctx.arith_mode == ArithMode::Checked && !int_in_range(result, bits) {
-            // Re-check: does the true mathematical result overflow?
-            // For signed: if signs same but result sign differs
-            let a_neg = av.is_negative();
-            let b_neg = bv.is_negative();
-            let r_neg = result.is_negative();
-            if (!a_neg && !b_neg && r_neg) || (a_neg && b_neg && !r_neg) {
-                return Err(Revert::overflow());
-            }
-        }
-        // Actually, simpler: just check if the wrapped result, when sign-extended, overflowed
+        // Overflow: same-sign operands but result has different sign
         if ctx.arith_mode == ArithMode::Checked {
             let a_neg = av.is_negative();
             let b_neg = bv.is_negative();
@@ -78,11 +53,7 @@ pub fn add(ctx: &ExecCtx, a: &Value, b: &Value, bits: u16, signed: bool) -> Engi
         let bv = b.to_u256();
         let result = av.wrapping_add(bv);
         let masked = mask_uint(result, bits);
-        if ctx.arith_mode == ArithMode::Checked && masked != result {
-            // Overflow if unmasked result > max
-            return Err(Revert::overflow());
-        }
-        // Also check: if a + b < a (carry)
+        // Overflow: a + b > max for the target bit width
         if ctx.arith_mode == ArithMode::Checked {
             let max = uint_max(bits);
             if av > max.wrapping_sub(bv) {
@@ -127,45 +98,31 @@ pub fn mul(ctx: &ExecCtx, a: &Value, b: &Value, bits: u16, signed: bool) -> Engi
     if signed {
         let av = a.to_i256();
         let bv = b.to_i256();
-        // Check overflow before wrapping: int_min * -1, or result / a != b
-        if ctx.arith_mode == ArithMode::Checked {
-            if !bv.is_zero() {
-                if av == int_min(bits) && bv == I256::MINUS_ONE {
-                    return Err(Revert::overflow());
-                }
-                if bv == int_min(bits) && av == I256::MINUS_ONE {
-                    return Err(Revert::overflow());
-                }
-                // General check: compute and verify range
-                let raw = av.into_raw().wrapping_mul(bv.into_raw());
-                let result = mask_int(I256::from_raw(raw), bits);
-                // Verify: result / b == a (if b != 0)
-                // This is the standard Solidity overflow check
-                let check_raw = result.into_raw().wrapping_mul(
-                    // This is tricky for I256 division... use a simpler range check
-                    U256::ZERO, // placeholder
-                );
-                let _ = check_raw;
-                // Simpler: just check if result is in range
-                if !int_in_range(result, bits) {
-                    return Err(Revert::overflow());
-                }
-                // Also: if signs are same, result should be non-negative
-                // if signs differ, result should be negative
-                if av.is_positive() && bv.is_positive() && result.is_negative() {
-                    return Err(Revert::overflow());
-                }
-                if av.is_negative() && bv.is_negative() && result.is_negative() {
-                    return Err(Revert::overflow());
-                }
-                if (av.is_positive() && bv.is_negative() || av.is_negative() && bv.is_positive())
-                    && result.is_positive()
-                    && !result.is_zero()
-                {
-                    return Err(Revert::overflow());
-                }
-                return Ok(Value::Int { bits, val: result });
+        if ctx.arith_mode == ArithMode::Checked && !bv.is_zero() {
+            // Special cases: int_min * -1 overflows
+            if av == int_min(bits) && bv == I256::MINUS_ONE {
+                return Err(Revert::overflow());
             }
+            if bv == int_min(bits) && av == I256::MINUS_ONE {
+                return Err(Revert::overflow());
+            }
+            // General overflow check: compute full-width product using I256,
+            // then verify result / b == a BEFORE masking to bit width.
+            // This catches cases like int8(64) * int8(4) = 256 which would
+            // mask back to 0 and incorrectly pass range checks.
+            let raw = av.into_raw().wrapping_mul(bv.into_raw());
+            let full_result = I256::from_raw(raw);
+            // Verify: full_result / bv == av (standard Solidity overflow check)
+            let check = full_result.wrapping_div(bv);
+            if check != av {
+                return Err(Revert::overflow());
+            }
+            // Also check that the result fits in the target bit width
+            let result = mask_int(full_result, bits);
+            if result != full_result {
+                return Err(Revert::overflow());
+            }
+            return Ok(Value::Int { bits, val: result });
         }
         let raw = av.into_raw().wrapping_mul(bv.into_raw());
         let result = mask_int(I256::from_raw(raw), bits);
@@ -287,9 +244,22 @@ pub fn exp(ctx: &ExecCtx, a: &Value, b: &Value, bits: u16, signed: bool) -> Engi
         while !b_remaining.is_zero() {
             if b_remaining & U256::from(1) != U256::ZERO {
                 let raw = result.into_raw().wrapping_mul(current_base.into_raw());
-                result = mask_int(I256::from_raw(raw), bits);
-                if ctx.arith_mode == ArithMode::Checked && !int_in_range(result, bits) {
-                    return Err(Revert::overflow());
+                let full_result = I256::from_raw(raw);
+                if ctx.arith_mode == ArithMode::Checked {
+                    // Check overflow BEFORE masking: full_result / base must equal prev result
+                    if !current_base.is_zero() {
+                        let check = full_result.wrapping_div(current_base);
+                        if check != result {
+                            return Err(Revert::overflow());
+                        }
+                    }
+                    let masked = mask_int(full_result, bits);
+                    if masked != full_result {
+                        return Err(Revert::overflow());
+                    }
+                    result = masked;
+                } else {
+                    result = mask_int(full_result, bits);
                 }
             }
             b_remaining >>= 1;
@@ -297,7 +267,22 @@ pub fn exp(ctx: &ExecCtx, a: &Value, b: &Value, bits: u16, signed: bool) -> Engi
                 let raw = current_base
                     .into_raw()
                     .wrapping_mul(current_base.into_raw());
-                current_base = mask_int(I256::from_raw(raw), bits);
+                let full_sq = I256::from_raw(raw);
+                if ctx.arith_mode == ArithMode::Checked {
+                    if !current_base.is_zero() {
+                        let check = full_sq.wrapping_div(current_base);
+                        if check != current_base {
+                            return Err(Revert::overflow());
+                        }
+                    }
+                    let masked = mask_int(full_sq, bits);
+                    if masked != full_sq {
+                        return Err(Revert::overflow());
+                    }
+                    current_base = masked;
+                } else {
+                    current_base = mask_int(full_sq, bits);
+                }
             }
         }
 
@@ -535,6 +520,33 @@ mod tests {
 
     // --- signed int8 ---
     #[test]
+    fn test_int8_mul_overflow_64_times_4() {
+        // Bug 3: int8(64) * int8(4) = 256 overflows int8 range [-128, 127]
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(64i64).unwrap());
+        let b = Value::int(8, I256::try_from(4i64).unwrap());
+        assert!(mul(&ctx, &a, &b, 8, true).is_err(), "int8(64)*int8(4) should overflow");
+    }
+
+    #[test]
+    fn test_int8_mul_overflow_neg64_times_4() {
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(-64i64).unwrap());
+        let b = Value::int(8, I256::try_from(4i64).unwrap());
+        // -64 * 4 = -256, overflows int8
+        assert!(mul(&ctx, &a, &b, 8, true).is_err(), "int8(-64)*int8(4) should overflow");
+    }
+
+    #[test]
+    fn test_int8_mul_no_overflow() {
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(10i64).unwrap());
+        let b = Value::int(8, I256::try_from(12i64).unwrap());
+        let r = mul(&ctx, &a, &b, 8, true).unwrap();
+        assert_eq!(r.to_i256(), I256::try_from(120i64).unwrap());
+    }
+
+    #[test]
     fn test_int8_neg128_times_neg1_checked() {
         let ctx = checked();
         let a = Value::int(8, I256::try_from(-128i64).unwrap());
@@ -637,5 +649,65 @@ mod tests {
                 "uint{bits} 0-1 should underflow"
             );
         }
+    }
+
+    // --- Signed exponentiation overflow tests ---
+
+    #[test]
+    fn test_int8_exp_overflow() {
+        // int8(2) ** 7 = 128 → overflows int8 range [-128, 127]
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(2i64).unwrap());
+        let b = Value::uint(8, U256::from(7));
+        assert!(exp(&ctx, &a, &b, 8, true).is_err(), "int8(2)**7=128 should overflow");
+    }
+
+    #[test]
+    fn test_int8_exp_no_overflow() {
+        // int8(2) ** 6 = 64 → fits in int8
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(2i64).unwrap());
+        let b = Value::uint(8, U256::from(6));
+        let r = exp(&ctx, &a, &b, 8, true).unwrap();
+        assert_eq!(r.to_i256(), I256::try_from(64i64).unwrap());
+    }
+
+    #[test]
+    fn test_int8_exp_neg_base_overflow() {
+        // int8(-2) ** 8 = 256 → overflows int8
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(-2i64).unwrap());
+        let b = Value::uint(8, U256::from(8));
+        assert!(exp(&ctx, &a, &b, 8, true).is_err(), "int8(-2)**8=256 should overflow");
+    }
+
+    #[test]
+    fn test_int8_exp_neg_base_fits() {
+        // int8(-2) ** 7 = -128 → fits exactly at int8 min
+        let ctx = checked();
+        let a = Value::int(8, I256::try_from(-2i64).unwrap());
+        let b = Value::uint(8, U256::from(7));
+        let r = exp(&ctx, &a, &b, 8, true).unwrap();
+        assert_eq!(r.to_i256(), I256::try_from(-128i64).unwrap());
+    }
+
+    #[test]
+    fn test_int16_exp_overflow() {
+        // int16(10) ** 5 = 100000 → overflows int16 max 32767
+        let ctx = checked();
+        let a = Value::int(16, I256::try_from(10i64).unwrap());
+        let b = Value::uint(16, U256::from(5));
+        assert!(exp(&ctx, &a, &b, 16, true).is_err(), "int16(10)**5=100000 should overflow");
+    }
+
+    #[test]
+    fn test_int256_exp_unchecked_wraps() {
+        // In unchecked mode, overflow should wrap, not revert
+        let ctx = unchecked();
+        let a = Value::int(8, I256::try_from(2i64).unwrap());
+        let b = Value::uint(8, U256::from(7));
+        let r = exp(&ctx, &a, &b, 8, true).unwrap();
+        // 128 masked to int8 = -128 (wraps)
+        assert_eq!(r.to_i256(), I256::try_from(-128i64).unwrap());
     }
 }

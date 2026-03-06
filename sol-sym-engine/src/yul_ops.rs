@@ -276,7 +276,7 @@ pub fn sload(ctx: &ExecCtx, key: U256) -> U256 {
 }
 
 /// sstore(key, value) → storage[key] = value
-pub fn sstore(ctx: &mut ExecCtx, key: U256, value: U256) {
+pub fn sstore(ctx: &mut ExecCtx, key: U256, value: U256) -> crate::errors::EngineResult<()> {
     ctx.sstore(key, value)
 }
 
@@ -290,7 +290,7 @@ pub fn tload(ctx: &ExecCtx, key: U256) -> U256 {
 }
 
 /// tstore(key, value) → transient_storage[key] = value
-pub fn tstore(ctx: &mut ExecCtx, key: U256, value: U256) {
+pub fn tstore(ctx: &mut ExecCtx, key: U256, value: U256) -> crate::errors::EngineResult<()> {
     ctx.tstore(key, value)
 }
 
@@ -417,13 +417,20 @@ pub fn returndatasize(ctx: &ExecCtx) -> U256 {
     U256::from(ctx.returndata.len())
 }
 
-pub fn returndatacopy(ctx: &ExecCtx, mem: &mut Memory, dest: U256, offset: U256, size: U256) {
+pub fn returndatacopy(ctx: &ExecCtx, mem: &mut Memory, dest: U256, offset: U256, size: U256) -> crate::errors::EngineResult<()> {
+    let off = offset.to::<u64>() as usize;
+    let sz = size.to::<u64>() as usize;
+    // EIP-211: revert if offset + size > returndatasize
+    if off.saturating_add(sz) > ctx.returndata.len() {
+        return Err(crate::errors::Revert::error("returndatacopy out of bounds"));
+    }
     mem.copy_from_slice(
         dest.to::<u64>() as usize,
         &ctx.returndata,
-        offset.to::<u64>() as usize,
-        size.to::<u64>() as usize,
+        off,
+        sz,
     );
+    Ok(())
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -447,30 +454,30 @@ pub fn yul_keccak256(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U2
 // Log (5)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-pub fn log0(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256) {
+pub fn log0(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256) -> crate::errors::EngineResult<()> {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
-    ctx.emit(vec![], data);
+    ctx.emit(vec![], data)
 }
 
-pub fn log1(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256) {
+pub fn log1(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256) -> crate::errors::EngineResult<()> {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
-    ctx.emit(vec![t1.to_be_bytes::<32>()], data);
+    ctx.emit(vec![t1.to_be_bytes::<32>()], data)
 }
 
-pub fn log2(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256) {
+pub fn log2(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256) -> crate::errors::EngineResult<()> {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
-    ctx.emit(vec![t1.to_be_bytes::<32>(), t2.to_be_bytes::<32>()], data);
+    ctx.emit(vec![t1.to_be_bytes::<32>(), t2.to_be_bytes::<32>()], data)
 }
 
-pub fn log3(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256, t3: U256) {
+pub fn log3(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256, t3: U256) -> crate::errors::EngineResult<()> {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
     ctx.emit(
         vec![t1.to_be_bytes::<32>(), t2.to_be_bytes::<32>(), t3.to_be_bytes::<32>()],
         data,
-    );
+    )
 }
 
-pub fn log4(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256, t3: U256, t4: U256) {
+pub fn log4(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U256, t2: U256, t3: U256, t4: U256) -> crate::errors::EngineResult<()> {
     let data = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
     ctx.emit(
         vec![
@@ -480,7 +487,7 @@ pub fn log4(ctx: &mut ExecCtx, mem: &mut Memory, offset: U256, size: U256, t1: U
             t4.to_be_bytes::<32>(),
         ],
         data,
-    );
+    )
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -585,8 +592,9 @@ pub fn yul_callcode(
     // Transfer value before delegating (CALLCODE semantics)
     if !value.is_zero() {
         let target = Address::from_slice(&addr.to_be_bytes::<32>()[12..]);
-        if !ctx.transfer_balance(ctx.this, target, value) {
-            return U256::ZERO;
+        match ctx.transfer_balance(ctx.this, target, value) {
+            Ok(false) | Err(_) => return U256::ZERO,
+            _ => {}
         }
     }
     yul_delegatecall(ctx, mem, gas, addr, args_offset, args_length, ret_offset, ret_length)
@@ -653,6 +661,11 @@ pub fn extcodehash(ctx: &ExecCtx, addr: U256) -> U256 {
 
 /// create(value, offset, size) → address of new contract (RLP(sender, nonce))
 pub fn create(ctx: &mut ExecCtx, mem: &mut Memory, value: U256, offset: U256, size: U256) -> U256 {
+    // CREATE is forbidden in STATICCALL context
+    if ctx.read_only {
+        return U256::ZERO;
+    }
+
     let init_code = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
     let sender = ctx.this;
     let nonce = ctx.get_and_increment_nonce(sender);
@@ -664,8 +677,9 @@ pub fn create(ctx: &mut ExecCtx, mem: &mut Memory, value: U256, offset: U256, si
 
     // Transfer value
     if !value.is_zero() {
-        if !ctx.transfer_balance(sender, new_addr, value) {
-            return U256::ZERO; // insufficient balance
+        match ctx.transfer_balance(sender, new_addr, value) {
+            Ok(false) | Err(_) => return U256::ZERO, // insufficient balance or read_only
+            _ => {}
         }
     }
 
@@ -676,6 +690,11 @@ pub fn create(ctx: &mut ExecCtx, mem: &mut Memory, value: U256, offset: U256, si
 
 /// create2(value, offset, size, salt) → address = keccak256(0xff ++ sender ++ salt ++ keccak256(init_code))[12..]
 pub fn create2(ctx: &mut ExecCtx, mem: &mut Memory, value: U256, offset: U256, size: U256, salt: U256) -> U256 {
+    // CREATE2 is forbidden in STATICCALL context
+    if ctx.read_only {
+        return U256::ZERO;
+    }
+
     let init_code = mem.read_bytes(offset.to::<u64>() as usize, size.to::<u64>() as usize);
     let sender = ctx.this;
 
@@ -691,8 +710,9 @@ pub fn create2(ctx: &mut ExecCtx, mem: &mut Memory, value: U256, offset: U256, s
 
     // Transfer value
     if !value.is_zero() {
-        if !ctx.transfer_balance(sender, new_addr, value) {
-            return U256::ZERO;
+        match ctx.transfer_balance(sender, new_addr, value) {
+            Ok(false) | Err(_) => return U256::ZERO,
+            _ => {}
         }
     }
 
@@ -761,9 +781,9 @@ pub fn create_address(sender: Address, nonce: u64) -> Address {
 pub fn gas(ctx: &ExecCtx) -> U256 { U256::from(ctx.gas_remaining) }
 pub fn pop(_x: U256) {} // discard value
 /// selfdestruct(addr) → transfer all balance to addr, mark as destroyed
-pub fn selfdestruct(ctx: &mut ExecCtx, addr: U256) {
+pub fn selfdestruct(ctx: &mut ExecCtx, addr: U256) -> crate::errors::EngineResult<()> {
     let beneficiary = Address::from_slice(&addr.to_be_bytes::<32>()[12..]);
-    ctx.self_destruct(ctx.this, beneficiary);
+    ctx.self_destruct(ctx.this, beneficiary)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

@@ -499,9 +499,9 @@ where
     }
 
     /// Deploy the contract and return a typed API proxy.
-    pub fn exec(self, world: &mut World) -> A {
+    pub fn exec(self, world: &mut World) -> EngineResult<A> {
         let deployer = self.from.unwrap_or(world.deployer);
-        let addr = world.deploy_handler(&self.name, Box::new(self.handler), vec![]);
+        let addr = world.deploy_handler(&self.name, Box::new(self.handler), vec![])?;
 
         // Run constructor if provided
         if let Some(init_fn) = self.init_fn {
@@ -521,13 +521,18 @@ where
                 world.ctx.this = addr;
                 // Safety: sequential single-threaded access, registry borrow is dropped.
                 let handler = unsafe { &mut *ptr };
-                let _ = init_fn(handler, &mut world.ctx);
+                init_fn(handler, &mut world.ctx).map_err(|e| {
+                    // Restore context even on constructor failure
+                    world.ctx.msg.sender = saved_sender;
+                    world.ctx.this = saved_this;
+                    e
+                })?;
                 world.ctx.msg.sender = saved_sender;
                 world.ctx.this = saved_this;
             }
         }
 
-        A::at(addr)
+        Ok(A::at(addr))
     }
 }
 
@@ -605,7 +610,7 @@ impl DeployTarget for World {
         let deployer = from.unwrap_or(self.deployer);
         let handler = H::default();
         let label = name.unwrap_or_else(|| std::any::type_name::<A>().rsplit("::").next().unwrap_or("Contract").to_string());
-        let addr = self.deploy_handler(&label, Box::new(handler), vec![]);
+        let addr = self.deploy_handler(&label, Box::new(handler), vec![])?;
 
         // Run constructor via raw pointer (same pattern as DeployBuilder::exec)
         let handler_ptr: Option<*mut H> = {
@@ -643,7 +648,7 @@ impl DeployTarget for World {
         let deployer = from.unwrap_or(self.deployer);
         let handler = H::default();
         let label = name.unwrap_or_else(|| std::any::type_name::<A>().rsplit("::").next().unwrap_or("Contract").to_string());
-        let addr = self.deploy_handler_create2(salt, deployer, &label, Box::new(handler), vec![]);
+        let addr = self.deploy_handler_create2(salt, deployer, &label, Box::new(handler), vec![])?;
 
         // Run constructor via raw pointer
         let handler_ptr: Option<*mut H> = {

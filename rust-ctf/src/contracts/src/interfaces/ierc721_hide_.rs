@@ -12,7 +12,7 @@ impl IERC721 {
         from: &Value,
         to: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Transfer",
@@ -23,7 +23,7 @@ impl IERC721 {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_63593(
         &self,
@@ -31,7 +31,7 @@ impl IERC721 {
         owner: &Value,
         approved: &Value,
         tokenId: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "Approval",
@@ -42,7 +42,7 @@ impl IERC721 {
                 ("tokenId", tokenId.clone()),
             ],
             &[],
-        );
+        )
     }
     pub fn emit_approval_for_all_63602(
         &self,
@@ -50,21 +50,23 @@ impl IERC721 {
         owner: &Value,
         operator: &Value,
         approved: &Value,
-    ) {
+    ) -> EngineResult<()> {
         events::emit_event(
             ctx,
             "ApprovalForAll",
             "",
             &[("owner", owner.clone()), ("operator", operator.clone())],
             &[("approved", approved.clone())],
-        );
+        )
     }
     pub fn balance_of_63610(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut balance = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(balance)
     }
     pub fn owner_of_63618(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut owner = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "ownerOf")));
         Ok(owner)
@@ -77,6 +79,7 @@ impl IERC721 {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -90,6 +93,7 @@ impl IERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "safeTransferFrom"
@@ -103,6 +107,7 @@ impl IERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -115,6 +120,7 @@ impl IERC721 {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(())
     }
@@ -124,6 +130,7 @@ impl IERC721 {
         mut operator: Value,
         mut approved: Value,
     ) -> EngineResult<()> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "setApprovalForAll"
@@ -135,6 +142,7 @@ impl IERC721 {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         let mut operator = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "getApproved")));
         Ok(operator)
@@ -145,6 +153,7 @@ impl IERC721 {
         mut owner: Value,
         mut operator: Value,
     ) -> EngineResult<Value> {
+        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isApprovedForAll"
