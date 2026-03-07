@@ -1,50 +1,7 @@
 pub use crate::contracts::lib_::openzeppelin_contracts::contracts::token::erc20::ierc20::*;
 pub use crate::contracts::src::interfaces::ipool::*;
 use crate::*;
-pub mod Pool {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert("tokens".to_string(), Value::Array(Vec::new()));
-        map.insert("totalSupply".to_string(), Value::uint(256u16, U256::ZERO));
-        Value::Struct(map)
-    }
-    pub fn new(tokens: impl IntoValue, total_supply: impl IntoValue) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("tokens".to_string(), IntoValue::into_value(tokens));
-        map.insert(
-            "totalSupply".to_string(),
-            IntoValue::into_value(total_supply),
-        );
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Array(Box::new(sol_sym_engine::abi::AbiType::Uint(
-                    256,
-                ))),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("tokens".to_string(), values[0usize].clone());
-            map.insert("totalSupply".to_string(), values[1usize].clone());
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &["tokens", "totalSupply"];
-}
+sol_struct ! (Pool { "tokens" : tokens => Value :: Array (Vec :: new ()) => sol_sym_engine :: abi :: AbiType :: Array (Box :: new (sol_sym_engine :: abi :: AbiType :: Uint (256))) ; "totalSupply" : total_supply => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) });
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct IExchangeVault {}
 impl IExchangeVault {
@@ -52,7 +9,7 @@ impl IExchangeVault {
         Self {}
     }
     pub fn fee_recipient_63737(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "feeRecipient"
@@ -60,12 +17,12 @@ impl IExchangeVault {
         Ok(Value::Default)
     }
     pub fn fee_63742(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "fee")));
         Ok(Value::Default)
     }
     pub fn global_swap_fee_63747(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "globalSwapFee"
@@ -73,7 +30,7 @@ impl IExchangeVault {
         Ok(Value::Default)
     }
     pub fn percent_divisor_63752(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "PERCENT_DIVISOR"
@@ -81,7 +38,7 @@ impl IExchangeVault {
         Ok(Value::Default)
     }
     pub fn max_fee_63757(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MAX_FEE")));
         Ok(Value::Default)
     }
@@ -90,7 +47,7 @@ impl IExchangeVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "accruedFees")));
         Ok(Value::Default)
     }
@@ -99,7 +56,7 @@ impl IExchangeVault {
         ctx: &mut ExecCtx,
         mut pool: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "isPoolRegistered"
@@ -111,7 +68,7 @@ impl IExchangeVault {
         ctx: &mut ExecCtx,
         mut pool: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getPoolTokens"
@@ -124,7 +81,7 @@ impl IExchangeVault {
         mut pool: Value,
         mut token: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "poolBalances"
@@ -136,7 +93,7 @@ impl IExchangeVault {
         ctx: &mut ExecCtx,
         mut pool: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
         Ok(Value::Default)
     }
@@ -146,7 +103,7 @@ impl IExchangeVault {
         mut pool: Value,
         mut account: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(Value::Default)
     }
@@ -157,7 +114,7 @@ impl IExchangeVault {
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
         Ok(Value::Default)
     }
@@ -166,12 +123,12 @@ impl IExchangeVault {
         ctx: &mut ExecCtx,
         mut token: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "tokenDelta")));
         Ok(Value::Default)
     }
     pub fn set_fee_63837(&mut self, ctx: &mut ExecCtx, mut newFee: Value) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "setFee")));
         Ok(())
     }
@@ -181,7 +138,7 @@ impl IExchangeVault {
         mut token: Value,
         mut credit: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "settle")));
         Ok(Value::Default)
     }
@@ -192,7 +149,7 @@ impl IExchangeVault {
         mut to: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "sendTo")));
         Ok(())
     }
@@ -202,7 +159,7 @@ impl IExchangeVault {
         mut pool: Value,
         mut tokens: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "registerPool"
@@ -216,7 +173,7 @@ impl IExchangeVault {
         mut amounts: Value,
         mut to: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "addLiquidityToPool"
@@ -230,7 +187,7 @@ impl IExchangeVault {
         mut lpAmount: Value,
         mut from: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "removeLiquidityFromPool"
@@ -246,7 +203,7 @@ impl IExchangeVault {
         mut inputAmount: Value,
         mut minOutputAmount: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut outputAmount = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "swapInPool")));
         Ok(outputAmount)
@@ -258,7 +215,7 @@ impl IExchangeVault {
         mut spender: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(Value::Default)
     }
@@ -269,7 +226,7 @@ impl IExchangeVault {
         mut to: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
         Ok(Value::Default)
     }
@@ -281,7 +238,7 @@ impl IExchangeVault {
         mut to: Value,
         mut amount: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"
@@ -289,7 +246,7 @@ impl IExchangeVault {
         Ok(Value::Default)
     }
     pub fn unlock_63951(&mut self, ctx: &mut ExecCtx, mut data: Value) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut result = Value::Bytes(Vec::new());
         return Err(Revert::error(format!("not implemented: {}", "unlock")));
         Ok(result)
@@ -300,7 +257,7 @@ impl IExchangeVault {
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "redeemFees")));
         Ok(())
     }

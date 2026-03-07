@@ -41,6 +41,18 @@ pub fn codegen_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     quote! { { #(#stmts)* } }
 }
 
+/// Generate the statements of a Block without wrapping braces.
+/// Used for function bodies where the function signature already provides the scope.
+pub fn codegen_block_stmts(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let block = match ctx.ast.locate(node_id) {
+        Some(ASTNode::Block(b)) => b.clone(),
+        _ => return TokenStream::new(),
+    };
+
+    let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| ctx.codegen_node(s)).collect();
+    quote! { #(#stmts)* }
+}
+
 /// Generate code for an UncheckedBlock.
 pub fn codegen_unchecked_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let block = match ctx.ast.locate(node_id) {
@@ -50,12 +62,9 @@ pub fn codegen_unchecked_block(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
 
     let stmts: Vec<TokenStream> = block.statements.iter().map(|&s| ctx.codegen_node(s)).collect();
     quote! {
-        {
-            // Safety: ctx is a &mut ExecCtx parameter that outlives this scope.
-            let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
+        unchecked!(ctx, {
             #(#stmts)*
-            // ArithGuard::drop restores arith_mode even on early return/break/?.
-        }
+        });
     }
 }
 
@@ -382,8 +391,10 @@ pub fn codegen_revert(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         // Get error signature from the ErrorDefinition if available
         let error_sig = resolve_error_signature(ctx, call.expression);
 
-        quote! {
-            return Err(abi::encode_custom_error(#error_sig, &[#(#args),*]));
+        if args.is_empty() {
+            quote! { revert!(#error_sig); }
+        } else {
+            quote! { revert!(#error_sig, #(#args),*); }
         }
     } else {
         // Bare revert without error: reverts with empty data (Solidity spec)
@@ -1064,10 +1075,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                             if is_fn_param {
                                 Some(quote! {
                                     {
-                                        let __slot = ctx.storage_ref_slots.iter().rev()
-                                            .find(|(n, _)| n == #param_name)
-                                            .map(|(_, s)| *s)
-                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __slot = ctx.resolve_storage_ref(#param_name, &#var_ident);
                                         let __len = ctx.sload(__slot);
                                         let __len_usize = __len.as_limbs()[0] as usize;
                                         match #var_ident {
@@ -1085,10 +1093,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                             } else {
                                 Some(quote! {
                                     {
-                                        let __slot = ctx.storage_ref_slots.iter().rev()
-                                            .find(|(n, _)| n == #param_name)
-                                            .map(|(_, s)| *s)
-                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __slot = ctx.resolve_storage_ref(#param_name, &#var_ident);
                                         let __len = ctx.sload(__slot);
                                         let __len_usize = __len.as_limbs()[0] as usize;
                                         match &mut #var_ident {
@@ -1109,10 +1114,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                             if is_fn_param {
                                 Some(quote! {
                                     {
-                                        let __slot = ctx.storage_ref_slots.iter().rev()
-                                            .find(|(n, _)| n == #param_name)
-                                            .map(|(_, s)| *s)
-                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __slot = ctx.resolve_storage_ref(#param_name, &#var_ident);
                                         let __val = ctx.sload(__slot);
                                         *#var_ident = Value::uint(256u16, __val);
                                     }
@@ -1120,10 +1122,7 @@ pub fn codegen_inline_assembly(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenSt
                             } else {
                                 Some(quote! {
                                     {
-                                        let __slot = ctx.storage_ref_slots.iter().rev()
-                                            .find(|(n, _)| n == #param_name)
-                                            .map(|(_, s)| *s)
-                                            .unwrap_or_else(|| #var_ident.to_u256());
+                                        let __slot = ctx.resolve_storage_ref(#param_name, &#var_ident);
                                         let __val = ctx.sload(__slot);
                                         #var_ident = Value::uint(256u16, __val);
                                     }

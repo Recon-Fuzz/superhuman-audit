@@ -47,6 +47,7 @@ pub use sol_sym_engine::yul_ops;
 pub use alloy_primitives::{U256, I256, keccak256};
 pub use indexmap::IndexMap;
 pub use sol_sym_engine::value::IntoValue;
+pub use sol_sym_engine::{fn_guard, unchecked, yul_hex, sol_struct, revert};
 pub use recon_transpile::dsl::{CallBuilder, TypedCallBuilder, DeployBuilder, CreateBuilder, DeployTarget, ContractApi, Constructable, AddressExt, ExecCtxDeploy, deploy, rt_contract};
 pub mod contracts;
 "#

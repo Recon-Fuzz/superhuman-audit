@@ -61,6 +61,9 @@ pub enum Value {
 }
 
 impl Value {
+    /// The zero address: `address(0)`.
+    pub const ADDRESS_ZERO: Value = Value::Address(Address::ZERO);
+
     // --- Constructors ---
 
     /// Create a function pointer value from a closure.
@@ -89,6 +92,27 @@ impl Value {
 
     pub fn uint_from_u64(bits: u16, v: u64) -> Self {
         Self::uint(bits, U256::from(v))
+    }
+
+    /// Parse a decimal string into a `Value::Uint`.
+    /// Handles clean decimal strings (scientific notation / underscores already normalized by codegen).
+    pub fn parse_uint(bits: u16, s: &str) -> Self {
+        Self::uint(bits, U256::from_str_radix(s, 10).unwrap_or(U256::ZERO))
+    }
+
+    /// Parse a decimal string into a `Value::Int`.
+    /// Handles negative values via two's complement wrapping, large values via U256 fallback.
+    pub fn parse_int(bits: u16, s: &str) -> Self {
+        let val = if s.starts_with('-') {
+            let abs = U256::from_str_radix(&s[1..], 10).unwrap_or(U256::ZERO);
+            I256::from_raw(U256::ZERO.wrapping_sub(abs))
+        } else if let Ok(v) = s.parse::<i128>() {
+            I256::try_from(v).unwrap()
+        } else {
+            let u = U256::from_str_radix(s, 10).unwrap_or(U256::ZERO);
+            I256::from_raw(u)
+        };
+        Self::int(bits, val)
     }
 
     pub fn int(bits: u16, val: I256) -> Self {

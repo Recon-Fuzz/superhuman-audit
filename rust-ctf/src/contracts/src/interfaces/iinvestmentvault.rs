@@ -1,138 +1,7 @@
 use crate :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: ierc20 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: ierc4626 :: * ; pub use crate :: contracts :: src :: interfaces :: iidlemarket :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: extensions :: ierc20metadata :: * ;
-pub mod PendingChange {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert("value".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("validAt".to_string(), Value::uint(256u16, U256::ZERO));
-        Value::Struct(map)
-    }
-    pub fn new(value: impl IntoValue, valid_at: impl IntoValue) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("value".to_string(), IntoValue::into_value(value));
-        map.insert("validAt".to_string(), IntoValue::into_value(valid_at));
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("value".to_string(), values[0usize].clone());
-            map.insert("validAt".to_string(), values[1usize].clone());
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &["value", "validAt"];
-}
-pub mod MarketInfo {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert("cap".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("enabled".to_string(), Value::Bool(false));
-        map.insert(
-            "pendingRemovalTimestamp".to_string(),
-            Value::uint(256u16, U256::ZERO),
-        );
-        Value::Struct(map)
-    }
-    pub fn new(
-        cap: impl IntoValue,
-        enabled: impl IntoValue,
-        pending_removal_timestamp: impl IntoValue,
-    ) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("cap".to_string(), IntoValue::into_value(cap));
-        map.insert("enabled".to_string(), IntoValue::into_value(enabled));
-        map.insert(
-            "pendingRemovalTimestamp".to_string(),
-            IntoValue::into_value(pending_removal_timestamp),
-        );
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Bool,
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("cap".to_string(), values[0usize].clone());
-            map.insert("enabled".to_string(), values[1usize].clone());
-            map.insert(
-                "pendingRemovalTimestamp".to_string(),
-                values[2usize].clone(),
-            );
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &["cap", "enabled", "pendingRemovalTimestamp"];
-}
-pub mod MarketAllocation {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert("market".to_string(), Value::Default);
-        map.insert("assets".to_string(), Value::uint(256u16, U256::ZERO));
-        Value::Struct(map)
-    }
-    pub fn new(market: impl IntoValue, assets: impl IntoValue) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("market".to_string(), IntoValue::into_value(market));
-        map.insert("assets".to_string(), IntoValue::into_value(assets));
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Uint(256),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("market".to_string(), values[0usize].clone());
-            map.insert("assets".to_string(), values[1usize].clone());
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &["market", "assets"];
-}
+sol_struct ! (PendingChange { "value" : value => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "validAt" : valid_at => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) });
+sol_struct ! (MarketInfo { "cap" : cap => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "enabled" : enabled => Value :: Bool (false) => sol_sym_engine :: abi :: AbiType :: Bool ; "pendingRemovalTimestamp" : pending_removal_timestamp => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) });
+sol_struct ! (MarketAllocation { "market" : market => Value :: Default => sol_sym_engine :: abi :: AbiType :: Uint (256) ; "assets" : assets => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) });
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct IInvestmentVault {}
 impl IInvestmentVault {
@@ -140,32 +9,32 @@ impl IInvestmentVault {
         Self {}
     }
     pub fn dec_offset_64141(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "DEC_OFFSET")));
         Ok(Value::Default)
     }
     pub fn wad_64146(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "WAD")));
         Ok(Value::Default)
     }
     pub fn min_delay_64151(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MIN_DELAY")));
         Ok(Value::Default)
     }
     pub fn max_delay_64156(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MAX_DELAY")));
         Ok(Value::Default)
     }
     pub fn delay_64161(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "delay")));
         Ok(Value::Default)
     }
     pub fn pending_delay_64168(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -175,12 +44,12 @@ impl IInvestmentVault {
         Ok(Value::Tuple(vec![value, validAt]))
     }
     pub fn markets_64176(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "markets")));
         Ok(Value::Default)
     }
     pub fn get_markets_64183(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "getMarkets")));
         Ok(Value::Default)
     }
@@ -189,7 +58,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut cap = Value::uint(256u16, U256::ZERO);
         let mut enabled = Value::Bool(false);
         let mut pendingRemovalTimestamp = Value::uint(256u16, U256::ZERO);
@@ -201,7 +70,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -215,7 +84,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut value = Value::uint(256u16, U256::ZERO);
         let mut validAt = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -225,7 +94,7 @@ impl IInvestmentVault {
         Ok(Value::Tuple(vec![value, validAt]))
     }
     pub fn idle_market_64221(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "idleMarket")));
         Ok(Value::Default)
     }
@@ -235,7 +104,7 @@ impl IInvestmentVault {
         mut market: Value,
         mut cap: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketAddition"
@@ -247,7 +116,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketAddition"
@@ -259,7 +128,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketRemoval"
@@ -271,7 +140,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketRemoval"
@@ -284,7 +153,7 @@ impl IInvestmentVault {
         mut market: Value,
         mut newCap: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitMarketLimitUpdate"
@@ -296,7 +165,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptMarketLimitUpdate"
@@ -308,7 +177,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut newDelay: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "submitDelayChange"
@@ -316,7 +185,7 @@ impl IInvestmentVault {
         Ok(())
     }
     pub fn accept_delay_change_64269(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "acceptDelayChange"
@@ -328,7 +197,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut market: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
@@ -342,7 +211,7 @@ impl IInvestmentVault {
         ctx: &mut ExecCtx,
         mut allocations: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "reallocate")));
         Ok(())
     }

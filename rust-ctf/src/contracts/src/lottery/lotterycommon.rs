@@ -1,112 +1,5 @@
 use crate :: * ; pub use crate :: contracts :: src :: lottery :: lotterystorage :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc721 :: erc721 :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: access :: ownable :: * ; pub use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc20 :: ierc20 :: * ; pub use crate :: contracts :: src :: interfaces :: ilotterycommon :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc721 :: ierc721 :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: strings :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc721 :: extensions :: ierc721metadata :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: token :: erc721 :: utils :: erc721utils :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: context :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: introspection :: erc165 :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: interfaces :: draft_ierc6093 :: * ; use crate :: contracts :: lib_ :: openzeppelin_contracts :: contracts :: utils :: introspection :: ierc165 :: * ; use crate :: contracts :: src :: interfaces :: ilotterystorage :: * ;
-pub mod Ticket {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert("id".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("purchaseTime".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert(
-            "expirationTime".to_string(),
-            Value::uint(256u16, U256::ZERO),
-        );
-        map.insert("redeemed".to_string(), Value::Bool(false));
-        map.insert("userRandom".to_string(), Value::String(String::new()));
-        map.insert("commitment".to_string(), Value::fixed_bytes(32u8, &[]));
-        map.insert("revealed".to_string(), Value::Bool(false));
-        map.insert(
-            "randomComponent".to_string(),
-            Value::uint(256u16, U256::ZERO),
-        );
-        map.insert(
-            "revealDeadline".to_string(),
-            Value::uint(256u16, U256::ZERO),
-        );
-        Value::Struct(map)
-    }
-    pub fn new(
-        id: impl IntoValue,
-        purchase_time: impl IntoValue,
-        expiration_time: impl IntoValue,
-        redeemed: impl IntoValue,
-        user_random: impl IntoValue,
-        commitment: impl IntoValue,
-        revealed: impl IntoValue,
-        random_component: impl IntoValue,
-        reveal_deadline: impl IntoValue,
-    ) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("id".to_string(), IntoValue::into_value(id));
-        map.insert(
-            "purchaseTime".to_string(),
-            IntoValue::into_value(purchase_time),
-        );
-        map.insert(
-            "expirationTime".to_string(),
-            IntoValue::into_value(expiration_time),
-        );
-        map.insert("redeemed".to_string(), IntoValue::into_value(redeemed));
-        map.insert("userRandom".to_string(), IntoValue::into_value(user_random));
-        map.insert("commitment".to_string(), IntoValue::into_value(commitment));
-        map.insert("revealed".to_string(), IntoValue::into_value(revealed));
-        map.insert(
-            "randomComponent".to_string(),
-            IntoValue::into_value(random_component),
-        );
-        map.insert(
-            "revealDeadline".to_string(),
-            IntoValue::into_value(reveal_deadline),
-        );
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Bool,
-                sol_sym_engine::abi::AbiType::String,
-                sol_sym_engine::abi::AbiType::FixedBytes(32u8),
-                sol_sym_engine::abi::AbiType::Bool,
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("id".to_string(), values[0usize].clone());
-            map.insert("purchaseTime".to_string(), values[1usize].clone());
-            map.insert("expirationTime".to_string(), values[2usize].clone());
-            map.insert("redeemed".to_string(), values[3usize].clone());
-            map.insert("userRandom".to_string(), values[4usize].clone());
-            map.insert("commitment".to_string(), values[5usize].clone());
-            map.insert("revealed".to_string(), values[6usize].clone());
-            map.insert("randomComponent".to_string(), values[7usize].clone());
-            map.insert("revealDeadline".to_string(), values[8usize].clone());
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &[
-        "id",
-        "purchaseTime",
-        "expirationTime",
-        "redeemed",
-        "userRandom",
-        "commitment",
-        "revealed",
-        "randomComponent",
-        "revealDeadline",
-    ];
-}
+sol_struct ! (Ticket { "id" : id => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "purchaseTime" : purchase_time => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "expirationTime" : expiration_time => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "redeemed" : redeemed => Value :: Bool (false) => sol_sym_engine :: abi :: AbiType :: Bool ; "userRandom" : user_random => Value :: String (String :: new ()) => sol_sym_engine :: abi :: AbiType :: String ; "commitment" : commitment => Value :: fixed_bytes (32u8 , & []) => sol_sym_engine :: abi :: AbiType :: FixedBytes (32u8) ; "revealed" : revealed => Value :: Bool (false) => sol_sym_engine :: abi :: AbiType :: Bool ; "randomComponent" : random_component => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "revealDeadline" : reveal_deadline => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) });
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct LotteryCommon {
     pub usdc: Value,
@@ -156,55 +49,13 @@ impl LotteryCommon {
             Ok(Value::int(
                 256u16,
                 I256::from_raw(
-                    (Value::int(256u16, {
-                        let __s: &str = "250000";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }))
-                    .to_u256()
-                    .wrapping_mul(
+                    (Value::parse_int(256u16, "250000")).to_u256().wrapping_mul(
                         (Value::int(
                             256u16,
                             I256::from_raw(
-                                (Value::int(256u16, {
-                                    let __s: &str = "10";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                }))
-                                .to_u256()
-                                .wrapping_pow(
-                                    (Value::int(256u16, {
-                                        let __s: &str = "6";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    }))
-                                    .to_u256(),
-                                ),
+                                (Value::parse_int(256u16, "10"))
+                                    .to_u256()
+                                    .wrapping_pow((Value::parse_int(256u16, "6")).to_u256()),
                             ),
                         ))
                         .to_u256(),
@@ -219,55 +70,13 @@ impl LotteryCommon {
             Ok(Value::int(
                 256u16,
                 I256::from_raw(
-                    (Value::int(256u16, {
-                        let __s: &str = "100000";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }))
-                    .to_u256()
-                    .wrapping_mul(
+                    (Value::parse_int(256u16, "100000")).to_u256().wrapping_mul(
                         (Value::int(
                             256u16,
                             I256::from_raw(
-                                (Value::int(256u16, {
-                                    let __s: &str = "10";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                }))
-                                .to_u256()
-                                .wrapping_pow(
-                                    (Value::int(256u16, {
-                                        let __s: &str = "6";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    }))
-                                    .to_u256(),
-                                ),
+                                (Value::parse_int(256u16, "10"))
+                                    .to_u256()
+                                    .wrapping_pow((Value::parse_int(256u16, "6")).to_u256()),
                             ),
                         ))
                         .to_u256(),
@@ -289,21 +98,8 @@ impl LotteryCommon {
         .expect("constant evaluation failed")
     }
     pub fn REDEEM_DELAY() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "86400";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "86400")) })()
+            .expect("constant evaluation failed")
     }
     pub fn __constructor(
         &mut self,
@@ -312,51 +108,15 @@ impl LotteryCommon {
         mut symbol_: Value,
         mut owner_: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut name_ = name_.clone();
         let mut symbol_ = symbol_.clone();
         let mut initialOwner = owner_.clone();
         {
             let mut initialOwner = owner_.clone();
             {
-                if (comparison::eq(
-                    &initialOwner.clone(),
-                    &cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?,
-                ))
-                .is_true()
-                {
-                    return Err(abi::encode_custom_error(
-                        "OwnableInvalidOwner",
-                        &[cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?],
-                    ));
+                if (comparison::eq(&initialOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+                    revert!("OwnableInvalidOwner", Value::ADDRESS_ZERO);
                 }
                 {
                     let __arg_0 = initialOwner.clone();
@@ -372,7 +132,6 @@ impl LotteryCommon {
                 self.__ERC721__symbol = symbol_.clone();
             }
         }
-        {}
         Ok(())
     }
     pub fn get_base_prize_62554(
@@ -380,35 +139,30 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut ticketId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (Value::Bool(
-                (Value::Bool(
-                    !((mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                        .get_field("revealed"))
-                    .is_true(),
-                ))
-                .is_true()
-                    && (comparison::gt(
-                        &ctx.block_timestamp(),
-                        &(mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                            .get_field("revealDeadline"),
-                        false,
-                    ))
-                    .is_true(),
+        fn_guard!(ctx, non_payable, checked);
+        if (Value::Bool(
+            (Value::Bool(
+                !((mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
+                    .get_field("revealed"))
+                .is_true(),
             ))
             .is_true()
-            {
-                return Ok(LotteryStorage::MAX_RANDOM());
-            }
-            return Ok(
-                (mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                    .get_field("randomComponent"),
-            );
+                && (comparison::gt(
+                    &ctx.block_timestamp(),
+                    &(mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
+                        .get_field("revealDeadline"),
+                    false,
+                ))
+                .is_true(),
+        ))
+        .is_true()
+        {
+            return Ok(LotteryStorage::MAX_RANDOM());
         }
+        return Ok(
+            (mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
+                .get_field("randomComponent"),
+        );
         Ok(Value::Default)
     }
     pub fn _solve_mulmod_internal_62684(
@@ -419,220 +173,155 @@ impl LotteryCommon {
         mut N: Value,
         mut magic: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if !(comparison::eq(
-                &{
-                    let __arg_0 = ticketId.clone();
-                    self.owner_of_42412(ctx, __arg_0)?
-                },
-                &ctx.msg_sender(),
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Not ticket owner".to_string()).to_string_val(),
-                ));
-            };
-            if !(Value::Bool(
-                !((mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                    .get_field("redeemed"))
-                .is_true(),
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Ticket redeemed".to_string()).to_string_val(),
-                ));
-            };
-            if !(comparison::lt(
-                &ctx.block_timestamp(),
-                &(mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                    .get_field("expirationTime"),
-                false,
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Ticket expired".to_string()).to_string_val(),
-                ));
-            };
-            if !(comparison::ge(
-                &ctx.block_timestamp(),
-                &{
-                    let __l = (mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
-                        .get_field("purchaseTime");
-                    let __r = LotteryStorage::REDEEM_DELAY();
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                },
-                false,
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Redemption delay not met".to_string()).to_string_val(),
-                ));
-            };
-            if !(Value::Bool(
-                !(mapping::value_mapping_get(&self.solved_challenges.clone(), &magic.clone()))
-                    .is_true(),
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Challenge already solved".to_string()).to_string_val(),
-                ));
-            };
-            let mut basePrize: Value = {
+        fn_guard!(ctx, non_payable, checked);
+        if !(comparison::eq(
+            &{
                 let __arg_0 = ticketId.clone();
-                self.get_base_prize_62554(ctx, __arg_0)?
-            };
-            let mut skillBonus: Value = if (comparison::eq(
-                &{
-                    let __n = (N.clone()).to_u256();
-                    if __n.is_zero() {
-                        return Err(Revert::panic(0x12));
-                    }
-                    Value::uint(
-                        256,
-                        (x.clone()).to_u256().mul_mod((x.clone()).to_u256(), __n),
-                    )
-                },
-                &magic.clone(),
-            ))
-            .is_true()
-            {
-                {
-                    let __l = magic.clone();
-                    let __r = {
-                        let __l = Value::int(256u16, {
-                            let __s: &str = "10";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "6";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
-                        arithmetic::exp(ctx, &__l, &__r, 256u16, true)?
-                    };
-                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                }
-            } else {
-                Value::int(256u16, {
-                    let __s: &str = "0";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                })
-            };
-            let mut prize: Value = {
-                let __l = basePrize.clone();
-                let __r = skillBonus.clone();
+                self.owner_of_42412(ctx, __arg_0)?
+            },
+            &ctx.msg_sender(),
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Not ticket owner".to_string()).to_string_val(),
+            ));
+        };
+        if !(Value::Bool(
+            !((mapping::value_mapping_get(&self.tickets, &ticketId.clone())).get_field("redeemed"))
+                .is_true(),
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Ticket redeemed".to_string()).to_string_val(),
+            ));
+        };
+        if !(comparison::lt(
+            &ctx.block_timestamp(),
+            &(mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
+                .get_field("expirationTime"),
+            false,
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Ticket expired".to_string()).to_string_val(),
+            ));
+        };
+        if !(comparison::ge(
+            &ctx.block_timestamp(),
+            &{
+                let __l = (mapping::value_mapping_get(&self.tickets, &ticketId.clone()))
+                    .get_field("purchaseTime");
+                let __r = LotteryStorage::REDEEM_DELAY();
                 arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-            };
-            if (comparison::gt(
-                &skillBonus.clone(),
-                &Value::int(256u16, {
-                    let __s: &str = "0";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                }),
-                false,
-            ))
-            .is_true()
+            },
+            false,
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Redemption delay not met".to_string()).to_string_val(),
+            ));
+        };
+        if !(Value::Bool(
+            !(mapping::value_mapping_get(&self.solved_challenges.clone(), &magic.clone()))
+                .is_true(),
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Challenge already solved".to_string()).to_string_val(),
+            ));
+        };
+        let mut basePrize: Value = {
+            let __arg_0 = ticketId.clone();
+            self.get_base_prize_62554(ctx, __arg_0)?
+        };
+        let mut skillBonus: Value = if (comparison::eq(
+            &{
+                let __n = (N.clone()).to_u256();
+                if __n.is_zero() {
+                    return Err(Revert::panic(0x12));
+                }
+                Value::uint(
+                    256,
+                    (x.clone()).to_u256().mul_mod((x.clone()).to_u256(), __n),
+                )
+            },
+            &magic.clone(),
+        ))
+        .is_true()
+        {
             {
-                {
-                    let __val = Value::Bool(true);
-                    mapping::value_mapping_set(
-                        &mut self.solved_challenges,
-                        &magic.clone(),
-                        __val.clone(),
-                    );
+                let __l = magic.clone();
+                let __r = {
+                    let __l = Value::parse_int(256u16, "10");
+                    let __r = Value::parse_int(256u16, "6");
+                    arithmetic::exp(ctx, &__l, &__r, 256u16, true)?
                 };
+                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
             }
+        } else {
+            Value::parse_int(256u16, "0")
+        };
+        let mut prize: Value = {
+            let __l = basePrize.clone();
+            let __r = skillBonus.clone();
+            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+        };
+        if (comparison::gt(&skillBonus.clone(), &Value::parse_int(256u16, "0"), false)).is_true() {
             {
                 let __val = Value::Bool(true);
-                {
-                    let mut __storage_val =
-                        mapping::value_mapping_get(&self.tickets, &ticketId.clone());
-                    __storage_val.set_field("redeemed", __val.clone());
-                    mapping::value_mapping_set(&mut self.tickets, &ticketId.clone(), __storage_val);
-                };
-            };
-            self.liquidity = {
-                let __lhs = self.liquidity.clone();
-                let __rhs = prize.clone();
-                arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-            };
-            if !({
-                let __target = (self.usdc.clone()).to_address();
-                let __calldata = abi::abi_encode_with_selector(
-                    abi::function_selector("transfer(address,uint256)"),
-                    &[ctx.msg_sender(), prize.clone()],
+                mapping::value_mapping_set(
+                    &mut self.solved_challenges,
+                    &magic.clone(),
+                    __val.clone(),
                 );
-                let __result = calls::external_call(
-                    ctx,
-                    calls::CallKind::Call,
-                    __target,
-                    U256::ZERO,
-                    __calldata,
-                )?;
-                if !__result.success {
-                    return Err(Revert::raw(__result.return_data));
-                }
-                {
-                    let __types =
-                        vec![abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))];
-                    let __vals =
-                        abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
-                    __vals.into_iter().next().unwrap_or(Value::Default)
-                }
-            })
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("USDC transfer failed".to_string()).to_string_val(),
-                ));
-            };
-            {
-                let __arg_0 = ticketId.clone();
-                self._burn_42968(ctx, __arg_0)?
             };
         }
+        {
+            let __val = Value::Bool(true);
+            {
+                let mut __storage_val =
+                    mapping::value_mapping_get(&self.tickets, &ticketId.clone());
+                __storage_val.set_field("redeemed", __val.clone());
+                mapping::value_mapping_set(&mut self.tickets, &ticketId.clone(), __storage_val);
+            };
+        };
+        self.liquidity = {
+            let __lhs = self.liquidity.clone();
+            let __rhs = prize.clone();
+            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+        };
+        if !({
+            let __target = (self.usdc.clone()).to_address();
+            let __calldata = abi::abi_encode_with_selector(
+                abi::function_selector("transfer(address,uint256)"),
+                &[ctx.msg_sender(), prize.clone()],
+            );
+            let __result =
+                calls::external_call(ctx, calls::CallKind::Call, __target, U256::ZERO, __calldata)?;
+            if !__result.success {
+                return Err(Revert::raw(__result.return_data));
+            }
+            {
+                let __types = vec![abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))];
+                let __vals = abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
+                __vals.into_iter().next().unwrap_or(Value::Default)
+            }
+        })
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("USDC transfer failed".to_string()).to_string_val(),
+            ));
+        };
+        {
+            let __arg_0 = ticketId.clone();
+            self._burn_42968(ctx, __arg_0)?
+        };
         Ok(())
     }
     pub fn __ILotteryCommon_get_base_prize_65211(
@@ -651,127 +340,66 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut interfaceId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::Bool(
-                (Value::Bool(
-                    (comparison::eq(&interfaceId.clone(), &{
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::Bool(
+            (Value::Bool(
+                (comparison::eq(&interfaceId.clone(), &{
+                    let mut __val = [0u8; 32];
+                    __val[0] = 128u8;
+                    __val[1] = 172u8;
+                    __val[2] = 88u8;
+                    __val[3] = 205u8;
+                    Value::FixedBytes {
+                        size: 4,
+                        val: __val,
+                    }
+                }))
+                .is_true()
+                    || (comparison::eq(&interfaceId.clone(), &{
                         let mut __val = [0u8; 32];
-                        __val[0] = 128u8;
-                        __val[1] = 172u8;
-                        __val[2] = 88u8;
-                        __val[3] = 205u8;
+                        __val[0] = 91u8;
+                        __val[1] = 94u8;
+                        __val[2] = 19u8;
+                        __val[3] = 159u8;
                         Value::FixedBytes {
                             size: 4,
                             val: __val,
                         }
                     }))
-                    .is_true()
-                        || (comparison::eq(&interfaceId.clone(), &{
-                            let mut __val = [0u8; 32];
-                            __val[0] = 91u8;
-                            __val[1] = 94u8;
-                            __val[2] = 19u8;
-                            __val[3] = 159u8;
-                            Value::FixedBytes {
-                                size: 4,
-                                val: __val,
-                            }
-                        }))
-                        .is_true(),
-                ))
-                .is_true()
-                    || (self.__ERC165_supports_interface_46643(ctx, interfaceId.clone())?)
-                        .is_true(),
-            ));
-        }
+                    .is_true(),
+            ))
+            .is_true()
+                || (self.__ERC165_supports_interface_46643(ctx, interfaceId.clone())?).is_true(),
+        ));
         Ok(Value::Default)
     }
     pub fn balance_of_42399(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&owner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidOwner", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::eq(
-                &owner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidOwner",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            return Ok(mapping::value_mapping_get(
-                &self.__ERC721__balances.clone(),
-                &owner.clone(),
-            ));
-        }
+        return Ok(mapping::value_mapping_get(
+            &self.__ERC721__balances.clone(),
+            &owner.clone(),
+        ));
         Ok(Value::Default)
     }
     pub fn owner_of_42412(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = tokenId.clone();
-                self._require_owned_43241(ctx, __arg_0)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = tokenId.clone();
+            self._require_owned_43241(ctx, __arg_0)?
+        });
         Ok(Value::Default)
     }
     pub fn name_42421(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__ERC721__name.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__ERC721__name.clone());
         Ok(Value::Default)
     }
     pub fn symbol_42430(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__ERC721__symbol.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__ERC721__symbol.clone());
         Ok(Value::Default)
     }
     pub fn token_uri_42466(
@@ -779,70 +407,49 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = tokenId.clone();
-                self._require_owned_43241(ctx, __arg_0)?
-            };
-            let mut baseURI: Value = { self._base_uri_42475(ctx)? };
-            return Ok(
-                if (comparison::gt(
-                    &match &baseURI.clone() {
-                        Value::Array(a) => Value::uint(256, U256::from(a.len())),
-                        Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
-                        Value::String(s) => Value::uint(256, U256::from(s.len())),
-                        Value::Uint { val, .. } if !val.is_zero() => {
-                            Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
-                        }
-                        _ => Value::uint(256, U256::ZERO),
-                    },
-                    &Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }),
-                    false,
-                ))
-                .is_true()
-                {
-                    {
-                        let mut __result = Vec::new();
-                        __result.extend_from_slice(&(baseURI.clone()).to_bytes());
-                        __result.extend_from_slice(
-                            &({
-                                let __arg_0 = tokenId.clone();
-                                Strings::to_string_45203(ctx, __arg_0)?
-                            })
-                            .to_bytes(),
-                        );
-                        Value::Bytes(__result)
+            let __arg_0 = tokenId.clone();
+            self._require_owned_43241(ctx, __arg_0)?
+        };
+        let mut baseURI: Value = { self._base_uri_42475(ctx)? };
+        return Ok(
+            if (comparison::gt(
+                &match &baseURI.clone() {
+                    Value::Array(a) => Value::uint(256, U256::from(a.len())),
+                    Value::Bytes(b) => Value::uint(256, U256::from(b.len())),
+                    Value::String(s) => Value::uint(256, U256::from(s.len())),
+                    Value::Uint { val, .. } if !val.is_zero() => {
+                        Value::uint(256, yul_ops::mload(&mut ctx.mem, *val))
                     }
-                } else {
-                    Value::String("".to_string())
+                    _ => Value::uint(256, U256::ZERO),
                 },
-            );
-        }
+                &Value::parse_int(256u16, "0"),
+                false,
+            ))
+            .is_true()
+            {
+                {
+                    let mut __result = Vec::new();
+                    __result.extend_from_slice(&(baseURI.clone()).to_bytes());
+                    __result.extend_from_slice(
+                        &({
+                            let __arg_0 = tokenId.clone();
+                            Strings::to_string_45203(ctx, __arg_0)?
+                        })
+                        .to_bytes(),
+                    );
+                    Value::Bytes(__result)
+                }
+            } else {
+                Value::String("".to_string())
+            },
+        );
         Ok(Value::Default)
     }
     pub fn _base_uri_42475(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::String("".to_string()));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::String("".to_string()));
         Ok(Value::Default)
     }
     pub fn approve_42491(
@@ -851,18 +458,13 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_44295(ctx)? };
-                self._approve_43094(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = { self._msg_sender_44295(ctx)? };
+            self._approve_43094(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn get_approved_42508(
@@ -870,20 +472,15 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = tokenId.clone();
-                self._require_owned_43241(ctx, __arg_0)?
-            };
-            return Ok({
-                let __arg_0 = tokenId.clone();
-                self._get_approved_42661(ctx, __arg_0)?
-            });
-        }
+            let __arg_0 = tokenId.clone();
+            self._require_owned_43241(ctx, __arg_0)?
+        };
+        return Ok({
+            let __arg_0 = tokenId.clone();
+            self._get_approved_42661(ctx, __arg_0)?
+        });
         Ok(Value::Default)
     }
     pub fn set_approval_for_all_42524(
@@ -892,18 +489,13 @@ impl LotteryCommon {
         mut operator: Value,
         mut approved: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = { self._msg_sender_44295(ctx)? };
-                let __arg_1 = operator.clone();
-                let __arg_2 = approved.clone();
-                self._set_approval_for_all_43212(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = { self._msg_sender_44295(ctx)? };
+            let __arg_1 = operator.clone();
+            let __arg_2 = approved.clone();
+            self._set_approval_for_all_43212(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn is_approved_for_all_42541(
@@ -912,19 +504,11 @@ impl LotteryCommon {
         mut owner: Value,
         mut operator: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(mapping::value_mapping_get(
-                &mapping::value_mapping_get(
-                    &self.__ERC721__operator_approvals.clone(),
-                    &owner.clone(),
-                ),
-                &operator.clone(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(mapping::value_mapping_get(
+            &mapping::value_mapping_get(&self.__ERC721__operator_approvals.clone(), &owner.clone()),
+            &operator.clone(),
+        ));
         Ok(Value::Default)
     }
     pub fn transfer_from_42587(
@@ -934,61 +518,23 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidReceiver", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::eq(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidReceiver",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            let mut previousOwner: Value = {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = { self._msg_sender_44295(ctx)? };
-                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
-                return Err(abi::encode_custom_error(
-                    "ERC721IncorrectOwner",
-                    &[from.clone(), tokenId.clone(), previousOwner.clone()],
-                ));
-            }
+        let mut previousOwner: Value = {
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = { self._msg_sender_44295(ctx)? };
+            self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
+            revert!(
+                "ERC721IncorrectOwner",
+                from.clone(),
+                tokenId.clone(),
+                previousOwner.clone()
+            );
         }
         Ok(())
     }
@@ -999,19 +545,14 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = tokenId.clone();
-                let __arg_3 = Value::String("".to_string());
-                self.safe_transfer_from_42635(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            };
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = tokenId.clone();
+            let __arg_3 = Value::String("".to_string());
+            self.safe_transfer_from_42635(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        };
         Ok(())
     }
     pub fn safe_transfer_from_42635(
@@ -1022,28 +563,23 @@ impl LotteryCommon {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = tokenId.clone();
-                self.transfer_from_42587(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            {
-                let __arg_0 = { self._msg_sender_44295(ctx)? };
-                let __arg_1 = from.clone();
-                let __arg_2 = to.clone();
-                let __arg_3 = tokenId.clone();
-                let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43481(
-                    ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
-                )?
-            };
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = tokenId.clone();
+            self.transfer_from_42587(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        {
+            let __arg_0 = { self._msg_sender_44295(ctx)? };
+            let __arg_1 = from.clone();
+            let __arg_2 = to.clone();
+            let __arg_3 = tokenId.clone();
+            let __arg_4 = data.clone();
+            ERC721Utils::check_on_erc721_received_43481(
+                ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
+            )?
+        };
         Ok(())
     }
     pub fn _owner_of_42648(
@@ -1051,16 +587,11 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(mapping::value_mapping_get(
-                &self.__ERC721__owners.clone(),
-                &tokenId.clone(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(mapping::value_mapping_get(
+            &self.__ERC721__owners.clone(),
+            &tokenId.clone(),
+        ));
         Ok(Value::Default)
     }
     pub fn _get_approved_42661(
@@ -1068,16 +599,11 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(mapping::value_mapping_get(
-                &self.__ERC721__token_approvals.clone(),
-                &tokenId.clone(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(mapping::value_mapping_get(
+            &self.__ERC721__token_approvals.clone(),
+            &tokenId.clone(),
+        ));
         Ok(Value::Default)
     }
     pub fn _is_authorized_42697(
@@ -1087,54 +613,31 @@ impl LotteryCommon {
         mut spender: Value,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::Bool(
-                (comparison::ne(
-                    &spender.clone(),
-                    &cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?,
-                ))
-                .is_true()
-                    && (Value::Bool(
-                        (Value::Bool(
-                            (comparison::eq(&owner.clone(), &spender.clone())).is_true()
-                                || ({
-                                    let __arg_0 = owner.clone();
-                                    let __arg_1 = spender.clone();
-                                    self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
-                                })
-                                .is_true(),
-                        ))
-                        .is_true()
-                            || (comparison::eq(
-                                &{
-                                    let __arg_0 = tokenId.clone();
-                                    self._get_approved_42661(ctx, __arg_0)?
-                                },
-                                &spender.clone(),
-                            ))
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::Bool(
+            (comparison::ne(&spender.clone(), &Value::ADDRESS_ZERO)).is_true()
+                && (Value::Bool(
+                    (Value::Bool(
+                        (comparison::eq(&owner.clone(), &spender.clone())).is_true()
+                            || ({
+                                let __arg_0 = owner.clone();
+                                let __arg_1 = spender.clone();
+                                self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
+                            })
                             .is_true(),
                     ))
-                    .is_true(),
-            ));
-        }
+                    .is_true()
+                        || (comparison::eq(
+                            &{
+                                let __arg_0 = tokenId.clone();
+                                self._get_approved_42661(ctx, __arg_0)?
+                            },
+                            &spender.clone(),
+                        ))
+                        .is_true(),
+                ))
+                .is_true(),
+        ));
         Ok(Value::Default)
     }
     pub fn _check_authorized_42734(
@@ -1144,52 +647,26 @@ impl LotteryCommon {
         mut spender: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if (Value::Bool(
+            !({
+                let __arg_0 = owner.clone();
+                let __arg_1 = spender.clone();
+                let __arg_2 = tokenId.clone();
+                self._is_authorized_42697(ctx, __arg_0, __arg_1, __arg_2)?
+            })
+            .is_true(),
+        ))
+        .is_true()
         {
-            if (Value::Bool(
-                !({
-                    let __arg_0 = owner.clone();
-                    let __arg_1 = spender.clone();
-                    let __arg_2 = tokenId.clone();
-                    self._is_authorized_42697(ctx, __arg_0, __arg_1, __arg_2)?
-                })
-                .is_true(),
-            ))
-            .is_true()
-            {
-                if (comparison::eq(
-                    &owner.clone(),
-                    &cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?,
-                ))
-                .is_true()
-                {
-                    return Err(abi::encode_custom_error(
-                        "ERC721NonexistentToken",
-                        &[tokenId.clone()],
-                    ));
-                } else {
-                    return Err(abi::encode_custom_error(
-                        "ERC721InsufficientApproval",
-                        &[spender.clone(), tokenId.clone()],
-                    ));
-                }
+            if (comparison::eq(&owner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+                revert!("ERC721NonexistentToken", tokenId.clone());
+            } else {
+                revert!(
+                    "ERC721InsufficientApproval",
+                    spender.clone(),
+                    tokenId.clone()
+                );
             }
         }
         Ok(())
@@ -1200,30 +677,24 @@ impl LotteryCommon {
         mut account: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
+        fn_guard!(ctx, non_payable, checked);
+        unchecked!(ctx, {
             {
-                let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                {
-                    let __val = {
-                        let __lhs = mapping::value_mapping_get(
-                            &self.__ERC721__balances.clone(),
-                            &account.clone(),
-                        );
-                        let __rhs = value.clone();
-                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                    };
-                    mapping::value_mapping_set(
-                        &mut self.__ERC721__balances,
+                let __val = {
+                    let __lhs = mapping::value_mapping_get(
+                        &self.__ERC721__balances.clone(),
                         &account.clone(),
-                        __val.clone(),
                     );
+                    let __rhs = value.clone();
+                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-            }
-        }
+                mapping::value_mapping_set(
+                    &mut self.__ERC721__balances,
+                    &account.clone(),
+                    __val.clone(),
+                );
+            };
+        });
         Ok(())
     }
     pub fn _update_42840(
@@ -1233,192 +704,75 @@ impl LotteryCommon {
         mut tokenId: Value,
         mut auth: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            let mut from: Value = {
-                let __arg_0 = tokenId.clone();
-                self._owner_of_42648(ctx, __arg_0)?
+        fn_guard!(ctx, non_payable, checked);
+        let mut from: Value = {
+            let __arg_0 = tokenId.clone();
+            self._owner_of_42648(ctx, __arg_0)?
+        };
+        if (comparison::ne(&auth.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            {
+                let __arg_0 = from.clone();
+                let __arg_1 = auth.clone();
+                let __arg_2 = tokenId.clone();
+                self._check_authorized_42734(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            if (comparison::ne(
-                &auth.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
+        }
+        if (comparison::ne(&from.clone(), &Value::ADDRESS_ZERO)).is_true() {
             {
+                let __arg_0 = Value::ADDRESS_ZERO;
+                let __arg_1 = tokenId.clone();
+                let __arg_2 = Value::ADDRESS_ZERO;
+                let __arg_3 = Value::Bool(false);
+                self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+            };
+            unchecked!(ctx, {
                 {
-                    let __arg_0 = from.clone();
-                    let __arg_1 = auth.clone();
-                    let __arg_2 = tokenId.clone();
-                    self._check_authorized_42734(ctx, __arg_0, __arg_1, __arg_2)?
-                };
-            }
-            if (comparison::ne(
-                &from.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                {
-                    let __arg_0 = cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?;
-                    let __arg_1 = tokenId.clone();
-                    let __arg_2 = cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?;
-                    let __arg_3 = Value::Bool(false);
-                    self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-                };
-                {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    {
-                        let __val = {
-                            let __lhs = mapping::value_mapping_get(
-                                &self.__ERC721__balances.clone(),
-                                &from.clone(),
-                            );
-                            let __rhs = Value::int(256u16, {
-                                let __s: &str = "1";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            });
-                            arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        mapping::value_mapping_set(
-                            &mut self.__ERC721__balances,
+                    let __val = {
+                        let __lhs = mapping::value_mapping_get(
+                            &self.__ERC721__balances.clone(),
                             &from.clone(),
-                            __val.clone(),
                         );
+                        let __rhs = Value::parse_int(256u16, "1");
+                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                }
-            }
-            if (comparison::ne(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    {
-                        let __val = {
-                            let __lhs = mapping::value_mapping_get(
-                                &self.__ERC721__balances.clone(),
-                                &to.clone(),
-                            );
-                            let __rhs = Value::int(256u16, {
-                                let __s: &str = "1";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            });
-                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        mapping::value_mapping_set(
-                            &mut self.__ERC721__balances,
-                            &to.clone(),
-                            __val.clone(),
-                        );
-                    };
-                }
-            }
-            {
-                let __val = to.clone();
-                mapping::value_mapping_set(
-                    &mut self.__ERC721__owners,
-                    &tokenId.clone(),
-                    __val.clone(),
-                );
-            };
-            {
-                let __emit_arg_0 = from.clone();
-                let __emit_arg_1 = to.clone();
-                let __emit_arg_2 = tokenId.clone();
-                self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-            }
-            return Ok(from.clone());
+                    mapping::value_mapping_set(
+                        &mut self.__ERC721__balances,
+                        &from.clone(),
+                        __val.clone(),
+                    );
+                };
+            });
         }
+        if (comparison::ne(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            unchecked!(ctx, {
+                {
+                    let __val = {
+                        let __lhs = mapping::value_mapping_get(
+                            &self.__ERC721__balances.clone(),
+                            &to.clone(),
+                        );
+                        let __rhs = Value::parse_int(256u16, "1");
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                    };
+                    mapping::value_mapping_set(
+                        &mut self.__ERC721__balances,
+                        &to.clone(),
+                        __val.clone(),
+                    );
+                };
+            });
+        }
+        {
+            let __val = to.clone();
+            mapping::value_mapping_set(&mut self.__ERC721__owners, &tokenId.clone(), __val.clone());
+        };
+        {
+            let __emit_arg_0 = from.clone();
+            let __emit_arg_1 = to.clone();
+            let __emit_arg_2 = tokenId.clone();
+            self.emit_transfer_43258(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
+        }
+        return Ok(from.clone());
         Ok(Value::Default)
     }
     pub fn _mint_42890(
@@ -1427,106 +781,18 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidReceiver", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::eq(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidReceiver",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            let mut previousOwner: Value = {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            if (comparison::ne(
-                &previousOwner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidSender",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
+        let mut previousOwner: Value = {
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = Value::ADDRESS_ZERO;
+            self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        if (comparison::ne(&previousOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidSender", Value::ADDRESS_ZERO);
         }
         Ok(())
     }
@@ -1536,18 +802,13 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = Value::String("".to_string());
-                self._safe_mint_42935(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = Value::String("".to_string());
+            self._safe_mint_42935(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn _safe_mint_42935(
@@ -1557,104 +818,34 @@ impl LotteryCommon {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                self._mint_42890(ctx, __arg_0, __arg_1)?
-            };
-            {
-                let __arg_0 = { self._msg_sender_44295(ctx)? };
-                let __arg_1 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                let __arg_2 = to.clone();
-                let __arg_3 = tokenId.clone();
-                let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43481(
-                    ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
-                )?
-            };
-        }
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            self._mint_42890(ctx, __arg_0, __arg_1)?
+        };
+        {
+            let __arg_0 = { self._msg_sender_44295(ctx)? };
+            let __arg_1 = Value::ADDRESS_ZERO;
+            let __arg_2 = to.clone();
+            let __arg_3 = tokenId.clone();
+            let __arg_4 = data.clone();
+            ERC721Utils::check_on_erc721_received_43481(
+                ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
+            )?
+        };
         Ok(())
     }
     pub fn _burn_42968(&mut self, ctx: &mut ExecCtx, mut tokenId: Value) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            let mut previousOwner: Value = {
-                let __arg_0 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            if (comparison::eq(
-                &previousOwner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721NonexistentToken",
-                    &[tokenId.clone()],
-                ));
-            }
+        fn_guard!(ctx, non_payable, checked);
+        let mut previousOwner: Value = {
+            let __arg_0 = Value::ADDRESS_ZERO;
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = Value::ADDRESS_ZERO;
+            self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        if (comparison::eq(&previousOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721NonexistentToken", tokenId.clone());
         }
         Ok(())
     }
@@ -1665,98 +856,26 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidReceiver", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::eq(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidReceiver",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            let mut previousOwner: Value = {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            if (comparison::eq(
-                &previousOwner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721NonexistentToken",
-                    &[tokenId.clone()],
-                ));
-            } else {
-                if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
-                    return Err(abi::encode_custom_error(
-                        "ERC721IncorrectOwner",
-                        &[from.clone(), tokenId.clone(), previousOwner.clone()],
-                    ));
-                }
+        let mut previousOwner: Value = {
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = Value::ADDRESS_ZERO;
+            self._update_42840(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        if (comparison::eq(&previousOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721NonexistentToken", tokenId.clone());
+        } else {
+            if (comparison::ne(&previousOwner.clone(), &from.clone())).is_true() {
+                revert!(
+                    "ERC721IncorrectOwner",
+                    from.clone(),
+                    tokenId.clone(),
+                    previousOwner.clone()
+                );
             }
         }
         Ok(())
@@ -1768,19 +887,14 @@ impl LotteryCommon {
         mut to: Value,
         mut tokenId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = tokenId.clone();
-                let __arg_3 = Value::String("".to_string());
-                self._safe_transfer_43076(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            };
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = tokenId.clone();
+            let __arg_3 = Value::String("".to_string());
+            self._safe_transfer_43076(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        };
         Ok(())
     }
     pub fn _safe_transfer_43076(
@@ -1791,28 +905,23 @@ impl LotteryCommon {
         mut tokenId: Value,
         mut data: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = tokenId.clone();
-                self._transfer_43028(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            {
-                let __arg_0 = { self._msg_sender_44295(ctx)? };
-                let __arg_1 = from.clone();
-                let __arg_2 = to.clone();
-                let __arg_3 = tokenId.clone();
-                let __arg_4 = data.clone();
-                ERC721Utils::check_on_erc721_received_43481(
-                    ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
-                )?
-            };
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = tokenId.clone();
+            self._transfer_43028(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        {
+            let __arg_0 = { self._msg_sender_44295(ctx)? };
+            let __arg_1 = from.clone();
+            let __arg_2 = to.clone();
+            let __arg_3 = tokenId.clone();
+            let __arg_4 = data.clone();
+            ERC721Utils::check_on_erc721_received_43481(
+                ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4,
+            )?
+        };
         Ok(())
     }
     pub fn _approve_43094(
@@ -1822,19 +931,14 @@ impl LotteryCommon {
         mut tokenId: Value,
         mut auth: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = to.clone();
-                let __arg_1 = tokenId.clone();
-                let __arg_2 = auth.clone();
-                let __arg_3 = Value::Bool(true);
-                self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            };
-        }
+            let __arg_0 = to.clone();
+            let __arg_1 = tokenId.clone();
+            let __arg_2 = auth.clone();
+            let __arg_3 = Value::Bool(true);
+            self._approve_43160(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        };
         Ok(())
     }
     pub fn _approve_43160(
@@ -1845,99 +949,54 @@ impl LotteryCommon {
         mut auth: Value,
         mut emitEvent: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if (Value::Bool(
+            (emitEvent.clone()).is_true()
+                || (comparison::ne(&auth.clone(), &Value::ADDRESS_ZERO)).is_true(),
+        ))
+        .is_true()
         {
+            let mut owner: Value = {
+                let __arg_0 = tokenId.clone();
+                self._require_owned_43241(ctx, __arg_0)?
+            };
             if (Value::Bool(
-                (emitEvent.clone()).is_true()
-                    || (comparison::ne(
-                        &auth.clone(),
-                        &cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?,
+                (Value::Bool(
+                    (comparison::ne(&auth.clone(), &Value::ADDRESS_ZERO)).is_true()
+                        && (comparison::ne(&owner.clone(), &auth.clone())).is_true(),
+                ))
+                .is_true()
+                    && (Value::Bool(
+                        !({
+                            let __arg_0 = owner.clone();
+                            let __arg_1 = auth.clone();
+                            self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
+                        })
+                        .is_true(),
                     ))
                     .is_true(),
             ))
             .is_true()
             {
-                let mut owner: Value = {
-                    let __arg_0 = tokenId.clone();
-                    self._require_owned_43241(ctx, __arg_0)?
-                };
-                if (Value::Bool(
-                    (Value::Bool(
-                        (comparison::ne(
-                            &auth.clone(),
-                            &cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?,
-                        ))
-                        .is_true()
-                            && (comparison::ne(&owner.clone(), &auth.clone())).is_true(),
-                    ))
-                    .is_true()
-                        && (Value::Bool(
-                            !({
-                                let __arg_0 = owner.clone();
-                                let __arg_1 = auth.clone();
-                                self.is_approved_for_all_42541(ctx, __arg_0, __arg_1)?
-                            })
-                            .is_true(),
-                        ))
-                        .is_true(),
-                ))
-                .is_true()
+                revert!("ERC721InvalidApprover", auth.clone());
+            }
+            if (emitEvent.clone()).is_true() {
                 {
-                    return Err(abi::encode_custom_error(
-                        "ERC721InvalidApprover",
-                        &[auth.clone()],
-                    ));
-                }
-                if (emitEvent.clone()).is_true() {
-                    {
-                        let __emit_arg_0 = owner.clone();
-                        let __emit_arg_1 = to.clone();
-                        let __emit_arg_2 = tokenId.clone();
-                        self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-                    }
+                    let __emit_arg_0 = owner.clone();
+                    let __emit_arg_1 = to.clone();
+                    let __emit_arg_2 = tokenId.clone();
+                    self.emit_approval_43267(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
                 }
             }
-            {
-                let __val = to.clone();
-                mapping::value_mapping_set(
-                    &mut self.__ERC721__token_approvals,
-                    &tokenId.clone(),
-                    __val.clone(),
-                );
-            };
         }
+        {
+            let __val = to.clone();
+            mapping::value_mapping_set(
+                &mut self.__ERC721__token_approvals,
+                &tokenId.clone(),
+                __val.clone(),
+            );
+        };
         Ok(())
     }
     pub fn _set_approval_for_all_43212(
@@ -1947,94 +1006,27 @@ impl LotteryCommon {
         mut operator: Value,
         mut approved: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&owner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidApprover", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        if (comparison::eq(&operator.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721InvalidOperator", operator.clone());
+        }
         {
-            if (comparison::eq(
-                &owner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidApprover",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            if (comparison::eq(
-                &operator.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721InvalidOperator",
-                    &[operator.clone()],
-                ));
-            }
-            {
-                let __k0_23 = owner.clone();
-                let __k1_24 = operator.clone();
-                let mut __t0_25 = mapping::value_mapping_get(
-                    &self.__ERC721__operator_approvals.clone(),
-                    &__k0_23,
-                );
-                let __val = approved.clone();
-                mapping::value_mapping_set(&mut __t0_25, &__k1_24, __val.clone());
-                mapping::value_mapping_set(
-                    &mut self.__ERC721__operator_approvals,
-                    &__k0_23,
-                    __t0_25,
-                );
-            };
-            {
-                let __emit_arg_0 = owner.clone();
-                let __emit_arg_1 = operator.clone();
-                let __emit_arg_2 = approved.clone();
-                self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-            }
+            let __k0_75 = owner.clone();
+            let __k1_76 = operator.clone();
+            let mut __t0_77 =
+                mapping::value_mapping_get(&self.__ERC721__operator_approvals.clone(), &__k0_75);
+            let __val = approved.clone();
+            mapping::value_mapping_set(&mut __t0_77, &__k1_76, __val.clone());
+            mapping::value_mapping_set(&mut self.__ERC721__operator_approvals, &__k0_75, __t0_77);
+        };
+        {
+            let __emit_arg_0 = owner.clone();
+            let __emit_arg_1 = operator.clone();
+            let __emit_arg_2 = approved.clone();
+            self.emit_approval_for_all_43276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
         }
         Ok(())
     }
@@ -2043,41 +1035,15 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut tokenId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        let mut owner: Value = {
+            let __arg_0 = tokenId.clone();
+            self._owner_of_42648(ctx, __arg_0)?
+        };
+        if (comparison::eq(&owner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC721NonexistentToken", tokenId.clone());
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            let mut owner: Value = {
-                let __arg_0 = tokenId.clone();
-                self._owner_of_42648(ctx, __arg_0)?
-            };
-            if (comparison::eq(
-                &owner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC721NonexistentToken",
-                    &[tokenId.clone()],
-                ));
-            }
-            return Ok(owner.clone());
-        }
+        return Ok(owner.clone());
         Ok(Value::Default)
     }
     pub fn __IERC721Metadata_name_43390(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -2236,39 +1202,25 @@ impl LotteryCommon {
         )));
     }
     pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__Ownable__owner.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__Ownable__owner.clone());
         Ok(Value::Default)
     }
     pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+            self._msg_sender_44295(ctx)?
+        }))
+        .is_true()
         {
-            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+            revert!("OwnableUnauthorizedAccount", {
                 self._msg_sender_44295(ctx)?
-            }))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_44295(ctx)? }],
-                ));
-            }
+            });
         }
         Ok(())
     }
     pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -2276,21 +1228,7 @@ impl LotteryCommon {
                 };
                 {
                     {
-                        let __arg_0 = cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?;
+                        let __arg_0 = Value::ADDRESS_ZERO;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
@@ -2303,55 +1241,15 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut newOwner: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
                     self._check_owner_40002(ctx)?
                 };
                 {
-                    if (comparison::eq(
-                        &newOwner.clone(),
-                        &cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?,
-                    ))
-                    .is_true()
-                    {
-                        return Err(abi::encode_custom_error(
-                            "OwnableInvalidOwner",
-                            &[cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?],
-                        ));
+                    if (comparison::eq(&newOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+                        revert!("OwnableInvalidOwner", Value::ADDRESS_ZERO);
                     }
                     {
                         let __arg_0 = newOwner.clone();
@@ -2367,94 +1265,63 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut newOwner: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut oldOwner: Value = self.__Ownable__owner.clone();
+        self.__Ownable__owner = newOwner.clone();
         {
-            let mut oldOwner: Value = self.__Ownable__owner.clone();
-            self.__Ownable__owner = newOwner.clone();
-            {
-                let __emit_arg_0 = oldOwner.clone();
-                let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
-            }
+            let __emit_arg_0 = oldOwner.clone();
+            let __emit_arg_1 = newOwner.clone();
+            self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
         }
         Ok(())
     }
     pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(ctx.msg_sender());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(ctx.msg_sender());
         Ok(Value::Default)
     }
     pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::Bytes(ctx.msg.data.clone()));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::Bytes(ctx.msg.data.clone()));
         Ok(Value::Default)
     }
     pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::int(256u16, {
-                let __s: &str = "0";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::parse_int(256u16, "0"));
         Ok(Value::Default)
     }
     pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_usdc());
         Ok(Value::Default)
     }
     pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_ticket_price());
         Ok(Value::Default)
     }
     pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_max_random());
         Ok(Value::Default)
     }
     pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_max_skill());
         Ok(Value::Default)
     }
     pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_max_winning());
         Ok(Value::Default)
     }
     pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_redeem_delay());
         Ok(Value::Default)
     }
     pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -2478,7 +1345,7 @@ impl LotteryCommon {
         ]))
     }
     pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_next_ticket_id());
         Ok(Value::Default)
     }
@@ -2487,32 +1354,32 @@ impl LotteryCommon {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_commitments(index));
         Ok(Value::Default)
     }
     pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_next_commit_index());
         Ok(Value::Default)
     }
     pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_liquidity());
         Ok(Value::Default)
     }
     pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_pending_withdrawal_amount());
         Ok(Value::Default)
     }
     pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_withdrawal_request_time());
         Ok(Value::Default)
     }
     pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_withdrawal_requested());
         Ok(Value::Default)
     }

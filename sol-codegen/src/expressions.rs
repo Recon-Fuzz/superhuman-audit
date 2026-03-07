@@ -335,12 +335,7 @@ fn compute_arg_slot_expr(ctx: &mut CodegenCtx, arg_node_id: NodeId) -> Option<To
             // Case 2: Storage param — runtime lookup from ctx.storage_ref_slots
             if ctx.is_storage_param(ref_id) {
                 let param_name_str = names::to_rust_ident(&ident.name);
-                return Some(quote! {
-                    ctx.storage_ref_slots.iter().rev()
-                        .find(|(n, _)| n == #param_name_str)
-                        .map(|(_, s)| *s)
-                        .unwrap_or(U256::ZERO)
-                });
+                return Some(quote! { ctx.resolve_storage_ref_or_zero(#param_name_str) });
             }
             None
         }
@@ -668,12 +663,7 @@ fn storage_slot_expr_for_array(ctx: &CodegenCtx, node_id: NodeId) -> Option<proc
                 // Storage param — slot is in ctx.storage_ref_slots at runtime
                 let name = names::to_rust_ident(&ident.name);
                 let name_str = name.as_str().to_owned();
-                Some(quote! {
-                    ctx.storage_ref_slots.iter().rev()
-                        .find(|(n, _)| n == #name_str)
-                        .map(|(_, s)| *s)
-                        .unwrap_or(U256::ZERO)
-                })
+                Some(quote! { ctx.resolve_storage_ref_or_zero(#name_str) })
             } else {
                 None
             }
@@ -1165,23 +1155,7 @@ fn codegen_number_literal(type_info: &type_mapping::TypeInfo, val_str: &str) -> 
             } else {
                 let val = normalize_number_literal(val_str);
                 let val_ref = val.as_str();
-                // Use I256 parsing to handle values beyond i128 range.
-                // For negative values, parse absolute value and negate via two's complement.
-                quote! {
-                    Value::int(#bits, {
-                        let __s: &str = #val_ref;
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            // Value too large for i128 — parse as U256 and interpret as I256
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })
-                }
+                quote! { Value::parse_int(#bits, #val_ref) }
             }
         }
         _ => {
@@ -1193,9 +1167,7 @@ fn codegen_number_literal(type_info: &type_mapping::TypeInfo, val_str: &str) -> 
             } else {
                 let val = normalize_number_literal(val_str);
                 let val_ref = val.as_str();
-                quote! {
-                    Value::uint(#bits, U256::from_str_radix(#val_ref, 10).unwrap_or(U256::ZERO))
-                }
+                quote! { Value::parse_uint(#bits, #val_ref) }
             }
         }
     }
@@ -3138,6 +3110,14 @@ fn codegen_type_conversion(ctx: &mut CodegenCtx, call: &FunctionCall, args: &[To
                 quote! { cast::cast_bool(&(#arg))? }
             }
             type_mapping::TypeKind::Address => {
+                // address(0) → Value::ADDRESS_ZERO (solc normalizes 0x0 to "0")
+                if call.arguments.len() == 1 {
+                    if let Some(ASTNode::Literal(lit)) = ctx.ast.locate(call.arguments[0]) {
+                        if lit.value.as_deref() == Some("0") {
+                            return quote! { Value::ADDRESS_ZERO };
+                        }
+                    }
+                }
                 quote! { cast::uint_to_address(&(#arg))? }
             }
             type_mapping::TypeKind::FixedBytes(size) => {

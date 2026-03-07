@@ -54,15 +54,37 @@ fn rust_type_to_abi(ty: &Type) -> Option<String> {
     }
 }
 
+/// Options parsed from `#[rt_contract(...)]` attribute arguments.
+struct RtContractOptions {
+    /// Skip generating Api struct and ContractApi impl (codegen provides its own)
+    skip_api: bool,
+    /// Skip generating Default impl (codegen provides its own or already has one)
+    skip_default: bool,
+}
+
+impl RtContractOptions {
+    fn parse(attr: &TokenStream) -> Self {
+        let attr2: TokenStream2 = attr.clone().into();
+        let s = attr2.to_string();
+        Self {
+            skip_api: s.contains("skip_api"),
+            skip_default: s.contains("skip_default"),
+        }
+    }
+}
+
 /// Attribute macro for struct definitions.
 /// Adds `#[derive(Clone, serde::Serialize, serde::Deserialize)]` if not present.
+///
+/// Options (on impl block): `#[rt_contract(skip_api)]` to skip Api proxy generation,
+/// `#[rt_contract(skip_default)]` to skip Default impl generation.
 #[proc_macro_attribute]
 pub fn rt_contract(attr: TokenStream, item: TokenStream) -> TokenStream {
-    let _ = attr; // no args used on struct
+    let options = RtContractOptions::parse(&attr);
 
     // Try parsing as impl block first
     if let Ok(impl_block) = syn::parse::<ItemImpl>(item.clone()) {
-        return expand_impl(impl_block).into();
+        return expand_impl(impl_block, &options).into();
     }
 
     // Otherwise parse as struct
@@ -101,6 +123,11 @@ struct MethodInfo {
     return_inner_type: TokenStream2,
     /// Special: "receive", "fallback", or "normal"
     kind: MethodKind,
+    /// Whether this is a getter method (no ctx param, called as self.fn(params))
+    is_getter: bool,
+    /// Per-parameter struct field names for wrap_tuples_as_structs
+    /// If param_struct_fields[i] is Some, the decoded param is wrapped with those field names
+    param_struct_fields: Vec<Option<Vec<String>>>,
 }
 
 #[derive(PartialEq)]
@@ -111,7 +138,7 @@ enum MethodKind {
     Constructor,
 }
 
-fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
+fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream2 {
     let self_ty = &impl_block.self_ty;
     let struct_name = match self_ty.as_ref() {
         Type::Path(tp) => tp.path.segments.last().map(|s| s.ident.clone()),
@@ -147,12 +174,42 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                 }
             });
 
-            // Determine special kinds
+            // Check for #[param_structs(0 = "f1,f2", 1 = "f3,f4")] — method-level struct field annotations
+            // Format: index = "comma-separated field names" for each struct-typed parameter
+            let method_level_struct_fields: std::collections::HashMap<usize, Vec<String>> =
+                method.attrs.iter().find_map(|attr| {
+                    if attr.path().is_ident("param_structs") {
+                        attr.parse_args_with(|input: syn::parse::ParseStream| {
+                            let mut map = std::collections::HashMap::new();
+                            while !input.is_empty() {
+                                let idx: syn::LitInt = input.parse()?;
+                                let _: syn::Token![=] = input.parse()?;
+                                let fields_str: syn::LitStr = input.parse()?;
+                                let fields: Vec<String> = fields_str.value()
+                                    .split(',')
+                                    .map(|s| s.trim().to_string())
+                                    .collect();
+                                map.insert(idx.base10_parse::<usize>()?, fields);
+                                if input.peek(syn::Token![,]) {
+                                    let _: syn::Token![,] = input.parse()?;
+                                }
+                            }
+                            Ok(map)
+                        }).ok()
+                    } else {
+                        None
+                    }
+                }).unwrap_or_default();
+
+            // Check for #[getter] attribute (no ctx param in dispatch)
+            let is_getter = method.attrs.iter().any(|attr| attr.path().is_ident("getter"));
+
+            // Determine special kinds — also recognize __receive/__fallback (transpiler naming)
             let kind = if fn_name == "__constructor" {
                 MethodKind::Constructor
-            } else if fn_name == "on_receive" {
+            } else if fn_name == "on_receive" || fn_name == "__receive" {
                 MethodKind::Receive
-            } else if fn_name == "on_fallback" {
+            } else if fn_name == "on_fallback" || fn_name == "__fallback" {
                 MethodKind::Fallback
             } else if sig_override.is_some() {
                 // Explicitly marked for dispatch
@@ -164,6 +221,7 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
 
             // Collect user params (skip &mut self, skip ctx: &mut ExecCtx)
             let mut user_params = Vec::new();
+            let mut param_struct_fields: Vec<Option<Vec<String>>> = Vec::new();
             for input in method.sig.inputs.iter() {
                 match input {
                     syn::FnArg::Receiver(_) => continue,
@@ -182,8 +240,36 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                         if let syn::Pat::Ident(pi) = pat_ty.pat.as_ref() {
                             user_params
                                 .push((pi.ident.clone(), pat_ty.ty.as_ref().clone()));
+
+                            // Check for #[struct_wrap("field1","field2",...)] on this parameter
+                            let sw = pat_ty.attrs.iter().find_map(|attr| {
+                                if attr.path().is_ident("struct_wrap") {
+                                    attr.parse_args_with(|input: syn::parse::ParseStream| {
+                                        let mut fields = Vec::new();
+                                        while !input.is_empty() {
+                                            let lit: syn::LitStr = input.parse()?;
+                                            fields.push(lit.value());
+                                            if input.peek(syn::Token![,]) {
+                                                let _: syn::Token![,] = input.parse()?;
+                                            }
+                                        }
+                                        Ok(fields)
+                                    }).ok()
+                                } else {
+                                    None
+                                }
+                            });
+                            param_struct_fields.push(sw);
                         }
                     }
+                }
+            }
+
+            // Merge method-level #[param_structs(...)] into param_struct_fields
+            // Method-level overrides per-parameter #[struct_wrap] if present
+            for (idx, fields) in &method_level_struct_fields {
+                if *idx < param_struct_fields.len() {
+                    param_struct_fields[*idx] = Some(fields.clone());
                 }
             }
 
@@ -231,6 +317,8 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                 has_return,
                 return_inner_type,
                 kind,
+                is_getter,
+                param_struct_fields,
             });
         }
     }
@@ -276,8 +364,19 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                     }
                 };
 
+                // Getter methods don't take ctx, and don't return EngineResult
+                let is_getter = info.is_getter;
+
                 if info.user_params.is_empty() {
-                    if info.has_return {
+                    if is_getter {
+                        // Getter: no ctx, no ?, always has_return
+                        match_arms.push(quote! {
+                            [#a, #b, #c, #d] => {
+                                let __result = self.#fn_ident();
+                                Ok(sol_sym_engine::abi::abi_encode_return(&__result))
+                            }
+                        });
+                    } else if info.has_return {
                         match_arms.push(quote! {
                             [#a, #b, #c, #d] => {
                                 let __result = self.#fn_ident(ctx)?;
@@ -304,16 +403,39 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                             let var = format_ident!("__p{}", i);
                             let (_, ty) = &info.user_params[i];
                             let conversion = value_to_rust_type(ty, &var);
-                            quote! {
-                                let #var = __decoded[#i].clone();
-                                let #var = #conversion;
+                            // Check for struct_wrap on this parameter
+                            let sw = info.param_struct_fields.get(i).and_then(|x| x.as_ref());
+                            if let Some(fields) = sw {
+                                let field_strs: Vec<syn::LitStr> = fields.iter()
+                                    .map(|f| syn::LitStr::new(f, proc_macro2::Span::call_site()))
+                                    .collect();
+                                quote! {
+                                    let #var = __decoded[#i].clone().wrap_tuples_as_structs(&[#(#field_strs),*]);
+                                    let #var = #conversion;
+                                }
+                            } else {
+                                quote! {
+                                    let #var = __decoded[#i].clone();
+                                    let #var = #conversion;
+                                }
                             }
                         })
                         .collect();
                     let param_vars: Vec<Ident> =
                         (0..param_count).map(|i| format_ident!("__p{}", i)).collect();
 
-                    if info.has_return {
+                    if is_getter {
+                        // Getter with params (e.g., mapping getter)
+                        match_arms.push(quote! {
+                            [#a, #b, #c, #d] => {
+                                let __types = vec![#(#abi_types),*];
+                                let __decoded = sol_sym_engine::abi::abi_decode(__params, &__types)?;
+                                #(#decode_bindings)*
+                                let __result = self.#fn_ident(#(#param_vars),*);
+                                Ok(sol_sym_engine::abi::abi_encode_return(&__result))
+                            }
+                        });
+                    } else if info.has_return {
                         match_arms.push(quote! {
                             [#a, #b, #c, #d] => {
                                 let __types = vec![#(#abi_types),*];
@@ -341,10 +463,30 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
 
     let empty_handler = if let Some(recv) = &receive_arm {
         recv.clone()
+    } else if fallback_arm.is_some() {
+        // No receive but has fallback — delegate to fallback on empty calldata
+        let fb_ident = method_infos.iter()
+            .find(|m| m.kind == MethodKind::Fallback)
+            .map(|m| &m.fn_ident);
+        if let Some(fb) = fb_ident {
+            quote! {
+                if __calldata.is_empty() {
+                    self.#fb(ctx)?;
+                    return Ok(vec![]);
+                }
+            }
+        } else {
+            quote! {
+                if __calldata.is_empty() {
+                    return Err(sol_sym_engine::errors::Revert::error("no receive or fallback"));
+                }
+            }
+        }
     } else {
+        // No receive and no fallback — revert on empty calldata
         quote! {
             if __calldata.is_empty() {
-                return Ok(vec![]);
+                return Err(sol_sym_engine::errors::Revert::error("no receive or fallback"));
             }
         }
     };
@@ -438,24 +580,97 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
         }
     };
 
-    // Strip #[sig("...")] attributes from methods before emitting the impl block
+    // Strip #[sig], #[getter], #[struct_wrap], #[param_structs] attributes from methods before emitting the impl block
     let mut cleaned_impl = impl_block.clone();
     for item in &mut cleaned_impl.items {
         if let ImplItem::Fn(method) = item {
-            method.attrs.retain(|attr| !attr.path().is_ident("sig"));
+            method.attrs.retain(|attr| {
+                !attr.path().is_ident("sig")
+                && !attr.path().is_ident("getter")
+                && !attr.path().is_ident("param_structs")
+            });
+            // Strip #[struct_wrap] from parameters
+            for input in &mut method.sig.inputs {
+                if let syn::FnArg::Typed(pat_ty) = input {
+                    pat_ty.attrs.retain(|attr| !attr.path().is_ident("struct_wrap"));
+                }
+            }
         }
     }
+
+    // Short calldata handler (fallback-aware)
+    let short_calldata_handler = if fallback_arm.is_some() {
+        let fb_ident = method_infos.iter()
+            .find(|m| m.kind == MethodKind::Fallback)
+            .map(|m| &m.fn_ident);
+        if let Some(fb) = fb_ident {
+            quote! {
+                if __calldata.len() < 4 {
+                    self.#fb(ctx)?;
+                    return Ok(vec![]);
+                }
+            }
+        } else {
+            quote! {
+                if __calldata.len() < 4 {
+                    return Err(sol_sym_engine::errors::Revert::error("calldata too short"));
+                }
+            }
+        }
+    } else {
+        quote! {
+            if __calldata.len() < 4 {
+                return Err(sol_sym_engine::errors::Revert::error("calldata too short"));
+            }
+        }
+    };
+
+    // Conditional Default impl
+    let default_impl = if options.skip_default {
+        TokenStream2::new()
+    } else {
+        quote! {
+            impl Default for #struct_name {
+                fn default() -> Self { Self::new() }
+            }
+        }
+    };
+
+    // Conditional Api proxy
+    let api_impl = if options.skip_api {
+        TokenStream2::new()
+    } else {
+        quote! {
+            pub struct #api_name {
+                pub addr: alloy_primitives::Address,
+            }
+
+            impl recon_transpile::dsl::ContractApi for #api_name {
+                type Handler = #struct_name;
+
+                fn at(addr: alloy_primitives::Address) -> Self {
+                    Self { addr }
+                }
+
+                fn address(&self) -> alloy_primitives::Address {
+                    self.addr
+                }
+            }
+
+            impl #api_name {
+                #(#proxy_methods)*
+            }
+        }
+    };
 
     // Emit: original impl (cleaned) + dispatch method + CallHandler impl + Api proxy
     quote! {
         #cleaned_impl
 
         impl #struct_name {
-            pub fn __dispatch(&mut self, ctx: &mut sol_sym_engine::context::ExecCtx, __calldata: &[u8]) -> sol_sym_engine::errors::EngineResult<Vec<u8>> {
+            pub fn dispatch(&mut self, ctx: &mut sol_sym_engine::context::ExecCtx, __calldata: &[u8]) -> sol_sym_engine::errors::EngineResult<Vec<u8>> {
                 #empty_handler
-                if __calldata.len() < 4 {
-                    return Err(sol_sym_engine::errors::Revert::error("calldata too short"));
-                }
+                #short_calldata_handler
                 let __selector = [__calldata[0], __calldata[1], __calldata[2], __calldata[3]];
                 let __params = &__calldata[4..];
                 match __selector {
@@ -475,7 +690,7 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
                 _value: alloy_primitives::U256,
                 calldata: &[u8],
             ) -> sol_sym_engine::errors::EngineResult<sol_sym_engine::calls::CallResult> {
-                match self.__dispatch(ctx, calldata) {
+                match self.dispatch(ctx, calldata) {
                     Ok(return_data) => Ok(sol_sym_engine::calls::CallResult { success: true, return_data }),
                     Err(e) => Err(e),
                 }
@@ -507,25 +722,9 @@ fn expand_impl(impl_block: ItemImpl) -> TokenStream2 {
             }
         }
 
-        pub struct #api_name {
-            pub addr: alloy_primitives::Address,
-        }
+        #default_impl
 
-        impl recon_transpile::dsl::ContractApi for #api_name {
-            type Handler = #struct_name;
-
-            fn at(addr: alloy_primitives::Address) -> Self {
-                Self { addr }
-            }
-
-            fn address(&self) -> alloy_primitives::Address {
-                self.addr
-            }
-        }
-
-        impl #api_name {
-            #(#proxy_methods)*
-        }
+        #api_impl
 
         #constructable_impl
     }

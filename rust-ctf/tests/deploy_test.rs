@@ -48,7 +48,6 @@ pub mod Config {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct Vault {
     owner: Address,
     active: bool,
@@ -59,7 +58,7 @@ pub struct Vault {
 #[rt_contract]
 impl Vault {
     fn new() -> Self {
-        Self::default()
+        Self { owner: Address::ZERO, active: false, fee_recipient: Address::ZERO, rates: Vec::new() }
     }
 
     /// Constructor: takes owner + config tuple.
@@ -134,7 +133,6 @@ impl Vault {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct VaultFactory {
     vault_count: u64,
     last_vault: Address,
@@ -143,7 +141,7 @@ pub struct VaultFactory {
 #[rt_contract]
 impl VaultFactory {
     fn new() -> Self {
-        Self::default()
+        Self { vault_count: 0, last_vault: Address::ZERO }
     }
 
     pub fn __constructor(&mut self, _ctx: &mut ExecCtx) -> EngineResult<()> {
@@ -228,7 +226,6 @@ pub mod PoolConfig {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct Pool {
     name: String,
     admin: Address,
@@ -240,7 +237,7 @@ pub struct Pool {
 #[rt_contract]
 impl Pool {
     fn new() -> Self {
-        Self::default()
+        Self { name: String::new(), admin: Address::ZERO, base_fee: U256::ZERO, max_fee: U256::ZERO, whitelist: Vec::new() }
     }
 
     pub fn __constructor(&mut self, _ctx: &mut ExecCtx, config: Value) -> EngineResult<()> {
@@ -302,7 +299,6 @@ impl Pool {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct SimpleToken {
     total_supply: U256,
 }
@@ -310,7 +306,7 @@ pub struct SimpleToken {
 #[rt_contract]
 impl SimpleToken {
     fn new() -> Self {
-        Self::default()
+        Self { total_supply: U256::ZERO }
     }
 
     pub fn __constructor(&mut self, _ctx: &mut ExecCtx) -> EngineResult<()> {
@@ -330,7 +326,6 @@ impl SimpleToken {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct GuardedVault {
     owner: Address,
     min_deposit: U256,
@@ -340,7 +335,7 @@ pub struct GuardedVault {
 #[rt_contract]
 impl GuardedVault {
     fn new() -> Self {
-        Self::default()
+        Self { owner: Address::ZERO, min_deposit: U256::ZERO, paused: false }
     }
 
     pub fn __constructor(
@@ -394,7 +389,6 @@ impl GuardedVault {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct Registry {
     entries: Vec<(Address, U256, bool)>,
     name: String,
@@ -403,7 +397,7 @@ pub struct Registry {
 #[rt_contract]
 impl Registry {
     fn new() -> Self {
-        Self::default()
+        Self { entries: Vec::new(), name: String::new() }
     }
 
     pub fn __constructor(&mut self, _ctx: &mut ExecCtx, name: Value) -> EngineResult<()> {
@@ -578,7 +572,6 @@ pub mod NamedEntry {
 // ===========================================================================
 
 #[rt_contract]
-#[derive(Default)]
 pub struct StructStore {
     entries: Vec<(Address, U256, bool)>,
     name: String,
@@ -587,7 +580,7 @@ pub struct StructStore {
 #[rt_contract]
 impl StructStore {
     fn new() -> Self {
-        Self::default()
+        Self { entries: Vec::new(), name: String::new() }
     }
 
     pub fn __constructor(&mut self, _ctx: &mut ExecCtx, name: Value) -> EngineResult<()> {

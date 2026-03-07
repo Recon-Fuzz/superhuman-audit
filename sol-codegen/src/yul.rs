@@ -541,8 +541,8 @@ pub fn codegen_yul_fn_call(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream
 }
 
 /// Generate code for a YulLiteral.
-pub fn codegen_yul_literal(_ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
-    let lit = match _ctx.ast.locate(node_id) {
+pub fn codegen_yul_literal(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let lit = match ctx.ast.locate(node_id) {
         Some(ASTNode::YulLiteral(l)) => l.clone(),
         _ => return quote! { U256::ZERO },
     };
@@ -552,7 +552,7 @@ pub fn codegen_yul_literal(_ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
             let val_str = lit.value.as_deref().unwrap_or("0");
             if val_str.starts_with("0x") || val_str.starts_with("0X") {
                 let hex = val_str.trim_start_matches("0x").trim_start_matches("0X");
-                quote! { U256::from_str_radix(#hex, 16).unwrap() }
+                quote! { yul_hex!(#hex) }
             } else {
                 quote! { U256::from_str_radix(#val_str, 10).unwrap_or(U256::ZERO) }
             }
@@ -604,12 +604,7 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
         let base_str = names::to_rust_ident(base);
         let base_ident = format_ident!("{}", &base_str);
         if ctx.yul_external_vars.contains(base) {
-            return quote! {
-                ctx.storage_ref_slots.iter().rev()
-                    .find(|(n, _)| n == #base_str)
-                    .map(|(_, s)| *s)
-                    .unwrap_or_else(|| #base_ident.to_u256())
-            };
+            return quote! { ctx.resolve_storage_ref(#base_str, &#base_ident) };
         }
         return quote! { #base_ident };
     }

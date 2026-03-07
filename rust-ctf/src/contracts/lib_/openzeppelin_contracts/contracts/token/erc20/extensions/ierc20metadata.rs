@@ -7,17 +7,17 @@ impl IERC20Metadata {
         Self {}
     }
     pub fn name_41802(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "name")));
         Ok(Value::Default)
     }
     pub fn symbol_41808(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "symbol")));
         Ok(Value::Default)
     }
     pub fn decimals_41814(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "decimals")));
         Ok(Value::Default)
     }

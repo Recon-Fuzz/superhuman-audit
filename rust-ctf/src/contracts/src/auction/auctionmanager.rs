@@ -11,129 +11,7 @@ pub use crate::contracts::src::interfaces::iauctionmanager::*;
 use crate::contracts::src::interfaces::iauctiontoken::*;
 use crate::contracts::src::interfaces::iauctionvault::*;
 use crate::*;
-pub mod Auction {
-    use super::*;
-    pub fn default() -> Value {
-        let mut map = IndexMap::new();
-        map.insert(
-            "seller".to_string(),
-            Value::Address(alloy_primitives::Address::ZERO),
-        );
-        map.insert("nftContract".to_string(), Value::Default);
-        map.insert("tokenId".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("minPrice".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("askingPrice".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("paymentToken".to_string(), Value::Default);
-        map.insert("startTime".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("endTime".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert(
-            "highestBidder".to_string(),
-            Value::Address(alloy_primitives::Address::ZERO),
-        );
-        map.insert("highestBid".to_string(), Value::uint(256u16, U256::ZERO));
-        map.insert("settled".to_string(), Value::Bool(false));
-        map.insert("isDutch".to_string(), Value::Bool(false));
-        Value::Struct(map)
-    }
-    pub fn new(
-        seller: impl IntoValue,
-        nft_contract: impl IntoValue,
-        token_id: impl IntoValue,
-        min_price: impl IntoValue,
-        asking_price: impl IntoValue,
-        payment_token: impl IntoValue,
-        start_time: impl IntoValue,
-        end_time: impl IntoValue,
-        highest_bidder: impl IntoValue,
-        highest_bid: impl IntoValue,
-        settled: impl IntoValue,
-        is_dutch: impl IntoValue,
-    ) -> Value {
-        let mut map = IndexMap::new();
-        map.insert("seller".to_string(), IntoValue::into_value(seller));
-        map.insert(
-            "nftContract".to_string(),
-            IntoValue::into_value(nft_contract),
-        );
-        map.insert("tokenId".to_string(), IntoValue::into_value(token_id));
-        map.insert("minPrice".to_string(), IntoValue::into_value(min_price));
-        map.insert(
-            "askingPrice".to_string(),
-            IntoValue::into_value(asking_price),
-        );
-        map.insert(
-            "paymentToken".to_string(),
-            IntoValue::into_value(payment_token),
-        );
-        map.insert("startTime".to_string(), IntoValue::into_value(start_time));
-        map.insert("endTime".to_string(), IntoValue::into_value(end_time));
-        map.insert(
-            "highestBidder".to_string(),
-            IntoValue::into_value(highest_bidder),
-        );
-        map.insert("highestBid".to_string(), IntoValue::into_value(highest_bid));
-        map.insert("settled".to_string(), IntoValue::into_value(settled));
-        map.insert("isDutch".to_string(), IntoValue::into_value(is_dutch));
-        Value::Struct(map)
-    }
-    #[doc = r" Newtype for ABI-decoded struct returns. Implements `AbiReturn` so"]
-    #[doc = r" `TypedCallBuilder<Returns>` can decode struct return data without turbofish."]
-    pub struct Returns(pub Value);
-    impl sol_sym_engine::value::AbiReturn for Returns {
-        fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-            vec![
-                sol_sym_engine::abi::AbiType::Address,
-                sol_sym_engine::abi::AbiType::Uint(256),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Address,
-                sol_sym_engine::abi::AbiType::Uint(256u16),
-                sol_sym_engine::abi::AbiType::Bool,
-                sol_sym_engine::abi::AbiType::Bool,
-            ]
-        }
-        fn from_abi_values(values: &[Value]) -> Self {
-            let mut map = IndexMap::new();
-            map.insert("seller".to_string(), values[0usize].clone());
-            map.insert("nftContract".to_string(), values[1usize].clone());
-            map.insert("tokenId".to_string(), values[2usize].clone());
-            map.insert("minPrice".to_string(), values[3usize].clone());
-            map.insert("askingPrice".to_string(), values[4usize].clone());
-            map.insert("paymentToken".to_string(), values[5usize].clone());
-            map.insert("startTime".to_string(), values[6usize].clone());
-            map.insert("endTime".to_string(), values[7usize].clone());
-            map.insert("highestBidder".to_string(), values[8usize].clone());
-            map.insert("highestBid".to_string(), values[9usize].clone());
-            map.insert("settled".to_string(), values[10usize].clone());
-            map.insert("isDutch".to_string(), values[11usize].clone());
-            Returns(Value::Struct(map))
-        }
-    }
-    impl IntoValue for Returns {
-        fn into_value(self) -> Value {
-            self.0
-        }
-    }
-    #[doc = r" The Solidity field names in order, for schema-based decoding."]
-    pub const FIELD_NAMES: &[&str] = &[
-        "seller",
-        "nftContract",
-        "tokenId",
-        "minPrice",
-        "askingPrice",
-        "paymentToken",
-        "startTime",
-        "endTime",
-        "highestBidder",
-        "highestBid",
-        "settled",
-        "isDutch",
-    ];
-}
+sol_struct ! (Auction { "seller" : seller => Value :: Address (alloy_primitives :: Address :: ZERO) => sol_sym_engine :: abi :: AbiType :: Address ; "nftContract" : nft_contract => Value :: Default => sol_sym_engine :: abi :: AbiType :: Uint (256) ; "tokenId" : token_id => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "minPrice" : min_price => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "askingPrice" : asking_price => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "paymentToken" : payment_token => Value :: Default => sol_sym_engine :: abi :: AbiType :: Uint (256) ; "startTime" : start_time => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "endTime" : end_time => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "highestBidder" : highest_bidder => Value :: Address (alloy_primitives :: Address :: ZERO) => sol_sym_engine :: abi :: AbiType :: Address ; "highestBid" : highest_bid => Value :: uint (256u16 , U256 :: ZERO) => sol_sym_engine :: abi :: AbiType :: Uint (256u16) ; "settled" : settled => Value :: Bool (false) => sol_sym_engine :: abi :: AbiType :: Bool ; "isDutch" : is_dutch => Value :: Bool (false) => sol_sym_engine :: abi :: AbiType :: Bool });
 #[derive(Clone, serde :: Serialize, serde :: Deserialize)]
 pub struct AuctionManager {
     pub __Ownable__owner: Value,
@@ -144,6 +22,7 @@ pub struct AuctionManager {
     pub auction_count: Value,
     pub auctions: Value,
 }
+#[rt_contract(skip_api)]
 impl AuctionManager {
     pub fn new() -> Self {
         Self {
@@ -181,45 +60,19 @@ impl AuctionManager {
         .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "1";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "1")) })()
+            .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "2";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "2")) })()
+            .expect("constant evaluation failed")
     }
     pub fn __constructor(
         &mut self,
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut initialOwner = ctx.msg_sender();
         {
             {
@@ -238,44 +91,8 @@ impl AuctionManager {
         {
             let mut initialOwner = ctx.msg_sender();
             {
-                if (comparison::eq(
-                    &initialOwner.clone(),
-                    &cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?,
-                ))
-                .is_true()
-                {
-                    return Err(abi::encode_custom_error(
-                        "OwnableInvalidOwner",
-                        &[cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?],
-                    ));
+                if (comparison::eq(&initialOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+                    revert!("OwnableInvalidOwner", Value::ADDRESS_ZERO);
                 }
                 {
                     let __arg_0 = initialOwner.clone();
@@ -283,11 +100,10 @@ impl AuctionManager {
                 };
             }
         }
-        {
-            self.vault = vaultAddress.clone();
-        }
+        self.vault = vaultAddress.clone();
         Ok(())
     }
+    #[sig("registerAuctionToken(address,string,string)")]
     pub fn register_auction_token_50345(
         &mut self,
         ctx: &mut ExecCtx,
@@ -295,106 +111,78 @@ impl AuctionManager {
         mut name: Value,
         mut symbol: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if !(comparison::eq(
+            &cast::uint_to_address(
+                &(mapping::value_mapping_get(&self.auction_tokens.clone(), &underlying.clone())),
+            )?,
+            &Value::ADDRESS_ZERO,
+        ))
+        .is_true()
         {
-            if !(comparison::eq(
-                &cast::uint_to_address(
-                    &(mapping::value_mapping_get(
-                        &self.auction_tokens.clone(),
-                        &underlying.clone(),
-                    )),
-                )?,
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("AuctionToken already exists".to_string()).to_string_val(),
-                ));
-            };
-            let mut token: Value = {
-                let __sender = ctx.this;
-                let __value = U256::ZERO;
-                let __nonce = ctx.get_and_increment_nonce(__sender);
-                let __new_addr = yul_ops::create_address(__sender, __nonce);
-                if !__value.is_zero() {
-                    ctx.transfer_balance(__sender, __new_addr, __value)?;
-                }
-                ctx.deploy_code(__new_addr, "AuctionToken".as_bytes().to_vec());
-                let mut __instance = AuctionToken::new();
-                let __saved_this = ctx.this;
-                let __saved_sender = ctx.msg.sender;
-                let __arg_0 = name.clone();
-                let __arg_1 = symbol.clone();
-                let __arg_2 = underlying.clone();
-                let __arg_3 = self.vault.clone();
-                let __arg_4 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                ctx.this = __new_addr;
-                ctx.msg.sender = __sender;
-                __instance.__constructor(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?;
-                ctx.this = __saved_this;
-                ctx.msg.sender = __saved_sender;
-                if let Some(ref __reg) = ctx.call_registry {
-                    __reg
-                        .borrow_mut()
-                        .register(__new_addr, Box::new(__instance));
-                }
-                Value::Address(__new_addr)
-            };
-            {
-                let __target = (token.clone()).to_address();
-                let __calldata = abi::abi_encode_with_selector(
-                    abi::function_selector("transferOwnership(address)"),
-                    &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
-                );
-                let __result = calls::external_call(
-                    ctx,
-                    calls::CallKind::Call,
-                    __target,
-                    U256::ZERO,
-                    __calldata,
-                )?;
-                if !__result.success {
-                    return Err(Revert::raw(__result.return_data));
-                }
-                Value::Default
-            };
-            {
-                let __val = token.clone();
-                mapping::value_mapping_set(
-                    &mut self.auction_tokens,
-                    &underlying.clone(),
-                    __val.clone(),
-                );
-            };
-        }
+            return Err(Revert::error(
+                Value::String("AuctionToken already exists".to_string()).to_string_val(),
+            ));
+        };
+        let mut token: Value = {
+            let __sender = ctx.this;
+            let __value = U256::ZERO;
+            let __nonce = ctx.get_and_increment_nonce(__sender);
+            let __new_addr = yul_ops::create_address(__sender, __nonce);
+            if !__value.is_zero() {
+                ctx.transfer_balance(__sender, __new_addr, __value)?;
+            }
+            ctx.deploy_code(__new_addr, "AuctionToken".as_bytes().to_vec());
+            let mut __instance = AuctionToken::new();
+            let __saved_this = ctx.this;
+            let __saved_sender = ctx.msg.sender;
+            let __arg_0 = name.clone();
+            let __arg_1 = symbol.clone();
+            let __arg_2 = underlying.clone();
+            let __arg_3 = self.vault.clone();
+            let __arg_4 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
+            ctx.this = __new_addr;
+            ctx.msg.sender = __sender;
+            __instance.__constructor(ctx, __arg_0, __arg_1, __arg_2, __arg_3, __arg_4)?;
+            ctx.this = __saved_this;
+            ctx.msg.sender = __saved_sender;
+            if let Some(ref __reg) = ctx.call_registry {
+                __reg
+                    .borrow_mut()
+                    .register(__new_addr, Box::new(__instance));
+            }
+            Value::Address(__new_addr)
+        };
+        {
+            let __target = (token.clone()).to_address();
+            let __calldata = abi::abi_encode_with_selector(
+                abi::function_selector("transferOwnership(address)"),
+                &[cast::uint_to_address(&(Value::Address(ctx.this)))?],
+            );
+            let __result =
+                calls::external_call(ctx, calls::CallKind::Call, __target, U256::ZERO, __calldata)?;
+            if !__result.success {
+                return Err(Revert::raw(__result.return_data));
+            }
+            Value::Default
+        };
+        {
+            let __val = token.clone();
+            mapping::value_mapping_set(
+                &mut self.auction_tokens,
+                &underlying.clone(),
+                __val.clone(),
+            );
+        };
         Ok(())
     }
+    #[sig("approveToken(address)")]
     pub fn approve_token_50374(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -445,16 +233,14 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("rescueTokens(address,uint256)")]
     pub fn rescue_tokens_50419(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -468,21 +254,7 @@ impl AuctionManager {
                                 &token.clone(),
                             )),
                         )?,
-                        &cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?,
+                        &Value::ADDRESS_ZERO,
                     ))
                     .is_true()
                     {
@@ -515,16 +287,14 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("investInStrategy(address,uint256)")]
     pub fn invest_in_strategy_50437(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -554,16 +324,14 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("divestFromStrategy(address,uint256)")]
     pub fn divest_from_strategy_50455(
         &mut self,
         ctx: &mut ExecCtx,
         mut token: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -600,16 +368,14 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("depositERC20(address,uint256)")]
     pub fn deposit_erc20_50520(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -618,24 +384,8 @@ impl AuctionManager {
                 #[allow(unreachable_code)]
                 let __mod_result: Option<EngineResult<_>> = '__mod_body_0: {
                     {
-                        if !(comparison::gt(
-                            &amount.clone(),
-                            &Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            }),
-                            false,
-                        ))
-                        .is_true()
+                        if !(comparison::gt(&amount.clone(), &Value::parse_int(256u16, "0"), false))
+                            .is_true()
                         {
                             return Err(Revert::error(
                                 Value::String("Amount must be greater than 0".to_string())
@@ -648,22 +398,7 @@ impl AuctionManager {
                         );
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
-                            &cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?,
+                            &Value::ADDRESS_ZERO,
                         ))
                         .is_true()
                         {
@@ -723,16 +458,14 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("withdrawERC20(address,uint256)")]
     pub fn withdraw_erc20_50639(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -747,22 +480,7 @@ impl AuctionManager {
                         );
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
-                            &cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?,
+                            &Value::ADDRESS_ZERO,
                         ))
                         .is_true()
                         {
@@ -929,6 +647,7 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("createAuction(address,uint256,uint256,uint256,address,uint256)")]
     pub fn create_auction_50749(
         &mut self,
         ctx: &mut ExecCtx,
@@ -939,10 +658,7 @@ impl AuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut auctionId = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -954,19 +670,7 @@ impl AuctionManager {
                     {
                         if !(comparison::gt(
                             &duration.clone(),
-                            &Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            }),
+                            &Value::parse_int(256u16, "0"),
                             false,
                         ))
                         .is_true()
@@ -1034,41 +738,10 @@ impl AuctionManager {
                                 __map.insert("paymentToken".to_string(), paymentToken.clone());
                                 __map.insert("startTime".to_string(), startTime.clone());
                                 __map.insert("endTime".to_string(), endTime.clone());
-                                __map.insert(
-                                    "highestBidder".to_string(),
-                                    cast::uint_to_address(
-                                        &(Value::int(256u16, {
-                                            let __s: &str = "0";
-                                            if __s.starts_with('-') {
-                                                let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                                I256::try_from(__v).unwrap()
-                                            } else {
-                                                let __u = U256::from_str_radix(__s, 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(__u)
-                                            }
-                                        })),
-                                    )?,
-                                );
+                                __map.insert("highestBidder".to_string(), Value::ADDRESS_ZERO);
                                 __map.insert(
                                     "highestBid".to_string(),
-                                    Value::int(256u16, {
-                                        let __s: &str = "0";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    }),
+                                    Value::parse_int(256u16, "0"),
                                 );
                                 __map.insert("settled".to_string(), Value::Bool(false));
                                 __map.insert("isDutch".to_string(), Value::Bool(false));
@@ -1124,16 +797,14 @@ impl AuctionManager {
         }
         Ok(auctionId)
     }
+    #[sig("bid(uint256,uint256)")]
     pub fn bid_50961(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
         mut bidAmount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -1199,22 +870,7 @@ impl AuctionManager {
                         );
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
-                            &cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?,
+                            &Value::ADDRESS_ZERO,
                         ))
                         .is_true()
                         {
@@ -1267,19 +923,7 @@ impl AuctionManager {
                                 arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                             }
                         } else {
-                            Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })
+                            Value::parse_int(256u16, "0")
                         };
                         if (comparison::eq(
                             &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
@@ -1312,11 +956,11 @@ impl AuctionManager {
                                 ));
                             };
                             {
-                                let __k0_29 = ctx.msg_sender();
-                                let __k1_30 = underlying.clone();
-                                let mut __t0_31 = mapping::value_mapping_get(
+                                let __k0_145 = ctx.msg_sender();
+                                let __k1_146 = underlying.clone();
+                                let mut __t0_147 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_29,
+                                    &__k0_145,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1329,11 +973,11 @@ impl AuctionManager {
                                     let __rhs = additionalRequired.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_31, &__k1_30, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_147, &__k1_146, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_29,
-                                    __t0_31,
+                                    &__k0_145,
+                                    __t0_147,
                                 );
                             };
                             {
@@ -1363,35 +1007,20 @@ impl AuctionManager {
                             if (comparison::ne(
                                 &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                                     .get_field("highestBidder"),
-                                &cast::uint_to_address(
-                                    &(Value::int(256u16, {
-                                        let __s: &str = "0";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    })),
-                                )?,
+                                &Value::ADDRESS_ZERO,
                             ))
                             .is_true()
                             {
                                 {
-                                    let __k0_32 = (mapping::value_mapping_get(
+                                    let __k0_148 = (mapping::value_mapping_get(
                                         &self.auctions,
                                         &auctionId.clone(),
                                     ))
                                     .get_field("highestBidder");
-                                    let __k1_33 = underlying.clone();
-                                    let mut __t0_34 = mapping::value_mapping_get(
+                                    let __k1_149 = underlying.clone();
+                                    let mut __t0_150 = mapping::value_mapping_get(
                                         &self.locked_tokens.clone(),
-                                        &__k0_32,
+                                        &__k0_148,
                                     );
                                     let __val = {
                                         let __lhs = mapping::value_mapping_get(
@@ -1413,23 +1042,23 @@ impl AuctionManager {
                                         arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                                     };
                                     mapping::value_mapping_set(
-                                        &mut __t0_34,
-                                        &__k1_33,
+                                        &mut __t0_150,
+                                        &__k1_149,
                                         __val.clone(),
                                     );
                                     mapping::value_mapping_set(
                                         &mut self.locked_tokens,
-                                        &__k0_32,
-                                        __t0_34,
+                                        &__k0_148,
+                                        __t0_150,
                                     );
                                 };
                             }
                             {
-                                let __k0_35 = ctx.msg_sender();
-                                let __k1_36 = underlying.clone();
-                                let mut __t0_37 = mapping::value_mapping_get(
+                                let __k0_151 = ctx.msg_sender();
+                                let __k1_152 = underlying.clone();
+                                let mut __t0_153 = mapping::value_mapping_get(
                                     &self.locked_tokens.clone(),
-                                    &__k0_35,
+                                    &__k0_151,
                                 );
                                 let __val = {
                                     let __lhs = mapping::value_mapping_get(
@@ -1442,11 +1071,11 @@ impl AuctionManager {
                                     let __rhs = bidAmount.clone();
                                     arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                                 };
-                                mapping::value_mapping_set(&mut __t0_37, &__k1_36, __val.clone());
+                                mapping::value_mapping_set(&mut __t0_153, &__k1_152, __val.clone());
                                 mapping::value_mapping_set(
                                     &mut self.locked_tokens,
-                                    &__k0_35,
-                                    __t0_37,
+                                    &__k0_151,
+                                    __t0_153,
                                 );
                             };
                             {
@@ -1537,59 +1166,78 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if !(comparison::ge(
+            &ctx.block_timestamp(),
+            &(mapping::value_mapping_get(&self.auctions, &auctionId.clone())).get_field("endTime"),
+            false,
+        ))
+        .is_true()
         {
-            if !(comparison::ge(
-                &ctx.block_timestamp(),
-                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("endTime"),
-                false,
-            ))
-            .is_true()
+            return Err(Revert::error(
+                Value::String("Auction not ended".to_string()).to_string_val(),
+            ));
+        };
+        if !(Value::Bool(
+            !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                .get_field("settled"))
+            .is_true(),
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("Auction already settled".to_string()).to_string_val(),
+            ));
+        };
+        {
+            let __val = Value::Bool(true);
             {
-                return Err(Revert::error(
-                    Value::String("Auction not ended".to_string()).to_string_val(),
-                ));
+                let mut __storage_val =
+                    mapping::value_mapping_get(&self.auctions, &auctionId.clone());
+                __storage_val.set_field("settled", __val.clone());
+                mapping::value_mapping_set(&mut self.auctions, &auctionId.clone(), __storage_val);
             };
-            if !(Value::Bool(
-                !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("settled"))
-                .is_true(),
-            ))
-            .is_true()
+        };
+        let mut underlying: Value =
+            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                .get_field("paymentToken");
+        let mut token: Value =
+            mapping::value_mapping_get(&self.auction_tokens.clone(), &underlying.clone());
+        {
+            let __target = (self.vault.clone()).to_address();
+            let __calldata = abi::abi_encode_with_selector(
+                abi::function_selector("setApprovalForNFT(address,uint256)"),
+                &[
+                    (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                        .get_field("nftContract"),
+                    (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                        .get_field("tokenId"),
+                ],
+            );
+            let __result =
+                calls::external_call(ctx, calls::CallKind::Call, __target, U256::ZERO, __calldata)?;
+            if !__result.success {
+                return Err(Revert::raw(__result.return_data));
+            }
+            Value::Default
+        };
+        if (comparison::ne(
+            &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                .get_field("highestBidder"),
+            &Value::ADDRESS_ZERO,
+        ))
+        .is_true()
+        {
             {
-                return Err(Revert::error(
-                    Value::String("Auction already settled".to_string()).to_string_val(),
-                ));
-            };
-            {
-                let __val = Value::Bool(true);
-                {
-                    let mut __storage_val =
-                        mapping::value_mapping_get(&self.auctions, &auctionId.clone());
-                    __storage_val.set_field("settled", __val.clone());
-                    mapping::value_mapping_set(
-                        &mut self.auctions,
-                        &auctionId.clone(),
-                        __storage_val,
-                    );
-                };
-            };
-            let mut underlying: Value =
-                (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("paymentToken");
-            let mut token: Value =
-                mapping::value_mapping_get(&self.auction_tokens.clone(), &underlying.clone());
-            {
-                let __target = (self.vault.clone()).to_address();
+                let __target = ((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("nftContract"))
+                .to_address();
                 let __calldata = abi::abi_encode_with_selector(
-                    abi::function_selector("setApprovalForNFT(address,uint256)"),
+                    abi::function_selector("transferFrom(address,address,uint256)"),
                     &[
+                        cast::uint_to_address(&(self.vault.clone()))?,
                         (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                            .get_field("nftContract"),
+                            .get_field("highestBidder"),
                         (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                             .get_field("tokenId"),
                     ],
@@ -1606,156 +1254,104 @@ impl AuctionManager {
                 }
                 Value::Default
             };
-            if (comparison::ne(
-                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("highestBidder"),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
             {
-                {
-                    let __target =
-                        ((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                            .get_field("nftContract"))
-                        .to_address();
-                    let __calldata = abi::abi_encode_with_selector(
-                        abi::function_selector("transferFrom(address,address,uint256)"),
-                        &[
-                            cast::uint_to_address(&(self.vault.clone()))?,
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("highestBidder"),
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("tokenId"),
-                        ],
-                    );
-                    let __result = calls::external_call(
-                        ctx,
-                        calls::CallKind::Call,
-                        __target,
-                        U256::ZERO,
-                        __calldata,
-                    )?;
-                    if !__result.success {
-                        return Err(Revert::raw(__result.return_data));
-                    }
-                    Value::Default
-                };
-                {
-                    let __k0_38 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("highestBidder");
-                    let __k1_39 = underlying.clone();
-                    let mut __t0_40 =
-                        mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_38);
-                    let __val = {
-                        let __lhs = mapping::value_mapping_get(
-                            &mapping::value_mapping_get(
-                                &self.locked_tokens.clone(),
-                                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                    .get_field("highestBidder"),
-                            ),
-                            &underlying.clone(),
-                        );
-                        let __rhs =
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("highestBid");
-                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                    };
-                    mapping::value_mapping_set(&mut __t0_40, &__k1_39, __val.clone());
-                    mapping::value_mapping_set(&mut self.locked_tokens, &__k0_38, __t0_40);
-                };
-                {
-                    let __target = (token.clone()).to_address();
-                    let __calldata = abi::abi_encode_with_selector(
-                        abi::function_selector("transferFrom(address,address,uint256)"),
-                        &[
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("highestBidder"),
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("seller"),
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("highestBid"),
-                        ],
-                    );
-                    let __result = calls::external_call(
-                        ctx,
-                        calls::CallKind::Call,
-                        __target,
-                        U256::ZERO,
-                        __calldata,
-                    )?;
-                    if !__result.success {
-                        return Err(Revert::raw(__result.return_data));
-                    }
-                    {
-                        let __types =
-                            vec![abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))];
-                        let __vals =
-                            abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
-                        __vals.into_iter().next().unwrap_or(Value::Default)
-                    }
-                };
-            } else {
-                {
-                    let __target =
-                        ((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                            .get_field("nftContract"))
-                        .to_address();
-                    let __calldata = abi::abi_encode_with_selector(
-                        abi::function_selector("transferFrom(address,address,uint256)"),
-                        &[
-                            cast::uint_to_address(&(self.vault.clone()))?,
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("seller"),
-                            (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                                .get_field("tokenId"),
-                        ],
-                    );
-                    let __result = calls::external_call(
-                        ctx,
-                        calls::CallKind::Call,
-                        __target,
-                        U256::ZERO,
-                        __calldata,
-                    )?;
-                    if !__result.success {
-                        return Err(Revert::raw(__result.return_data));
-                    }
-                    Value::Default
-                };
-            }
-            {
-                let __emit_arg_0 = auctionId.clone();
-                let __emit_arg_1 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                let __k0_154 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                     .get_field("highestBidder");
-                let __emit_arg_2 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("highestBid");
-                self.emit_auction_settled_63276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-            }
+                let __k1_155 = underlying.clone();
+                let mut __t0_156 =
+                    mapping::value_mapping_get(&self.locked_tokens.clone(), &__k0_154);
+                let __val = {
+                    let __lhs = mapping::value_mapping_get(
+                        &mapping::value_mapping_get(
+                            &self.locked_tokens.clone(),
+                            &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                                .get_field("highestBidder"),
+                        ),
+                        &underlying.clone(),
+                    );
+                    let __rhs = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                        .get_field("highestBid");
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
+                };
+                mapping::value_mapping_set(&mut __t0_156, &__k1_155, __val.clone());
+                mapping::value_mapping_set(&mut self.locked_tokens, &__k0_154, __t0_156);
+            };
+            {
+                let __target = (token.clone()).to_address();
+                let __calldata = abi::abi_encode_with_selector(
+                    abi::function_selector("transferFrom(address,address,uint256)"),
+                    &[
+                        (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                            .get_field("highestBidder"),
+                        (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                            .get_field("seller"),
+                        (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                            .get_field("highestBid"),
+                    ],
+                );
+                let __result = calls::external_call(
+                    ctx,
+                    calls::CallKind::Call,
+                    __target,
+                    U256::ZERO,
+                    __calldata,
+                )?;
+                if !__result.success {
+                    return Err(Revert::raw(__result.return_data));
+                }
+                {
+                    let __types =
+                        vec![abi::parse_abi_type("bool").unwrap_or(abi::AbiType::Uint(256))];
+                    let __vals =
+                        abi::abi_decode(&__result.return_data, &__types).unwrap_or_default();
+                    __vals.into_iter().next().unwrap_or(Value::Default)
+                }
+            };
+        } else {
+            {
+                let __target = ((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("nftContract"))
+                .to_address();
+                let __calldata = abi::abi_encode_with_selector(
+                    abi::function_selector("transferFrom(address,address,uint256)"),
+                    &[
+                        cast::uint_to_address(&(self.vault.clone()))?,
+                        (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                            .get_field("seller"),
+                        (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                            .get_field("tokenId"),
+                    ],
+                );
+                let __result = calls::external_call(
+                    ctx,
+                    calls::CallKind::Call,
+                    __target,
+                    U256::ZERO,
+                    __calldata,
+                )?;
+                if !__result.success {
+                    return Err(Revert::raw(__result.return_data));
+                }
+                Value::Default
+            };
+        }
+        {
+            let __emit_arg_0 = auctionId.clone();
+            let __emit_arg_1 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                .get_field("highestBidder");
+            let __emit_arg_2 = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                .get_field("highestBid");
+            self.emit_auction_settled_63276(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
         }
         Ok(())
     }
+    #[sig("settleAuction(uint256)")]
     pub fn settle_auction_51099(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -1781,6 +1377,7 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("createDutchAuction(address,uint256,uint256,uint256,address,uint256)")]
     pub fn create_dutch_auction_51210(
         &mut self,
         ctx: &mut ExecCtx,
@@ -1791,10 +1388,7 @@ impl AuctionManager {
         mut paymentToken: Value,
         mut duration: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -1805,19 +1399,7 @@ impl AuctionManager {
                     {
                         if !(comparison::gt(
                             &duration.clone(),
-                            &Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            }),
+                            &Value::parse_int(256u16, "0"),
                             false,
                         ))
                         .is_true()
@@ -1904,41 +1486,10 @@ impl AuctionManager {
                                 __map.insert("paymentToken".to_string(), paymentToken.clone());
                                 __map.insert("startTime".to_string(), startTime.clone());
                                 __map.insert("endTime".to_string(), endTime.clone());
-                                __map.insert(
-                                    "highestBidder".to_string(),
-                                    cast::uint_to_address(
-                                        &(Value::int(256u16, {
-                                            let __s: &str = "0";
-                                            if __s.starts_with('-') {
-                                                let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                                I256::try_from(__v).unwrap()
-                                            } else {
-                                                let __u = U256::from_str_radix(__s, 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(__u)
-                                            }
-                                        })),
-                                    )?,
-                                );
+                                __map.insert("highestBidder".to_string(), Value::ADDRESS_ZERO);
                                 __map.insert(
                                     "highestBid".to_string(),
-                                    Value::int(256u16, {
-                                        let __s: &str = "0";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    }),
+                                    Value::parse_int(256u16, "0"),
                                 );
                                 __map.insert("settled".to_string(), Value::Bool(false));
                                 __map.insert("isDutch".to_string(), Value::Bool(true));
@@ -1994,80 +1545,72 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("getCurrentPrice(uint256)")]
     pub fn get_current_price_51277(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if !((mapping::value_mapping_get(&self.auctions, &auctionId.clone())).get_field("isDutch"))
+            .is_true()
         {
-            if !((mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                .get_field("isDutch"))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("Auction is not a Dutch auction".to_string()).to_string_val(),
-                ));
+            return Err(Revert::error(
+                Value::String("Auction is not a Dutch auction".to_string()).to_string_val(),
+            ));
+        };
+        if (comparison::ge(
+            &ctx.block_timestamp(),
+            &(mapping::value_mapping_get(&self.auctions, &auctionId.clone())).get_field("endTime"),
+            false,
+        ))
+        .is_true()
+        {
+            return Ok(
+                (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("minPrice"),
+            );
+        } else {
+            let mut elapsed: Value = {
+                let __l = ctx.block_timestamp();
+                let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("startTime");
+                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
             };
-            if (comparison::ge(
-                &ctx.block_timestamp(),
-                &(mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                    .get_field("endTime"),
-                false,
-            ))
-            .is_true()
-            {
-                return Ok(
-                    (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("minPrice"),
-                );
-            } else {
-                let mut elapsed: Value = {
-                    let __l = ctx.block_timestamp();
-                    let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("startTime");
-                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                };
-                let mut duration: Value = {
-                    let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("endTime");
-                    let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("startTime");
-                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                };
-                let mut priceDiff: Value = {
-                    let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("askingPrice");
-                    let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("minPrice");
-                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                };
-                return Ok({
-                    let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
-                        .get_field("askingPrice");
-                    let __r = {
-                        let __l = {
-                            let __l = priceDiff.clone();
-                            let __r = elapsed.clone();
-                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let __r = duration.clone();
-                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+            let mut duration: Value = {
+                let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("endTime");
+                let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("startTime");
+                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+            };
+            let mut priceDiff: Value = {
+                let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("askingPrice");
+                let __r = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("minPrice");
+                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+            };
+            return Ok({
+                let __l = (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
+                    .get_field("askingPrice");
+                let __r = {
+                    let __l = {
+                        let __l = priceDiff.clone();
+                        let __r = elapsed.clone();
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                });
-            }
+                    let __r = duration.clone();
+                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                };
+                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+            });
         }
         Ok(Value::Default)
     }
+    #[sig("buy(uint256)")]
     pub fn buy_51383(&mut self, ctx: &mut ExecCtx, mut auctionId: Value) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -2136,22 +1679,7 @@ impl AuctionManager {
                         );
                         if !(comparison::ne(
                             &cast::uint_to_address(&(token.clone()))?,
-                            &cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?,
+                            &Value::ADDRESS_ZERO,
                         ))
                         .is_true()
                         {
@@ -2256,15 +1784,13 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("cancelDutchAuction(uint256)")]
     pub fn cancel_dutch_auction_51448(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -2355,19 +1881,7 @@ impl AuctionManager {
                             let __emit_arg_1 =
                                 (mapping::value_mapping_get(&self.auctions, &auctionId.clone()))
                                     .get_field("seller");
-                            let __emit_arg_2 = Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            });
+                            let __emit_arg_2 = Value::parse_int(256u16, "0");
                             self.emit_auction_settled_63276(
                                 ctx,
                                 &__emit_arg_0,
@@ -2388,50 +1902,56 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("vault()")]
     pub fn vault_63034(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_vault());
         Ok(Value::Default)
     }
+    #[sig("auctionTokens(address)")]
     pub fn auction_tokens_63043(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_auction_tokens(underlying));
         Ok(Value::Default)
     }
+    #[sig("lockedTokens(address,address)")]
     pub fn locked_tokens_63053(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
         mut underlying: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_locked_tokens(account, underlying));
         Ok(Value::Default)
     }
+    #[sig("isTokenApproved(address)")]
     pub fn is_token_approved_63061(
         &mut self,
         ctx: &mut ExecCtx,
         mut underlying: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_is_token_approved(underlying));
         Ok(Value::Default)
     }
+    #[sig("auctionCount()")]
     pub fn auction_count_63066(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_auction_count());
         Ok(Value::Default)
     }
+    #[sig("auctions(uint256)")]
     pub fn auctions_63097(
         &mut self,
         ctx: &mut ExecCtx,
         mut auctionId: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut seller = Value::Address(alloy_primitives::Address::ZERO);
         let mut nftContract = Value::Default;
         let mut tokenId = Value::uint(256u16, U256::ZERO);
@@ -2640,40 +2160,28 @@ impl AuctionManager {
         )));
         Ok(())
     }
+    #[sig("owner()")]
     pub fn owner_39985(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__Ownable__owner.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__Ownable__owner.clone());
         Ok(Value::Default)
     }
     pub fn _check_owner_40002(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+            self._msg_sender_44295(ctx)?
+        }))
+        .is_true()
         {
-            if (comparison::ne(&{ self.owner_39985(ctx)? }, &{
+            revert!("OwnableUnauthorizedAccount", {
                 self._msg_sender_44295(ctx)?
-            }))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "OwnableUnauthorizedAccount",
-                    &[{ self._msg_sender_44295(ctx)? }],
-                ));
-            }
+            });
         }
         Ok(())
     }
+    #[sig("renounceOwnership()")]
     pub fn renounce_ownership_40016(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -2681,21 +2189,7 @@ impl AuctionManager {
                 };
                 {
                     {
-                        let __arg_0 = cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?;
+                        let __arg_0 = Value::ADDRESS_ZERO;
                         self._transfer_ownership_40064(ctx, __arg_0)?
                     };
                 }
@@ -2703,60 +2197,21 @@ impl AuctionManager {
         }
         Ok(())
     }
+    #[sig("transferOwnership(address)")]
     pub fn transfer_ownership_40044(
         &mut self,
         ctx: &mut ExecCtx,
         mut newOwner: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
                     self._check_owner_40002(ctx)?
                 };
                 {
-                    if (comparison::eq(
-                        &newOwner.clone(),
-                        &cast::uint_to_address(
-                            &(Value::int(256u16, {
-                                let __s: &str = "0";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            })),
-                        )?,
-                    ))
-                    .is_true()
-                    {
-                        return Err(abi::encode_custom_error(
-                            "OwnableInvalidOwner",
-                            &[cast::uint_to_address(
-                                &(Value::int(256u16, {
-                                    let __s: &str = "0";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                })),
-                            )?],
-                        ));
+                    if (comparison::eq(&newOwner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+                        revert!("OwnableInvalidOwner", Value::ADDRESS_ZERO);
                     }
                     {
                         let __arg_0 = newOwner.clone();
@@ -2772,60 +2227,29 @@ impl AuctionManager {
         ctx: &mut ExecCtx,
         mut newOwner: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut oldOwner: Value = self.__Ownable__owner.clone();
+        self.__Ownable__owner = newOwner.clone();
         {
-            let mut oldOwner: Value = self.__Ownable__owner.clone();
-            self.__Ownable__owner = newOwner.clone();
-            {
-                let __emit_arg_0 = oldOwner.clone();
-                let __emit_arg_1 = newOwner.clone();
-                self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
-            }
+            let __emit_arg_0 = oldOwner.clone();
+            let __emit_arg_1 = newOwner.clone();
+            self.emit_ownership_transferred_39942(ctx, &__emit_arg_0, &__emit_arg_1)?;
         }
         Ok(())
     }
     pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(ctx.msg_sender());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(ctx.msg_sender());
         Ok(Value::Default)
     }
     pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::Bytes(ctx.msg.data.clone()));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::Bytes(ctx.msg.data.clone()));
         Ok(Value::Default)
     }
     pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::int(256u16, {
-                let __s: &str = "0";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::parse_int(256u16, "0"));
         Ok(Value::Default)
     }
     pub fn __ReentrancyGuard__non_reentrant_before_view_44935(
@@ -2835,10 +2259,7 @@ impl AuctionManager {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
-                return Err(abi::encode_custom_error(
-                    "ReentrancyGuardReentrantCall",
-                    &[],
-                ));
+                revert!("ReentrancyGuardReentrantCall");
             }
         }
         Ok(())
@@ -2885,37 +2306,27 @@ impl AuctionManager {
         Ok(())
     }
     pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(comparison::eq(
-                &{
-                    let __slot = {
-                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
-                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
-                    }
-                    .to_u256()
-                        + U256::from(0u64);
-                    Value::uint(256u16, ctx.sload(__slot))
-                },
-                &ReentrancyGuard::ENTERED(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(comparison::eq(
+            &{
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                Value::uint(256u16, ctx.sload(__slot))
+            },
+            &ReentrancyGuard::ENTERED(),
+        ));
         Ok(Value::Default)
     }
     pub fn _reentrancy_guard_storage_slot_44985(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
         Ok(Value::Default)
     }
     pub fn emit_deposit_erc20_63227(
@@ -3043,278 +2454,38 @@ impl AuctionManager {
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
         abi::function_selector("ReentrancyGuardReentrantCall()")
     }
+    #[getter]
+    #[sig("vault()")]
     pub fn __get_vault(&self) -> Value {
         self.vault.clone()
     }
+    #[getter]
+    #[sig("auctionTokens(contract IERC20)")]
     pub fn __get_auction_tokens(&self, __key0: Value) -> Value {
         mapping::value_mapping_get(&self.auction_tokens.clone(), &__key0)
     }
+    #[getter]
+    #[sig("lockedTokens(address,contract IERC20)")]
     pub fn __get_locked_tokens(&self, __key0: Value, __key1: Value) -> Value {
         mapping::value_mapping_get(
             &mapping::value_mapping_get(&self.locked_tokens.clone(), &__key0),
             &__key1,
         )
     }
+    #[getter]
+    #[sig("isTokenApproved(contract IERC20)")]
     pub fn __get_is_token_approved(&self, __key0: Value) -> Value {
         mapping::value_mapping_get(&self.is_token_approved.clone(), &__key0)
     }
+    #[getter]
+    #[sig("auctionCount()")]
     pub fn __get_auction_count(&self) -> Value {
         self.auction_count.clone()
     }
+    #[getter]
+    #[sig("auctions(uint256)")]
     pub fn __get_auctions(&self, __key0: Value) -> Value {
         mapping::value_mapping_get(&self.auctions.clone(), &__key0)
-    }
-    pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
-        if __calldata.is_empty() {
-            return Err(Revert::error("no receive or fallback"));
-        }
-        if __calldata.len() < 4 {
-            return Err(Revert::error("calldata too short"));
-        }
-        let __selector = [__calldata[0], __calldata[1], __calldata[2], __calldata[3]];
-        let __params = &__calldata[4..];
-        match __selector {
-            [221u8, 218u8, 253u8, 60u8] => {
-                let __types = vec![
-                    abi::AbiType::Address,
-                    abi::AbiType::String,
-                    abi::AbiType::String,
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                self.register_auction_token_50345(ctx, __p0, __p1, __p2)?;
-                Ok(vec![])
-            }
-            [128u8, 178u8, 237u8, 216u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.approve_token_50374(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [87u8, 55u8, 97u8, 152u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.rescue_tokens_50419(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [35u8, 80u8, 176u8, 194u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.invest_in_strategy_50437(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [250u8, 33u8, 16u8, 64u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.divest_from_strategy_50455(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [151u8, 254u8, 185u8, 38u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.deposit_erc20_50520(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [161u8, 219u8, 151u8, 130u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.withdraw_erc20_50639(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [6u8, 253u8, 213u8, 49u8] => {
-                let __types = vec![
-                    abi::AbiType::Address,
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Address,
-                    abi::AbiType::Uint(256u16),
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                let __p3 = __decoded[3usize].clone();
-                let __p4 = __decoded[4usize].clone();
-                let __p5 = __decoded[5usize].clone();
-                let __result =
-                    self.create_auction_50749(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [89u8, 134u8, 71u8, 248u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16), abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.bid_50961(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [46u8, 153u8, 54u8, 17u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.settle_auction_51099(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [88u8, 11u8, 242u8, 166u8] => {
-                let __types = vec![
-                    abi::AbiType::Address,
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Address,
-                    abi::AbiType::Uint(256u16),
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                let __p3 = __decoded[3usize].clone();
-                let __p4 = __decoded[4usize].clone();
-                let __p5 = __decoded[5usize].clone();
-                self.create_dutch_auction_51210(ctx, __p0, __p1, __p2, __p3, __p4, __p5)?;
-                Ok(vec![])
-            }
-            [197u8, 93u8, 15u8, 86u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.get_current_price_51277(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [217u8, 106u8, 9u8, 74u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.buy_51383(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [221u8, 238u8, 132u8, 51u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.cancel_dutch_auction_51448(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [251u8, 250u8, 119u8, 207u8] => {
-                let __result = self.__get_vault();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [117u8, 56u8, 206u8, 232u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.__get_auction_tokens(__p0);
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [7u8, 116u8, 224u8, 3u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.__get_locked_tokens(__p0, __p1);
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [157u8, 147u8, 211u8, 82u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.__get_is_token_approved(__p0);
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [42u8, 215u8, 21u8, 115u8] => {
-                let __result = self.__get_auction_count();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [87u8, 26u8, 38u8, 160u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.__get_auctions(__p0);
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [141u8, 165u8, 203u8, 91u8] => {
-                let __result = self.owner_39985(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [113u8, 80u8, 24u8, 166u8] => {
-                self.renounce_ownership_40016(ctx)?;
-                Ok(vec![])
-            }
-            [242u8, 253u8, 227u8, 139u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.transfer_ownership_40044(ctx, __p0)?;
-                Ok(vec![])
-            }
-            _ => Err(Revert::error("unknown selector")),
-        }
-    }
-}
-impl calls::CallHandler for AuctionManager {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-    fn handle_call(
-        &mut self,
-        ctx: &mut ExecCtx,
-        kind: calls::CallKind,
-        _value: U256,
-        calldata: &[u8],
-    ) -> EngineResult<calls::CallResult> {
-        match self.dispatch(ctx, calldata) {
-            Ok(return_data) => Ok(calls::CallResult {
-                success: true,
-                return_data,
-            }),
-            Err(e) => Err(e),
-        }
-    }
-    fn clone_handler(&self) -> Option<Box<dyn calls::CallHandler>> {
-        Some(Box::new(self.clone()))
-    }
-    fn serialize_storage(&self) -> Option<serde_json::Value> {
-        serde_json::to_value(self).ok()
-    }
-    fn apply_storage_from(&mut self, storage: &serde_json::Value) -> bool {
-        if let serde_json::Value::Object(source) = storage {
-            if let Ok(serde_json::Value::Object(mut my_obj)) = serde_json::to_value(&*self) {
-                for (k, v) in source {
-                    if my_obj.contains_key(k) {
-                        my_obj.insert(k.clone(), v.clone());
-                    }
-                }
-                if let Ok(new_self) = serde_json::from_value(serde_json::Value::Object(my_obj)) {
-                    *self = new_self;
-                    return true;
-                }
-            }
-        }
-        false
-    }
-}
-impl recon_transpile::dsl::Constructable for AuctionManager {
-    fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
-        self.__constructor(ctx, args[0].clone())
-    }
-}
-impl Default for AuctionManager {
-    fn default() -> Self {
-        Self::new()
     }
 }
 pub struct AuctionManagerApi {
@@ -3340,11 +2511,7 @@ impl AuctionManagerApi {
             self.addr,
             "registerAuctionToken(address,string,string)",
         )
-        .args(vec![
-            sol_sym_engine::value::IntoValue::into_value(p0),
-            sol_sym_engine::value::IntoValue::into_value(p1),
-            sol_sym_engine::value::IntoValue::into_value(p2),
-        ]);
+        .args(vec![p0.into_value(), p1.into_value(), p2.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn approve_token(
@@ -3352,7 +2519,7 @@ impl AuctionManagerApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approveToken(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn rescue_tokens(
@@ -3362,10 +2529,7 @@ impl AuctionManagerApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "rescueTokens(address,uint256)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn invest_in_strategy(
@@ -3375,10 +2539,7 @@ impl AuctionManagerApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "investInStrategy(address,uint256)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn divest_from_strategy(
@@ -3390,10 +2551,7 @@ impl AuctionManagerApi {
             self.addr,
             "divestFromStrategy(address,uint256)",
         )
-        .args(vec![
-            sol_sym_engine::value::IntoValue::into_value(p0),
-            sol_sym_engine::value::IntoValue::into_value(p1),
-        ]);
+        .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn deposit_erc20(
@@ -3403,10 +2561,7 @@ impl AuctionManagerApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "depositERC20(address,uint256)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn withdraw_erc20(
@@ -3416,10 +2571,7 @@ impl AuctionManagerApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "withdrawERC20(address,uint256)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn create_auction(
@@ -3436,26 +2588,23 @@ impl AuctionManagerApi {
             "createAuction(address,uint256,uint256,uint256,address,uint256)",
         )
         .args(vec![
-            sol_sym_engine::value::IntoValue::into_value(p0),
-            sol_sym_engine::value::IntoValue::into_value(p1),
-            sol_sym_engine::value::IntoValue::into_value(p2),
-            sol_sym_engine::value::IntoValue::into_value(p3),
-            sol_sym_engine::value::IntoValue::into_value(p4),
-            sol_sym_engine::value::IntoValue::into_value(p5),
+            p0.into_value(),
+            p1.into_value(),
+            p2.into_value(),
+            p3.into_value(),
+            p4.into_value(),
+            p5.into_value(),
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn bid(&self, p0: U256, p1: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
-        let __cb =
-            recon_transpile::dsl::CallBuilder::new(self.addr, "bid(uint256,uint256)").args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+        let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "bid(uint256,uint256)")
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn settle_auction(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "settleAuction(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn create_dutch_auction(
@@ -3472,28 +2621,28 @@ impl AuctionManagerApi {
             "createDutchAuction(address,uint256,uint256,uint256,address,uint256)",
         )
         .args(vec![
-            sol_sym_engine::value::IntoValue::into_value(p0),
-            sol_sym_engine::value::IntoValue::into_value(p1),
-            sol_sym_engine::value::IntoValue::into_value(p2),
-            sol_sym_engine::value::IntoValue::into_value(p3),
-            sol_sym_engine::value::IntoValue::into_value(p4),
-            sol_sym_engine::value::IntoValue::into_value(p5),
+            p0.into_value(),
+            p1.into_value(),
+            p2.into_value(),
+            p3.into_value(),
+            p4.into_value(),
+            p5.into_value(),
         ]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn get_current_price(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "getCurrentPrice(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn buy(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "buy(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn cancel_dutch_auction(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "cancelDutchAuction(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn vault(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
@@ -3505,7 +2654,7 @@ impl AuctionManagerApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "auctionTokens(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn locked_tokens(
@@ -3515,10 +2664,7 @@ impl AuctionManagerApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "lockedTokens(address,address)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn is_token_approved(
@@ -3526,7 +2672,7 @@ impl AuctionManagerApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "isTokenApproved(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn auction_count(&self) -> recon_transpile::dsl::TypedCallBuilder<U256> {
@@ -3535,7 +2681,7 @@ impl AuctionManagerApi {
     }
     pub fn auctions(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<Auction::Returns> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "auctions(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn owner(&self) -> recon_transpile::dsl::TypedCallBuilder<alloy_primitives::Address> {
@@ -3551,7 +2697,7 @@ impl AuctionManagerApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transferOwnership(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
 }

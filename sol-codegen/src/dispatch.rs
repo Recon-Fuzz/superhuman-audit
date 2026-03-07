@@ -1,7 +1,7 @@
-//! Dispatch table generation for Solidity contracts.
+//! Dispatch entry collection and ABI helpers for Solidity contracts.
 //!
-//! Each non-abstract contract gets a `dispatch()` method mapping 4-byte selectors
-//! to public/external functions, mirroring the EVM's actual call mechanism.
+//! Collects function and getter dispatch entries used by the `#[rt_contract]`
+//! proc macro to generate dispatch tables, CallHandler, and Constructable impls.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -9,7 +9,7 @@ use solc_ast_rs::ast::context::ASTContext;
 use solc_ast_rs::ast::nodes::*;
 use solc_ast_rs::ast::node_id::NodeId;
 use solc_ast_rs::types::function_selector as compute_selector;
-use solc_ast_rs::{FunctionVisibility, FunctionKind, StateVariableVisibility, ContractKind};
+use solc_ast_rs::{FunctionVisibility, FunctionKind, StateVariableVisibility};
 
 use crate::codegen::CodegenCtx;
 use crate::inheritance::resolve_functions;
@@ -27,8 +27,6 @@ pub(crate) struct DispatchEntry {
     pub(crate) param_types: Vec<String>,
     /// Parameter VariableDeclaration node IDs (for AST-aware type resolution)
     pub(crate) param_node_ids: Vec<NodeId>,
-    /// Whether the function returns a value
-    pub(crate) has_return: bool,
     /// Whether this is a state variable getter (no &mut self)
     pub(crate) is_getter: bool,
     /// Signature string for comment
@@ -37,246 +35,6 @@ pub(crate) struct DispatchEntry {
     pub(crate) solidity_name: String,
     /// Return parameter type_strings (for proxy return type generation)
     pub(crate) return_types: Vec<String>,
-}
-
-/// Generate the dispatch table for a contract.
-///
-/// Returns a `dispatch()` method as a TokenStream, or empty if the contract
-/// is abstract/interface or has no dispatchable functions.
-pub fn codegen_dispatch_table(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
-    let contract = match ctx.ast.locate(contract_id) {
-        Some(ASTNode::ContractDefinition(c)) => c,
-        _ => return TokenStream::new(),
-    };
-
-    // Skip interfaces and libraries
-    if contract.kind == ContractKind::Interface || contract.kind == ContractKind::Library {
-        return TokenStream::new();
-    }
-
-    // Skip abstract contracts (they can't be deployed)
-    if contract.is_abstract {
-        return TokenStream::new();
-    }
-
-    let mut entries = Vec::new();
-
-    // Collect function dispatch entries
-    collect_function_entries(ctx, contract_id, &mut entries);
-
-    // Collect public state variable getter entries
-    collect_getter_entries(ctx, contract_id, &mut entries);
-
-    // Deduplicate by selector: getter entries (is_getter=true) take priority over
-    // function stubs (which have no body and return "not implemented").
-    // When both a function and a getter share the same selector, the getter is
-    // the correct implementation that reads the actual state variable.
-    {
-        let mut seen: std::collections::HashMap<[u8; 4], usize> = std::collections::HashMap::new();
-        let mut deduped: Vec<DispatchEntry> = Vec::new();
-        for entry in entries {
-            if let Some(&existing_idx) = seen.get(&entry.selector) {
-                // Prefer getter over non-getter (getter reads the actual field)
-                if entry.is_getter && !deduped[existing_idx].is_getter {
-                    deduped[existing_idx] = entry;
-                }
-                // Otherwise keep the existing entry
-            } else {
-                seen.insert(entry.selector, deduped.len());
-                deduped.push(entry);
-            }
-        }
-        entries = deduped;
-    }
-
-    if entries.is_empty() {
-        // No public/external functions — emit a dispatch that always reverts
-        return quote! {
-            pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
-                Err(Revert::error("no public functions"))
-            }
-        };
-    }
-
-    // Generate match arms
-    let mut arms = Vec::new();
-    for entry in &entries {
-        let [a, b, c, d] = entry.selector;
-        let fn_name = &entry.fn_name;
-        let sig = &entry.signature;
-        let comment: TokenStream = format!("// {sig}").parse().unwrap_or_default();
-
-        let arm = if entry.param_count == 0 {
-            // No params to decode
-            if entry.is_getter {
-                if entry.has_return {
-                    quote! {
-                        #comment
-                        [#a, #b, #c, #d] => {
-                            let __result = self.#fn_name();
-                            Ok(abi::abi_encode_return(&__result))
-                        }
-                    }
-                } else {
-                    quote! {
-                        #comment
-                        [#a, #b, #c, #d] => {
-                            self.#fn_name();
-                            Ok(vec![])
-                        }
-                    }
-                }
-            } else if entry.has_return {
-                quote! {
-                    #comment
-                    [#a, #b, #c, #d] => {
-                        let __result = self.#fn_name(ctx)?;
-                        Ok(abi::abi_encode_return(&__result))
-                    }
-                }
-            } else {
-                quote! {
-                    #comment
-                    [#a, #b, #c, #d] => {
-                        self.#fn_name(ctx)?;
-                        Ok(vec![])
-                    }
-                }
-            }
-        } else {
-            // Decode params from calldata
-            let param_count = entry.param_count;
-            let abi_type_tokens = generate_abi_type_tokens_ast(ctx.ast, &entry.param_node_ids, &entry.param_types);
-            let param_bindings: Vec<TokenStream> = (0..param_count)
-                .map(|i| {
-                    let var = format_ident!("__p{}", i);
-                    // Check if this parameter is a struct type — if so, wrap decoded tuples as structs
-                    if i < entry.param_node_ids.len() {
-                        if let Some(field_names) = resolve_struct_field_names(ctx.ast, entry.param_node_ids[i]) {
-                            let field_name_strs: Vec<syn::LitStr> = field_names.iter()
-                                .map(|n| syn::LitStr::new(n, proc_macro2::Span::call_site()))
-                                .collect();
-                            return quote! { let #var = __decoded[#i].clone().wrap_tuples_as_structs(&[#(#field_name_strs),*]); };
-                        }
-                    }
-                    quote! { let #var = __decoded[#i].clone(); }
-                })
-                .collect();
-            let param_vars: Vec<proc_macro2::Ident> = (0..param_count)
-                .map(|i| format_ident!("__p{}", i))
-                .collect();
-
-            if entry.is_getter {
-                // Getters for mappings with key params
-                if entry.has_return {
-                    quote! {
-                        #comment
-                        [#a, #b, #c, #d] => {
-                            let __types = vec![#(#abi_type_tokens),*];
-                            let __decoded = abi::abi_decode(__params, &__types)?;
-                            #(#param_bindings)*
-                            let __result = self.#fn_name(#(#param_vars),*);
-                            Ok(abi::abi_encode_return(&__result))
-                        }
-                    }
-                } else {
-                    quote! {
-                        #comment
-                        [#a, #b, #c, #d] => {
-                            let __types = vec![#(#abi_type_tokens),*];
-                            let __decoded = abi::abi_decode(__params, &__types)?;
-                            #(#param_bindings)*
-                            self.#fn_name(#(#param_vars),*);
-                            Ok(vec![])
-                        }
-                    }
-                }
-            } else if entry.has_return {
-                quote! {
-                    #comment
-                    [#a, #b, #c, #d] => {
-                        let __types = vec![#(#abi_type_tokens),*];
-                        let __decoded = abi::abi_decode(__params, &__types)?;
-                        #(#param_bindings)*
-                        let __result = self.#fn_name(ctx, #(#param_vars),*)?;
-                        Ok(abi::abi_encode_return(&__result))
-                    }
-                }
-            } else {
-                quote! {
-                    #comment
-                    [#a, #b, #c, #d] => {
-                        let __types = vec![#(#abi_type_tokens),*];
-                        let __decoded = abi::abi_decode(__params, &__types)?;
-                        #(#param_bindings)*
-                        self.#fn_name(ctx, #(#param_vars),*)?;
-                        Ok(vec![])
-                    }
-                }
-            }
-        };
-        arms.push(arm);
-    }
-
-    // Check if contract has receive/fallback
-    let has_receive = has_special_function(ctx.ast, contract_id, FunctionKind::Receive);
-    let has_fallback = has_special_function(ctx.ast, contract_id, FunctionKind::Fallback);
-
-    let fallback_arm = if has_fallback {
-        quote! { _ => { self.__fallback(ctx)?; Ok(vec![]) } }
-    } else {
-        quote! { _ => Err(Revert::error("unknown selector")) }
-    };
-
-    let empty_calldata_handler = if has_receive {
-        quote! {
-            if __calldata.is_empty() {
-                self.__receive(ctx)?;
-                return Ok(vec![]);
-            }
-        }
-    } else if has_fallback {
-        quote! {
-            if __calldata.is_empty() {
-                self.__fallback(ctx)?;
-                return Ok(vec![]);
-            }
-        }
-    } else {
-        quote! {
-            if __calldata.is_empty() {
-                return Err(Revert::error("no receive or fallback"));
-            }
-        }
-    };
-
-    let short_calldata_handler = if has_fallback {
-        quote! {
-            if __calldata.len() < 4 {
-                self.__fallback(ctx)?;
-                return Ok(vec![]);
-            }
-        }
-    } else {
-        quote! {
-            if __calldata.len() < 4 {
-                return Err(Revert::error("calldata too short"));
-            }
-        }
-    };
-
-    quote! {
-        pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
-            #empty_calldata_handler
-            #short_calldata_handler
-            let __selector = [__calldata[0], __calldata[1], __calldata[2], __calldata[3]];
-            let __params = &__calldata[4..];
-            match __selector {
-                #(#arms)*
-                #fallback_arm
-            }
-        }
-    }
 }
 
 /// Collect dispatch entries from resolved functions (public/external only, most-derived).
@@ -323,19 +81,17 @@ pub(crate) fn collect_function_entries(ctx: &CodegenCtx, contract_id: NodeId, en
             (sel, sig)
         };
 
-        // Check for return value and collect return types
-        let (has_return, return_types) = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.return_parameters) {
-            let has = !pl.parameters.is_empty();
-            let rtypes: Vec<String> = pl.parameters.iter().filter_map(|&pid| {
+        // Collect return types
+        let return_types = if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.return_parameters) {
+            pl.parameters.iter().filter_map(|&pid| {
                 if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(pid) {
                     Some(var.type_string.clone())
                 } else {
                     None
                 }
-            }).collect();
-            (has, rtypes)
+            }).collect()
         } else {
-            (false, vec![])
+            vec![]
         };
 
         let fn_name = format_ident!("{}", ctx.resolve_fn_name(func_info.node_id, &func.name));
@@ -346,7 +102,6 @@ pub(crate) fn collect_function_entries(ctx: &CodegenCtx, contract_id: NodeId, en
             param_count,
             param_types,
             param_node_ids,
-            has_return,
             is_getter: false,
             signature,
             solidity_name: func.name.clone(),
@@ -397,7 +152,6 @@ pub(crate) fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entr
                         param_count,
                         param_types,
                         param_node_ids: vec![],
-                        has_return: true,
                         is_getter: true,
                         signature,
                         solidity_name: var.name.clone(),
@@ -409,115 +163,9 @@ pub(crate) fn collect_getter_entries(ctx: &CodegenCtx, contract_id: NodeId, entr
     }
 }
 
-/// Generate public state variable getter methods.
-pub fn codegen_getter_methods(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
-    let contract = match ctx.ast.locate(contract_id) {
-        Some(ASTNode::ContractDefinition(c)) => c,
-        _ => return TokenStream::new(),
-    };
-
-    let mut getters = TokenStream::new();
-
-    for &base_id in &contract.linearized_base_contracts {
-        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
-            for &child_id in &base.children {
-                if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
-                    if !var.state_variable || var.visibility != StateVariableVisibility::Public {
-                        continue;
-                    }
-                    // Skip if no function_selector (pre-0.6.8 or non-public)
-                    if var.function_selector.is_none() {
-                        continue;
-                    }
-
-                    // Constants are emitted as module-level const fns, not struct fields.
-                    // Generate a getter that delegates to the const fn.
-                    if var.constant {
-                        let resolved_field = ctx.resolve_state_var_field_name(child_id, &var.name);
-                        let getter_name = format_ident!("__get_{}", resolved_field);
-                        let const_fn_name = format_ident!("{}", &var.name);
-                        getters.extend(quote! {
-                            pub fn #getter_name(&self) -> Value {
-                                Self::#const_fn_name()
-                            }
-                        });
-                        continue;
-                    }
-
-                    let resolved_field = ctx.resolve_state_var_field_name(child_id, &var.name);
-                    let getter_name = format_ident!("__get_{}", resolved_field);
-                    let field_name = format_ident!("{}", resolved_field);
-
-                    let (access_kinds, _) = getter_access_kinds(ctx.ast, var.type_name);
-
-                    if access_kinds.is_empty() {
-                        // Simple getter (plain type)
-                        getters.extend(quote! {
-                            pub fn #getter_name(&self) -> Value {
-                                self.#field_name.clone()
-                            }
-                        });
-                    } else {
-                        // Parameterized getter: mapping keys and/or array indices
-                        let key_params: Vec<TokenStream> = (0..access_kinds.len())
-                            .map(|i| {
-                                let name = format_ident!("__key{}", i);
-                                quote! { #name: Value }
-                            })
-                            .collect();
-
-                        let mut access_expr = quote! { self.#field_name.clone() };
-                        for (i, kind) in access_kinds.iter().enumerate() {
-                            let key = format_ident!("__key{}", i);
-                            match kind {
-                                GetterAccessKind::MappingKey(_) => {
-                                    access_expr = quote! { mapping::value_mapping_get(&#access_expr, &#key) };
-                                }
-                                GetterAccessKind::ArrayIndex => {
-                                    access_expr = quote! { array::value_array_get(&#access_expr, &#key, &mut sol_sym_engine::memory::Memory::default()).unwrap_or(Value::Default) };
-                                }
-                            }
-                        }
-
-                        getters.extend(quote! {
-                            pub fn #getter_name(&self, #(#key_params),*) -> Value {
-                                #access_expr
-                            }
-                        });
-                    }
-                }
-            }
-        }
-    }
-
-    getters
-}
-
-/// Check if a contract has a specific special function (receive/fallback).
-fn has_special_function(ast: &ASTContext, contract_id: NodeId, kind: FunctionKind) -> bool {
-    let contract = match ast.locate(contract_id) {
-        Some(ASTNode::ContractDefinition(c)) => c,
-        _ => return false,
-    };
-
-    for &base_id in &contract.linearized_base_contracts {
-        if let Some(ASTNode::ContractDefinition(base)) = ast.locate(base_id) {
-            for &child_id in &base.children {
-                if let Some(ASTNode::FunctionDefinition(func)) = ast.locate(child_id) {
-                    if func.kind == kind {
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-
-    false
-}
-
 /// Resolve struct field names for a parameter's type.
 /// Returns Some(field_names) if the parameter has a struct type (possibly inside an array).
-fn resolve_struct_field_names(ast: &ASTContext, param_id: NodeId) -> Option<Vec<String>> {
+pub(crate) fn resolve_struct_field_names(ast: &ASTContext, param_id: NodeId) -> Option<Vec<String>> {
     let var = match ast.locate(param_id) {
         Some(ASTNode::VariableDeclaration(v)) => v,
         _ => return None,
@@ -652,6 +300,23 @@ fn getter_access_kinds(ast: &ASTContext, type_name: Option<NodeId>) -> (Vec<Gett
     (kinds, Some(tn_id))
 }
 
+/// Public version of GetterAccessKind for use in declarations.rs.
+#[derive(Clone, Debug)]
+pub enum GetterAccessKindPub {
+    MappingKey(String),
+    ArrayIndex,
+}
+
+/// Public wrapper for getter_access_kinds.
+pub fn getter_access_kinds_pub(ast: &ASTContext, type_name: Option<NodeId>) -> (Vec<GetterAccessKindPub>, Option<NodeId>) {
+    let (kinds, id) = getter_access_kinds(ast, type_name);
+    let pub_kinds = kinds.into_iter().map(|k| match k {
+        GetterAccessKind::MappingKey(s) => GetterAccessKindPub::MappingKey(s),
+        GetterAccessKind::ArrayIndex => GetterAccessKindPub::ArrayIndex,
+    }).collect();
+    (pub_kinds, id)
+}
+
 /// Resolve a VariableDeclaration's type to its ABI canonical name using the AST.
 ///
 /// This handles structs correctly by expanding them to `(field1_type,field2_type,...)`
@@ -750,137 +415,6 @@ fn parse_hex_selector(hex: &str) -> Option<[u8; 4]> {
     }
 }
 
-/// Generate AbiType constructor tokens using AST-aware resolution.
-/// This properly resolves struct types to tuple types via the AST.
-fn generate_abi_type_tokens_ast(ast: &ASTContext, param_node_ids: &[NodeId], type_strings: &[String]) -> Vec<TokenStream> {
-    type_strings.iter().enumerate().map(|(i, ts)| {
-        // Try AST-aware resolution first (properly expands structs to tuples)
-        if i < param_node_ids.len() {
-            let canonical = resolve_abi_type_from_var(ast, param_node_ids[i]);
-            let fallback = type_string_to_abi_canonical(ts);
-            if !canonical.is_empty() && canonical != fallback {
-                // AST resolution produced a different (better) result — use it
-                return type_string_to_abi_type_tokens(&canonical);
-            }
-        }
-        type_string_to_abi_type_tokens(ts)
-    }).collect()
-}
-
-/// Convert a Solidity type_string to AbiType constructor tokens.
-fn type_string_to_abi_type_tokens(type_string: &str) -> TokenStream {
-    let s = type_string.trim();
-
-    // Strip storage/memory/calldata qualifiers
-    let s = s
-        .trim_end_matches(" memory")
-        .trim_end_matches(" storage")
-        .trim_end_matches(" calldata");
-
-    // Handle array types FIRST (before stripping contract/enum/struct prefix)
-    // Dynamic array: T[]
-    if s.ends_with("[]") {
-        let inner = &s[..s.len() - 2];
-        let inner_tokens = type_string_to_abi_type_tokens(inner);
-        return quote! { abi::AbiType::Array(Box::new(#inner_tokens)) };
-    }
-    // Fixed array: T[N]
-    if s.ends_with(']') {
-        if let Some(bracket_pos) = s.rfind('[') {
-            let inner = &s[..bracket_pos];
-            let size_str = &s[bracket_pos + 1..s.len() - 1];
-            if let Ok(size) = size_str.parse::<usize>() {
-                let inner_tokens = type_string_to_abi_type_tokens(inner);
-                return quote! { abi::AbiType::FixedArray(Box::new(#inner_tokens), #size) };
-            }
-        }
-    }
-
-    // Handle tuple types: (type1,type2,...)
-    if s.starts_with('(') && s.ends_with(')') {
-        let inner = &s[1..s.len() - 1];
-        // Split on commas, respecting nested parens
-        let mut components = Vec::new();
-        let mut depth = 0;
-        let mut start = 0;
-        for (i, ch) in inner.char_indices() {
-            match ch {
-                '(' => depth += 1,
-                ')' => depth -= 1,
-                ',' if depth == 0 => {
-                    components.push(inner[start..i].trim());
-                    start = i + 1;
-                }
-                _ => {}
-            }
-        }
-        components.push(inner[start..].trim());
-        let component_tokens: Vec<TokenStream> = components
-            .iter()
-            .map(|c| type_string_to_abi_type_tokens(c))
-            .collect();
-        return quote! { abi::AbiType::Tuple(vec![#(#component_tokens),*]) };
-    }
-
-    // Now strip contract/struct/enum prefix
-    let s = s
-        .trim_start_matches("contract ")
-        .trim_start_matches("struct ")
-        .trim_start_matches("enum ");
-
-    // Address
-    if s == "address" || s == "address payable" {
-        return quote! { abi::AbiType::Address };
-    }
-
-    // Bool
-    if s == "bool" {
-        return quote! { abi::AbiType::Bool };
-    }
-
-    // String
-    if s == "string" {
-        return quote! { abi::AbiType::String };
-    }
-
-    // Dynamic bytes
-    if s == "bytes" {
-        return quote! { abi::AbiType::Bytes };
-    }
-
-    // Fixed bytes: bytes1..bytes32
-    if let Some(rest) = s.strip_prefix("bytes") {
-        if let Ok(n) = rest.parse::<u8>() {
-            if (1..=32).contains(&n) {
-                return quote! { abi::AbiType::FixedBytes(#n) };
-            }
-        }
-    }
-
-    // uint types
-    if let Some(rest) = s.strip_prefix("uint") {
-        let bits: u16 = if rest.is_empty() { 256 } else { rest.parse().unwrap_or(256) };
-        return quote! { abi::AbiType::Uint(#bits) };
-    }
-
-    // int types
-    if let Some(rest) = s.strip_prefix("int") {
-        let bits: u16 = if rest.is_empty() { 256 } else { rest.parse().unwrap_or(256) };
-        return quote! { abi::AbiType::Int(#bits) };
-    }
-
-    // Fallback: contract/struct/enum names that didn't match above → Address for contracts
-    if type_string.contains("contract ") {
-        return quote! { abi::AbiType::Address };
-    }
-    if type_string.contains("enum ") {
-        return quote! { abi::AbiType::Uint(8u16) };
-    }
-
-    // Fallback: treat as uint256 (covers user-defined types, etc.)
-    quote! { abi::AbiType::Uint(256) }
-}
-
 /// Check if a bodiless function (from an interface or abstract contract) matches a public
 /// state variable getter in the current contract's linearization. If so, return a TokenStream
 /// that delegates to the getter method instead of generating a "not implemented" stub.
@@ -961,15 +495,4 @@ mod tests {
         assert_eq!(parse_hex_selector("a905"), None);
     }
 
-    #[test]
-    fn test_type_string_to_abi_type_tokens() {
-        // Ensure these don't panic
-        let _ = type_string_to_abi_type_tokens("uint256");
-        let _ = type_string_to_abi_type_tokens("address");
-        let _ = type_string_to_abi_type_tokens("bool");
-        let _ = type_string_to_abi_type_tokens("bytes32");
-        let _ = type_string_to_abi_type_tokens("uint256[]");
-        let _ = type_string_to_abi_type_tokens("address[10]");
-        let _ = type_string_to_abi_type_tokens("string");
-    }
 }

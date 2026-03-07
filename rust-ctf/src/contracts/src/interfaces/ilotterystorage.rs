@@ -7,32 +7,32 @@ impl ILotteryStorage {
         Self {}
     }
     pub fn usdc_65280(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "usdc")));
         Ok(Value::Default)
     }
     pub fn ticket_price_65285(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "ticketPrice")));
         Ok(Value::Default)
     }
     pub fn max_random_65290(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MAX_RANDOM")));
         Ok(Value::Default)
     }
     pub fn max_skill_65295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MAX_SKILL")));
         Ok(Value::Default)
     }
     pub fn max_winning_65300(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "MAX_WINNING")));
         Ok(Value::Default)
     }
     pub fn redeem_delay_65305(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "REDEEM_DELAY"
@@ -40,7 +40,7 @@ impl ILotteryStorage {
         Ok(Value::Default)
     }
     pub fn tickets_65328(&mut self, ctx: &mut ExecCtx, mut index: Value) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut id = Value::uint(256u16, U256::ZERO);
         let mut purchaseTime = Value::uint(256u16, U256::ZERO);
         let mut expirationTime = Value::uint(256u16, U256::ZERO);
@@ -64,7 +64,7 @@ impl ILotteryStorage {
         ]))
     }
     pub fn next_ticket_id_65333(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "nextTicketId"
@@ -76,12 +76,12 @@ impl ILotteryStorage {
         ctx: &mut ExecCtx,
         mut index: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "commitments")));
         Ok(Value::Default)
     }
     pub fn next_commit_index_65345(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "nextCommitIndex"
@@ -89,12 +89,12 @@ impl ILotteryStorage {
         Ok(Value::Default)
     }
     pub fn liquidity_65350(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "liquidity")));
         Ok(Value::Default)
     }
     pub fn pending_withdrawal_amount_65355(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "pendingWithdrawalAmount"
@@ -102,7 +102,7 @@ impl ILotteryStorage {
         Ok(Value::Default)
     }
     pub fn withdrawal_request_time_65360(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawalRequestTime"
@@ -110,7 +110,7 @@ impl ILotteryStorage {
         Ok(Value::Default)
     }
     pub fn withdrawal_requested_65365(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "withdrawalRequested"

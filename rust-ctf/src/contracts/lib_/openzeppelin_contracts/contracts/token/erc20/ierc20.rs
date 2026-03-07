@@ -36,7 +36,7 @@ impl IERC20 {
         )
     }
     pub fn total_supply_41004(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "totalSupply")));
         Ok(Value::Default)
     }
@@ -45,7 +45,7 @@ impl IERC20 {
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "balanceOf")));
         Ok(Value::Default)
     }
@@ -55,7 +55,7 @@ impl IERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "transfer")));
         Ok(Value::Default)
     }
@@ -65,7 +65,7 @@ impl IERC20 {
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "allowance")));
         Ok(Value::Default)
     }
@@ -75,7 +75,7 @@ impl IERC20 {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "approve")));
         Ok(Value::Default)
     }
@@ -86,7 +86,7 @@ impl IERC20 {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "transferFrom"

@@ -83,7 +83,6 @@ fn mint_token(
 /// All contract addresses are hardcoded (deterministic from deployment order).
 /// These match the addresses from the original CTF setup.
 #[rt_contract]
-#[derive(Default)]
 pub struct Attacker {
     owner: Address,
     // Addresses set during construction
@@ -119,6 +118,38 @@ pub struct Attacker {
 impl Attacker {
     const PCT_DIV: u64 = 10_000;
     const FEE: u64 = 3;
+
+    fn new() -> Self {
+        Self {
+            owner: Address::ZERO,
+            usdc: Address::ZERO,
+            nisc: Address::ZERO,
+            weth: Address::ZERO,
+            lottery: Address::ZERO,
+            lottery_ext: Address::ZERO,
+            auction_vault: Address::ZERO,
+            auction_manager: Address::ZERO,
+            lending_pool_strategy: Address::ZERO,
+            exchange_vault: Address::ZERO,
+            pool_usdc_weth: Address::ZERO,
+            pool_usdc_nisc: Address::ZERO,
+            price_oracle: Address::ZERO,
+            lending_factory: Address::ZERO,
+            lending_manager0: Address::ZERO,
+            lending_manager1: Address::ZERO,
+            lending_pool_a0: Address::ZERO,
+            lending_pool_a1: Address::ZERO,
+            lending_pool_b0: Address::ZERO,
+            lending_pool_b1: Address::ZERO,
+            flash_loaner: Address::ZERO,
+            investment_factory: Address::ZERO,
+            usdc_idle_market: Address::ZERO,
+            investment_vault0: Address::ZERO,
+            investment_vault1: Address::ZERO,
+            community_insurance: Address::ZERO,
+            reward_distributor: Address::ZERO,
+        }
+    }
 
     fn __constructor(
         &mut self,
@@ -863,15 +894,15 @@ fn test_ctf_dsl() -> EngineResult<()> {
         .send(&mut w)?;
 
     // 5. Lending trios
-    let rate_info = (
+    use rust_ctf::contracts::src::interfaces::ilendingfactory::*;
+    let rate_info = RateInfo::new(
         parse_dec("0.02e18"),
         parse_dec("0.05e18"),
         parse_dec("0.40e18"),
         parse_dec("0.80e18"),
-    )
-        .into_value();
-    let policy_info = (parse_dec("0.75e18"), parse_dec("0.80e18")).into_value();
-    let fee_info = (lending_owner, U256::ZERO).into_value();
+    );
+    let policy_info = PolicyInfo::new(parse_dec("0.75e18"), parse_dec("0.80e18"));
+    let fee_info = FeeInfo::new(lending_owner, U256::ZERO);
 
     let create_trio = |w: &mut World,
                        asset_a: Address,
@@ -880,15 +911,14 @@ fn test_ctf_dsl() -> EngineResult<()> {
                        sa: &str,
                        nb: &str,
                        sb: &str| {
-        let asset_info = (
+        let asset_info = AssetInfo::new(
             asset_a,
             asset_b,
             na.to_string(),
             sa.to_string(),
             nb.to_string(),
             sb.to_string(),
-        )
-            .into_value();
+        );
         factory
             .create_trio(
                 asset_info,

@@ -183,12 +183,46 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     // Detect overloads using type-aware disambiguation
     ctx.detect_overloads_in_children(&contract.children);
 
+    // In compact mode for non-abstract deployable contracts, use #[rt_contract] to
+    // auto-generate dispatch, CallHandler, Constructable, and Default.
+    let use_rt_contract = ctx.config.emit_dispatch_table
+        && contract.kind != ContractKind::Interface
+        && contract.kind != ContractKind::Library
+        && !contract.is_abstract;
+
+    // Build dispatch annotation map: fn_rust_name → (abi_signature, param_node_ids)
+    // This is used to annotate methods with #[sig("...")] and #[param_structs(...)] when using rt_contract.
+    let dispatch_info: std::collections::HashMap<String, (String, Vec<solc_ast_rs::NodeId>)> = if use_rt_contract {
+        let mut entries = Vec::new();
+        crate::dispatch::collect_function_entries(ctx, node_id, &mut entries);
+        entries.iter().map(|e| (e.fn_name.to_string(), (e.signature.clone(), e.param_node_ids.clone()))).collect()
+    } else {
+        std::collections::HashMap::new()
+    };
+
     // Collect function implementations
     let mut methods = Vec::new();
     for &child_id in &contract.children {
         match ctx.ast.locate(child_id) {
-            Some(ASTNode::FunctionDefinition(_)) => {
-                methods.push(codegen_function(ctx, child_id));
+            Some(ASTNode::FunctionDefinition(func)) => {
+                let method_code = codegen_function(ctx, child_id);
+
+                if use_rt_contract {
+                    // Annotate dispatched methods with #[sig("...")] and #[param_structs(...)]
+                    let rust_fn_name = ctx.resolve_fn_name(child_id, &func.name);
+                    if let Some((sig, param_node_ids)) = dispatch_info.get(&rust_fn_name) {
+                        let struct_attr = generate_param_structs_attr(ctx.ast, param_node_ids);
+                        methods.push(quote! { #[sig(#sig)] #struct_attr #method_code });
+                    } else if func.kind == FunctionKind::Receive {
+                        methods.push(method_code);
+                    } else if func.kind == FunctionKind::Fallback {
+                        methods.push(method_code);
+                    } else {
+                        methods.push(method_code);
+                    }
+                } else {
+                    methods.push(method_code);
+                }
             }
             Some(ASTNode::EventDefinition(_)) => {
                 methods.push(codegen_event(ctx, child_id));
@@ -214,192 +248,240 @@ pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         }
     }
 
-    // Dispatch table + getter methods
-    let dispatch_table = if ctx.config.emit_dispatch_table {
-        let getters = crate::dispatch::codegen_getter_methods(ctx, node_id);
-        let dispatch = crate::dispatch::codegen_dispatch_table(ctx, node_id);
-        quote! { #getters #dispatch }
+    let dispatch_table = if use_rt_contract {
+        let mut getter_entries = Vec::new();
+        crate::dispatch::collect_getter_entries(ctx, node_id, &mut getter_entries);
+        codegen_annotated_getter_methods(ctx, node_id, &getter_entries)
     } else {
-        proc_macro2::TokenStream::new()
+        // Abstract/interface/library contracts still need plain getter methods
+        // for public state variables (called as self.__get_field() in transpiled code)
+        codegen_plain_getter_methods(ctx, node_id)
     };
+    let call_handler_impl = TokenStream::new();
+    let constructable_impl = TokenStream::new();
 
     // Leave contract scope
     ctx.leave_contract();
 
-    // Generate CallHandler impl if dispatch table is enabled (non-abstract contracts)
-    let call_handler_impl = if ctx.config.emit_dispatch_table && contract.kind != ContractKind::Interface && contract.kind != ContractKind::Library {
-        let is_abstract = contract.is_abstract;
-        if !is_abstract {
-            quote! {
-                impl calls::CallHandler for #struct_name {
-                    fn as_any_mut(&mut self) -> &mut dyn std::any::Any { self }
-
-                    fn handle_call(
-                        &mut self,
-                        ctx: &mut ExecCtx,
-                        kind: calls::CallKind,
-                        _value: U256,
-                        calldata: &[u8],
-                    ) -> EngineResult<calls::CallResult> {
-                        match self.dispatch(ctx, calldata) {
-                            Ok(return_data) => Ok(calls::CallResult { success: true, return_data }),
-                            Err(e) => Err(e),
-                        }
-                    }
-
-                    fn clone_handler(&self) -> Option<Box<dyn calls::CallHandler>> {
-                        Some(Box::new(self.clone()))
-                    }
-
-                    fn serialize_storage(&self) -> Option<serde_json::Value> {
-                        serde_json::to_value(self).ok()
-                    }
-
-                    fn apply_storage_from(&mut self, storage: &serde_json::Value) -> bool {
-                        if let serde_json::Value::Object(source) = storage {
-                            if let Ok(serde_json::Value::Object(mut my_obj)) = serde_json::to_value(&*self) {
-                                for (k, v) in source {
-                                    if my_obj.contains_key(k) {
-                                        my_obj.insert(k.clone(), v.clone());
-                                    }
-                                }
-                                if let Ok(new_self) = serde_json::from_value(serde_json::Value::Object(my_obj)) {
-                                    *self = new_self;
-                                    return true;
-                                }
-                            }
-                        }
-                        false
-                    }
-                }
-            }
-        } else {
-            TokenStream::new()
-        }
-    } else {
-        TokenStream::new()
-    };
-
-    // Generate Constructable impl for non-abstract contracts with dispatch tables
-    let constructable_impl = if ctx.config.emit_dispatch_table && contract.kind != ContractKind::Interface && contract.kind != ContractKind::Library && !contract.is_abstract {
-        codegen_constructable(ctx, &contract, &struct_name)
-    } else {
-        TokenStream::new()
-    };
-
-    // Generate typed proxy struct
+    // Generate typed proxy struct (always generated from codegen, even with rt_contract)
     let proxy_struct = if ctx.config.emit_dispatch_table && !contract.is_abstract {
         crate::proxy::codegen_proxy(ctx, node_id)
     } else {
         TokenStream::new()
     };
 
-    quote! {
-        #(#nested_types)*
+    if use_rt_contract {
+        quote! {
+            #(#nested_types)*
 
-        #[derive(Clone, serde::Serialize, serde::Deserialize)]
-        pub struct #struct_name {
-            #(#fields,)*
-        }
-
-        impl #struct_name {
-            pub fn new() -> Self {
-                Self {
-                    #(#field_inits,)*
-                }
+            #[derive(Clone, serde::Serialize, serde::Deserialize)]
+            pub struct #struct_name {
+                #(#fields,)*
             }
 
-            #(#constants)*
+            #[rt_contract(skip_api)]
+            impl #struct_name {
+                pub fn new() -> Self {
+                    Self {
+                        #(#field_inits,)*
+                    }
+                }
 
-            #(#methods)*
+                #(#constants)*
 
-            #dispatch_table
+                #(#methods)*
+
+                #dispatch_table
+            }
+
+            #proxy_struct
         }
+    } else {
+        quote! {
+            #(#nested_types)*
 
-        #call_handler_impl
+            #[derive(Clone, serde::Serialize, serde::Deserialize)]
+            pub struct #struct_name {
+                #(#fields,)*
+            }
 
-        #constructable_impl
+            impl #struct_name {
+                pub fn new() -> Self {
+                    Self {
+                        #(#field_inits,)*
+                    }
+                }
 
-        #proxy_struct
+                #(#constants)*
+
+                #(#methods)*
+
+                #dispatch_table
+            }
+
+            #call_handler_impl
+
+            #constructable_impl
+
+            #proxy_struct
+        }
     }
 }
 
-/// Generate a `Constructable` impl for a contract, enabling `w.deploy::<Api>(args).exec()`.
-///
-/// If the contract has a `__constructor` with N value parameters, generates:
-/// ```ignore
-/// impl recon_transpile::dsl::Constructable for MyContract {
-///     fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
-///         self.__constructor(ctx, args[0].clone(), args[1].clone(), ..., args[N-1].clone())
-///     }
-/// }
-/// ```
-/// If no constructor exists, generates a no-op impl.
-fn codegen_constructable(
+/// Public wrapper for inheritance module to call annotated getter generation.
+pub(crate) fn codegen_annotated_getter_methods_pub(
     ctx: &CodegenCtx,
-    contract: &ContractDefinition,
-    struct_name: &proc_macro2::Ident,
+    contract_id: NodeId,
+    getter_entries: &[crate::dispatch::DispatchEntry],
 ) -> TokenStream {
-    // Find the constructor and count its Value parameters
-    let mut ctor_param_count = 0usize;
-    let mut has_constructor = false;
-    for &child_id in &contract.children {
-        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
-            if f.is_constructor {
-                has_constructor = true;
-                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(f.parameters) {
-                    ctor_param_count = pl.parameters.len();
+    codegen_annotated_getter_methods(ctx, contract_id, getter_entries)
+}
+
+/// Generate getter methods with `#[getter]` + `#[sig("...")]` annotations for rt_contract.
+fn codegen_annotated_getter_methods(
+    ctx: &CodegenCtx,
+    contract_id: NodeId,
+    getter_entries: &[crate::dispatch::DispatchEntry],
+) -> TokenStream {
+    let contract = match ctx.ast.locate(contract_id) {
+        Some(ASTNode::ContractDefinition(c)) => c,
+        _ => return TokenStream::new(),
+    };
+
+    let mut result = TokenStream::new();
+
+    // Walk all contracts in linearization for inherited public vars (same as codegen_getter_methods)
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            for &child_id in &base.children {
+                if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
+                    if !var.state_variable || var.visibility != solc_ast_rs::StateVariableVisibility::Public {
+                        continue;
+                    }
+                    if var.function_selector.is_none() {
+                        continue;
+                    }
+
+                    let resolved_field = ctx.resolve_state_var_field_name(child_id, &var.name);
+                    let getter_name_str = format!("__get_{}", resolved_field);
+
+                    // Find matching dispatch entry to get the ABI signature
+                    let sig = getter_entries.iter()
+                        .find(|e| e.fn_name.to_string() == getter_name_str)
+                        .map(|e| &e.signature);
+
+                    // Generate the getter method body (reuse dispatch's codegen_getter_methods logic)
+                    let getter_method = codegen_single_getter_method(ctx, child_id, &var, &resolved_field);
+
+                    if let Some(sig) = sig {
+                        result.extend(quote! {
+                            #[getter]
+                            #[sig(#sig)]
+                            #getter_method
+                        });
+                    } else {
+                        // No dispatch entry (shouldn't happen, but be safe)
+                        result.extend(getter_method);
+                    }
                 }
-                break;
             }
         }
     }
 
-    if has_constructor && ctor_param_count > 0 {
-        let arg_clones: Vec<_> = (0..ctor_param_count)
-            .map(|i| {
-                let idx = syn::Index::from(i);
-                quote! { args[#idx].clone() }
-            })
-            .collect();
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
-                    self.__constructor(ctx, #(#arg_clones),*)
-                }
-            }
+    result
+}
 
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
-            }
-        }
-    } else if has_constructor {
-        // Constructor with no args
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                    self.__constructor(ctx)
-                }
-            }
+/// Generate a single getter method body for a public state variable.
+fn codegen_single_getter_method(
+    ctx: &CodegenCtx,
+    _var_id: NodeId,
+    var: &solc_ast_rs::ast::nodes::VariableDeclaration,
+    resolved_field: &str,
+) -> TokenStream {
+    let getter_name = format_ident!("__get_{}", resolved_field);
+    let field_name = format_ident!("{}", resolved_field);
 
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
+    // Constants delegate to the const fn
+    if var.constant {
+        let const_fn_name = format_ident!("{}", &var.name);
+        return quote! {
+            pub fn #getter_name(&self) -> Value {
+                Self::#const_fn_name()
+            }
+        };
+    }
+
+    // Check for parameterized getters (mappings/arrays)
+    let (access_kinds, _) = crate::dispatch::getter_access_kinds_pub(ctx.ast, var.type_name);
+
+    if access_kinds.is_empty() {
+        // Simple getter
+        quote! {
+            pub fn #getter_name(&self) -> Value {
+                self.#field_name.clone()
             }
         }
     } else {
-        // No constructor — no-op
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                    Ok(())
+        // Parameterized getter
+        let key_params: Vec<TokenStream> = (0..access_kinds.len())
+            .map(|i| {
+                let name = format_ident!("__key{}", i);
+                quote! { #name: Value }
+            })
+            .collect();
+
+        let mut access_expr = quote! { self.#field_name.clone() };
+        for (i, kind) in access_kinds.iter().enumerate() {
+            let key = format_ident!("__key{}", i);
+            match kind {
+                crate::dispatch::GetterAccessKindPub::MappingKey(_) => {
+                    access_expr = quote! { mapping::value_mapping_get(&#access_expr, &#key) };
+                }
+                crate::dispatch::GetterAccessKindPub::ArrayIndex => {
+                    access_expr = quote! { array::value_array_get(&#access_expr, &#key, &mut sol_sym_engine::memory::Memory::default()).unwrap_or(Value::Default) };
                 }
             }
+        }
 
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
+        quote! {
+            pub fn #getter_name(&self, #(#key_params),*) -> Value {
+                #access_expr
             }
         }
     }
+}
+
+/// Generate plain (unannotated) getter methods for public state variables.
+/// Used for abstract contracts, interfaces, and libraries where rt_contract is not used.
+fn codegen_plain_getter_methods(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
+    let contract = match ctx.ast.locate(contract_id) {
+        Some(ASTNode::ContractDefinition(c)) => c,
+        _ => return TokenStream::new(),
+    };
+
+    let mut result = TokenStream::new();
+    for &base_id in &contract.linearized_base_contracts {
+        if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
+            for &child_id in &base.children {
+                if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(child_id) {
+                    if !var.state_variable || var.visibility != solc_ast_rs::StateVariableVisibility::Public {
+                        continue;
+                    }
+                    if var.function_selector.is_none() {
+                        continue;
+                    }
+                    let resolved_field = ctx.resolve_state_var_field_name(child_id, &var.name);
+                    result.extend(codegen_single_getter_method(ctx, child_id, &var, &resolved_field));
+                }
+            }
+        }
+    }
+    result
+}
+
+/// Public wrapper for inheritance module to call plain getter generation.
+pub(crate) fn codegen_plain_getter_methods_pub(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
+    codegen_plain_getter_methods(ctx, contract_id)
 }
 
 /// Generate a Rust struct + impl for an Interface.
@@ -693,7 +775,7 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
 
     // Body
     let body = if let Some(body_id) = func.body {
-        ctx.codegen_node(body_id)
+        crate::statements::codegen_block_stmts(ctx, body_id)
     } else {
         let fn_display = &func.name;
         quote! { return Err(Revert::error(format!("not implemented: {}", #fn_display))); }
@@ -772,6 +854,24 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
             #body
             #implicit_return
         }
+    }
+}
+
+/// Generate `#[param_structs(0 = "field1,field2", ...)]` attribute for struct-typed parameters.
+/// Returns empty TokenStream if no struct params exist.
+pub(crate) fn generate_param_structs_attr(ast: &solc_ast_rs::ASTContext, param_node_ids: &[solc_ast_rs::NodeId]) -> TokenStream {
+    let mut entries = Vec::new();
+    for (i, &pid) in param_node_ids.iter().enumerate() {
+        if let Some(field_names) = crate::dispatch::resolve_struct_field_names(ast, pid) {
+            let idx = proc_macro2::Literal::usize_unsuffixed(i);
+            let fields_str = field_names.join(",");
+            entries.push(quote! { #idx = #fields_str });
+        }
+    }
+    if entries.is_empty() {
+        TokenStream::new()
+    } else {
+        quote! { #[param_structs(#(#entries),*)] }
     }
 }
 
@@ -867,7 +967,7 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         if has_modifiers {
             crate::modifiers::inline_modifiers(ctx, node_id)
         } else {
-            ctx.codegen_node(_body_id)
+            crate::statements::codegen_block_stmts(ctx, _body_id)
         }
     } else if let Some(contract_id) = ctx.current_contract_id {
         // No body — check if there's a public state variable getter matching this function
@@ -954,30 +1054,25 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         quote! { Ok(Value::Default) }
     };
 
-    // Check if function body contains any InlineAssembly nodes
     // Non-payable guard: reject msg.value > 0 for non-payable functions
-    let payable_guard = if func.state_mutability != FunctionStateMutability::Payable
+    let is_non_payable = func.state_mutability != FunctionStateMutability::Payable
         && !func.is_constructor
         && func.kind != FunctionKind::Fallback
         && func.kind != FunctionKind::Receive
-        && func.body.is_some()
-    {
-        quote! {
-            if ctx.msg_value().to_u256() > U256::ZERO {
-                return Err(Revert::error("non-payable function received ether"));
-            }
-        }
-    } else {
-        TokenStream::new()
-    };
+        && func.body.is_some();
 
     // Leave function scope (clears local_scope_ids, storage_refs)
     ctx.leave_function();
 
+    let guard = if is_non_payable {
+        quote! { fn_guard!(ctx, non_payable, checked); }
+    } else {
+        quote! { fn_guard!(ctx, payable, checked); }
+    };
+
     quote! {
         pub fn #fn_name(&mut self, ctx: &mut ExecCtx, #(#params),*) -> #return_type {
-            #payable_guard
-            let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+            #guard
             #base_init_code
             #(#ret_var_inits)*
             #body
@@ -1172,95 +1267,29 @@ pub fn codegen_struct(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     let mod_name = format_ident!("{}", names::to_rust_struct_name(&struct_def.name));
 
-    // Collect field info: (solidity_name, snake_param_name, default_value)
-    let mut fields: Vec<(String, proc_macro2::Ident, TokenStream)> = Vec::new();
+    // Collect field info: (solidity_name, snake_param_name, default_value, abi_type)
+    let mut fields: Vec<(String, proc_macro2::Ident, TokenStream, TokenStream)> = Vec::new();
     for &member_id in &struct_def.members {
         if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(member_id) {
             let sol_name = var.name.clone();
             let param_name = format_ident!("{}", names::to_rust_ident(&sol_name.to_snake_case()));
             let type_info = type_mapping::sol_type_to_rust(&var.type_string);
             let default_val = type_info.default_value_tokens();
-            fields.push((sol_name, param_name, default_val));
+            let abi_type = resolve_field_abi_type_tokens(ctx, &var.type_string);
+            fields.push((sol_name, param_name, default_val, abi_type));
         }
     }
 
-    // default(): zero-value constructor (existing behavior)
-    let default_inserts: Vec<TokenStream> = fields.iter().map(|(sol_name, _, default_val)| {
-        quote! { map.insert(#sol_name.to_string(), #default_val); }
-    }).collect();
-
-    // new(): typed constructor with impl IntoValue params
-    let new_params: Vec<TokenStream> = fields.iter().map(|(_, param_name, _)| {
-        quote! { #param_name: impl IntoValue }
-    }).collect();
-
-    let new_inserts: Vec<TokenStream> = fields.iter().map(|(sol_name, param_name, _)| {
-        quote! { map.insert(#sol_name.to_string(), IntoValue::into_value(#param_name)); }
-    }).collect();
-
-    // ABI type tokens for each field (used in Returns::abi_types).
-    // Uses AST-aware resolution to handle nested struct types → AbiType::Tuple.
-    let abi_type_exprs: Vec<TokenStream> = fields.iter().map(|(sol_name, _, _)| {
-        let var = struct_def.members.iter().find_map(|&mid| {
-            if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(mid) {
-                if v.name == *sol_name { Some(v.clone()) } else { None }
-            } else {
-                None
-            }
-        });
-        match var {
-            Some(v) => resolve_field_abi_type_tokens(ctx, &v.type_string),
-            None => quote! { sol_sym_engine::abi::AbiType::Uint(256) },
+    let mut inner = TokenStream::new();
+    for (i, (sol_name, param_name, default_val, abi_type)) in fields.iter().enumerate() {
+        if i > 0 {
+            inner.extend(quote! { ; });
         }
-    }).collect();
-
-    // Field names as string literals for from_abi_values reconstruction
-    let field_name_strs: Vec<&str> = fields.iter().map(|(sol_name, _, _)| sol_name.as_str()).collect();
-
-    // from_abi_values body: build IndexMap from decoded values
-    let field_inserts: Vec<TokenStream> = fields.iter().enumerate().map(|(i, (sol_name, _, _))| {
-        quote! { map.insert(#sol_name.to_string(), values[#i].clone()); }
-    }).collect();
+        inner.extend(quote! { #sol_name : #param_name => #default_val => #abi_type });
+    }
 
     quote! {
-        pub mod #mod_name {
-            use super::*;
-
-            pub fn default() -> Value {
-                let mut map = IndexMap::new();
-                #(#default_inserts)*
-                Value::Struct(map)
-            }
-
-            pub fn new(#(#new_params),*) -> Value {
-                let mut map = IndexMap::new();
-                #(#new_inserts)*
-                Value::Struct(map)
-            }
-
-            /// Newtype for ABI-decoded struct returns. Implements `AbiReturn` so
-            /// `TypedCallBuilder<Returns>` can decode struct return data without turbofish.
-            pub struct Returns(pub Value);
-
-            impl sol_sym_engine::value::AbiReturn for Returns {
-                fn abi_types() -> Vec<sol_sym_engine::abi::AbiType> {
-                    vec![#(#abi_type_exprs),*]
-                }
-
-                fn from_abi_values(values: &[Value]) -> Self {
-                    let mut map = IndexMap::new();
-                    #(#field_inserts)*
-                    Returns(Value::Struct(map))
-                }
-            }
-
-            impl IntoValue for Returns {
-                fn into_value(self) -> Value { self.0 }
-            }
-
-            /// The Solidity field names in order, for schema-based decoding.
-            pub const FIELD_NAMES: &[&str] = &[#(#field_name_strs),*];
-        }
+        sol_struct!(#mod_name { #inner });
     }
 }
 

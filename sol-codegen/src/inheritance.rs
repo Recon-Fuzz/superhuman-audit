@@ -5,6 +5,8 @@ use solc_ast_rs::ast::nodes::*;
 use solc_ast_rs::ast::node_id::NodeId;
 use solc_ast_rs::{FunctionKind, FunctionVisibility, ModifierInvocationKind};
 
+use solc_ast_rs::ContractKind;
+
 use crate::codegen::CodegenCtx;
 use crate::names;
 use crate::type_mapping;
@@ -326,6 +328,22 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         field_inits.push(quote! { #field: #constructor::default() });
     }
 
+    // In compact mode for non-abstract deployable contracts, use #[rt_contract] to
+    // auto-generate dispatch, CallHandler, Constructable, and Default.
+    let use_rt_contract = ctx.config.emit_dispatch_table
+        && contract.kind != ContractKind::Interface
+        && contract.kind != ContractKind::Library
+        && !contract.is_abstract;
+
+    // Build dispatch annotation map: fn_rust_name → (abi_signature, param_node_ids)
+    let dispatch_info: std::collections::HashMap<String, (String, Vec<solc_ast_rs::NodeId>)> = if use_rt_contract {
+        let mut entries = Vec::new();
+        crate::dispatch::collect_function_entries(ctx, node_id, &mut entries);
+        entries.iter().map(|e| (e.fn_name.to_string(), (e.signature.clone(), e.param_node_ids.clone()))).collect()
+    } else {
+        std::collections::HashMap::new()
+    };
+
     // Resolve functions through inheritance chain
     let functions = resolve_functions(ctx.ast, node_id);
 
@@ -346,8 +364,25 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         if func_info.is_most_derived {
             // Emit as the primary method — set source contract to the base it came from
             ctx.codegen_source_contract_id = Some(func_info.from_contract_id);
-            methods.push(crate::declarations::codegen_function(ctx, func_info.node_id));
+            let method_code = crate::declarations::codegen_function(ctx, func_info.node_id);
             ctx.codegen_source_contract_id = None;
+
+            if use_rt_contract {
+                // Annotate dispatched methods with #[sig("...")] and #[param_structs(...)]
+                if let Some(ASTNode::FunctionDefinition(func)) = ctx.ast.locate(func_info.node_id) {
+                    let rust_fn_name = ctx.resolve_fn_name(func_info.node_id, &func.name);
+                    if let Some((sig, param_node_ids)) = dispatch_info.get(&rust_fn_name) {
+                        let struct_attr = crate::declarations::generate_param_structs_attr(ctx.ast, param_node_ids);
+                        methods.push(quote! { #[sig(#sig)] #struct_attr #method_code });
+                    } else {
+                        methods.push(method_code);
+                    }
+                } else {
+                    methods.push(method_code);
+                }
+            } else {
+                methods.push(method_code);
+            }
         } else {
             // Emit with mangled name for super calls / private base functions
             ctx.codegen_source_contract_id = Some(func_info.from_contract_id);
@@ -530,70 +565,16 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         }
     }
 
-    // Dispatch table + getter methods
-    let dispatch_table = if ctx.config.emit_dispatch_table {
-        let getters = crate::dispatch::codegen_getter_methods(ctx, node_id);
-        let dispatch = crate::dispatch::codegen_dispatch_table(ctx, node_id);
-        quote! { #getters #dispatch }
+    let dispatch_table = if use_rt_contract {
+        let mut getter_entries = Vec::new();
+        crate::dispatch::collect_getter_entries(ctx, node_id, &mut getter_entries);
+        crate::declarations::codegen_annotated_getter_methods_pub(ctx, node_id, &getter_entries)
     } else {
-        TokenStream::new()
+        // Abstract contracts still need plain getter methods for public state variables
+        crate::declarations::codegen_plain_getter_methods_pub(ctx, node_id)
     };
-
-    // Generate CallHandler impl for non-abstract contracts with dispatch
-    let call_handler_impl = if ctx.config.emit_dispatch_table && !contract.is_abstract {
-        quote! {
-            impl calls::CallHandler for #struct_name {
-                fn as_any_mut(&mut self) -> &mut dyn std::any::Any { self }
-
-                fn handle_call(
-                    &mut self,
-                    ctx: &mut ExecCtx,
-                    kind: calls::CallKind,
-                    _value: U256,
-                    calldata: &[u8],
-                ) -> EngineResult<calls::CallResult> {
-                    match self.dispatch(ctx, calldata) {
-                        Ok(return_data) => Ok(calls::CallResult { success: true, return_data }),
-                        Err(e) => Err(e),
-                    }
-                }
-
-                fn clone_handler(&self) -> Option<Box<dyn calls::CallHandler>> {
-                    Some(Box::new(self.clone()))
-                }
-
-                fn serialize_storage(&self) -> Option<serde_json::Value> {
-                    serde_json::to_value(self).ok()
-                }
-
-                fn apply_storage_from(&mut self, storage: &serde_json::Value) -> bool {
-                    if let serde_json::Value::Object(source) = storage {
-                        if let Ok(serde_json::Value::Object(mut my_obj)) = serde_json::to_value(&*self) {
-                            for (k, v) in source {
-                                if my_obj.contains_key(k) {
-                                    my_obj.insert(k.clone(), v.clone());
-                                }
-                            }
-                            if let Ok(new_self) = serde_json::from_value(serde_json::Value::Object(my_obj)) {
-                                *self = new_self;
-                                return true;
-                            }
-                        }
-                    }
-                    false
-                }
-            }
-        }
-    } else {
-        TokenStream::new()
-    };
-
-    // Generate Constructable impl for non-abstract contracts with dispatch tables
-    let constructable_impl = if ctx.config.emit_dispatch_table && !contract.is_abstract {
-        codegen_constructable_inherited(ctx, &contract, &struct_name)
-    } else {
-        TokenStream::new()
-    };
+    let call_handler_impl = TokenStream::new();
+    let constructable_impl = TokenStream::new();
 
     // Generate typed proxy struct
     let proxy_struct = if ctx.config.emit_dispatch_table && !contract.is_abstract {
@@ -602,130 +583,65 @@ pub fn codegen_contract_with_inheritance(ctx: &mut CodegenCtx, node_id: NodeId) 
         TokenStream::new()
     };
 
-    quote! {
-        #(#nested_types)*
+    if use_rt_contract {
+        quote! {
+            #(#nested_types)*
 
-        #[derive(Clone, serde::Serialize, serde::Deserialize)]
-        pub struct #struct_name {
-            #(#fields,)*
-        }
-
-        impl #struct_name {
-            pub fn new() -> Self {
-                Self {
-                    #(#field_inits,)*
-                }
+            #[derive(Clone, serde::Serialize, serde::Deserialize)]
+            pub struct #struct_name {
+                #(#fields,)*
             }
 
-            #(#constant_fns)*
+            #[rt_contract(skip_api)]
+            impl #struct_name {
+                pub fn new() -> Self {
+                    Self {
+                        #(#field_inits,)*
+                    }
+                }
 
-            #(#methods)*
+                #(#constant_fns)*
 
-            #dispatch_table
+                #(#methods)*
+
+                #dispatch_table
+            }
+
+            #proxy_struct
         }
+    } else {
+        quote! {
+            #(#nested_types)*
 
-        #call_handler_impl
+            #[derive(Clone, serde::Serialize, serde::Deserialize)]
+            pub struct #struct_name {
+                #(#fields,)*
+            }
 
-        #constructable_impl
+            impl #struct_name {
+                pub fn new() -> Self {
+                    Self {
+                        #(#field_inits,)*
+                    }
+                }
 
-        #proxy_struct
+                #(#constant_fns)*
+
+                #(#methods)*
+
+                #dispatch_table
+            }
+
+            #call_handler_impl
+
+            #constructable_impl
+
+            #proxy_struct
+        }
     }
 }
 
 /// Generate `Constructable` + `Default` impls for inherited contracts.
-fn codegen_constructable_inherited(
-    ctx: &CodegenCtx,
-    contract: &ContractDefinition,
-    struct_name: &proc_macro2::Ident,
-) -> TokenStream {
-    // Find the most-derived constructor (from the contract itself)
-    let mut ctor_param_count = 0usize;
-    let mut has_constructor = false;
-    for &child_id in &contract.children {
-        if let Some(ASTNode::FunctionDefinition(f)) = ctx.ast.locate(child_id) {
-            if f.is_constructor {
-                has_constructor = true;
-                if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(f.parameters) {
-                    ctor_param_count = pl.parameters.len();
-                }
-                break;
-            }
-        }
-    }
-
-    if has_constructor && ctor_param_count > 0 {
-        let arg_clones: Vec<_> = (0..ctor_param_count)
-            .map(|i| {
-                let idx = syn::Index::from(i);
-                quote! { args[#idx].clone() }
-            })
-            .collect();
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
-                    self.__constructor(ctx, #(#arg_clones),*)
-                }
-            }
-
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
-            }
-        }
-    } else if has_constructor {
-        quote! {
-            impl recon_transpile::dsl::Constructable for #struct_name {
-                fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                    self.__constructor(ctx)
-                }
-            }
-
-            impl Default for #struct_name {
-                fn default() -> Self { Self::new() }
-            }
-        }
-    } else {
-        // No explicit constructor in derived contract. Check if any base has
-        // a constructor — if so, a synthetic __constructor was generated above.
-        let has_base_constructors = contract.linearized_base_contracts.iter()
-            .skip(1) // skip self (most-derived)
-            .any(|&base_id| {
-                if let Some(ASTNode::ContractDefinition(base)) = ctx.ast.locate(base_id) {
-                    base.children.iter().any(|&child_id| {
-                        matches!(ctx.ast.locate(child_id), Some(ASTNode::FunctionDefinition(f)) if f.is_constructor)
-                    })
-                } else {
-                    false
-                }
-            });
-
-        if has_base_constructors {
-            quote! {
-                impl recon_transpile::dsl::Constructable for #struct_name {
-                    fn construct(&mut self, ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                        self.__constructor(ctx)
-                    }
-                }
-
-                impl Default for #struct_name {
-                    fn default() -> Self { Self::new() }
-                }
-            }
-        } else {
-            quote! {
-                impl recon_transpile::dsl::Constructable for #struct_name {
-                    fn construct(&mut self, _ctx: &mut ExecCtx, _args: Vec<Value>) -> EngineResult<()> {
-                        Ok(())
-                    }
-                }
-
-                impl Default for #struct_name {
-                    fn default() -> Self { Self::new() }
-                }
-            }
-        }
-    }
-}
-
 /// Generate a function with a mangled name (for super calls).
 fn codegen_mangled_function(ctx: &mut CodegenCtx, func_info: &ResolvedFunction) -> TokenStream {
     let func = match ctx.ast.locate(func_info.node_id) {

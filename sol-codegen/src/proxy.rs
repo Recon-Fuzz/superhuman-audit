@@ -506,7 +506,7 @@ fn proxy_param_type_and_conversion(
     if s == "address" || s == "address payable" || type_string.starts_with("contract ") {
         return (
             quote! { alloy_primitives::Address },
-            quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+            quote! { #param_name.into_value() },
         );
     }
 
@@ -514,7 +514,7 @@ fn proxy_param_type_and_conversion(
     if s == "bool" {
         return (
             quote! { bool },
-            quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+            quote! { #param_name.into_value() },
         );
     }
 
@@ -522,7 +522,7 @@ fn proxy_param_type_and_conversion(
     if s == "string" {
         return (
             quote! { String },
-            quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+            quote! { #param_name.into_value() },
         );
     }
 
@@ -530,7 +530,7 @@ fn proxy_param_type_and_conversion(
     if s == "bytes" {
         return (
             quote! { Vec<u8> },
-            quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+            quote! { #param_name.into_value() },
         );
     }
 
@@ -554,7 +554,7 @@ fn proxy_param_type_and_conversion(
             let _bits: u16 = if rest.is_empty() { 256 } else { rest.parse().unwrap_or(256) };
             return (
                 quote! { I256 },
-                quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+                quote! { #param_name.into_value() },
             );
         }
     }
@@ -564,7 +564,7 @@ fn proxy_param_type_and_conversion(
         let _bits: u16 = if rest.is_empty() { 256 } else { rest.parse().unwrap_or(256) };
         return (
             quote! { U256 },
-            quote! { sol_sym_engine::value::IntoValue::into_value(#param_name) },
+            quote! { #param_name.into_value() },
         );
     }
 

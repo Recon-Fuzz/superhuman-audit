@@ -22,6 +22,7 @@ pub struct LendingPool {
     pub pool_cash: Value,
     pub flashloan_amount: Value,
 }
+#[rt_contract(skip_api)]
 impl LendingPool {
     pub fn new() -> Self {
         Self {
@@ -72,38 +73,12 @@ impl LendingPool {
         .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "1";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "1")) })()
+            .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "2";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "2")) })()
+            .expect("constant evaluation failed")
     }
     pub fn __constructor(
         &mut self,
@@ -120,7 +95,7 @@ impl LendingPool {
         mut _feePercentage: Value,
         mut _flashloanContract: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut asset_ = asset.clone();
         let mut name_ = name.clone();
         let mut symbol_ = symbol.clone();
@@ -144,18 +119,7 @@ impl LendingPool {
                 self.__ERC4626__underlying_decimals = if (success.clone()).is_true() {
                     assetDecimals.clone()
                 } else {
-                    Value::int(256u16, {
-                        let __s: &str = "18";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })
+                    Value::parse_int(256u16, "18")
                 };
                 self.__ERC4626__asset = asset_.clone();
             }
@@ -174,298 +138,156 @@ impl LendingPool {
                 };
             }
         }
+        if !(Value::Bool(
+            (comparison::ge(&_rateMax.clone(), &_rateOptimal.clone(), false)).is_true()
+                && (comparison::ge(&_rateOptimal.clone(), &_rateMin.clone(), false)).is_true(),
+        ))
+        .is_true()
         {
-            if !(Value::Bool(
-                (comparison::ge(&_rateMax.clone(), &_rateOptimal.clone(), false)).is_true()
-                    && (comparison::ge(&_rateOptimal.clone(), &_rateMin.clone(), false)).is_true(),
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("LendingPool: Rate ordering invalid".to_string()).to_string_val(),
-                ));
-            };
-            if !(Value::Bool(
-                (comparison::ge(
+            return Err(Revert::error(
+                Value::String("LendingPool: Rate ordering invalid".to_string()).to_string_val(),
+            ));
+        };
+        if !(Value::Bool(
+            (comparison::ge(&_utilOptimal.clone(), &Value::parse_int(256u16, "0"), false))
+                .is_true()
+                && (comparison::lt(
                     &_utilOptimal.clone(),
-                    &Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }),
+                    &Value::parse_int(256u16, "1000000000000000000"),
                     false,
                 ))
-                .is_true()
-                    && (comparison::lt(
-                        &_utilOptimal.clone(),
-                        &Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        }),
-                        false,
-                    ))
-                    .is_true(),
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("LendingPool: Invalid utilOptimal".to_string()).to_string_val(),
-                ));
-            };
-            if !(comparison::le(
-                &_feePercentage.clone(),
-                &Value::int(256u16, {
-                    let __s: &str = "20000000000000000";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                }),
-                false,
-            ))
-            .is_true()
-            {
-                return Err(Revert::error(
-                    Value::String("LendingPool: Fee exceeds 2%".to_string()).to_string_val(),
-                ));
-            };
-            self.rate_min = _rateMin.clone();
-            self.rate_optimal = _rateOptimal.clone();
-            self.rate_max = _rateMax.clone();
-            self.util_optimal = _utilOptimal.clone();
-            self.lending_manager = _lendingManager.clone();
-            self.fee_beneficiary = _feeBeneficiary.clone();
-            self.fee_percentage = _feePercentage.clone();
-            self.flashloan_contract = _flashloanContract.clone();
-            self.index = Value::int(256u16, {
-                let __s: &str = "1000000000000000000";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            });
-            self.last_update = ctx.block_timestamp();
-            self.pool_cash = Value::int(256u16, {
-                let __s: &str = "0";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            });
-        }
+                .is_true(),
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("LendingPool: Invalid utilOptimal".to_string()).to_string_val(),
+            ));
+        };
+        if !(comparison::le(
+            &_feePercentage.clone(),
+            &Value::parse_int(256u16, "20000000000000000"),
+            false,
+        ))
+        .is_true()
+        {
+            return Err(Revert::error(
+                Value::String("LendingPool: Fee exceeds 2%".to_string()).to_string_val(),
+            ));
+        };
+        self.rate_min = _rateMin.clone();
+        self.rate_optimal = _rateOptimal.clone();
+        self.rate_max = _rateMax.clone();
+        self.util_optimal = _utilOptimal.clone();
+        self.lending_manager = _lendingManager.clone();
+        self.fee_beneficiary = _feeBeneficiary.clone();
+        self.fee_percentage = _feePercentage.clone();
+        self.flashloan_contract = _flashloanContract.clone();
+        self.index = Value::parse_int(256u16, "1000000000000000000");
+        self.last_update = ctx.block_timestamp();
+        self.pool_cash = Value::parse_int(256u16, "0");
         Ok(())
     }
+    #[sig("isFlashloanActive()")]
     pub fn is_flashloan_active_60995(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(comparison::gt(
-                &self.flashloan_amount.clone(),
-                &Value::int(256u16, {
-                    let __s: &str = "0";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                }),
-                false,
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(comparison::gt(
+            &self.flashloan_amount.clone(),
+            &Value::parse_int(256u16, "0"),
+            false,
+        ));
         Ok(Value::Default)
     }
+    #[sig("getCash()")]
     pub fn get_cash_61003(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.pool_cash.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.pool_cash.clone());
         Ok(Value::Default)
     }
+    #[sig("getAnnualRate()")]
     pub fn get_annual_rate_61084(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut annualRate = Value::uint(256u16, U256::ZERO);
+        let mut poolCash: Value = self.pool_cash.clone();
+        let mut currentDebt: Value = {
+            let __l = {
+                let __l = self.total_borrow_normalized.clone();
+                let __r = self.index.clone();
+                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __r = Value::parse_int(256u16, "1000000000000000000");
+            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+        };
+        let mut totalSupplied: Value = {
+            let __l = poolCash.clone();
+            let __r = currentDebt.clone();
+            arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+        };
+        let mut utilization: Value = if (comparison::gt(
+            &totalSupplied.clone(),
+            &Value::parse_int(256u16, "0"),
+            false,
+        ))
+        .is_true()
         {
-            let mut poolCash: Value = self.pool_cash.clone();
-            let mut currentDebt: Value = {
+            {
                 let __l = {
-                    let __l = self.total_borrow_normalized.clone();
-                    let __r = self.index.clone();
+                    let __l = currentDebt.clone();
+                    let __r = Value::parse_int(256u16, "1000000000000000000");
                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __r = Value::int(256u16, {
-                    let __s: &str = "1000000000000000000";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                });
+                let __r = totalSupplied.clone();
                 arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-            };
-            let mut totalSupplied: Value = {
-                let __l = poolCash.clone();
-                let __r = currentDebt.clone();
-                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-            };
-            let mut utilization: Value = if (comparison::gt(
-                &totalSupplied.clone(),
-                &Value::int(256u16, {
-                    let __s: &str = "0";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                }),
-                false,
-            ))
-            .is_true()
-            {
-                {
+            }
+        } else {
+            Value::parse_int(256u16, "0")
+        };
+        if (comparison::le(&utilization.clone(), &self.util_optimal.clone(), false)).is_true() {
+            annualRate = {
+                let __l = self.rate_min.clone();
+                let __r = {
                     let __l = {
-                        let __l = currentDebt.clone();
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __l = {
+                            let __l = self.rate_optimal.clone();
+                            let __r = self.rate_min.clone();
+                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                        };
+                        let __r = utilization.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    let __r = totalSupplied.clone();
+                    let __r = self.util_optimal.clone();
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                }
-            } else {
-                Value::int(256u16, {
-                    let __s: &str = "0";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                })
-            };
-            if (comparison::le(&utilization.clone(), &self.util_optimal.clone(), false)).is_true() {
-                annualRate = {
-                    let __l = self.rate_min.clone();
-                    let __r = {
-                        let __l = {
-                            let __l = {
-                                let __l = self.rate_optimal.clone();
-                                let __r = self.rate_min.clone();
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            let __r = utilization.clone();
-                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let __r = self.util_optimal.clone();
-                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                    };
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                 };
-            } else {
-                annualRate = {
-                    let __l = self.rate_optimal.clone();
-                    let __r = {
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+        } else {
+            annualRate = {
+                let __l = self.rate_optimal.clone();
+                let __r = {
+                    let __l = {
                         let __l = {
-                            let __l = {
-                                let __l = self.rate_max.clone();
-                                let __r = self.rate_optimal.clone();
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            let __r = {
-                                let __l = utilization.clone();
-                                let __r = self.util_optimal.clone();
-                                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                            };
-                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                            let __l = self.rate_max.clone();
+                            let __r = self.rate_optimal.clone();
+                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
                         let __r = {
-                            let __l = Value::int(256u16, {
-                                let __s: &str = "1000000000000000000";
-                                if __s.starts_with('-') {
-                                    let __abs =
-                                        U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                } else if let Ok(__v) = __s.parse::<i128>() {
-                                    I256::try_from(__v).unwrap()
-                                } else {
-                                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                    I256::from_raw(__u)
-                                }
-                            });
+                            let __l = utilization.clone();
                             let __r = self.util_optimal.clone();
                             arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                         };
-                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+                        arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+                    let __r = {
+                        let __l = Value::parse_int(256u16, "1000000000000000000");
+                        let __r = self.util_optimal.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
-            }
-            return Ok(annualRate.clone());
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
         }
+        return Ok(annualRate.clone());
         Ok(annualRate)
     }
     pub fn rpow_61134(
@@ -475,198 +297,84 @@ impl LendingPool {
         mut n: Value,
         mut base: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut result = Value::uint(256u16, U256::ZERO);
-        {
-            result = base.clone();
-            while {
-                let __c = comparison::gt(
-                    &n.clone(),
-                    &Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }),
-                    false,
-                );
-                __c.is_true()
-            }  {
-                if (comparison::eq(
-                    &bitwise::and(
-                        &n.clone(),
-                        &Value::int(256u16, {
-                            let __s: &str = "1";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        }),
-                        256u16,
-                    ),
-                    &Value::int(256u16, {
-                        let __s: &str = "1";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }),
-                ))
-                .is_true()
-                {
-                    result = {
-                        let __l = {
-                            let __l = result.clone();
-                            let __r = x.clone();
-                            arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let __r = base.clone();
-                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                    };
-                }
-                x = {
+        result = base.clone();
+        while {
+            let __c = comparison::gt(&n.clone(), &Value::parse_int(256u16, "0"), false);
+            __c.is_true()
+        }  {
+            if (comparison::eq(
+                &bitwise::and(&n.clone(), &Value::parse_int(256u16, "1"), 256u16),
+                &Value::parse_int(256u16, "1"),
+            ))
+            .is_true()
+            {
+                result = {
                     let __l = {
-                        let __l = x.clone();
+                        let __l = result.clone();
                         let __r = x.clone();
                         arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                     };
                     let __r = base.clone();
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
-                n = bitwise::shr(
-                    &n.clone(),
-                    &Value::int(256u16, {
-                        let __s: &str = "1";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    }),
-                    256u16,
-                );
             }
+            x = {
+                let __l = {
+                    let __l = x.clone();
+                    let __r = x.clone();
+                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
+                };
+                let __r = base.clone();
+                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+            };
+            n = bitwise::shr(&n.clone(), &Value::parse_int(256u16, "1"), 256u16);
         }
         Ok(result)
     }
     pub fn ln1p_61173(&mut self, ctx: &mut ExecCtx, mut x: Value) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            let mut x2: Value = {
-                let __l = {
-                    let __l = x.clone();
-                    let __r = x.clone();
-                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                };
-                let __r = Value::int(256u16, {
-                    let __s: &str = "1000000000000000000";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                });
-                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+        fn_guard!(ctx, non_payable, checked);
+        let mut x2: Value = {
+            let __l = {
+                let __l = x.clone();
+                let __r = x.clone();
+                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
             };
-            let mut x3: Value = {
-                let __l = {
-                    let __l = x2.clone();
-                    let __r = x.clone();
-                    arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
-                };
-                let __r = Value::int(256u16, {
-                    let __s: &str = "1000000000000000000";
-                    if __s.starts_with('-') {
-                        let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                    } else if let Ok(__v) = __s.parse::<i128>() {
-                        I256::try_from(__v).unwrap()
-                    } else {
-                        let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                        I256::from_raw(__u)
-                    }
-                });
-                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+            let __r = Value::parse_int(256u16, "1000000000000000000");
+            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+        };
+        let mut x3: Value = {
+            let __l = {
+                let __l = x2.clone();
+                let __r = x.clone();
+                arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
             };
-            return Ok({
-                let __l = {
-                    let __l = x.clone();
-                    let __r = {
-                        let __l = x3.clone();
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "3";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
-                        arithmetic::div(ctx, &__l, &__r, 256u16, false)?
-                    };
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                };
+            let __r = Value::parse_int(256u16, "1000000000000000000");
+            arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+        };
+        return Ok({
+            let __l = {
+                let __l = x.clone();
                 let __r = {
-                    let __l = x2.clone();
-                    let __r = Value::int(256u16, {
-                        let __s: &str = "2";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    });
+                    let __l = x3.clone();
+                    let __r = Value::parse_int(256u16, "3");
                     arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                 };
-                arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-            });
-        }
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __r = {
+                let __l = x2.clone();
+                let __r = Value::parse_int(256u16, "2");
+                arithmetic::div(ctx, &__l, &__r, 256u16, false)?
+            };
+            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+        });
         Ok(Value::Default)
     }
+    #[sig("updateIndex()")]
     pub fn update_index_61308(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true())).is_true() {
@@ -683,23 +391,8 @@ impl LendingPool {
                         let __r = self.last_update.clone();
                         arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                     };
-                    if (comparison::eq(
-                        &timeElapsed.clone(),
-                        &Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        }),
-                    ))
-                    .is_true()
+                    if (comparison::eq(&timeElapsed.clone(), &Value::parse_int(256u16, "0")))
+                        .is_true()
                     {
                         return Ok(());
                     }
@@ -710,19 +403,7 @@ impl LendingPool {
                             let __r = self.index.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __r = Value::parse_int(256u16, "1000000000000000000");
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut totalSupplied: Value = {
@@ -732,19 +413,7 @@ impl LendingPool {
                     };
                     let mut utilization: Value = if (comparison::gt(
                         &totalSupplied.clone(),
-                        &Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        }),
+                        &Value::parse_int(256u16, "0"),
                         false,
                     ))
                     .is_true()
@@ -752,39 +421,14 @@ impl LendingPool {
                         {
                             let __l = {
                                 let __l = currentDebt.clone();
-                                let __r = Value::int(256u16, {
-                                    let __s: &str = "1000000000000000000";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                });
+                                let __r = Value::parse_int(256u16, "1000000000000000000");
                                 arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                             };
                             let __r = totalSupplied.clone();
                             arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                         }
                     } else {
-                        Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })
+                        Value::parse_int(256u16, "0")
                     };
                     let mut annualRate: Value = Value::uint(256u16, U256::ZERO);
                     if (comparison::le(&utilization.clone(), &self.util_optimal.clone(), false))
@@ -825,20 +469,7 @@ impl LendingPool {
                                     arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                 };
                                 let __r = {
-                                    let __l = Value::int(256u16, {
-                                        let __s: &str = "1000000000000000000";
-                                        if __s.starts_with('-') {
-                                            let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                .unwrap_or(U256::ZERO);
-                                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                        } else if let Ok(__v) = __s.parse::<i128>() {
-                                            I256::try_from(__v).unwrap()
-                                        } else {
-                                            let __u =
-                                                U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                            I256::from_raw(__u)
-                                        }
-                                    });
+                                    let __l = Value::parse_int(256u16, "1000000000000000000");
                                     let __r = self.util_optimal.clone();
                                     arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
                                 };
@@ -853,54 +484,18 @@ impl LendingPool {
                     };
                     let mut perSecondRate: Value = {
                         let __l = perSecondLogRate.clone();
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "31536000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __r = Value::parse_int(256u16, "31536000");
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut perSecondFactor: Value = {
-                        let __l = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __l = Value::parse_int(256u16, "1000000000000000000");
                         let __r = perSecondRate.clone();
                         arithmetic::add(ctx, &__l, &__r, 256u16, false)?
                     };
                     let mut compoundedFactor: Value = {
                         let __arg_0 = perSecondFactor.clone();
                         let __arg_1 = timeElapsed.clone();
-                        let __arg_2 = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __arg_2 = Value::parse_int(256u16, "1000000000000000000");
                         self.rpow_61134(ctx, __arg_0, __arg_1, __arg_2)?
                     };
                     self.index = {
@@ -909,19 +504,7 @@ impl LendingPool {
                             let __r = compoundedFactor.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __r = Value::parse_int(256u16, "1000000000000000000");
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     self.last_update = ctx.block_timestamp();
@@ -930,11 +513,9 @@ impl LendingPool {
         }
         Ok(())
     }
+    #[sig("totalAssets()")]
     pub fn total_assets_61337(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 if !(Value::Bool(!({ self.is_flashloan_active_60995(ctx)? }).is_true())).is_true() {
@@ -953,19 +534,7 @@ impl LendingPool {
                             let __r = self.index.clone();
                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                         };
-                        let __r = Value::int(256u16, {
-                            let __s: &str = "1000000000000000000";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
+                        let __r = Value::parse_int(256u16, "1000000000000000000");
                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                     };
                     return Ok({
@@ -978,16 +547,14 @@ impl LendingPool {
         }
         Ok(Default::default())
     }
+    #[sig("borrow(uint256,address)")]
     pub fn borrow_61390(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
         mut to: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -1014,7 +581,7 @@ impl LendingPool {
                                 };
                                 {
                                     {
-                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; if ! (comparison :: le (& amount . clone () , & self . pool_cash . clone () , false)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Insufficient liquidity" . to_string ()) . to_string_val ())) ; } ; let mut normalizedDebt : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: int (256u16 , { let __s : & str = "1000000000000000000" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Ceil) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedDebt . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = to . clone () ; let __arg_2 = amount . clone () ; SafeERC20 :: safe_transfer_41864 (ctx , __arg_0 , __arg_1 , __arg_2) ? } ; } None } ;
+                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; if ! (comparison :: le (& amount . clone () , & self . pool_cash . clone () , false)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Insufficient liquidity" . to_string ()) . to_string_val ())) ; } ; let mut normalizedDebt : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: parse_int (256u16 , "1000000000000000000") ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Ceil) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedDebt . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = to . clone () ; let __arg_2 = amount . clone () ; SafeERC20 :: safe_transfer_41864 (ctx , __arg_0 , __arg_1 , __arg_2) ? } ; } None } ;
                                         if let Some(__rv) = __mod_result {
                                             break '__mod_body_1 Some(__rv);
                                         }
@@ -1039,11 +606,9 @@ impl LendingPool {
         }
         Ok(())
     }
+    #[sig("repay(uint256)")]
     pub fn repay_61448(&mut self, ctx: &mut ExecCtx, mut amount: Value) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 {
@@ -1070,7 +635,7 @@ impl LendingPool {
                                 };
                                 {
                                     {
-                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = ctx . msg_sender () ; let __arg_2 = cast :: uint_to_address (& (Value :: Address (ctx . this))) ? ; let __arg_3 = amount . clone () ; SafeERC20 :: safe_transfer_from_41895 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; let mut normalizedRepay : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: int (256u16 , { let __s : & str = "1000000000000000000" ; if __s . starts_with ('-') { let __abs = U256 :: from_str_radix (& __s [1 ..] , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (U256 :: ZERO . wrapping_sub (__abs)) } else if let Ok (__v) = __s . parse :: < i128 > () { I256 :: try_from (__v) . unwrap () } else { let __u = U256 :: from_str_radix (__s , 10) . unwrap_or (U256 :: ZERO) ; I256 :: from_raw (__u) } }) ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Floor) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; if (comparison :: gt (& normalizedRepay . clone () , & self . total_borrow_normalized . clone () , false)) . is_true () { normalizedRepay = self . total_borrow_normalized . clone () ; } self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedRepay . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; } None } ;
+                                        # [allow (unreachable_code)] let __mod_result : Option < EngineResult < _ >> = '__mod_body_0 : { if ! (comparison :: eq (& ctx . msg_sender () , & cast :: uint_to_address (& (self . lending_manager . clone ())) ?)) . is_true () { return Err (Revert :: error (Value :: String ("LendingPool: Caller is not lending manager" . to_string ()) . to_string_val ())) ; } ; { { self . update_index_61308 (ctx ,) ? } ; { let __arg_0 = { self . asset_41252 (ctx ,) ? } ; let __arg_1 = ctx . msg_sender () ; let __arg_2 = cast :: uint_to_address (& (Value :: Address (ctx . this))) ? ; let __arg_3 = amount . clone () ; SafeERC20 :: safe_transfer_from_41895 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; self . pool_cash = { let __lhs = self . pool_cash . clone () ; let __rhs = amount . clone () ; arithmetic :: add (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; let mut normalizedRepay : Value = { let __arg_0 = amount . clone () ; let __arg_1 = Value :: parse_int (256u16 , "1000000000000000000") ; let __arg_2 = self . index . clone () ; let __arg_3 = Value :: Enum (Math :: Rounding :: Floor) ; Math :: mul_div_47221 (ctx , __arg_0 , __arg_1 , __arg_2 , __arg_3) ? } ; if (comparison :: gt (& normalizedRepay . clone () , & self . total_borrow_normalized . clone () , false)) . is_true () { normalizedRepay = self . total_borrow_normalized . clone () ; } self . total_borrow_normalized = { let __lhs = self . total_borrow_normalized . clone () ; let __rhs = normalizedRepay . clone () ; arithmetic :: sub (ctx , & __lhs , & __rhs , 256u16 , false) ? } ; } None } ;
                                         if let Some(__rv) = __mod_result {
                                             break '__mod_body_1 Some(__rv);
                                         }
@@ -1095,16 +660,14 @@ impl LendingPool {
         }
         Ok(())
     }
+    #[sig("mint(uint256,address)")]
     pub fn mint_61482(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1165,16 +728,14 @@ impl LendingPool {
         }
         Ok(assets)
     }
+    #[sig("deposit(uint256,address)")]
     pub fn deposit_61516(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1235,6 +796,7 @@ impl LendingPool {
         }
         Ok(shares)
     }
+    #[sig("withdraw(uint256,address,address)")]
     pub fn withdraw_61589(
         &mut self,
         ctx: &mut ExecCtx,
@@ -1242,10 +804,7 @@ impl LendingPool {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1281,20 +840,7 @@ impl LendingPool {
                                             let __r = self.fee_percentage.clone();
                                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                         };
-                                        let __r = Value::int(256u16, {
-                                            let __s: &str = "1000000000000000000";
-                                            if __s.starts_with('-') {
-                                                let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                                I256::try_from(__v).unwrap()
-                                            } else {
-                                                let __u = U256::from_str_radix(__s, 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(__u)
-                                            }
-                                        });
+                                        let __r = Value::parse_int(256u16, "1000000000000000000");
                                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                                     };
                                     let mut netAssets: Value = {
@@ -1350,6 +896,7 @@ impl LendingPool {
         }
         Ok(shares)
     }
+    #[sig("redeem(uint256,address,address)")]
     pub fn redeem_61662(
         &mut self,
         ctx: &mut ExecCtx,
@@ -1357,10 +904,7 @@ impl LendingPool {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         {
             {
@@ -1402,20 +946,7 @@ impl LendingPool {
                                             let __r = self.fee_percentage.clone();
                                             arithmetic::mul(ctx, &__l, &__r, 256u16, false)?
                                         };
-                                        let __r = Value::int(256u16, {
-                                            let __s: &str = "1000000000000000000";
-                                            if __s.starts_with('-') {
-                                                let __abs = U256::from_str_radix(&__s[1..], 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                                I256::try_from(__v).unwrap()
-                                            } else {
-                                                let __u = U256::from_str_radix(__s, 10)
-                                                    .unwrap_or(U256::ZERO);
-                                                I256::from_raw(__u)
-                                            }
-                                        });
+                                        let __r = Value::parse_int(256u16, "1000000000000000000");
                                         arithmetic::div(ctx, &__l, &__r, 256u16, false)?
                                     };
                                     let mut netAssets: Value = {
@@ -1465,15 +996,13 @@ impl LendingPool {
         }
         Ok(assets)
     }
+    #[sig("flashloanWithdraw(uint256)")]
     pub fn flashloan_withdraw_61702(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 #[allow(unreachable_code)]
@@ -1553,15 +1082,13 @@ impl LendingPool {
         }
         Ok(Default::default())
     }
+    #[sig("flashloanReturn(uint256)")]
     pub fn flashloan_return_61721(
         &mut self,
         ctx: &mut ExecCtx,
         mut amount: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
             {
                 #[allow(unreachable_code)]
@@ -1617,58 +1144,69 @@ impl LendingPool {
         }
         Ok(())
     }
+    #[sig("rateMin()")]
     pub fn rate_min_64879(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_rate_min());
         Ok(Value::Default)
     }
+    #[sig("rateOptimal()")]
     pub fn rate_optimal_64884(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_rate_optimal());
         Ok(Value::Default)
     }
+    #[sig("rateMax()")]
     pub fn rate_max_64889(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_rate_max());
         Ok(Value::Default)
     }
+    #[sig("utilOptimal()")]
     pub fn util_optimal_64894(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_util_optimal());
         Ok(Value::Default)
     }
+    #[sig("index()")]
     pub fn index_64899(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_index());
         Ok(Value::Default)
     }
+    #[sig("lastUpdate()")]
     pub fn last_update_64904(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_last_update());
         Ok(Value::Default)
     }
+    #[sig("totalBorrowNormalized()")]
     pub fn total_borrow_normalized_64909(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_total_borrow_normalized());
         Ok(Value::Default)
     }
+    #[sig("lendingManager()")]
     pub fn lending_manager_64915(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_lending_manager());
         Ok(Value::Default)
     }
+    #[sig("feeBeneficiary()")]
     pub fn fee_beneficiary_64920(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_fee_beneficiary());
         Ok(Value::Default)
     }
+    #[sig("feePercentage()")]
     pub fn fee_percentage_64925(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_fee_percentage());
         Ok(Value::Default)
     }
+    #[sig("flashloanContract()")]
     pub fn flashloan_contract_64931(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Ok(self.__get_flashloan_contract());
         Ok(Value::Default)
     }
@@ -1750,10 +1288,7 @@ impl LendingPool {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
             if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
-                return Err(abi::encode_custom_error(
-                    "ReentrancyGuardReentrantCall",
-                    &[],
-                ));
+                revert!("ReentrancyGuardReentrantCall");
             }
         }
         Ok(())
@@ -1800,37 +1335,27 @@ impl LendingPool {
         Ok(())
     }
     pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(comparison::eq(
-                &{
-                    let __slot = {
-                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
-                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
-                    }
-                    .to_u256()
-                        + U256::from(0u64);
-                    Value::uint(256u16, ctx.sload(__slot))
-                },
-                &ReentrancyGuard::ENTERED(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(comparison::eq(
+            &{
+                let __slot = {
+                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+                }
+                .to_u256()
+                    + U256::from(0u64);
+                Value::uint(256u16, ctx.sload(__slot))
+            },
+            &ReentrancyGuard::ENTERED(),
+        ));
         Ok(Value::Default)
     }
     pub fn _reentrancy_guard_storage_slot_44985(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(ReentrancyGuard::REENTRANCY_GUARD_STORAGE());
         Ok(Value::Default)
     }
     pub fn __ERC4626__try_get_asset_decimals_41225(
@@ -1868,20 +1393,7 @@ impl LendingPool {
                         (success.clone()).is_true()
                             && (comparison::ge(
                                 &{ LowLevelCall::return_data_size_44450(ctx)? },
-                                &Value::int(256u16, {
-                                    let __s: &str = "32";
-                                    if __s.starts_with('-') {
-                                        let __abs = U256::from_str_radix(&__s[1..], 10)
-                                            .unwrap_or(U256::ZERO);
-                                        I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                                    } else if let Ok(__v) = __s.parse::<i128>() {
-                                        I256::try_from(__v).unwrap()
-                                    } else {
-                                        let __u =
-                                            U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                        I256::from_raw(__u)
-                                    }
-                                }),
+                                &Value::parse_int(256u16, "32"),
                                 false,
                             ))
                             .is_true(),
@@ -1904,49 +1416,26 @@ impl LendingPool {
                         )?,
                     ])
                 } else {
-                    Value::Tuple(vec![
-                        Value::Bool(false),
-                        Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        }),
-                    ])
+                    Value::Tuple(vec![Value::Bool(false), Value::parse_int(256u16, "0")])
                 },
             );
         }
         Ok(Value::Tuple(vec![ok, assetDecimals]))
     }
+    #[sig("decimals()")]
     pub fn decimals_41240(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __l = self.__ERC4626__underlying_decimals.clone();
-                let __r = { self._decimals_offset_41788(ctx)? };
-                arithmetic::add(ctx, &__l, &__r, 8u16, false)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __l = self.__ERC4626__underlying_decimals.clone();
+            let __r = { self._decimals_offset_41788(ctx)? };
+            arithmetic::add(ctx, &__l, &__r, 8u16, false)?
+        });
         Ok(Value::Default)
     }
+    #[sig("asset()")]
     pub fn asset_41252(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(cast::uint_to_address(&(self.__ERC4626__asset.clone()))?);
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(cast::uint_to_address(&(self.__ERC4626__asset.clone()))?);
         Ok(Value::Default)
     }
     pub fn __ERC4626_total_assets_41270(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -1978,173 +1467,133 @@ impl LendingPool {
             });
         }
     }
+    #[sig("convertToShares(uint256)")]
     pub fn convert_to_shares_41286(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = assets.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = assets.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Floor);
+            self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
+    #[sig("convertToAssets(uint256)")]
     pub fn convert_to_assets_41302(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = shares.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = shares.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Floor);
+            self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
+    #[sig("maxDeposit(address)")]
     pub fn max_deposit_41317(
         &mut self,
         ctx: &mut ExecCtx,
         mut _param_41305: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::uint(256, U256::MAX));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::uint(256, U256::MAX));
         Ok(Value::Default)
     }
+    #[sig("maxMint(address)")]
     pub fn max_mint_41332(
         &mut self,
         ctx: &mut ExecCtx,
         mut _param_41320: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::uint(256, U256::MAX));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::uint(256, U256::MAX));
         Ok(Value::Default)
     }
+    #[sig("maxWithdraw(address)")]
     pub fn max_withdraw_41347(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = {
-                    let __arg_0 = owner.clone();
-                    self.max_redeem_41360(ctx, __arg_0)?
-                };
-                self.preview_redeem_41424(ctx, __arg_0)?
-            });
-        }
-        Ok(Value::Default)
-    }
-    pub fn max_redeem_41360(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = {
                 let __arg_0 = owner.clone();
-                self.balance_of_40563(ctx, __arg_0)?
-            });
-        }
+                self.max_redeem_41360(ctx, __arg_0)?
+            };
+            self.preview_redeem_41424(ctx, __arg_0)?
+        });
         Ok(Value::Default)
     }
+    #[sig("maxRedeem(address)")]
+    pub fn max_redeem_41360(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = owner.clone();
+            self.balance_of_40563(ctx, __arg_0)?
+        });
+        Ok(Value::Default)
+    }
+    #[sig("previewDeposit(uint256)")]
     pub fn preview_deposit_41376(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = assets.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = assets.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Floor);
+            self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
+    #[sig("previewMint(uint256)")]
     pub fn preview_mint_41392(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = shares.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Ceil);
-                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = shares.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Ceil);
+            self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
+    #[sig("previewWithdraw(uint256)")]
     pub fn preview_withdraw_41408(
         &mut self,
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = assets.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Ceil);
-                self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = assets.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Ceil);
+            self._convert_to_shares_41634(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
+    #[sig("previewRedeem(uint256)")]
     pub fn preview_redeem_41424(
         &mut self,
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = shares.clone();
-                let __arg_1 = Value::Enum(Math::Rounding::Floor);
-                self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
-            });
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = shares.clone();
+            let __arg_1 = Value::Enum(Math::Rounding::Floor);
+            self._convert_to_assets_41662(ctx, __arg_0, __arg_1)?
+        });
         Ok(Value::Default)
     }
     pub fn __ERC4626_deposit_41468(
@@ -2160,10 +1609,12 @@ impl LendingPool {
                 self.max_deposit_41317(ctx, __arg_0)?
             };
             if (comparison::gt(&assets.clone(), &maxAssets.clone(), false)).is_true() {
-                return Err(abi::encode_custom_error(
+                revert!(
                     "ERC4626ExceededMaxDeposit",
-                    &[receiver.clone(), assets.clone(), maxAssets.clone()],
-                ));
+                    receiver.clone(),
+                    assets.clone(),
+                    maxAssets.clone()
+                );
             }
             let mut shares: Value = {
                 let __arg_0 = assets.clone();
@@ -2192,10 +1643,12 @@ impl LendingPool {
                 self.max_mint_41332(ctx, __arg_0)?
             };
             if (comparison::gt(&shares.clone(), &maxShares.clone(), false)).is_true() {
-                return Err(abi::encode_custom_error(
+                revert!(
                     "ERC4626ExceededMaxMint",
-                    &[receiver.clone(), shares.clone(), maxShares.clone()],
-                ));
+                    receiver.clone(),
+                    shares.clone(),
+                    maxShares.clone()
+                );
             }
             let mut assets: Value = {
                 let __arg_0 = shares.clone();
@@ -2225,10 +1678,12 @@ impl LendingPool {
                 self.max_withdraw_41347(ctx, __arg_0)?
             };
             if (comparison::gt(&assets.clone(), &maxAssets.clone(), false)).is_true() {
-                return Err(abi::encode_custom_error(
+                revert!(
                     "ERC4626ExceededMaxWithdraw",
-                    &[owner.clone(), assets.clone(), maxAssets.clone()],
-                ));
+                    owner.clone(),
+                    assets.clone(),
+                    maxAssets.clone()
+                );
             }
             let mut shares: Value = {
                 let __arg_0 = assets.clone();
@@ -2259,10 +1714,12 @@ impl LendingPool {
                 self.max_redeem_41360(ctx, __arg_0)?
             };
             if (comparison::gt(&shares.clone(), &maxShares.clone(), false)).is_true() {
-                return Err(abi::encode_custom_error(
+                revert!(
                     "ERC4626ExceededMaxRedeem",
-                    &[owner.clone(), shares.clone(), maxShares.clone()],
-                ));
+                    owner.clone(),
+                    shares.clone(),
+                    maxShares.clone()
+                );
             }
             let mut assets: Value = {
                 let __arg_0 = shares.clone();
@@ -2285,54 +1742,26 @@ impl LendingPool {
         mut assets: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = assets.clone();
-                let __arg_1 = {
-                    let __l = { self.total_supply_40550(ctx)? };
-                    let __r = {
-                        let __l = Value::int(256u16, {
-                            let __s: &str = "10";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
-                        let __r = { self._decimals_offset_41788(ctx)? };
-                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
-                    };
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = assets.clone();
+            let __arg_1 = {
+                let __l = { self.total_supply_40550(ctx)? };
+                let __r = {
+                    let __l = Value::parse_int(256u16, "10");
+                    let __r = { self._decimals_offset_41788(ctx)? };
+                    arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __arg_2 = {
-                    let __l = { self.total_assets_61337(ctx)? };
-                    let __r = Value::int(256u16, {
-                        let __s: &str = "1";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    });
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                };
-                let __arg_3 = rounding.clone();
-                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            });
-        }
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __arg_2 = {
+                let __l = { self.total_assets_61337(ctx)? };
+                let __r = Value::parse_int(256u16, "1");
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __arg_3 = rounding.clone();
+            Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        });
         Ok(Value::Default)
     }
     pub fn _convert_to_assets_41662(
@@ -2341,54 +1770,26 @@ impl LendingPool {
         mut shares: Value,
         mut rounding: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok({
-                let __arg_0 = shares.clone();
-                let __arg_1 = {
-                    let __l = { self.total_assets_61337(ctx)? };
-                    let __r = Value::int(256u16, {
-                        let __s: &str = "1";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    });
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+        fn_guard!(ctx, non_payable, checked);
+        return Ok({
+            let __arg_0 = shares.clone();
+            let __arg_1 = {
+                let __l = { self.total_assets_61337(ctx)? };
+                let __r = Value::parse_int(256u16, "1");
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __arg_2 = {
+                let __l = { self.total_supply_40550(ctx)? };
+                let __r = {
+                    let __l = Value::parse_int(256u16, "10");
+                    let __r = { self._decimals_offset_41788(ctx)? };
+                    arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
                 };
-                let __arg_2 = {
-                    let __l = { self.total_supply_40550(ctx)? };
-                    let __r = {
-                        let __l = Value::int(256u16, {
-                            let __s: &str = "10";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        });
-                        let __r = { self._decimals_offset_41788(ctx)? };
-                        arithmetic::exp(ctx, &__l, &__r, 256u16, false)?
-                    };
-                    arithmetic::add(ctx, &__l, &__r, 256u16, false)?
-                };
-                let __arg_3 = rounding.clone();
-                Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            });
-        }
+                arithmetic::add(ctx, &__l, &__r, 256u16, false)?
+            };
+            let __arg_3 = rounding.clone();
+            Math::mul_div_47221(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        });
         Ok(Value::Default)
     }
     pub fn _deposit_41692(
@@ -2399,34 +1800,29 @@ impl LendingPool {
         mut assets: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = caller.clone();
-                let __arg_1 = assets.clone();
-                self._transfer_in_41760(ctx, __arg_0, __arg_1)?
-            };
-            {
-                let __arg_0 = receiver.clone();
-                let __arg_1 = shares.clone();
-                self._mint_40817(ctx, __arg_0, __arg_1)?
-            };
-            {
-                let __emit_arg_0 = caller.clone();
-                let __emit_arg_1 = receiver.clone();
-                let __emit_arg_2 = assets.clone();
-                let __emit_arg_3 = shares.clone();
-                self.emit_deposit_40176(
-                    ctx,
-                    &__emit_arg_0,
-                    &__emit_arg_1,
-                    &__emit_arg_2,
-                    &__emit_arg_3,
-                )?;
-            }
+            let __arg_0 = caller.clone();
+            let __arg_1 = assets.clone();
+            self._transfer_in_41760(ctx, __arg_0, __arg_1)?
+        };
+        {
+            let __arg_0 = receiver.clone();
+            let __arg_1 = shares.clone();
+            self._mint_40817(ctx, __arg_0, __arg_1)?
+        };
+        {
+            let __emit_arg_0 = caller.clone();
+            let __emit_arg_1 = receiver.clone();
+            let __emit_arg_2 = assets.clone();
+            let __emit_arg_3 = shares.clone();
+            self.emit_deposit_40176(
+                ctx,
+                &__emit_arg_0,
+                &__emit_arg_1,
+                &__emit_arg_2,
+                &__emit_arg_3,
+            )?;
         }
         Ok(())
     }
@@ -2439,44 +1835,39 @@ impl LendingPool {
         mut assets: Value,
         mut shares: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::ne(&caller.clone(), &owner.clone())).is_true() {
-                {
-                    let __arg_0 = owner.clone();
-                    let __arg_1 = caller.clone();
-                    let __arg_2 = shares.clone();
-                    self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
-                };
-            }
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::ne(&caller.clone(), &owner.clone())).is_true() {
             {
                 let __arg_0 = owner.clone();
-                let __arg_1 = shares.clone();
-                self._burn_40850(ctx, __arg_0, __arg_1)?
+                let __arg_1 = caller.clone();
+                let __arg_2 = shares.clone();
+                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
             };
-            {
-                let __arg_0 = receiver.clone();
-                let __arg_1 = assets.clone();
-                self._transfer_out_41780(ctx, __arg_0, __arg_1)?
-            };
-            {
-                let __emit_arg_0 = caller.clone();
-                let __emit_arg_1 = receiver.clone();
-                let __emit_arg_2 = owner.clone();
-                let __emit_arg_3 = assets.clone();
-                let __emit_arg_4 = shares.clone();
-                self.emit_withdraw_40188(
-                    ctx,
-                    &__emit_arg_0,
-                    &__emit_arg_1,
-                    &__emit_arg_2,
-                    &__emit_arg_3,
-                    &__emit_arg_4,
-                )?;
-            }
+        }
+        {
+            let __arg_0 = owner.clone();
+            let __arg_1 = shares.clone();
+            self._burn_40850(ctx, __arg_0, __arg_1)?
+        };
+        {
+            let __arg_0 = receiver.clone();
+            let __arg_1 = assets.clone();
+            self._transfer_out_41780(ctx, __arg_0, __arg_1)?
+        };
+        {
+            let __emit_arg_0 = caller.clone();
+            let __emit_arg_1 = receiver.clone();
+            let __emit_arg_2 = owner.clone();
+            let __emit_arg_3 = assets.clone();
+            let __emit_arg_4 = shares.clone();
+            self.emit_withdraw_40188(
+                ctx,
+                &__emit_arg_0,
+                &__emit_arg_1,
+                &__emit_arg_2,
+                &__emit_arg_3,
+                &__emit_arg_4,
+            )?;
         }
         Ok(())
     }
@@ -2486,19 +1877,14 @@ impl LendingPool {
         mut from: Value,
         mut assets: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = { self.asset_41252(ctx)? };
-                let __arg_1 = from.clone();
-                let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
-                let __arg_3 = assets.clone();
-                SafeERC20::safe_transfer_from_41895(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            };
-        }
+            let __arg_0 = { self.asset_41252(ctx)? };
+            let __arg_1 = from.clone();
+            let __arg_2 = cast::uint_to_address(&(Value::Address(ctx.this)))?;
+            let __arg_3 = assets.clone();
+            SafeERC20::safe_transfer_from_41895(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        };
         Ok(())
     }
     pub fn _transfer_out_41780(
@@ -2507,39 +1893,18 @@ impl LendingPool {
         mut to: Value,
         mut assets: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = { self.asset_41252(ctx)? };
-                let __arg_1 = to.clone();
-                let __arg_2 = assets.clone();
-                SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = { self.asset_41252(ctx)? };
+            let __arg_1 = to.clone();
+            let __arg_2 = assets.clone();
+            SafeERC20::safe_transfer_41864(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn _decimals_offset_41788(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::int(256u16, {
-                let __s: &str = "0";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::parse_int(256u16, "0"));
         Ok(Value::Default)
     }
     pub fn __IERC4626_asset_40194(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
@@ -2715,132 +2080,94 @@ impl LendingPool {
         return Err(Revert::error(format!("not implemented: {}", "redeem")));
         Ok(assets)
     }
+    #[sig("name()")]
     pub fn name_40523(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__ERC20__name.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__ERC20__name.clone());
         Ok(Value::Default)
     }
+    #[sig("symbol()")]
     pub fn symbol_40532(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__ERC20__symbol.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__ERC20__symbol.clone());
         Ok(Value::Default)
     }
     pub fn __ERC20_decimals_40541(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
         let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            return Ok(Value::int(256u16, {
-                let __s: &str = "18";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }));
+            return Ok(Value::parse_int(256u16, "18"));
         }
     }
+    #[sig("totalSupply()")]
     pub fn total_supply_40550(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(self.__ERC20__total_supply.clone());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(self.__ERC20__total_supply.clone());
         Ok(Value::Default)
     }
+    #[sig("balanceOf(address)")]
     pub fn balance_of_40563(
         &mut self,
         ctx: &mut ExecCtx,
         mut account: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(mapping::value_mapping_get(
-                &self.__ERC20__balances.clone(),
-                &account.clone(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(mapping::value_mapping_get(
+            &self.__ERC20__balances.clone(),
+            &account.clone(),
+        ));
         Ok(Value::Default)
     }
+    #[sig("transfer(address,uint256)")]
     pub fn transfer_40587(
         &mut self,
         ctx: &mut ExecCtx,
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut owner: Value = { self._msg_sender_44295(ctx)? };
         {
-            let mut owner: Value = { self._msg_sender_44295(ctx)? };
-            {
-                let __arg_0 = owner.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = value.clone();
-                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            return Ok(Value::Bool(true));
-        }
+            let __arg_0 = owner.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = value.clone();
+            self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        return Ok(Value::Bool(true));
         Ok(Value::Default)
     }
+    #[sig("allowance(address,address)")]
     pub fn allowance_40604(
         &mut self,
         ctx: &mut ExecCtx,
         mut owner: Value,
         mut spender: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(mapping::value_mapping_get(
-                &mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &owner.clone()),
-                &spender.clone(),
-            ));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(mapping::value_mapping_get(
+            &mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &owner.clone()),
+            &spender.clone(),
+        ));
         Ok(Value::Default)
     }
+    #[sig("approve(address,uint256)")]
     pub fn approve_40628(
         &mut self,
         ctx: &mut ExecCtx,
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut owner: Value = { self._msg_sender_44295(ctx)? };
         {
-            let mut owner: Value = { self._msg_sender_44295(ctx)? };
-            {
-                let __arg_0 = owner.clone();
-                let __arg_1 = spender.clone();
-                let __arg_2 = value.clone();
-                self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            return Ok(Value::Bool(true));
-        }
+            let __arg_0 = owner.clone();
+            let __arg_1 = spender.clone();
+            let __arg_2 = value.clone();
+            self._approve_40868(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        return Ok(Value::Bool(true));
         Ok(Value::Default)
     }
+    #[sig("transferFrom(address,address,uint256)")]
     pub fn transfer_from_40660(
         &mut self,
         ctx: &mut ExecCtx,
@@ -2848,26 +2175,21 @@ impl LendingPool {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut spender: Value = { self._msg_sender_44295(ctx)? };
         {
-            let mut spender: Value = { self._msg_sender_44295(ctx)? };
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = spender.clone();
-                let __arg_2 = value.clone();
-                self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = value.clone();
-                self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-            return Ok(Value::Bool(true));
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = spender.clone();
+            let __arg_2 = value.clone();
+            self._spend_allowance_40976(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        {
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = value.clone();
+            self._transfer_40707(ctx, __arg_0, __arg_1, __arg_2)?
+        };
+        return Ok(Value::Bool(true));
         Ok(Value::Default)
     }
     pub fn _transfer_40707(
@@ -2877,94 +2199,19 @@ impl LendingPool {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&from.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidSender", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        if (comparison::eq(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidReceiver", Value::ADDRESS_ZERO);
+        }
         {
-            if (comparison::eq(
-                &from.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidSender",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            if (comparison::eq(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidReceiver",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            {
-                let __arg_0 = from.clone();
-                let __arg_1 = to.clone();
-                let __arg_2 = value.clone();
-                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = from.clone();
+            let __arg_1 = to.clone();
+            let __arg_2 = value.clone();
+            self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn _update_40784(
@@ -2974,113 +2221,71 @@ impl LendingPool {
         mut to: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&from.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            self.__ERC20__total_supply = {
+                let __lhs = self.__ERC20__total_supply.clone();
+                let __rhs = value.clone();
+                arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+            };
+        } else {
+            let mut fromBalance: Value =
+                mapping::value_mapping_get(&self.__ERC20__balances.clone(), &from.clone());
+            if (comparison::lt(&fromBalance.clone(), &value.clone(), false)).is_true() {
+                revert!(
+                    "ERC20InsufficientBalance",
+                    from.clone(),
+                    fromBalance.clone(),
+                    value.clone()
+                );
+            }
+            unchecked!(ctx, {
+                {
+                    let __val = {
+                        let __l = fromBalance.clone();
+                        let __r = value.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    mapping::value_mapping_set(
+                        &mut self.__ERC20__balances,
+                        &from.clone(),
+                        __val.clone(),
+                    );
+                };
+            });
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if (comparison::eq(
-                &from.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
+        if (comparison::eq(&to.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            unchecked!(ctx, {
                 self.__ERC20__total_supply = {
                     let __lhs = self.__ERC20__total_supply.clone();
                     let __rhs = value.clone();
-                    arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
+                    arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
                 };
-            } else {
-                let mut fromBalance: Value =
-                    mapping::value_mapping_get(&self.__ERC20__balances.clone(), &from.clone());
-                if (comparison::lt(&fromBalance.clone(), &value.clone(), false)).is_true() {
-                    return Err(abi::encode_custom_error(
-                        "ERC20InsufficientBalance",
-                        &[from.clone(), fromBalance.clone(), value.clone()],
-                    ));
-                }
+            });
+        } else {
+            unchecked!(ctx, {
                 {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    {
-                        let __val = {
-                            let __l = fromBalance.clone();
-                            let __r = value.clone();
-                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        mapping::value_mapping_set(
-                            &mut self.__ERC20__balances,
-                            &from.clone(),
-                            __val.clone(),
-                        );
-                    };
-                }
-            }
-            if (comparison::eq(
-                &to.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    self.__ERC20__total_supply = {
-                        let __lhs = self.__ERC20__total_supply.clone();
-                        let __rhs = value.clone();
-                        arithmetic::sub(ctx, &__lhs, &__rhs, 256u16, false)?
-                    };
-                }
-            } else {
-                {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    {
-                        let __val = {
-                            let __lhs = mapping::value_mapping_get(
-                                &self.__ERC20__balances.clone(),
-                                &to.clone(),
-                            );
-                            let __rhs = value.clone();
-                            arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
-                        };
-                        mapping::value_mapping_set(
-                            &mut self.__ERC20__balances,
+                    let __val = {
+                        let __lhs = mapping::value_mapping_get(
+                            &self.__ERC20__balances.clone(),
                             &to.clone(),
-                            __val.clone(),
                         );
+                        let __rhs = value.clone();
+                        arithmetic::add(ctx, &__lhs, &__rhs, 256u16, false)?
                     };
-                }
-            }
-            {
-                let __emit_arg_0 = from.clone();
-                let __emit_arg_1 = to.clone();
-                let __emit_arg_2 = value.clone();
-                self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-            }
+                    mapping::value_mapping_set(
+                        &mut self.__ERC20__balances,
+                        &to.clone(),
+                        __val.clone(),
+                    );
+                };
+            });
+        }
+        {
+            let __emit_arg_0 = from.clone();
+            let __emit_arg_1 = to.clone();
+            let __emit_arg_2 = value.clone();
+            self.emit_transfer_40989(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
         }
         Ok(())
     }
@@ -3090,69 +2295,16 @@ impl LendingPool {
         mut account: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&account.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidReceiver", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            if (comparison::eq(
-                &account.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidReceiver",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            {
-                let __arg_0 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                let __arg_1 = account.clone();
-                let __arg_2 = value.clone();
-                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = Value::ADDRESS_ZERO;
+            let __arg_1 = account.clone();
+            let __arg_2 = value.clone();
+            self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn _burn_40850(
@@ -3161,69 +2313,16 @@ impl LendingPool {
         mut account: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&account.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidSender", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
         {
-            if (comparison::eq(
-                &account.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidSender",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            {
-                let __arg_0 = account.clone();
-                let __arg_1 = cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?;
-                let __arg_2 = value.clone();
-                self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
-            };
-        }
+            let __arg_0 = account.clone();
+            let __arg_1 = Value::ADDRESS_ZERO;
+            let __arg_2 = value.clone();
+            self._update_40784(ctx, __arg_0, __arg_1, __arg_2)?
+        };
         Ok(())
     }
     pub fn _approve_40868(
@@ -3233,19 +2332,14 @@ impl LendingPool {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __arg_0 = owner.clone();
-                let __arg_1 = spender.clone();
-                let __arg_2 = value.clone();
-                let __arg_3 = Value::Bool(true);
-                self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-            };
-        }
+            let __arg_0 = owner.clone();
+            let __arg_1 = spender.clone();
+            let __arg_2 = value.clone();
+            let __arg_3 = Value::Bool(true);
+            self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+        };
         Ok(())
     }
     pub fn _approve_40928(
@@ -3256,103 +2350,28 @@ impl LendingPool {
         mut value: Value,
         mut emitEvent: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
+        fn_guard!(ctx, non_payable, checked);
+        if (comparison::eq(&owner.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidApprover", Value::ADDRESS_ZERO);
         }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        if (comparison::eq(&spender.clone(), &Value::ADDRESS_ZERO)).is_true() {
+            revert!("ERC20InvalidSpender", Value::ADDRESS_ZERO);
+        }
         {
-            if (comparison::eq(
-                &owner.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
+            let __k0_20 = owner.clone();
+            let __k1_21 = spender.clone();
+            let mut __t0_22 =
+                mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_20);
+            let __val = value.clone();
+            mapping::value_mapping_set(&mut __t0_22, &__k1_21, __val.clone());
+            mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_20, __t0_22);
+        };
+        if (emitEvent.clone()).is_true() {
             {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidApprover",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            if (comparison::eq(
-                &spender.clone(),
-                &cast::uint_to_address(
-                    &(Value::int(256u16, {
-                        let __s: &str = "0";
-                        if __s.starts_with('-') {
-                            let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                        } else if let Ok(__v) = __s.parse::<i128>() {
-                            I256::try_from(__v).unwrap()
-                        } else {
-                            let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                            I256::from_raw(__u)
-                        }
-                    })),
-                )?,
-            ))
-            .is_true()
-            {
-                return Err(abi::encode_custom_error(
-                    "ERC20InvalidSpender",
-                    &[cast::uint_to_address(
-                        &(Value::int(256u16, {
-                            let __s: &str = "0";
-                            if __s.starts_with('-') {
-                                let __abs =
-                                    U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                            } else if let Ok(__v) = __s.parse::<i128>() {
-                                I256::try_from(__v).unwrap()
-                            } else {
-                                let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                                I256::from_raw(__u)
-                            }
-                        })),
-                    )?],
-                ));
-            }
-            {
-                let __k0_20 = owner.clone();
-                let __k1_21 = spender.clone();
-                let mut __t0_22 =
-                    mapping::value_mapping_get(&self.__ERC20__allowances.clone(), &__k0_20);
-                let __val = value.clone();
-                mapping::value_mapping_set(&mut __t0_22, &__k1_21, __val.clone());
-                mapping::value_mapping_set(&mut self.__ERC20__allowances, &__k0_20, __t0_22);
-            };
-            if (emitEvent.clone()).is_true() {
-                {
-                    let __emit_arg_0 = owner.clone();
-                    let __emit_arg_1 = spender.clone();
-                    let __emit_arg_2 = value.clone();
-                    self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
-                }
+                let __emit_arg_0 = owner.clone();
+                let __emit_arg_1 = spender.clone();
+                let __emit_arg_2 = value.clone();
+                self.emit_approval_40998(ctx, &__emit_arg_0, &__emit_arg_1, &__emit_arg_2)?;
             }
         }
         Ok(())
@@ -3364,44 +2383,40 @@ impl LendingPool {
         mut spender: Value,
         mut value: Value,
     ) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
+        let mut currentAllowance: Value = {
+            let __arg_0 = owner.clone();
+            let __arg_1 = spender.clone();
+            self.allowance_40604(ctx, __arg_0, __arg_1)?
+        };
+        if (comparison::lt(
+            &currentAllowance.clone(),
+            &Value::uint(256, U256::MAX),
+            false,
+        ))
+        .is_true()
         {
-            let mut currentAllowance: Value = {
-                let __arg_0 = owner.clone();
-                let __arg_1 = spender.clone();
-                self.allowance_40604(ctx, __arg_0, __arg_1)?
-            };
-            if (comparison::lt(
-                &currentAllowance.clone(),
-                &Value::uint(256, U256::MAX),
-                false,
-            ))
-            .is_true()
-            {
-                if (comparison::lt(&currentAllowance.clone(), &value.clone(), false)).is_true() {
-                    return Err(abi::encode_custom_error(
-                        "ERC20InsufficientAllowance",
-                        &[spender.clone(), currentAllowance.clone(), value.clone()],
-                    ));
-                }
-                {
-                    let __arith_guard = unsafe { ArithGuard::enter_unchecked(&mut ctx.arith_mode) };
-                    {
-                        let __arg_0 = owner.clone();
-                        let __arg_1 = spender.clone();
-                        let __arg_2 = {
-                            let __l = currentAllowance.clone();
-                            let __r = value.clone();
-                            arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
-                        };
-                        let __arg_3 = Value::Bool(false);
-                        self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
-                    };
-                }
+            if (comparison::lt(&currentAllowance.clone(), &value.clone(), false)).is_true() {
+                revert!(
+                    "ERC20InsufficientAllowance",
+                    spender.clone(),
+                    currentAllowance.clone(),
+                    value.clone()
+                );
             }
+            unchecked!(ctx, {
+                {
+                    let __arg_0 = owner.clone();
+                    let __arg_1 = spender.clone();
+                    let __arg_2 = {
+                        let __l = currentAllowance.clone();
+                        let __r = value.clone();
+                        arithmetic::sub(ctx, &__l, &__r, 256u16, false)?
+                    };
+                    let __arg_3 = Value::Bool(false);
+                    self._approve_40928(ctx, __arg_0, __arg_1, __arg_2, __arg_3)?
+                };
+            });
         }
         Ok(())
     }
@@ -3470,44 +2485,18 @@ impl LendingPool {
         )));
     }
     pub fn _msg_sender_44295(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(ctx.msg_sender());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(ctx.msg_sender());
         Ok(Value::Default)
     }
     pub fn _msg_data_44304(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::Bytes(ctx.msg.data.clone()));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::Bytes(ctx.msg.data.clone()));
         Ok(Value::Default)
     }
     pub fn _context_suffix_length_44312(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Value::int(256u16, {
-                let __s: &str = "0";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }));
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Value::parse_int(256u16, "0"));
         Ok(Value::Default)
     }
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
@@ -3610,385 +2599,60 @@ impl LendingPool {
             &[("value", value.clone())],
         )
     }
+    #[getter]
+    #[sig("rateMin()")]
     pub fn __get_rate_min(&self) -> Value {
         self.rate_min.clone()
     }
+    #[getter]
+    #[sig("rateOptimal()")]
     pub fn __get_rate_optimal(&self) -> Value {
         self.rate_optimal.clone()
     }
+    #[getter]
+    #[sig("rateMax()")]
     pub fn __get_rate_max(&self) -> Value {
         self.rate_max.clone()
     }
+    #[getter]
+    #[sig("utilOptimal()")]
     pub fn __get_util_optimal(&self) -> Value {
         self.util_optimal.clone()
     }
+    #[getter]
+    #[sig("index()")]
     pub fn __get_index(&self) -> Value {
         self.index.clone()
     }
+    #[getter]
+    #[sig("lastUpdate()")]
     pub fn __get_last_update(&self) -> Value {
         self.last_update.clone()
     }
+    #[getter]
+    #[sig("totalBorrowNormalized()")]
     pub fn __get_total_borrow_normalized(&self) -> Value {
         self.total_borrow_normalized.clone()
     }
+    #[getter]
+    #[sig("lendingManager()")]
     pub fn __get_lending_manager(&self) -> Value {
         self.lending_manager.clone()
     }
+    #[getter]
+    #[sig("feeBeneficiary()")]
     pub fn __get_fee_beneficiary(&self) -> Value {
         self.fee_beneficiary.clone()
     }
+    #[getter]
+    #[sig("feePercentage()")]
     pub fn __get_fee_percentage(&self) -> Value {
         self.fee_percentage.clone()
     }
+    #[getter]
+    #[sig("flashloanContract()")]
     pub fn __get_flashloan_contract(&self) -> Value {
         self.flashloan_contract.clone()
-    }
-    pub fn dispatch(&mut self, ctx: &mut ExecCtx, __calldata: &[u8]) -> EngineResult<Vec<u8>> {
-        if __calldata.is_empty() {
-            return Err(Revert::error("no receive or fallback"));
-        }
-        if __calldata.len() < 4 {
-            return Err(Revert::error("calldata too short"));
-        }
-        let __selector = [__calldata[0], __calldata[1], __calldata[2], __calldata[3]];
-        let __params = &__calldata[4..];
-        match __selector {
-            [64u8, 130u8, 10u8, 111u8] => {
-                let __result = self.is_flashloan_active_60995(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [59u8, 29u8, 33u8, 162u8] => {
-                let __result = self.get_cash_61003(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [13u8, 73u8, 242u8, 46u8] => {
-                let __result = self.get_annual_rate_61084(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [185u8, 244u8, 18u8, 176u8] => {
-                self.update_index_61308(ctx)?;
-                Ok(vec![])
-            }
-            [1u8, 225u8, 209u8, 20u8] => {
-                let __result = self.total_assets_61337(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [75u8, 63u8, 209u8, 72u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16), abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                self.borrow_61390(ctx, __p0, __p1)?;
-                Ok(vec![])
-            }
-            [55u8, 31u8, 216u8, 230u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.repay_61448(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [148u8, 191u8, 128u8, 77u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16), abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.mint_61482(ctx, __p0, __p1)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [110u8, 85u8, 63u8, 101u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16), abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.deposit_61516(ctx, __p0, __p1)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [180u8, 96u8, 175u8, 148u8] => {
-                let __types = vec![
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Address,
-                    abi::AbiType::Address,
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                let __result = self.withdraw_61589(ctx, __p0, __p1, __p2)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [186u8, 8u8, 118u8, 82u8] => {
-                let __types = vec![
-                    abi::AbiType::Uint(256u16),
-                    abi::AbiType::Address,
-                    abi::AbiType::Address,
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                let __result = self.redeem_61662(ctx, __p0, __p1, __p2)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [175u8, 142u8, 147u8, 146u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.flashloan_withdraw_61702(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [117u8, 221u8, 253u8, 79u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                self.flashloan_return_61721(ctx, __p0)?;
-                Ok(vec![])
-            }
-            [155u8, 5u8, 40u8, 226u8] => {
-                let __result = self.__get_rate_min();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [89u8, 139u8, 86u8, 0u8] => {
-                let __result = self.__get_rate_optimal();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [222u8, 182u8, 112u8, 85u8] => {
-                let __result = self.__get_rate_max();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [242u8, 210u8, 22u8, 126u8] => {
-                let __result = self.__get_util_optimal();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [41u8, 134u8, 192u8, 229u8] => {
-                let __result = self.__get_index();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [192u8, 70u8, 55u8, 17u8] => {
-                let __result = self.__get_last_update();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [208u8, 148u8, 44u8, 81u8] => {
-                let __result = self.__get_total_borrow_normalized();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [158u8, 59u8, 119u8, 175u8] => {
-                let __result = self.__get_lending_manager();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [73u8, 47u8, 179u8, 67u8] => {
-                let __result = self.__get_fee_beneficiary();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [160u8, 1u8, 236u8, 221u8] => {
-                let __result = self.__get_fee_percentage();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [66u8, 63u8, 189u8, 180u8] => {
-                let __result = self.__get_flashloan_contract();
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [49u8, 60u8, 229u8, 103u8] => {
-                let __result = self.decimals_41240(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [56u8, 213u8, 46u8, 15u8] => {
-                let __result = self.asset_41252(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [198u8, 230u8, 245u8, 146u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.convert_to_shares_41286(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [7u8, 162u8, 209u8, 58u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.convert_to_assets_41302(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [64u8, 45u8, 38u8, 125u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.max_deposit_41317(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [198u8, 61u8, 117u8, 182u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.max_mint_41332(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [206u8, 150u8, 203u8, 119u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.max_withdraw_41347(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [217u8, 5u8, 119u8, 126u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.max_redeem_41360(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [239u8, 139u8, 48u8, 247u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_deposit_41376(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [179u8, 215u8, 246u8, 185u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_mint_41392(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [10u8, 40u8, 164u8, 119u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_withdraw_41408(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [76u8, 218u8, 213u8, 6u8] => {
-                let __types = vec![abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.preview_redeem_41424(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [6u8, 253u8, 222u8, 3u8] => {
-                let __result = self.name_40523(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [149u8, 216u8, 155u8, 65u8] => {
-                let __result = self.symbol_40532(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [24u8, 22u8, 13u8, 221u8] => {
-                let __result = self.total_supply_40550(ctx)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [112u8, 160u8, 130u8, 49u8] => {
-                let __types = vec![abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __result = self.balance_of_40563(ctx, __p0)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [169u8, 5u8, 156u8, 187u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.transfer_40587(ctx, __p0, __p1)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [221u8, 98u8, 237u8, 62u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Address];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.allowance_40604(ctx, __p0, __p1)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [9u8, 94u8, 167u8, 179u8] => {
-                let __types = vec![abi::AbiType::Address, abi::AbiType::Uint(256u16)];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __result = self.approve_40628(ctx, __p0, __p1)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            [35u8, 184u8, 114u8, 221u8] => {
-                let __types = vec![
-                    abi::AbiType::Address,
-                    abi::AbiType::Address,
-                    abi::AbiType::Uint(256u16),
-                ];
-                let __decoded = abi::abi_decode(__params, &__types)?;
-                let __p0 = __decoded[0usize].clone();
-                let __p1 = __decoded[1usize].clone();
-                let __p2 = __decoded[2usize].clone();
-                let __result = self.transfer_from_40660(ctx, __p0, __p1, __p2)?;
-                Ok(abi::abi_encode_return(&__result))
-            }
-            _ => Err(Revert::error("unknown selector")),
-        }
-    }
-}
-impl calls::CallHandler for LendingPool {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-    fn handle_call(
-        &mut self,
-        ctx: &mut ExecCtx,
-        kind: calls::CallKind,
-        _value: U256,
-        calldata: &[u8],
-    ) -> EngineResult<calls::CallResult> {
-        match self.dispatch(ctx, calldata) {
-            Ok(return_data) => Ok(calls::CallResult {
-                success: true,
-                return_data,
-            }),
-            Err(e) => Err(e),
-        }
-    }
-    fn clone_handler(&self) -> Option<Box<dyn calls::CallHandler>> {
-        Some(Box::new(self.clone()))
-    }
-    fn serialize_storage(&self) -> Option<serde_json::Value> {
-        serde_json::to_value(self).ok()
-    }
-    fn apply_storage_from(&mut self, storage: &serde_json::Value) -> bool {
-        if let serde_json::Value::Object(source) = storage {
-            if let Ok(serde_json::Value::Object(mut my_obj)) = serde_json::to_value(&*self) {
-                for (k, v) in source {
-                    if my_obj.contains_key(k) {
-                        my_obj.insert(k.clone(), v.clone());
-                    }
-                }
-                if let Ok(new_self) = serde_json::from_value(serde_json::Value::Object(my_obj)) {
-                    *self = new_self;
-                    return true;
-                }
-            }
-        }
-        false
-    }
-}
-impl recon_transpile::dsl::Constructable for LendingPool {
-    fn construct(&mut self, ctx: &mut ExecCtx, args: Vec<Value>) -> EngineResult<()> {
-        self.__constructor(
-            ctx,
-            args[0].clone(),
-            args[1].clone(),
-            args[2].clone(),
-            args[3].clone(),
-            args[4].clone(),
-            args[5].clone(),
-            args[6].clone(),
-            args[7].clone(),
-            args[8].clone(),
-            args[9].clone(),
-            args[10].clone(),
-        )
-    }
-}
-impl Default for LendingPool {
-    fn default() -> Self {
-        Self::new()
     }
 }
 pub struct LendingPoolApi {
@@ -4030,15 +2694,12 @@ impl LendingPoolApi {
         p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "borrow(uint256,address)")
-            .args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn repay(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "repay(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn mint(
@@ -4046,11 +2707,8 @@ impl LendingPoolApi {
         p0: U256,
         p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
-        let __cb =
-            recon_transpile::dsl::CallBuilder::new(self.addr, "mint(uint256,address)").args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+        let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "mint(uint256,address)")
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn deposit(
@@ -4059,10 +2717,7 @@ impl LendingPoolApi {
         p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "deposit(uint256,address)")
-            .args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn withdraw(
@@ -4073,11 +2728,7 @@ impl LendingPoolApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "withdraw(uint256,address,address)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                    sol_sym_engine::value::IntoValue::into_value(p2),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value(), p2.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn redeem(
@@ -4088,21 +2739,17 @@ impl LendingPoolApi {
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb =
             recon_transpile::dsl::CallBuilder::new(self.addr, "redeem(uint256,address,address)")
-                .args(vec![
-                    sol_sym_engine::value::IntoValue::into_value(p0),
-                    sol_sym_engine::value::IntoValue::into_value(p1),
-                    sol_sym_engine::value::IntoValue::into_value(p2),
-                ]);
+                .args(vec![p0.into_value(), p1.into_value(), p2.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn flashloan_withdraw(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashloanWithdraw(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn flashloan_return(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<()> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "flashloanReturn(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn rate_min(&self) -> recon_transpile::dsl::TypedCallBuilder<U256> {
@@ -4165,12 +2812,12 @@ impl LendingPoolApi {
     }
     pub fn convert_to_shares(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "convertToShares(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn convert_to_assets(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "convertToAssets(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn max_deposit(
@@ -4178,7 +2825,7 @@ impl LendingPoolApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxDeposit(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn max_mint(
@@ -4186,7 +2833,7 @@ impl LendingPoolApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxMint(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn max_withdraw(
@@ -4194,7 +2841,7 @@ impl LendingPoolApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxWithdraw(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn max_redeem(
@@ -4202,27 +2849,27 @@ impl LendingPoolApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "maxRedeem(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn preview_deposit(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "previewDeposit(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn preview_mint(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "previewMint(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn preview_withdraw(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "previewWithdraw(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn preview_redeem(&self, p0: U256) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "previewRedeem(uint256)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn name(&self) -> recon_transpile::dsl::TypedCallBuilder<String> {
@@ -4242,7 +2889,7 @@ impl LendingPoolApi {
         p0: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "balanceOf(address)")
-            .args(vec![sol_sym_engine::value::IntoValue::into_value(p0)]);
+            .args(vec![p0.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn transfer(
@@ -4251,10 +2898,7 @@ impl LendingPoolApi {
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "transfer(address,uint256)")
-            .args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn allowance(
@@ -4263,10 +2907,7 @@ impl LendingPoolApi {
         p1: alloy_primitives::Address,
     ) -> recon_transpile::dsl::TypedCallBuilder<U256> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "allowance(address,address)")
-            .args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn approve(
@@ -4275,10 +2916,7 @@ impl LendingPoolApi {
         p1: U256,
     ) -> recon_transpile::dsl::TypedCallBuilder<bool> {
         let __cb = recon_transpile::dsl::CallBuilder::new(self.addr, "approve(address,uint256)")
-            .args(vec![
-                sol_sym_engine::value::IntoValue::into_value(p0),
-                sol_sym_engine::value::IntoValue::into_value(p1),
-            ]);
+            .args(vec![p0.into_value(), p1.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
     pub fn transfer_from(
@@ -4291,11 +2929,7 @@ impl LendingPoolApi {
             self.addr,
             "transferFrom(address,address,uint256)",
         )
-        .args(vec![
-            sol_sym_engine::value::IntoValue::into_value(p0),
-            sol_sym_engine::value::IntoValue::into_value(p1),
-            sol_sym_engine::value::IntoValue::into_value(p2),
-        ]);
+        .args(vec![p0.into_value(), p1.into_value(), p2.into_value()]);
         recon_transpile::dsl::TypedCallBuilder::new(__cb)
     }
 }

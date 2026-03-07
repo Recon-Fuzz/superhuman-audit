@@ -492,6 +492,22 @@ impl ExecCtx {
         }
     }
 
+    /// Resolve a storage reference slot by name, falling back to the given value's U256 representation.
+    pub fn resolve_storage_ref(&self, name: &str, fallback: &Value) -> U256 {
+        self.storage_ref_slots.iter().rev()
+            .find(|(n, _)| n == name)
+            .map(|(_, s)| *s)
+            .unwrap_or_else(|| fallback.to_u256())
+    }
+
+    /// Resolve a storage reference slot by name, falling back to U256::ZERO.
+    pub fn resolve_storage_ref_or_zero(&self, name: &str) -> U256 {
+        self.storage_ref_slots.iter().rev()
+            .find(|(n, _)| n == name)
+            .map(|(_, s)| *s)
+            .unwrap_or(U256::ZERO)
+    }
+
     pub fn block_timestamp(&self) -> Value {
         Value::Uint {
             bits: 256,

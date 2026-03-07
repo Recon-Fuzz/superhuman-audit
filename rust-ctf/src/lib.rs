@@ -31,4 +31,5 @@ pub use sol_sym_engine::mapping;
 pub use sol_sym_engine::value::IntoValue;
 pub use sol_sym_engine::value::Value;
 pub use sol_sym_engine::yul_ops;
+pub use sol_sym_engine::{fn_guard, revert, sol_struct, unchecked, yul_hex};
 pub mod contracts;

@@ -31,146 +31,90 @@ impl ReentrancyGuard {
         .expect("constant evaluation failed")
     }
     pub fn NOT_ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "1";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "1")) })()
+            .expect("constant evaluation failed")
     }
     pub fn ENTERED() -> Value {
-        (|| -> EngineResult<Value> {
-            Ok(Value::int(256u16, {
-                let __s: &str = "2";
-                if __s.starts_with('-') {
-                    let __abs = U256::from_str_radix(&__s[1..], 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(U256::ZERO.wrapping_sub(__abs))
-                } else if let Ok(__v) = __s.parse::<i128>() {
-                    I256::try_from(__v).unwrap()
-                } else {
-                    let __u = U256::from_str_radix(__s, 10).unwrap_or(U256::ZERO);
-                    I256::from_raw(__u)
-                }
-            }))
-        })()
-        .expect("constant evaluation failed")
+        (|| -> EngineResult<Value> { Ok(Value::parse_int(256u16, "2")) })()
+            .expect("constant evaluation failed")
     }
     pub fn ERROR_REENTRANCYGUARDREENTRANTCALL() -> [u8; 4] {
         abi::function_selector("ReentrancyGuardReentrantCall()")
     }
     pub fn __constructor(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         {
-            {
-                let __val = Self::NOT_ENTERED();
-                let __slot = {
-                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
-                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
-                }
-                .to_u256()
-                    + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256())?;
-            };
-        }
+            let __val = Self::NOT_ENTERED();
+            let __slot = {
+                let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+            }
+            .to_u256()
+                + U256::from(0u64);
+            ctx.sstore(__slot, __val.to_u256())?;
+        };
         Ok(())
     }
     pub fn _non_reentrant_before_view_44935(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
-                return Err(abi::encode_custom_error(
-                    "ReentrancyGuardReentrantCall",
-                    &[],
-                ));
-            }
+        fn_guard!(ctx, non_payable, checked);
+        if ({ self._reentrancy_guard_entered_44977(ctx)? }).is_true() {
+            revert!("ReentrancyGuardReentrantCall");
         }
         Ok(())
     }
     pub fn _non_reentrant_before_44950(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                self._non_reentrant_before_view_44935(ctx)?
-            };
-            {
-                let __val = Self::ENTERED();
-                let __slot = {
-                    let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
-                    StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
-                }
-                .to_u256()
-                    + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256())?;
-            };
-        }
+            self._non_reentrant_before_view_44935(ctx)?
+        };
+        {
+            let __val = Self::ENTERED();
+            let __slot = {
+                let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+            }
+            .to_u256()
+                + U256::from(0u64);
+            ctx.sstore(__slot, __val.to_u256())?;
+        };
         Ok(())
     }
     pub fn _non_reentrant_after_44962(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, non_payable, checked);
         {
-            {
-                let __val = Self::NOT_ENTERED();
+            let __val = Self::NOT_ENTERED();
+            let __slot = {
+                let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
+                StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
+            }
+            .to_u256()
+                + U256::from(0u64);
+            ctx.sstore(__slot, __val.to_u256())?;
+        };
+        Ok(())
+    }
+    pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(comparison::eq(
+            &{
                 let __slot = {
                     let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
                     StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
                 }
                 .to_u256()
                     + U256::from(0u64);
-                ctx.sstore(__slot, __val.to_u256())?;
-            };
-        }
-        Ok(())
-    }
-    pub fn _reentrancy_guard_entered_44977(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(comparison::eq(
-                &{
-                    let __slot = {
-                        let __arg_0 = { self._reentrancy_guard_storage_slot_44985(ctx)? };
-                        StorageSlot::get_uint256_slot_45054(ctx, __arg_0)?
-                    }
-                    .to_u256()
-                        + U256::from(0u64);
-                    Value::uint(256u16, ctx.sload(__slot))
-                },
-                &Self::ENTERED(),
-            ));
-        }
+                Value::uint(256u16, ctx.sload(__slot))
+            },
+            &Self::ENTERED(),
+        ));
         Ok(Value::Default)
     }
     pub fn _reentrancy_guard_storage_slot_44985(
         &mut self,
         ctx: &mut ExecCtx,
     ) -> EngineResult<Value> {
-        if ctx.msg_value().to_u256() > U256::ZERO {
-            return Err(Revert::error("non-payable function received ether"));
-        }
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
-        {
-            return Ok(Self::REENTRANCY_GUARD_STORAGE());
-        }
+        fn_guard!(ctx, non_payable, checked);
+        return Ok(Self::REENTRANCY_GUARD_STORAGE());
         Ok(Value::Default)
     }
 }

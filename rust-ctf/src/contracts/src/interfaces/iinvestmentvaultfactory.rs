@@ -14,7 +14,7 @@ impl IInvestmentVaultFactory {
         mut asset: Value,
         mut index: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "vaultsByAsset"
@@ -26,7 +26,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "idleMarkets")));
         Ok(Value::Default)
     }
@@ -35,7 +35,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut vaultAddress: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "protocolToAsset"
@@ -47,7 +47,7 @@ impl IInvestmentVaultFactory {
         ctx: &mut ExecCtx,
         mut asset: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "getVaultsByAsset"
@@ -62,7 +62,7 @@ impl IInvestmentVaultFactory {
         mut symbol: Value,
         mut initialDelay: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut vaultAddress = Value::Default;
         return Err(Revert::error(format!(
             "not implemented: {}",

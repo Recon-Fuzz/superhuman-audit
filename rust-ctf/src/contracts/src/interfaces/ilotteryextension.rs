@@ -11,7 +11,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod89443"
@@ -24,7 +24,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod90174"
@@ -37,7 +37,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod93740"
@@ -50,7 +50,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod98186"
@@ -63,7 +63,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod98752"
@@ -76,7 +76,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod99437"
@@ -89,7 +89,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod99715"
@@ -102,7 +102,7 @@ impl ILotteryExtension {
         mut ticketId: Value,
         mut x: Value,
     ) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!(
             "not implemented: {}",
             "solveMulmod99781"

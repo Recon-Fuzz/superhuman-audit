@@ -43,13 +43,13 @@ impl IERC4626 {
         )
     }
     pub fn asset_40194(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assetTokenAddress = Value::Address(alloy_primitives::Address::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "asset")));
         Ok(assetTokenAddress)
     }
     pub fn total_assets_40200(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut totalManagedAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "totalAssets")));
         Ok(totalManagedAssets)
@@ -59,7 +59,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -72,7 +72,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -85,7 +85,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut maxAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxDeposit")));
         Ok(maxAssets)
@@ -95,7 +95,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -109,7 +109,7 @@ impl IERC4626 {
         mut assets: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(shares)
@@ -119,7 +119,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut maxShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxMint")));
         Ok(maxShares)
@@ -129,7 +129,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "previewMint")));
         Ok(assets)
@@ -140,7 +140,7 @@ impl IERC4626 {
         mut shares: Value,
         mut receiver: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "mint")));
         Ok(assets)
@@ -150,7 +150,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut maxAssets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxWithdraw")));
         Ok(maxAssets)
@@ -160,7 +160,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut assets: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -175,13 +175,13 @@ impl IERC4626 {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut shares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "withdraw")));
         Ok(shares)
     }
     pub fn max_redeem_40304(&mut self, ctx: &mut ExecCtx, mut owner: Value) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut maxShares = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "maxRedeem")));
         Ok(maxShares)
@@ -191,7 +191,7 @@ impl IERC4626 {
         ctx: &mut ExecCtx,
         mut shares: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -206,7 +206,7 @@ impl IERC4626 {
         mut receiver: Value,
         mut owner: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut assets = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!("not implemented: {}", "redeem")));
         Ok(assets)

@@ -7,12 +7,12 @@ impl IWeth {
         Self {}
     }
     pub fn deposit_65588(&mut self, ctx: &mut ExecCtx) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "deposit")));
         Ok(())
     }
     pub fn withdraw_65593(&mut self, ctx: &mut ExecCtx, mut wad: Value) -> EngineResult<()> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "withdraw")));
         Ok(())
     }

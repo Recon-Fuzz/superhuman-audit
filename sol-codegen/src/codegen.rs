@@ -1703,7 +1703,7 @@ impl<'a> CodegenCtx<'a> {
     fn generate_preamble(&self) -> TokenStream {
         quote! {
             #![allow(unused_variables, unused_mut, unused_imports, non_snake_case, dead_code)]
-            use sol_sym_engine::value::Value;
+            use sol_sym_engine::value::{Value, IntoValue};
             use sol_sym_engine::context::{ExecCtx, ArithMode, ArithGuard};
             use sol_sym_engine::errors::{Revert, EngineResult};
             use sol_sym_engine::arithmetic;
@@ -1718,6 +1718,7 @@ impl<'a> CodegenCtx<'a> {
             use sol_sym_engine::yul_ops;
             use alloy_primitives::{U256, I256, keccak256};
             use indexmap::IndexMap;
+            use sol_sym_engine::{fn_guard, unchecked, yul_hex, sol_struct, revert};
         }
     }
 

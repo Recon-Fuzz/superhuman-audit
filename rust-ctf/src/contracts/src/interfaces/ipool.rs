@@ -13,7 +13,7 @@ impl IPool {
         mut amountsSupplied: Value,
         mut lpTotalSupply: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut lpMint = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -28,7 +28,7 @@ impl IPool {
         mut lpAmount: Value,
         mut lpTotalSupply: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut amountsOut = Value::Array(Vec::new());
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -44,7 +44,7 @@ impl IPool {
         mut tokenIn: Value,
         mut tokenOut: Value,
     ) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         let mut outputAmount = Value::uint(256u16, U256::ZERO);
         return Err(Revert::error(format!(
             "not implemented: {}",
@@ -53,7 +53,7 @@ impl IPool {
         Ok(outputAmount)
     }
     pub fn pool_name_65417(&mut self, ctx: &mut ExecCtx) -> EngineResult<Value> {
-        let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        fn_guard!(ctx, payable, checked);
         return Err(Revert::error(format!("not implemented: {}", "poolName")));
         Ok(Value::Default)
     }
