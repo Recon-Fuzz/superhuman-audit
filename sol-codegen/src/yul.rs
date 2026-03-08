@@ -640,7 +640,12 @@ pub fn codegen_yul_identifier(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStr
     if ctx.yul_external_vars.contains(&ident.name) {
         if ctx.yul_external_constants.contains(&ident.name) {
             // Constants are functions — need () call before .to_u256()
-            quote! { #name().to_u256() }
+            // In non-library contracts, qualify with Self::
+            if ctx.in_library {
+                quote! { #name().to_u256() }
+            } else {
+                quote! { Self::#name().to_u256() }
+            }
         } else {
             quote! { #name.to_u256() }
         }

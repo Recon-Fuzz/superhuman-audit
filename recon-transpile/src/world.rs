@@ -248,6 +248,61 @@ impl World {
         self.call_raw(from, to, calldata, value)
     }
 
+    /// Fast view call — no snapshots, no rollback, no value transfer.
+    /// Use for read-only queries (getters, view functions) where you know
+    /// the call won't revert or modify state in ways you need to undo.
+    /// ~20x faster than `call()` because it skips cloning all handlers.
+    pub fn call_view(
+        &mut self,
+        from: Address,
+        to: Address,
+        selector: [u8; 4],
+        args: Vec<Value>,
+    ) -> EngineResult<Vec<u8>> {
+        let mut calldata = selector.to_vec();
+        calldata.extend(sol_sym_engine::abi::abi_encode(&args));
+
+        // Save and set msg context
+        let saved_sender = self.ctx.msg.sender;
+        let saved_value = self.ctx.msg.value;
+        let saved_this = self.ctx.this;
+        let saved_data = std::mem::take(&mut self.ctx.msg.data);
+        let saved_sig = self.ctx.msg.sig;
+
+        self.ctx.msg.sender = from;
+        self.ctx.msg.value = U256::ZERO;
+        self.ctx.this = to;
+        self.ctx.msg.data = calldata.clone();
+        if calldata.len() >= 4 {
+            self.ctx.msg.sig.copy_from_slice(&calldata[..4]);
+        }
+
+        // Dispatch directly — no snapshot, no rollback
+        let result = {
+            let mut reg = self.registry.borrow_mut();
+            if let Some(h) = reg.handlers.get_mut(&to) {
+                h.handle_call(&mut self.ctx, sol_sym_engine::calls::CallKind::Call, U256::ZERO, &calldata)
+            } else {
+                Ok(sol_sym_engine::calls::CallResult {
+                    success: true,
+                    return_data: vec![],
+                })
+            }
+        };
+
+        // Restore context
+        self.ctx.msg.sender = saved_sender;
+        self.ctx.msg.value = saved_value;
+        self.ctx.this = saved_this;
+        self.ctx.msg.data = saved_data;
+        self.ctx.msg.sig = saved_sig;
+
+        match result {
+            Ok(r) => Ok(r.return_data),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Low-level call with raw calldata.
     pub fn call_raw(
         &mut self,
@@ -443,20 +498,6 @@ impl World {
             }
             Err(e) => Err(e),
         }
-    }
-
-    /// Read-only call: snapshot before, revert after (does not mutate state).
-    pub fn call_view(
-        &mut self,
-        from: Address,
-        to: Address,
-        selector: [u8; 4],
-        args: Vec<Value>,
-    ) -> EngineResult<Vec<u8>> {
-        let snap_id = self.snapshot();
-        let result = self.call(from, to, selector, args, U256::ZERO);
-        self.revert_to(snap_id);
-        result
     }
 
     /// Save full state snapshot. Returns snapshot ID.

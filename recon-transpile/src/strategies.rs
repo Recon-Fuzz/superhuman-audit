@@ -1,11 +1,64 @@
-/// Strategy descriptors for Solidity type -> proptest code generation.
+/// Strategy descriptors for Solidity type → ValueStrategy mapping,
+/// plus `ClampRange` for per-action value clamping.
+
+use alloy_primitives::{I256, U256};
+use sol_sym_engine::value::Value;
+
+/// Clamping range for fuzzed values.
+///
+/// Applied after random generation to constrain values within a domain-specific range.
+#[derive(Debug, Clone)]
+pub enum ClampRange {
+    U256Range(U256, U256),
+    I256Range(I256, I256),
+    /// Enum variant count — clamps to 0..variant_count-1.
+    EnumRange(u8),
+}
+
+impl From<std::ops::RangeInclusive<u64>> for ClampRange {
+    fn from(r: std::ops::RangeInclusive<u64>) -> Self {
+        ClampRange::U256Range(U256::from(*r.start()), U256::from(*r.end()))
+    }
+}
+
+impl From<std::ops::RangeInclusive<U256>> for ClampRange {
+    fn from(r: std::ops::RangeInclusive<U256>) -> Self {
+        ClampRange::U256Range(*r.start(), *r.end())
+    }
+}
+
+/// Clamp a fuzzed `Value` to the given range (modular reduction).
+pub fn clamp_value(val: &mut Value, range: &ClampRange) {
+    match range {
+        ClampRange::U256Range(lo, hi) => {
+            let v = val.to_u256();
+            if hi >= lo {
+                let span = hi - lo + U256::from(1u64);
+                let clamped = lo + (v % span);
+                *val = Value::uint(256u16, clamped);
+            }
+        }
+        ClampRange::I256Range(lo, hi) => {
+            let v = val.to_i256();
+            if v < *lo {
+                *val = Value::int(256u16, *lo);
+            } else if v > *hi {
+                *val = Value::int(256u16, *hi);
+            }
+        }
+        ClampRange::EnumRange(count) => {
+            let v = val.to_u256();
+            let clamped = v % U256::from(*count);
+            *val = Value::uint(256u16, clamped);
+        }
+    }
+}
 
 /// Strategy descriptor for generating a Solidity value.
-/// This is a template that the scaffold generator uses to emit proptest code.
-/// We don't depend on proptest directly — we generate code that uses it.
+/// Used by encoding.rs and fuzzer.rs to determine byte layout and random generation.
 #[derive(Debug, Clone)]
 pub enum ValueStrategy {
-    /// address: select from known pool + random
+    /// address: select from known pool
     Address,
     /// uint<bits>: weighted edge cases + random
     Uint { bits: u16 },
@@ -62,6 +115,30 @@ pub fn strategy_for_type(type_string: &str) -> ValueStrategy {
         return ValueStrategy::Uint { bits: 256 }; // fallback
     }
 
+    // Tuple type: (T1,T2,...) — split by commas respecting nested parens
+    if s.starts_with('(') && s.ends_with(')') {
+        let inner = &s[1..s.len() - 1];
+        if inner.is_empty() {
+            return ValueStrategy::Tuple { elements: vec![] };
+        }
+        let mut elements = Vec::new();
+        let mut depth = 0;
+        let mut start = 0;
+        for (i, c) in inner.char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                ',' if depth == 0 => {
+                    elements.push(strategy_for_type(inner[start..i].trim()));
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        elements.push(strategy_for_type(inner[start..].trim()));
+        return ValueStrategy::Tuple { elements };
+    }
+
     // Elementary types
     match s {
         "address" | "address payable" => return ValueStrategy::Address,
@@ -105,138 +182,6 @@ pub fn strategy_for_type(type_string: &str) -> ValueStrategy {
 
     // Default fallback: treat as uint256
     ValueStrategy::Uint { bits: 256 }
-}
-
-/// Generate proptest strategy code for a ValueStrategy.
-/// Returns Rust code string that evaluates to `BoxedStrategy<Value>`.
-pub fn strategy_to_code(strat: &ValueStrategy, address_pool_var: &str) -> String {
-    match strat {
-        ValueStrategy::Address => {
-            format!(
-                "prop::sample::select({addr_pool}.clone()).prop_map(Value::Address).boxed()",
-                addr_pool = address_pool_var,
-            )
-        }
-        ValueStrategy::Uint { bits } => {
-            let bits = *bits;
-            if bits <= 64 {
-                let max = if bits == 64 {
-                    "u64::MAX".to_string()
-                } else {
-                    format!("((1u64 << {}) - 1)", bits)
-                };
-                format!(
-                    "prop_oneof![\
-                        1 => Just(Value::uint({bits}, U256::ZERO)),\
-                        1 => Just(Value::uint({bits}, U256::from(1u64))),\
-                        1 => Just(Value::uint({bits}, U256::from({max}))),\
-                        7 => (0u64..={max}).prop_map(move |v| Value::uint({bits}, U256::from(v)))\
-                    ].boxed()",
-                    bits = bits,
-                    max = max,
-                )
-            } else {
-                format!(
-                    "prop_oneof![\
-                        1 => Just(Value::uint({bits}, U256::ZERO)),\
-                        1 => Just(Value::uint({bits}, U256::from(1u64))),\
-                        8 => prop::array::uniform32(prop::num::u8::ANY).prop_map(move |bytes| {{\
-                            Value::uint({bits}, U256::from_be_bytes(bytes))\
-                        }})\
-                    ].boxed()",
-                    bits = bits,
-                )
-            }
-        }
-        ValueStrategy::Int { bits } => {
-            let bits = *bits;
-            format!(
-                "prop_oneof![\
-                    1 => Just(Value::int({bits}, I256::ZERO)),\
-                    1 => Just(Value::int({bits}, I256::try_from(1i64).unwrap())),\
-                    1 => Just(Value::int({bits}, I256::try_from(-1i64).unwrap())),\
-                    7 => prop::array::uniform32(prop::num::u8::ANY).prop_map(move |bytes| {{\
-                        Value::int({bits}, I256::from_raw(U256::from_be_bytes(bytes)))\
-                    }})\
-                ].boxed()",
-                bits = bits,
-            )
-        }
-        ValueStrategy::Bool => {
-            "prop::bool::ANY.prop_map(Value::Bool).boxed()".to_string()
-        }
-        ValueStrategy::Bytes => {
-            "prop::collection::vec(prop::num::u8::ANY, 0..100)\
-                .prop_map(Value::Bytes).boxed()"
-                .to_string()
-        }
-        ValueStrategy::FixedBytes { size } => {
-            let size = *size;
-            format!(
-                "prop::array::uniform32(prop::num::u8::ANY)\
-                    .prop_map(move |bytes| Value::FixedBytes {{ size: {size}, val: bytes }})\
-                    .boxed()",
-                size = size,
-            )
-        }
-        ValueStrategy::StringVal => {
-            "\"[a-zA-Z0-9]{{0,32}}\".prop_map(Value::String).boxed()".to_string()
-        }
-        ValueStrategy::Array { element } => {
-            let elem_code = strategy_to_code(element, address_pool_var);
-            format!(
-                "prop::collection::vec({elem}, 0..10)\
-                    .prop_map(Value::Array).boxed()",
-                elem = elem_code,
-            )
-        }
-        ValueStrategy::FixedArray { element, size } => {
-            let elem_code = strategy_to_code(element, address_pool_var);
-            format!(
-                "prop::collection::vec({elem}, {size}..={size})\
-                    .prop_map(Value::Array).boxed()",
-                elem = elem_code,
-                size = size,
-            )
-        }
-        ValueStrategy::Enum { variant_count } => {
-            format!(
-                "(0u8..{count}).prop_map(Value::Enum).boxed()",
-                count = variant_count,
-            )
-        }
-        ValueStrategy::Struct { fields } => {
-            if fields.is_empty() {
-                return "Just(Value::Struct(IndexMap::new())).boxed()".to_string();
-            }
-            let mut parts = Vec::new();
-            for (name, strat) in fields {
-                let code = strategy_to_code(strat, address_pool_var);
-                parts.push(format!("({code}).prop_map(|v| (\"{name}\".to_string(), v))"));
-            }
-            format!(
-                "({}).prop_map(|fields| {{\
-                    let mut m = IndexMap::new();\
-                    // TODO: insert fields\
-                    Value::Struct(m)\
-                }}).boxed()",
-                parts.join(", ")
-            )
-        }
-        ValueStrategy::Tuple { elements } => {
-            if elements.is_empty() {
-                return "Just(Value::Tuple(vec![])).boxed()".to_string();
-            }
-            let parts: Vec<String> = elements
-                .iter()
-                .map(|e| strategy_to_code(e, address_pool_var))
-                .collect();
-            format!(
-                "({}).prop_map(|t| Value::Tuple(vec![/* TODO */])).boxed()",
-                parts.join(", "),
-            )
-        }
-    }
 }
 
 #[cfg(test)]
@@ -292,13 +237,5 @@ mod tests {
             }
             other => panic!("expected FixedArray, got {:?}", other),
         }
-    }
-
-    #[test]
-    fn test_strategy_to_code() {
-        let strat = ValueStrategy::Uint { bits: 256 };
-        let code = strategy_to_code(&strat, "address_pool");
-        assert!(code.contains("prop_oneof!"));
-        assert!(code.contains("256"));
     }
 }

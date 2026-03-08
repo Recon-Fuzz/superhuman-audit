@@ -54,7 +54,10 @@ pub trait CallHandler: std::any::Any {
         false
     }
 
-    /// Downcast support for direct method access.
+    /// Downcast support for direct method access (immutable).
+    fn as_any(&self) -> &dyn std::any::Any;
+
+    /// Downcast support for direct method access (mutable).
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
 }
 
@@ -236,6 +239,7 @@ impl Default for MockCallHandler {
 }
 
 impl CallHandler for MockCallHandler {
+    fn as_any(&self) -> &dyn std::any::Any { self }
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any { self }
 
     fn clone_handler(&self) -> Option<Box<dyn CallHandler>> {

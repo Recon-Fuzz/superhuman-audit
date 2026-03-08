@@ -43,6 +43,18 @@ macro_rules! val_struct {
     }};
 }
 
+/// Invariant check helper — returns `Err(message)` if condition is false.
+///
+/// ```ignore
+/// ensure!(balance >= amount, "insufficient balance: {} < {}", balance, amount);
+/// ```
+#[macro_export]
+macro_rules! ensure {
+    ($cond:expr, $($arg:tt)*) => {
+        if !($cond) { return Err(format!($($arg)*)); }
+    };
+}
+
 /// Create multiple named actor addresses in one statement.
 ///
 /// ```ignore

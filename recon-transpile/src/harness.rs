@@ -37,6 +37,12 @@ pub struct InvariantFn {
     pub info: FnInfo,
 }
 
+/// An optimization function (view, returns uint256 — fuzzer maximizes).
+#[derive(Debug, Clone)]
+pub struct OptimizeFn {
+    pub info: FnInfo,
+}
+
 /// A contract deployed in setUp() via `new ContractName(...)`.
 #[derive(Debug, Clone)]
 pub struct DeployInfo {
@@ -63,6 +69,7 @@ pub struct HarnessInfo {
     pub setup_fn: Option<FnInfo>,
     pub action_fns: Vec<ActionFn>,
     pub invariant_fns: Vec<InvariantFn>,
+    pub optimize_fns: Vec<OptimizeFn>,
     pub deployed_contracts: Vec<DeployInfo>,
     pub state_vars: Vec<StateVarInfo>,
     pub has_receive: bool,
@@ -146,6 +153,7 @@ fn extract_harness_info(
         setup_fn: None,
         action_fns: Vec::new(),
         invariant_fns: Vec::new(),
+        optimize_fns: Vec::new(),
         deployed_contracts: Vec::new(),
         state_vars: Vec::new(),
         has_receive: false,
@@ -223,6 +231,15 @@ fn extract_from_children(
                         } else if fd.name.starts_with("invariant_") || fd.name.starts_with("invariant") && fd.name.len() > 9 {
                             let fn_info = extract_fn_info(ctx, child_id, fd);
                             info.invariant_fns.push(InvariantFn { info: fn_info });
+                        } else if fd.name.starts_with("optimize_") {
+                            // Optimization targets: view functions returning uint256
+                            if matches!(
+                                fd.state_mutability,
+                                FunctionStateMutability::View | FunctionStateMutability::Pure
+                            ) {
+                                let fn_info = extract_fn_info(ctx, child_id, fd);
+                                info.optimize_fns.push(OptimizeFn { info: fn_info });
+                            }
                         } else if is_action_function(fd) {
                             let fn_info = extract_fn_info(ctx, child_id, fd);
                             info.action_fns.push(ActionFn {

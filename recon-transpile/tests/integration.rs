@@ -3,7 +3,6 @@ use std::path::Path;
 use recon_transpile::harness::detect_harnesses;
 use recon_transpile::scaffold::{find_build_info, parse_build_info};
 use recon_transpile::strategies::strategy_for_type;
-use recon_transpile::template;
 
 const FOUNDRY_ROOT: &str = "/tmp/recon-test-project";
 
@@ -269,74 +268,6 @@ fn test_detect_chimera_harness() {
     );
 }
 
-#[test]
-fn test_gen_harness_test_file() {
-    if !has_test_project() {
-        eprintln!("Skipping: no test project at {}", FOUNDRY_ROOT);
-        return;
-    }
-    let path = find_build_info(Path::new(FOUNDRY_ROOT)).unwrap();
-    let (ctx, _) = parse_build_info(&path).unwrap();
-
-    let harnesses = detect_harnesses(&ctx);
-    let harness = harnesses
-        .iter()
-        .find(|h| h.contract_name == "SimpleTokenTest")
-        .unwrap();
-
-    let test_file = template::gen_harness_test_file(harness, 3, "recon-simpletokentest");
-    eprintln!("Generated test file ({} bytes):\n", test_file.len());
-    // Print first 100 lines
-    for (i, line) in test_file.lines().enumerate() {
-        if i > 100 {
-            eprintln!("  ... ({} more lines)", test_file.lines().count() - i);
-            break;
-        }
-        eprintln!("  {}", line);
-    }
-
-    // Verify key content
-    assert!(
-        test_file.contains("enum Transition"),
-        "Expected Transition enum"
-    );
-    assert!(
-        test_file.contains("ActionDoTransfer"),
-        "Expected ActionDoTransfer variant"
-    );
-    assert!(
-        test_file.contains("ActionDoApprove"),
-        "Expected ActionDoApprove variant"
-    );
-    assert!(
-        test_file.contains("ActionDoMint"),
-        "Expected ActionDoMint variant"
-    );
-    assert!(
-        test_file.contains("ActionDoBurn"),
-        "Expected ActionDoBurn variant"
-    );
-    assert!(
-        test_file.contains("ReferenceStateMachine"),
-        "Expected ReferenceStateMachine impl"
-    );
-    assert!(
-        test_file.contains("StateMachineTest"),
-        "Expected StateMachineTest impl"
-    );
-    assert!(
-        test_file.contains("check_invariants"),
-        "Expected check_invariants"
-    );
-    assert!(
-        test_file.contains("prop_state_machine!"),
-        "Expected prop_state_machine! macro"
-    );
-    assert!(
-        test_file.contains("SimpleTokenTest"),
-        "Expected SimpleTokenTest references"
-    );
-}
 
 #[test]
 fn test_strategy_for_action_params() {

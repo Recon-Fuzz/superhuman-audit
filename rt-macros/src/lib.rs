@@ -107,6 +107,13 @@ fn expand_struct(input: ItemStruct) -> TokenStream2 {
     }
 }
 
+/// Hook type for before/after action hooks.
+#[derive(Clone, PartialEq)]
+enum HookKind {
+    Before,
+    After,
+}
+
 /// Information about a method for dispatch generation.
 struct MethodInfo {
     name: String,
@@ -128,6 +135,8 @@ struct MethodInfo {
     /// Per-parameter struct field names for wrap_tuples_as_structs
     /// If param_struct_fields[i] is Some, the decoded param is wrapped with those field names
     param_struct_fields: Vec<Option<Vec<String>>>,
+    /// Hook annotation if present
+    hook: Option<HookKind>,
 }
 
 #[derive(PartialEq)]
@@ -203,6 +212,21 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
 
             // Check for #[getter] attribute (no ctx param in dispatch)
             let is_getter = method.attrs.iter().any(|attr| attr.path().is_ident("getter"));
+
+            // Check for #[hook(before)] or #[hook(after)]
+            let hook_kind = method.attrs.iter().find_map(|attr| {
+                if attr.path().is_ident("hook") {
+                    attr.parse_args::<Ident>().ok().and_then(|id| {
+                        match id.to_string().as_str() {
+                            "before" => Some(HookKind::Before),
+                            "after" => Some(HookKind::After),
+                            _ => None,
+                        }
+                    })
+                } else {
+                    None
+                }
+            });
 
             // Determine special kinds — also recognize __receive/__fallback (transpiler naming)
             let kind = if fn_name == "__constructor" {
@@ -319,6 +343,7 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
                 kind,
                 is_getter,
                 param_struct_fields,
+                hook: hook_kind,
             });
         }
     }
@@ -503,6 +528,10 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         if info.kind != MethodKind::Normal {
             continue;
         }
+        // Skip hook methods from API proxy (they're internal)
+        if info.hook.is_some() {
+            continue;
+        }
         let method_name = format_ident!("{}", info.name.to_snake_case());
         let sig_str = &info.abi_signature;
 
@@ -556,6 +585,23 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         }
     }
 
+    // Generate hook selector constants
+    let before_hook_sel = method_infos.iter()
+        .find(|m| m.hook == Some(HookKind::Before))
+        .map(|m| {
+            let [a, b, c, d] = m.selector;
+            quote! { pub const BEFORE_HOOK_SELECTOR: Option<[u8; 4]> = Some([#a, #b, #c, #d]); }
+        })
+        .unwrap_or_else(|| quote! { pub const BEFORE_HOOK_SELECTOR: Option<[u8; 4]> = None; });
+
+    let after_hook_sel = method_infos.iter()
+        .find(|m| m.hook == Some(HookKind::After))
+        .map(|m| {
+            let [a, b, c, d] = m.selector;
+            quote! { pub const AFTER_HOOK_SELECTOR: Option<[u8; 4]> = Some([#a, #b, #c, #d]); }
+        })
+        .unwrap_or_else(|| quote! { pub const AFTER_HOOK_SELECTOR: Option<[u8; 4]> = None; });
+
     // Generate Constructable impl if __constructor exists
     let constructor_info = method_infos.iter().find(|m| m.kind == MethodKind::Constructor);
     let constructable_impl = if let Some(ctor) = constructor_info {
@@ -588,6 +634,7 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
                 !attr.path().is_ident("sig")
                 && !attr.path().is_ident("getter")
                 && !attr.path().is_ident("param_structs")
+                && !attr.path().is_ident("hook")
             });
             // Strip #[struct_wrap] from parameters
             for input in &mut method.sig.inputs {
@@ -668,6 +715,9 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         #cleaned_impl
 
         impl #struct_name {
+            #before_hook_sel
+            #after_hook_sel
+
             pub fn dispatch(&mut self, ctx: &mut sol_sym_engine::context::ExecCtx, __calldata: &[u8]) -> sol_sym_engine::errors::EngineResult<Vec<u8>> {
                 #empty_handler
                 #short_calldata_handler
@@ -681,6 +731,7 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         }
 
         impl sol_sym_engine::calls::CallHandler for #struct_name {
+            fn as_any(&self) -> &dyn std::any::Any { self }
             fn as_any_mut(&mut self) -> &mut dyn std::any::Any { self }
 
             fn handle_call(

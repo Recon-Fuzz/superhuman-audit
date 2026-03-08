@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use heck::ToSnakeCase;
+use solc_ast_rs::ast::constants::{LiteralKind, Mutability};
 use solc_ast_rs::ast::context::ASTContext;
 use solc_ast_rs::ast::nodes::ASTNode;
 use solc_ast_rs::ast::reader::ASTReader;
@@ -23,7 +24,7 @@ pub struct ScaffoldConfig {
     pub num_actors: usize,
     /// Maximum transitions per test sequence.
     pub max_transitions: usize,
-    /// Number of proptest cases.
+    /// Number of fuzz cases (random sequences per test run).
     pub cases: usize,
     /// Path to the recon-transpile workspace root (for dependency paths in generated Cargo.toml).
     pub workspace_root: PathBuf,
@@ -299,6 +300,146 @@ fn crate_name_from_output_dir(output_dir: &Path) -> String {
     }
 }
 
+/// Extract numeric constants from the AST for dictionary seeding.
+/// Walks all source units and collects:
+/// - Numeric literals (with their type from type_descriptions)
+/// - Constant state variable initializers
+/// - Immutable state variable initializers
+///
+/// Returns pairs of `(type_key, rust_code)` where `rust_code` is a string like
+/// `("uint256", Value::uint(256, U256::from(1000000u64)))`.
+fn extract_ast_constants(ctx: &ASTContext) -> Vec<(String, String)> {
+    let mut constants: Vec<(String, String)> = Vec::new();
+    let mut seen_values: HashSet<String> = HashSet::new();
+
+    for node in ctx.nodes() {
+        match node {
+            // Constant / immutable state variables with initializer
+            ASTNode::VariableDeclaration(vd) => {
+                if !vd.state_variable {
+                    continue;
+                }
+                if !vd.constant && vd.mutability != Mutability::Immutable {
+                    continue;
+                }
+                // Try to evaluate the initializer
+                if let Some(init_id) = vd.value {
+                    if let Some(lit_val) = solc_ast_rs::types::eval_const::eval_constant_expr(init_id, ctx) {
+                        if let Some(u) = lit_val.to_u256() {
+                            // Skip trivial values (0, 1 already in default dict)
+                            if u > alloy_primitives::U256::from(1u64) {
+                                let type_key = type_key_from_type_string(&vd.type_string);
+                                let key = format!("{}:{}", type_key, u);
+                                if seen_values.insert(key) {
+                                    constants.push((
+                                        type_key.clone(),
+                                        format_value_code(&type_key, &u),
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Standalone numeric literals in code
+            ASTNode::Literal(lit) => {
+                if lit.kind != LiteralKind::Number {
+                    continue;
+                }
+                if let Some(ref cv) = lit.computed_value {
+                    if let Some(u) = cv.to_u256() {
+                        if u > alloy_primitives::U256::from(1u64) {
+                            let type_key = type_key_from_type_string(&lit.expr.type_string);
+                            if type_key.is_empty() {
+                                continue;
+                            }
+                            let key = format!("{}:{}", type_key, u);
+                            if seen_values.insert(key) {
+                                constants.push((
+                                    type_key.clone(),
+                                    format_value_code(&type_key, &u),
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    constants
+}
+
+/// Map a Solidity type_string to a dictionary type key.
+fn type_key_from_type_string(ts: &str) -> String {
+    let ts = ts.trim();
+    if ts.starts_with("uint") {
+        // e.g. "uint256", "uint8"
+        if ts.starts_with("uint") && ts[4..].parse::<u32>().is_ok() {
+            return ts.to_string();
+        }
+        return "uint256".to_string();
+    }
+    if ts.starts_with("int") && !ts.starts_with("internal") {
+        if ts[3..].parse::<u32>().is_ok() {
+            return ts.to_string();
+        }
+        return "int256".to_string();
+    }
+    if ts == "address" || ts == "address payable" {
+        return "address".to_string();
+    }
+    // For rational_const, literal types, etc. — default to uint256
+    if ts.contains("int_const") || ts.contains("rational_const") || ts.contains("literal") {
+        return "uint256".to_string();
+    }
+    String::new()
+}
+
+/// Format a U256 value as Rust code for seed_constants.
+fn format_value_code(type_key: &str, val: &alloy_primitives::U256) -> String {
+    if type_key.starts_with("uint") {
+        let bits: u16 = type_key[4..].parse().unwrap_or(256);
+        // Use compact representation when possible
+        if *val <= alloy_primitives::U256::from(u64::MAX) {
+            format!(
+                "(\"{}\".into(), Value::uint({}, U256::from({}u64)))",
+                type_key, bits, val
+            )
+        } else {
+            format!(
+                "(\"{}\".into(), Value::uint({}, U256::from_str_radix(\"{}\", 10).unwrap()))",
+                type_key, bits, val
+            )
+        }
+    } else if type_key.starts_with("int") {
+        let bits: u16 = type_key[3..].parse().unwrap_or(256);
+        if *val <= alloy_primitives::U256::from(u64::MAX) {
+            format!(
+                "(\"{}\".into(), Value::uint({}, U256::from({}u64)))",
+                type_key, bits, val
+            )
+        } else {
+            format!(
+                "(\"{}\".into(), Value::uint({}, U256::from_str_radix(\"{}\", 10).unwrap()))",
+                type_key, bits, val
+            )
+        }
+    } else {
+        format!(
+            "(\"{}\".into(), Value::uint(256, U256::from({}u64)))",
+            type_key,
+            if *val <= alloy_primitives::U256::from(u64::MAX) {
+                val.to_string()
+            } else {
+                "0".to_string()
+            }
+        )
+    }
+}
+
 /// Run the scaffold pipeline: generates a single Cargo project with all harnesses.
 /// Each harness gets its own `tests/{harness_snake_name}.rs` file.
 /// Contracts are transpiled once with a union source filter.
@@ -329,6 +470,9 @@ pub fn scaffold_all(config: &ScaffoldConfig) -> Result<Vec<ScaffoldResult>, Scaf
         all_harnesses.iter().collect()
     };
 
+    // 4b. Extract AST constants for dictionary seeding
+    let ast_constants = extract_ast_constants(&ctx);
+
     // 5. Compute union source filter across all selected harnesses
     let source_filter = compute_source_filter_union(&ctx, &harnesses);
 
@@ -336,13 +480,57 @@ pub fn scaffold_all(config: &ScaffoldConfig) -> Result<Vec<ScaffoldResult>, Scaf
     let mut transpile_config = sol_codegen::config::TranspileConfig::default();
     transpile_config.source_filter = Some(source_filter.clone());
     transpile_config.module_prefix = Some("contracts".to_string());
-    sol_codegen::transpile_files(&ctx, transpile_config);
+    let transpiled_files = sol_codegen::transpile_files(&ctx, transpile_config);
 
     // 7. Generate single output crate
     let output_dir = &config.output_dir;
     std::fs::create_dir_all(output_dir)?;
     std::fs::create_dir_all(output_dir.join("src").join("contracts"))?;
     std::fs::create_dir_all(output_dir.join("tests"))?;
+
+    // 7b. Write transpiled contract files
+    for (filename, content) in &transpiled_files {
+        let target = if filename == "lib.rs" {
+            output_dir.join("src/contracts/mod.rs")
+        } else {
+            output_dir.join("src/contracts").join(filename)
+        };
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&target, content)?;
+    }
+
+    // 7c. Append re-exports to contracts/mod.rs so generated tests can use
+    // `contracts::ContractName` instead of the full nested module path.
+    // The test harness module already does `pub use crate::contracts::src::*`
+    // so re-exporting from the test module gives us all handler structs.
+    {
+        let mod_rs_path = output_dir.join("src/contracts/mod.rs");
+        let mut reexports = String::new();
+        let test_dir = output_dir.join("src/contracts/test");
+        for harness in &harnesses {
+            // Transpiler uses .to_lowercase() for module names (no underscores)
+            let harness_mod = harness.contract_name.to_lowercase();
+            // Only add re-export if the module file actually exists (inner contracts
+            // like Properties/TargetFunctions don't get their own module file)
+            if !test_dir.join(format!("{}.rs", harness_mod)).exists() {
+                continue;
+            }
+            // The test module (e.g. test::synthlendtest) re-exports all src contracts
+            // plus the harness struct itself. Glob re-export from there.
+            reexports.push_str(&format!(
+                "pub use self::test::{}::*;\n",
+                harness_mod
+            ));
+        }
+        if !reexports.is_empty() {
+            let mut existing = std::fs::read_to_string(&mod_rs_path).unwrap_or_default();
+            existing.push_str("\n// Re-exports for generated harness tests\n");
+            existing.push_str(&reexports);
+            std::fs::write(&mod_rs_path, existing)?;
+        }
+    }
 
     let mut all_files_written = Vec::new();
 
@@ -369,7 +557,7 @@ pub fn scaffold_all(config: &ScaffoldConfig) -> Result<Vec<ScaffoldResult>, Scaf
         let harness_snake = harness.contract_name.to_snake_case();
         let test_filename = format!("{}.rs", harness_snake);
         let harness_test =
-            template::gen_harness_test_file_runtime(harness, config.num_actors, &crate_name);
+            template::gen_harness_test_file_runtime(harness, config.num_actors, &crate_name, &ast_constants);
         let test_path = output_dir.join("tests").join(&test_filename);
         std::fs::write(&test_path, &harness_test)?;
         all_files_written.push(test_path);
@@ -381,6 +569,14 @@ pub fn scaffold_all(config: &ScaffoldConfig) -> Result<Vec<ScaffoldResult>, Scaf
             num_invariants: harness.invariant_fns.len(),
             files_written: vec![], // individual file tracking not needed
         });
+    }
+
+    // 8b. Write libfuzzer dictionary file
+    {
+        let actors = crate::runtime::build_actors(config.num_actors);
+        let dict_path = output_dir.join("dictionary.txt");
+        crate::dictionary::write_libfuzzer_dictionary(&dict_path, &actors);
+        all_files_written.push(dict_path);
     }
 
     // 9. Run cargo fmt + cargo fix once (best-effort)

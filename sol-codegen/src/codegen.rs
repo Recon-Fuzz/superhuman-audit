@@ -572,7 +572,7 @@ impl<'a> CodegenCtx<'a> {
     /// `arg_count` is the number of VALUE arguments at the call site (including the self/target).
     pub fn resolve_using_for_with_args(&self, type_string: &str, member: &str, arg_count: Option<usize>) -> Option<&UsingForEntry> {
         let find_match = |entries: &[UsingForEntry]| -> Option<usize> {
-            // If arg_count is specified, try to match by param count first
+            // If arg_count is specified, match by param count strictly
             if let Some(count) = arg_count {
                 for (i, e) in entries.iter().enumerate() {
                     if e.function_name != member { continue; }
@@ -585,8 +585,10 @@ impl<'a> CodegenCtx<'a> {
                         return Some(i);
                     }
                 }
+                // No param count match — don't fall back to wrong overload
+                return None;
             }
-            // Fallback: first name match
+            // No arg_count specified — first name match
             entries.iter().position(|e| e.function_name == member)
         };
 
@@ -610,6 +612,26 @@ impl<'a> CodegenCtx<'a> {
             if let Some(entries) = self.using_for_map.get(normalized) {
                 if let Some(idx) = find_match(entries) {
                     return Some(&entries[idx]);
+                }
+            }
+        }
+        // Try short name (last component after '.') — handles "IHub.Asset" matching key "Asset"
+        let short_name = normalized.rsplit('.').next().unwrap_or(normalized);
+        if short_name != normalized {
+            if let Some(entries) = self.using_for_map.get(short_name) {
+                if let Some(idx) = find_match(entries) {
+                    return Some(&entries[idx]);
+                }
+            }
+        }
+        // Try matching map keys that end with the short name (key "ContractName.Type" vs query "Type")
+        if !normalized.contains('.') {
+            for (key, entries) in &self.using_for_map {
+                let key_short = key.rsplit('.').next().unwrap_or(key);
+                if key_short == normalized {
+                    if let Some(idx) = find_match(entries) {
+                        return Some(&entries[idx]);
+                    }
                 }
             }
         }
@@ -1966,7 +1988,7 @@ impl<'a> CodegenCtx<'a> {
 /// Compute `{name}_{nodeId}` function names for ALL named functions.
 /// Every function gets a unique name based on its AST node ID, which is
 /// guaranteed unique and trivially resolvable at call sites via `referenced_declaration`.
-fn resolve_overload_names(ast: &ASTContext, children: &[NodeId]) -> HashMap<NodeId, String> {
+pub fn resolve_overload_names(ast: &ASTContext, children: &[NodeId]) -> HashMap<NodeId, String> {
     let mut result = HashMap::new();
     for &child_id in children {
         if let Some(ASTNode::FunctionDefinition(fd)) = ast.locate(child_id) {

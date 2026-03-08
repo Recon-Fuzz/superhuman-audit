@@ -1,5 +1,5 @@
 [workspace]
-members = ["solc-ast-rs", "sol-sym-engine", "sol-codegen", "recon-transpile", "rt-macros"]
+members = ["solc-ast-rs", "sol-sym-engine", "sol-codegen", "recon-transpile", "rt-macros", "recon-auto"]
 resolver = "2"
 
 [workspace.dependencies]

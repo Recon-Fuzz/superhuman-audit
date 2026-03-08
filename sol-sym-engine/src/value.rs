@@ -60,6 +60,30 @@ pub enum Value {
     Default,
 }
 
+impl PartialEq for Value {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Value::Uint { bits: b1, val: v1 }, Value::Uint { bits: b2, val: v2 }) => b1 == b2 && v1 == v2,
+            (Value::Int { bits: b1, val: v1 }, Value::Int { bits: b2, val: v2 }) => b1 == b2 && v1 == v2,
+            (Value::Bool(a), Value::Bool(b)) => a == b,
+            (Value::Address(a), Value::Address(b)) => a == b,
+            (Value::FixedBytes { size: s1, val: v1 }, Value::FixedBytes { size: s2, val: v2 }) => s1 == s2 && v1 == v2,
+            (Value::Bytes(a), Value::Bytes(b)) => a == b,
+            (Value::String(a), Value::String(b)) => a == b,
+            (Value::Tuple(a), Value::Tuple(b)) => a == b,
+            (Value::Array(a), Value::Array(b)) => a == b,
+            (Value::Struct(a), Value::Struct(b)) => a == b,
+            (Value::Enum(a), Value::Enum(b)) => a == b,
+            (Value::Mapping(a), Value::Mapping(b)) => a == b,
+            (Value::Function(_), Value::Function(_)) => false, // closures are never equal
+            (Value::Default, Value::Default) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Value {}
+
 impl Value {
     /// The zero address: `address(0)`.
     pub const ADDRESS_ZERO: Value = Value::Address(Address::ZERO);

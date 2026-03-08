@@ -1282,7 +1282,15 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
     }
 
     // Check if it resolves to a ContractDefinition (for external calls / library references)
-    if let Some(ASTNode::ContractDefinition(_)) = ctx.ast.locate(ref_id) {
+    if let Some(ASTNode::ContractDefinition(_cd)) = ctx.ast.locate(ref_id) {
+        // If the type_string indicates this should be used as a type-level reference
+        // (e.g., `address(LibraryName)` or `type(ContractName).creationCode`),
+        // return a deterministic address value derived from the contract's node ID.
+        if ident.expr.type_string.starts_with("type(library ") || ident.expr.type_string.starts_with("type(contract ") {
+            // Use nodeId to generate a deterministic address
+            let addr_hex = format!("{:0>40x}", ref_id as u64);
+            return quote! { Value::address(alloy_primitives::address!(#addr_hex)) };
+        }
         let ident_name = format_ident!("{}", names::to_rust_ident(name));
         return quote! { #ident_name };
     }
@@ -1303,9 +1311,14 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
                     }
                 }
             }
-            // Same contract or base — need self. Clone self into closure.
+            // Same contract or base
             let fn_ident = format_ident!("{}", ctx.resolve_fn_name(ref_id, &fd.name));
             let fn_args = gen_fn_ptr_args(ctx, &fd);
+            if ctx.in_library {
+                // In a library, functions are static — no self to capture.
+                return quote! { Value::function(|ctx, args| #fn_ident(ctx, #(#fn_args),*)) };
+            }
+            // Non-library: clone self into closure.
             return quote! { Value::function({
                 let __self_mutex = std::sync::Arc::new(std::sync::Mutex::new(self.clone()));
                 move |ctx, args| {
@@ -1505,33 +1518,50 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                 };
             }
 
-            // Storage pointer variable: field write → ctx.sstore(slot + offset, val)
+            // Storage pointer variable: field write
+            // Runtime dispatch: if the pointer holds a Value::Struct (from mapping),
+            // use set_field; if it holds a Value::Uint (slot from assembly), use sstore.
             if ctx.is_storage_pointer_var(ref_id) {
                 if let Some((slot_off, byte_off, size)) = compute_storage_pointer_field_offset(ctx, ref_id, field) {
                     let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
                     let field_offset_u64 = slot_off;
+                    let member = field;
                     if byte_off == 0 && size == 32 {
                         return quote! {
                             {
                                 let __val = #rhs;
-                                let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
-                                ctx.sstore(__slot, __val.to_u256())?;
+                                match &#var_name {
+                                    Value::Struct(_) | Value::Default => {
+                                        #var_name.set_field(#member, __val.clone());
+                                    }
+                                    _ => {
+                                        let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                                        ctx.sstore(__slot, __val.to_u256())?;
+                                    }
+                                }
                                 #val_return
                             }
                         };
                     } else {
-                        // Packed field: read-modify-write
+                        // Packed field: read-modify-write for slot mode, set_field for struct mode
                         let bit_offset = byte_off * 8;
                         let bit_size = size * 8;
                         return quote! {
                             {
                                 let __val = #rhs;
-                                let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
-                                let __existing = ctx.sload(__slot);
-                                let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
-                                let __cleared = __existing & !((__mask) << #bit_offset as usize);
-                                let __new = __cleared | ((__val.to_u256() & __mask) << #bit_offset as usize);
-                                ctx.sstore(__slot, __new)?;
+                                match &#var_name {
+                                    Value::Struct(_) | Value::Default => {
+                                        #var_name.set_field(#member, __val.clone());
+                                    }
+                                    _ => {
+                                        let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                                        let __existing = ctx.sload(__slot);
+                                        let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
+                                        let __cleared = __existing & !((__mask) << #bit_offset as usize);
+                                        let __new = __cleared | ((__val.to_u256() & __mask) << #bit_offset as usize);
+                                        ctx.sstore(__slot, __new)?;
+                                    }
+                                }
                                 #val_return
                             }
                         };
@@ -3517,12 +3547,21 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
     let using_for_arg_count = 1 + args.len(); // obj (self) + explicit args
     if let Some(entry) = ctx.resolve_using_for_with_args(&caller_type, &ma.member_name, Some(using_for_arg_count)).cloned() {
         let lib_mod = format_ident!("{}", names::to_rust_struct_name(&entry.library_name));
-        // Prefer ma.referenced_declaration for overload resolution — the Solidity AST
-        // already resolved the exact overload. The using-for entry may pick the wrong one
-        // when multiple overloads have the same parameter count but different types.
+        // Prefer ma.referenced_declaration for overload resolution — but ONLY if it lives
+        // in the same library as the using-for entry. The AST may reference an interface/base
+        // contract's version of the function (different nodeId) instead of the library's copy.
         let resolved_fn_id = if ma.referenced_declaration > 0 {
-            if let Some(ASTNode::FunctionDefinition(_)) = ctx.ast.locate(ma.referenced_declaration) {
-                ma.referenced_declaration
+            if let Some(ASTNode::FunctionDefinition(ref_fd)) = ctx.ast.locate(ma.referenced_declaration) {
+                // Check if this function is in the same library as the using-for entry
+                if let Some(ASTNode::ContractDefinition(cd)) = ctx.ast.locate(ref_fd.scope) {
+                    if cd.name == entry.library_name {
+                        ma.referenced_declaration
+                    } else {
+                        entry.function_id
+                    }
+                } else {
+                    entry.function_id
+                }
             } else {
                 entry.function_id
             }
@@ -3866,25 +3905,58 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
 /// Generate ABI decode with type awareness.
 /// Extracts type strings from the second argument (a TupleExpression of type name expressions)
 /// and generates code that calls abi::parse_abi_type + abi::abi_decode at runtime.
+/// For struct types, wraps the decoded tuple in Value::Struct with field names.
 fn codegen_abi_decode(ctx: &mut CodegenCtx, args: &[TokenStream], call: &FunctionCall) -> TokenStream {
     if args.is_empty() {
         return quote! { Value::Default };
     }
     let data = &args[0];
 
-    // Try to extract type strings from the AST's second argument
-    let type_strings = if call.arguments.len() >= 2 {
-        extract_decode_type_strings(ctx, call.arguments[1])
+    // Try to extract type info from the AST's second argument
+    let type_infos = if call.arguments.len() >= 2 {
+        extract_decode_type_info(ctx, call.arguments[1])
     } else {
         vec![]
     };
 
-    if !type_strings.is_empty() {
+    if !type_infos.is_empty() {
         // Generate code with proper type-aware decoding
-        let type_parse_tokens: Vec<TokenStream> = type_strings.iter().map(|ts| {
+        let type_parse_tokens: Vec<TokenStream> = type_infos.iter().map(|info| {
+            let ts = &info.abi_type;
             quote! { abi::parse_abi_type(#ts).unwrap_or(abi::AbiType::Uint(256)) }
         }).collect();
 
+        // Check if any decoded types are structs that need field-name wrapping
+        let has_struct_wrapping = type_infos.iter().any(|info| info.struct_fields.is_some());
+
+        if has_struct_wrapping && type_infos.len() == 1 {
+            // Single struct decode: wrap in Value::Struct with field names
+            if let Some(ref field_names) = type_infos[0].struct_fields {
+                let wrap_code: Vec<TokenStream> = field_names.iter().enumerate().map(|(i, name)| {
+                    quote! { __map.insert(#name.to_string(), __tup.tuple_get(#i)); }
+                }).collect();
+                return quote! {
+                    {
+                        let __types: Vec<abi::AbiType> = vec![#(#type_parse_tokens),*];
+                        let __values = abi::abi_decode(&(#data).to_bytes(), &__types)?;
+                        let __decoded = if __values.len() == 1 {
+                            __values.into_iter().next().unwrap()
+                        } else if __values.is_empty() {
+                            Value::Default
+                        } else {
+                            Value::Tuple(__values)
+                        };
+                        // Wrap decoded tuple into Value::Struct with field names
+                        let __tup = __decoded;
+                        let mut __map = IndexMap::new();
+                        #(#wrap_code)*
+                        Value::Struct(__map)
+                    }
+                };
+            }
+        }
+
+        // Default: no struct wrapping needed (or multi-value decode with mixed types)
         quote! {
             {
                 let __types: Vec<abi::AbiType> = vec![#(#type_parse_tokens),*];
@@ -3920,26 +3992,34 @@ fn codegen_abi_decode(ctx: &mut CodegenCtx, args: &[TokenStream], call: &Functio
     }
 }
 
-/// Extract Solidity type strings from an abi.decode type tuple argument.
+/// Info about a decoded type: the ABI type string plus optional struct field names.
+struct DecodeTypeInfo {
+    abi_type: String,
+    /// If this type is a struct, the field names in order.
+    struct_fields: Option<Vec<String>>,
+}
+
+/// Extract Solidity type info from an abi.decode type tuple argument.
 /// The second arg to abi.decode is typically a TupleExpression containing
 /// ElementaryTypeNameExpressions or other type name nodes.
-fn extract_decode_type_strings(ctx: &CodegenCtx, node_id: NodeId) -> Vec<String> {
+/// Returns both ABI type strings and struct field names (when applicable).
+fn extract_decode_type_info(ctx: &CodegenCtx, node_id: NodeId) -> Vec<DecodeTypeInfo> {
     let mut types = Vec::new();
 
     match ctx.ast.locate(node_id) {
         Some(ASTNode::TupleExpression(te)) => {
             for component in &te.components {
                 if let Some(comp_id) = component {
-                    if let Some(ts) = extract_single_type_string(ctx, *comp_id) {
-                        types.push(ts);
+                    if let Some(info) = extract_single_type_info(ctx, *comp_id) {
+                        types.push(info);
                     }
                 }
             }
         }
         // Single type (not wrapped in tuple)
         _ => {
-            if let Some(ts) = extract_single_type_string(ctx, node_id) {
-                types.push(ts);
+            if let Some(info) = extract_single_type_info(ctx, node_id) {
+                types.push(info);
             }
         }
     }
@@ -3948,29 +4028,105 @@ fn extract_decode_type_strings(ctx: &CodegenCtx, node_id: NodeId) -> Vec<String>
 }
 
 /// Extract a single Solidity type string from a type name expression node.
-fn extract_single_type_string(ctx: &CodegenCtx, node_id: NodeId) -> Option<String> {
-    match ctx.ast.locate(node_id) {
+/// For struct types, resolves to a tuple of the struct's field types (e.g. "(uint16,uint32,uint32,uint32)").
+fn extract_single_type_info(ctx: &CodegenCtx, node_id: NodeId) -> Option<DecodeTypeInfo> {
+    let raw_ts = match ctx.ast.locate(node_id) {
         Some(ASTNode::ElementaryTypeNameExpression(etne)) => {
-            // type_string on the expression gives us the Solidity type name
             let ts = &etne.expr.type_string;
-            // type_string is like "type(uint256)" — extract the inner part
             if ts.starts_with("type(") && ts.ends_with(')') {
-                Some(ts[5..ts.len()-1].to_string())
+                ts[5..ts.len()-1].to_string()
             } else {
-                Some(ts.clone())
+                ts.clone()
             }
         }
         Some(ASTNode::Identifier(ident)) => {
-            // Could be a user-defined type — check type_string
             let ts = &ident.expr.type_string;
             if ts.starts_with("type(") && ts.ends_with(')') {
-                Some(ts[5..ts.len()-1].to_string())
+                ts[5..ts.len()-1].to_string()
             } else {
-                Some(ts.clone())
+                ts.clone()
             }
         }
-        _ => None,
+        _ => return None,
+    };
+
+    // If this is a struct type, resolve to ABI tuple AND capture field names
+    if raw_ts.contains("struct ") {
+        if let Some((field_names, field_types)) = resolve_struct_type_fields(ctx, &raw_ts) {
+            let abi_type = format!("({})", field_types.join(","));
+            return Some(DecodeTypeInfo {
+                abi_type,
+                struct_fields: Some(field_names),
+            });
+        }
     }
+
+    Some(DecodeTypeInfo {
+        abi_type: raw_ts,
+        struct_fields: None,
+    })
+}
+
+/// Resolve a struct type_string like "struct Foo.Bar storage pointer" to an ABI tuple
+/// like "(uint16,uint32,uint32,uint32)" by looking up the struct definition.
+fn resolve_struct_to_abi_tuple(ctx: &CodegenCtx, type_str: &str) -> Option<String> {
+    let (_, types) = resolve_struct_type_fields(ctx, type_str)?;
+    Some(format!("({})", types.join(",")))
+}
+
+/// Resolve a struct type_string to its field names and ABI types.
+/// Returns (field_names, field_abi_types) or None if not found.
+fn resolve_struct_type_fields(ctx: &CodegenCtx, type_str: &str) -> Option<(Vec<String>, Vec<String>)> {
+    // Extract struct name: "struct ContractName.StructName storage pointer" → "ContractName.StructName"
+    let struct_part = type_str
+        .strip_prefix("struct ")?;
+    let struct_name = struct_part
+        .split_whitespace()
+        .next()
+        .unwrap_or(struct_part);
+
+    // Find struct definition in AST
+    for (_id, node) in ctx.ast.iter() {
+        if let ASTNode::StructDefinition(sd) = node {
+            let fq_name = format!("{}.{}",
+                ctx.ast.locate(sd.scope)
+                    .map(|n| match n {
+                        ASTNode::ContractDefinition(c) => c.name.as_str(),
+                        _ => "",
+                    })
+                    .unwrap_or(""),
+                sd.name
+            );
+            if fq_name == struct_name || sd.name == struct_name {
+                let mut field_names = Vec::new();
+                let mut field_types = Vec::new();
+                for &member_id in &sd.members {
+                    if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(member_id) {
+                        field_names.push(var.name.clone());
+                        let field_ts = &var.type_string;
+                        let clean = field_ts
+                            .replace(" storage ref", "")
+                            .replace(" storage pointer", "")
+                            .replace(" memory", "")
+                            .replace(" calldata", "");
+                        if clean.contains("struct ") {
+                            if let Some(tuple) = resolve_struct_to_abi_tuple(ctx, &clean) {
+                                field_types.push(tuple);
+                            } else {
+                                field_types.push("uint256".to_string());
+                            }
+                        } else {
+                            field_types.push(clean.trim().to_string());
+                        }
+                    }
+                }
+                if !field_names.is_empty() {
+                    return Some((field_names, field_types));
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Check if a node is a FunctionCall to a custom error, and if so, generate
@@ -4042,6 +4198,15 @@ fn resolve_cross_contract_fn_name(ctx: &CodegenCtx, fn_node_id: NodeId, _fd: &Fu
     // First check current contract's overload map
     if let Some(name) = ctx.overloaded_fn_names.get(&fn_node_id) {
         return name.clone();
+    }
+    // Look up the function's declaring contract and compute overload names from there.
+    // The referenced fn_node_id might differ from the declaring contract's copy (e.g.,
+    // interface vs library), so find the actual contract that contains the codegen'd function.
+    if let Some(ASTNode::ContractDefinition(cd)) = ctx.ast.locate(_fd.scope) {
+        let overloads = crate::codegen::resolve_overload_names(ctx.ast, &cd.children);
+        if let Some(name) = overloads.get(&fn_node_id) {
+            return name.clone();
+        }
     }
     // Compute nodeId-based name directly, matching resolve_overload_names()
     format!("{}_{}", crate::names::to_rust_fn_name(&_fd.name), fn_node_id)
@@ -4342,20 +4507,31 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
         }
     }
 
-    // Storage pointer variable: field read → ctx.sload(slot + field_offset)
-    // Handles variables like `Checkpoint256 storage last = _unsafeAccess(self, pos)`.
-    // `last` holds a slot number; member access must use sload.
+    // Storage pointer variable: field read
+    // Two cases at runtime:
+    //   1. Assembly-derived pointers (e.g. `_unsafeAccess`) hold a slot number (Value::Uint)
+    //      → read via ctx.sload(slot + field_offset) with packed field extraction
+    //   2. Mapping/array-derived references (e.g. `_roles[id].members[acct]`) hold a Value::Struct
+    //      → read via get_field(member_name)
+    // We generate a runtime dispatch to handle both cases generically.
     if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(ma.expression) {
         if ctx.is_storage_pointer_var(ident.referenced_declaration) {
             if let Some((slot_off, byte_off, size)) = compute_struct_field_offset_from_expr(ctx, ma) {
                 let var_name = format_ident!("{}", crate::names::to_rust_ident(&ident.name));
+                let field_name = &ma.member_name;
                 let field_offset_u64 = slot_off;
                 let field_bits = (size * 8) as u16;
                 if byte_off == 0 && size == 32 {
                     return quote! {
                         {
-                            let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
-                            Value::uint(256u16, ctx.sload(__slot))
+                            match &#var_name {
+                                Value::Struct(_) => (#var_name).get_field(#field_name),
+                                Value::Default => Value::uint(#field_bits, U256::ZERO),
+                                _ => {
+                                    let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                                    Value::uint(256u16, ctx.sload(__slot))
+                                }
+                            }
                         }
                     };
                 } else {
@@ -4363,11 +4539,20 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
                     let bit_size = size * 8;
                     return quote! {
                         {
-                            let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
-                            let __packed = ctx.sload(__slot);
-                            let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
-                            let __val = (__packed >> #bit_offset as usize) & __mask;
-                            Value::uint(#field_bits, __val)
+                            match &#var_name {
+                                Value::Struct(_) => {
+                                    let __v = (#var_name).get_field(#field_name);
+                                    if matches!(__v, Value::Default) { Value::uint(#field_bits, U256::ZERO) } else { __v }
+                                }
+                                Value::Default => Value::uint(#field_bits, U256::ZERO),
+                                _ => {
+                                    let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
+                                    let __packed = ctx.sload(__slot);
+                                    let __mask = if #bit_size >= 256u64 { U256::MAX } else { (U256::from(1u64) << #bit_size as usize) - U256::from(1u64) };
+                                    let __val = (__packed >> #bit_offset as usize) & __mask;
+                                    Value::uint(#field_bits, __val)
+                                }
+                            }
                         }
                     };
                 }

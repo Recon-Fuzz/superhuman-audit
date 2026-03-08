@@ -113,6 +113,16 @@ pub fn cast_fixed_bytes(v: &Value, target_size: u8) -> EngineResult<Value> {
                 val: new_val,
             })
         }
+        Value::Bytes(b) => {
+            // Dynamic bytes → fixed bytesN: copy first N bytes (left-aligned)
+            let mut new_val = [0u8; 32];
+            let copy_len = (target_size as usize).min(b.len()).min(32);
+            new_val[..copy_len].copy_from_slice(&b[..copy_len]);
+            Ok(Value::FixedBytes {
+                size: target_size,
+                val: new_val,
+            })
+        }
         _ => {
             // From uint: treat as right-aligned → left-aligned
             uint_to_fixed_bytes(v, target_size)

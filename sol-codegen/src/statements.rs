@@ -7,8 +7,8 @@ use crate::expressions::{codegen_expr, codegen_assignment_as_stmt};
 use crate::names;
 use crate::type_mapping;
 
-/// Check if an event's referenced declaration belongs to a library contract.
-/// Returns the library name if so.
+/// Check if an event's referenced declaration belongs to a different contract.
+/// Returns the owning contract name if the event is from a different contract/library/interface.
 fn resolve_event_library(ctx: &CodegenCtx, ref_id: i64) -> Option<String> {
     if ref_id <= 0 {
         return None;
@@ -19,15 +19,73 @@ fn resolve_event_library(ctx: &CodegenCtx, ref_id: i64) -> Option<String> {
     // Walk all contracts in the AST to find the one that owns this event.
     for node in ctx.ast.nodes() {
         if let ASTNode::ContractDefinition(cd) = node {
-            if cd.kind == solc_ast_rs::ContractKind::Library && cd.children.contains(&ref_id) {
-                // This event is from a library — check if it's the current contract's own library
+            if cd.children.contains(&ref_id) {
+                // This event is from this contract — check if it's the current contract
                 if ctx.current_contract_id.map_or(true, |c| c != cd.base.id) {
                     return Some(cd.name.clone());
                 }
+                // Event is in the current contract — no prefix needed
+                return None;
             }
         }
     }
     None
+}
+
+/// Check if the contract that owns an event is a library.
+fn resolve_event_owner_is_library(ctx: &CodegenCtx, ref_id: i64) -> bool {
+    if ref_id <= 0 { return false; }
+    for node in ctx.ast.nodes() {
+        if let ASTNode::ContractDefinition(cd) = node {
+            if cd.children.contains(&ref_id) {
+                return cd.kind == solc_ast_rs::ContractKind::Library;
+            }
+        }
+    }
+    false
+}
+
+/// Generate an inline event emission for events from non-library contracts.
+/// This is used when a library needs to emit an event defined in an interface/contract.
+fn generate_inline_event_emit(ctx: &CodegenCtx, event_id: i64, arg_names: &[proc_macro2::Ident]) -> Option<TokenStream> {
+    let event = match ctx.ast.locate(event_id) {
+        Some(ASTNode::EventDefinition(e)) => e.clone(),
+        _ => return None,
+    };
+    let event_name = &event.name;
+    let signature = if event.anonymous {
+        String::new()
+    } else {
+        event.signature.clone().unwrap_or_default()
+    };
+
+    let mut indexed_args = Vec::new();
+    let mut data_args = Vec::new();
+    if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(event.parameters) {
+        for (i, &param_id) in pl.parameters.iter().enumerate() {
+            if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
+                let name_str = &var.name;
+                if i < arg_names.len() {
+                    let arg = &arg_names[i];
+                    if var.indexed {
+                        indexed_args.push(quote! { (#name_str, #arg.clone()) });
+                    } else {
+                        data_args.push(quote! { (#name_str, #arg.clone()) });
+                    }
+                }
+            }
+        }
+    }
+
+    Some(quote! {
+        events::emit_event(
+            ctx,
+            #event_name,
+            #signature,
+            &[#(#indexed_args),*],
+            &[#(#data_args),*],
+        )?;
+    })
 }
 
 /// Generate code for a Block.
@@ -360,9 +418,32 @@ pub fn codegen_emit(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
         if let Some(emit_name) = event_emit_name {
             let fn_name = format_ident!("{}", emit_name);
-            if let Some(lib_name) = event_lib {
-                let lib_mod = format_ident!("{}", crate::names::to_rust_struct_name(&lib_name));
-                return quote! { { #(#pre_stmts)* #lib_mod::#fn_name(ctx, #(#arg_refs),*)?; } };
+            if let Some(ref lib_name) = event_lib {
+                // Event from another contract. Check if that contract is a library
+                // (standalone function) or a struct (method).
+                let ref_id = if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(call.expression) {
+                    ident.referenced_declaration
+                } else if let Some(ASTNode::MemberAccess(ma)) = ctx.ast.locate(call.expression) {
+                    ma.referenced_declaration
+                } else { -1 };
+                let owner_is_library = resolve_event_owner_is_library(ctx, ref_id);
+                if owner_is_library {
+                    let lib_mod = format_ident!("{}", crate::names::to_rust_struct_name(lib_name));
+                    return quote! { { #(#pre_stmts)* #lib_mod::#fn_name(ctx, #(#arg_refs),*)?; } };
+                } else {
+                    // Event from a non-library contract — emit inline since we might be
+                    // in a library context without access to the owning struct.
+                    let inline_emit = generate_inline_event_emit(ctx, ref_id, &arg_names);
+                    if let Some(emit_code) = inline_emit {
+                        return quote! { { #(#pre_stmts)* #emit_code } };
+                    }
+                    // Fallback to self.emit or bare emit
+                    if ctx.in_library {
+                        return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_refs),*)?; } };
+                    } else {
+                        return quote! { { #(#pre_stmts)* self.#fn_name(ctx, #(#arg_refs),*)?; } };
+                    }
+                }
             } else if ctx.in_library {
                 return quote! { { #(#pre_stmts)* #fn_name(ctx, #(#arg_refs),*)?; } };
             } else {
