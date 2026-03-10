@@ -20,6 +20,6 @@ pub type SnapshotId = usize;
 pub struct Snapshot {
     /// Cloned execution context (storage, balances, events, etc.)
     pub ctx: ExecCtx,
-    /// Serialized state for each contract handler, keyed by address.
-    pub handler_states: HashMap<Address, Vec<u8>>,
+    /// Cloned handler states for ALL registered handlers.
+    pub handler_snapshots: HashMap<Address, Box<dyn CallHandler>>,
 }

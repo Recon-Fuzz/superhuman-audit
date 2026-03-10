@@ -1065,7 +1065,17 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     ctx.leave_function();
 
     let guard = if is_non_payable {
-        quote! { fn_guard!(ctx, non_payable, checked); }
+        let base = ctx.alloc_edge_ids(2);
+        let edge_pass = base;
+        let edge_revert = base + 1;
+        quote! {
+            if ctx.msg_value().to_u256() > U256::ZERO {
+                ctx.coverage_hit(#edge_revert);
+                return Err(Revert::error("non-payable function received ether"));
+            }
+            ctx.coverage_hit(#edge_pass);
+            let __fn_arith_guard = unsafe { ArithGuard::enter_checked(&mut ctx.arith_mode) };
+        }
     } else {
         quote! { fn_guard!(ctx, payable, checked); }
     };

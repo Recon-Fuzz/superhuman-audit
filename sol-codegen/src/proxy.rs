@@ -62,8 +62,9 @@ pub fn codegen_proxy(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
         return TokenStream::new();
     }
 
-    // Generate methods
+    // Generate methods and signature constants
     let mut methods = Vec::new();
+    let mut sig_constants = Vec::new();
     let mut seen_method_names = std::collections::HashSet::new();
 
     for entry in &entries {
@@ -79,11 +80,13 @@ pub fn codegen_proxy(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
             }
             let method_name = format_ident!("{}", disambiguated);
             methods.push(generate_proxy_method(&method_name, entry, ctx.ast));
+            sig_constants.push(generate_sig_constant(&disambiguated, entry, ctx.ast));
             continue;
         }
 
         let method_name = format_ident!("{}", method_name_str);
         methods.push(generate_proxy_method(&method_name, entry, ctx.ast));
+        sig_constants.push(generate_sig_constant(&method_name_str, entry, ctx.ast));
     }
 
     quote! {
@@ -104,6 +107,7 @@ pub fn codegen_proxy(ctx: &CodegenCtx, contract_id: NodeId) -> TokenStream {
         }
 
         impl #api_name {
+            #(#sig_constants)*
             #(#methods)*
         }
     }
@@ -414,6 +418,32 @@ fn return_type_tokens(entry: &DispatchEntry) -> TokenStream {
     } else {
         // At least one element can't be decoded → raw bytes
         quote! { Vec<u8> }
+    }
+}
+
+/// Generate a `pub const SIG_<NAME>: &str` constant for a dispatch entry.
+fn generate_sig_constant(method_name_str: &str, entry: &DispatchEntry, ast: &ASTContext) -> TokenStream {
+    let abi_param_types: Vec<String> = if !entry.param_node_ids.is_empty() {
+        entry
+            .param_node_ids
+            .iter()
+            .map(|&var_id| dispatch::resolve_abi_type_from_var(ast, var_id))
+            .collect()
+    } else {
+        entry
+            .param_types
+            .iter()
+            .map(|ts| dispatch::type_string_to_abi_canonical(ts))
+            .collect()
+    };
+    let signature = format!(
+        "{}({})",
+        entry.solidity_name,
+        abi_param_types.join(",")
+    );
+    let const_name = format_ident!("SIG_{}", method_name_str.to_uppercase());
+    quote! {
+        pub const #const_name: &'static str = #signature;
     }
 }
 

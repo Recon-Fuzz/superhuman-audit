@@ -19,6 +19,12 @@ heck = "0.5"
 rt-macros = { path = "../rt-macros" }
 rand = { version = "0.8", features = ["small_rng"] }
 libc = "0.2"
+libafl = { version = "0.15" }
+libafl_bolts = { version = "0.15" }
+
+[features]
+default = []
+tui = ["libafl/tui_monitor"]
 
 [[bin]]
 name = "rt"

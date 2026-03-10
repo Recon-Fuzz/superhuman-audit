@@ -257,7 +257,7 @@ impl CallHandler for VmHandler {
                 let addr = decode_address(data)?;
                 let slot = decode_uint256(&data[32..])?;
                 let value = decode_uint256(&data[64..])?;
-                ctx.storage
+                std::rc::Rc::make_mut(&mut ctx.storage)
                     .entry(addr)
                     .or_default()
                     .slots

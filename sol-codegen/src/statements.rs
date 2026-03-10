@@ -155,15 +155,20 @@ pub fn codegen_if(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     let cond = codegen_expr(ctx, stmt.condition);
     let true_body = ensure_braces(ctx, stmt.true_body);
+    let base = ctx.alloc_edge_ids(2);
+    let edge_true = base;
+    let edge_false = base + 1;
 
     if let Some(false_body_id) = stmt.false_body {
         let false_body = ensure_braces(ctx, false_body_id);
         quote! {
-            if (#cond).is_true() #true_body else #false_body
+            if (#cond).is_true() { ctx.coverage_hit(#edge_true); #true_body }
+            else { ctx.coverage_hit(#edge_false); #false_body }
         }
     } else {
         quote! {
-            if (#cond).is_true() #true_body
+            if (#cond).is_true() { ctx.coverage_hit(#edge_true); #true_body }
+            else { ctx.coverage_hit(#edge_false); }
         }
     }
 }
@@ -190,11 +195,19 @@ pub fn codegen_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
+    let base = ctx.alloc_edge_ids(2);
+    let edge_enter = base;
+    let edge_exit = base + 1;
     ctx.loop_kind_stack.push(0); // while-loop
     let body = ctx.codegen_node(stmt.body);
     ctx.loop_kind_stack.pop();
     quote! {
-        while ({ let __c = #cond; __c.is_true() }) #body
+        loop {
+            let __c = #cond;
+            if __c.is_true() { ctx.coverage_hit(#edge_enter); }
+            else { ctx.coverage_hit(#edge_exit); break; }
+            #body
+        }
     }
 }
 
@@ -206,6 +219,9 @@ pub fn codegen_do_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     };
 
     let cond = codegen_expr(ctx, stmt.condition);
+    let base = ctx.alloc_edge_ids(2);
+    let edge_continue = base;
+    let edge_exit = base + 1;
     let depth = ctx.loop_kind_stack.iter().filter(|&&k| k == 2).count();
     let body_label = syn::Lifetime::new(
         &format!("'__dowhile_body_{}", depth),
@@ -219,7 +235,11 @@ pub fn codegen_do_while(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
             #body_label: {
                 #body
             }
-            if !({ let __c = #cond; __c.is_true() }) { break; }
+            if !({ let __c = #cond; __c.is_true() }) {
+                ctx.coverage_hit(#edge_exit);
+                break;
+            }
+            ctx.coverage_hit(#edge_continue);
         }
     }
 }
@@ -235,9 +255,18 @@ pub fn codegen_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     let init = stmt.initialization_expression.map(|id| ctx.codegen_node(id))
         .unwrap_or_default();
+    let base = ctx.alloc_edge_ids(2);
+    let edge_enter = base;
+    let edge_exit = base + 1;
     let cond = stmt.condition.map(|id| {
         let c = codegen_expr(ctx, id);
-        quote! { if !({ let __c = #c; __c.is_true() }) { break; } }
+        quote! {
+            {
+                let __c = #c;
+                if __c.is_true() { ctx.coverage_hit(#edge_enter); }
+                else { ctx.coverage_hit(#edge_exit); break; }
+            }
+        }
     }).unwrap_or_default();
     let incr = stmt.loop_expression.map(|id| ctx.codegen_node(id))
         .unwrap_or_default();
@@ -484,6 +513,8 @@ pub fn codegen_revert(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 }
 
 /// Resolve the error signature from a FunctionCall expression that references an ErrorDefinition.
+/// Returns the full canonical signature (e.g. "InsufficientLiquidity(uint256)") by resolving
+/// parameter types from the AST ParameterList.
 fn resolve_error_signature(ctx: &CodegenCtx, expr_id: NodeId) -> String {
     let ref_id = match ctx.ast.locate(expr_id) {
         Some(ASTNode::Identifier(ident)) => ident.referenced_declaration,
@@ -493,15 +524,12 @@ fn resolve_error_signature(ctx: &CodegenCtx, expr_id: NodeId) -> String {
     };
 
     if ref_id > 0 {
-        if let Some(ASTNode::ErrorDefinition(ed)) = ctx.ast.locate(ref_id) {
-            if let Some(ref sig) = ed.signature {
-                return sig.clone();
-            }
-            return ed.name.clone();
+        if let Some(sig) = ctx.build_error_signature(ref_id) {
+            return sig;
         }
     }
 
-    // Fallback to the name
+    // Fallback to the name (shouldn't happen if AST is well-formed)
     match ctx.ast.locate(expr_id) {
         Some(ASTNode::Identifier(ident)) => ident.name.clone(),
         _ => "UnknownError".to_string(),
@@ -542,6 +570,11 @@ pub fn codegen_var_decl_stmt(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStre
                 // Member access on them must use sload/sstore instead of get_field/set_field.
                 if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
                     ctx.storage_pointer_vars.insert(*decl_id);
+                    // Record the initializer expression so we can generate write-back
+                    // code when fields are modified on the local copy.
+                    if let Some(init_id) = stmt.initial_value {
+                        ctx.storage_pointer_init_exprs.insert(*decl_id, init_id);
+                    }
                 }
 
                 let var_name = format_ident!("{}", names::to_rust_ident(&var.name));
@@ -682,6 +715,11 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         ext_call
     };
 
+    // Allocate coverage edges: one for success, one for each error clause, +1 for unmatched error fallback
+    let try_edge_base = ctx.alloc_edge_ids(2 + stmt.clauses.len());
+    let edge_try_ok = try_edge_base;
+    let edge_try_err_base = try_edge_base + 1;
+
     // Generate match arms for each clause
     let mut ok_arm = TokenStream::new();
     // Separate success and error clauses
@@ -708,20 +746,20 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                                     bindings.push(quote! { let #var_name = __try_ret.tuple_get(#idx); });
                                 }
                             }
-                            ok_arm = quote! { Ok(__try_ret) => { #(#bindings)* #body } };
+                            ok_arm = quote! { Ok(__try_ret) => { ctx.coverage_hit(#edge_try_ok); #(#bindings)* #body } };
                         } else if !pl.parameters.is_empty() {
                             let var = if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pl.parameters[0]) {
                                 format_ident!("{}", names::to_rust_ident(&v.name))
                             } else {
                                 format_ident!("__ret")
                             };
-                            ok_arm = quote! { Ok(#var) => #body };
+                            ok_arm = quote! { Ok(#var) => { ctx.coverage_hit(#edge_try_ok); #body } };
                         } else {
-                            ok_arm = quote! { Ok(_) => #body };
+                            ok_arm = quote! { Ok(_) => { ctx.coverage_hit(#edge_try_ok); #body } };
                         }
                     }
                 } else {
-                    ok_arm = quote! { Ok(_) => #body };
+                    ok_arm = quote! { Ok(_) => { ctx.coverage_hit(#edge_try_ok); #body } };
                 }
             } else {
                 error_clauses.push((clause.error_name.clone(), clause_id));
@@ -731,12 +769,14 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     // Build error matching: if/else chain on error type
     let catch_body = if error_clauses.is_empty() {
-        quote! { Err(__e) => { return Err(__e); } }
+        let edge_err = edge_try_err_base;
+        quote! { Err(__e) => { ctx.coverage_hit(#edge_err); return Err(__e); } }
     } else {
         let mut branches = Vec::new();
         let mut has_fallback = false;
 
-        for (error_name, clause_id) in &error_clauses {
+        for (clause_idx, (error_name, clause_id)) in error_clauses.iter().enumerate() {
+            let edge_clause = edge_try_err_base + clause_idx;
             if let Some(ASTNode::TryCatchClause(clause)) = ctx.ast.locate(*clause_id) {
                 let clause = clause.clone();
                 let body = ctx.codegen_node(clause.block);
@@ -757,6 +797,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                         let binding = var_binding.unwrap_or_default();
                         branches.push(quote! {
                             if let Revert::Error { message: ref __msg } = __e {
+                                ctx.coverage_hit(#edge_clause);
                                 #binding
                                 #body
                             }
@@ -777,6 +818,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                         let binding = var_binding.unwrap_or_default();
                         branches.push(quote! {
                             if let Revert::Panic { code: __code } = __e {
+                                ctx.coverage_hit(#edge_clause);
                                 #binding
                                 #body
                             }
@@ -828,6 +870,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                             if let Revert::Custom { selector: ref __sel, data: ref __data } = __e {
                                 let __expected_sel = abi::function_selector(#error_sig);
                                 if __sel[..] == __expected_sel[..] {
+                                    ctx.coverage_hit(#edge_clause);
                                     #(#var_bindings)*
                                     #body
                                 }
@@ -861,6 +904,7 @@ pub fn codegen_try(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                         let binding = var_binding.unwrap_or_default();
                         branches.push(quote! {
                             {
+                                ctx.coverage_hit(#edge_clause);
                                 #binding
                                 #body
                             }
@@ -1450,7 +1494,7 @@ fn generate_materialize_reconcile(
             sol_sym_engine::storage_oracle::materialize(
                 &__layout,
                 &__fields,
-                ctx.storage.entry(ctx.this).or_default(),
+                std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default(),
                 &mut __keccak_log,
             );
             ctx.keccak_log = Some(__keccak_log);
@@ -1464,7 +1508,7 @@ fn generate_materialize_reconcile(
             };
             let __keccak_log = ctx.keccak_log.take().unwrap_or_default();
             {
-                let __storage = ctx.storage.entry(ctx.this).or_default();
+                let __storage = std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default();
                 let mut __fields_mut: Vec<(&str, &mut Value)> = vec![#(#field_idents_mut),*];
                 sol_sym_engine::storage_oracle::reconcile(
                     &__layout,

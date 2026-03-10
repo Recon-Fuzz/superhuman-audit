@@ -177,10 +177,11 @@ impl Drop for ArithGuard {
 
 /// Main execution context for transpiled programs.
 /// Lightweight snapshot of ExecCtx mutable state for call-level rollback.
+/// Uses Rc-wrapped fields for O(1) clone of rarely-mutated data.
 pub struct CtxRollbackSnapshot {
-    pub storage: HashMap<Address, ContractStorage>,
+    pub storage: Rc<HashMap<Address, ContractStorage>>,
     pub balances: HashMap<Address, U256>,
-    pub code: HashMap<Address, Vec<u8>>,
+    pub code: Rc<HashMap<Address, Vec<u8>>>,
     pub nonces: HashMap<Address, u64>,
     pub destroyed: HashSet<Address>,
     pub transient_storage: HashMap<(Address, U256), U256>,
@@ -197,14 +198,17 @@ pub struct ExecCtx {
     pub block: BlockCtx,
     pub tx: TxCtx,
     pub this: Address,
-    pub storage: HashMap<Address, ContractStorage>,
+    /// Per-contract storage. Rc-wrapped for O(1) snapshot cloning;
+    /// mutations go through Rc::make_mut (COW semantics).
+    pub storage: Rc<HashMap<Address, ContractStorage>>,
     pub returndata: Vec<u8>,
     pub events: Vec<EmittedEvent>,
     pub call_stack: Vec<CallFrame>,
     /// Ether balances per address.
     pub balances: HashMap<Address, U256>,
     /// Deployed bytecode per address (for extcodesize/extcodehash/codesize/codecopy).
-    pub code: HashMap<Address, Vec<u8>>,
+    /// Rc-wrapped: code rarely changes after deployment, so snapshots are O(1).
+    pub code: Rc<HashMap<Address, Vec<u8>>>,
     /// Nonce per address (for CREATE address derivation).
     pub nonces: HashMap<Address, u64>,
     /// Addresses that have been self-destructed.
@@ -228,6 +232,12 @@ pub struct ExecCtx {
     /// When true, state-modifying operations (sstore, log, create, selfdestruct)
     /// revert. Set during STATICCALL execution.
     pub read_only: bool,
+    /// Coverage map pointer for codegen-instrumented edge coverage.
+    /// Points to an external u8 array owned by the fuzzer executor.
+    /// Null when coverage tracking is disabled (default).
+    pub cov_map: *mut u8,
+    /// Length of the coverage map array.
+    pub cov_map_len: usize,
 }
 
 impl std::fmt::Debug for ExecCtx {
@@ -249,12 +259,12 @@ impl Clone for ExecCtx {
             block: self.block.clone(),
             tx: self.tx.clone(),
             this: self.this,
-            storage: self.storage.clone(),
+            storage: self.storage.clone(), // O(1) Rc bump
             returndata: self.returndata.clone(),
             events: self.events.clone(),
             call_stack: self.call_stack.clone(),
             balances: self.balances.clone(),
-            code: self.code.clone(),
+            code: self.code.clone(), // O(1) Rc bump
             nonces: self.nonces.clone(),
             destroyed: self.destroyed.clone(),
             gas_remaining: self.gas_remaining,
@@ -265,6 +275,8 @@ impl Clone for ExecCtx {
             mem: self.mem.clone(),
             storage_ref_slots: self.storage_ref_slots.clone(),
             read_only: self.read_only,
+            cov_map: self.cov_map,
+            cov_map_len: self.cov_map_len,
         }
     }
 }
@@ -309,9 +321,9 @@ impl ExecCtx {
     /// Restore mutable state from a rollback snapshot.
     /// Preserves msg context, call_stack, call_registry, etc.
     pub fn restore_from_rollback(&mut self, snap: CtxRollbackSnapshot) {
-        self.storage = snap.storage;
+        self.storage = snap.storage; // O(1) Rc swap
         self.balances = snap.balances;
-        self.code = snap.code;
+        self.code = snap.code; // O(1) Rc swap
         self.nonces = snap.nonces;
         self.destroyed = snap.destroyed;
         self.transient_storage = snap.transient_storage;
@@ -350,7 +362,7 @@ impl ExecCtx {
         if self.read_only {
             return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
         }
-        self.storage
+        Rc::make_mut(&mut self.storage)
             .entry(self.this)
             .or_default()
             .slots
@@ -386,7 +398,7 @@ impl ExecCtx {
 
     /// Register deployed bytecode for an address (makes it a "contract").
     pub fn deploy_code(&mut self, addr: Address, bytecode: Vec<u8>) {
-        self.code.insert(addr, bytecode);
+        Rc::make_mut(&mut self.code).insert(addr, bytecode);
     }
 
     /// Get code size for an address (0 = EOA or non-existent).
@@ -459,12 +471,12 @@ impl Default for ExecCtx {
             block: BlockCtx::default(),
             tx: TxCtx::default(),
             this: Address::ZERO,
-            storage: HashMap::new(),
+            storage: Rc::new(HashMap::new()),
             returndata: Vec::new(),
             events: Vec::new(),
             call_stack: Vec::new(),
             balances: HashMap::new(),
-            code: HashMap::new(),
+            code: Rc::new(HashMap::new()),
             nonces: HashMap::new(),
             destroyed: HashSet::new(),
             gas_remaining: 30_000_000,
@@ -475,6 +487,28 @@ impl Default for ExecCtx {
             mem: Memory::new(),
             storage_ref_slots: Vec::new(),
             read_only: false,
+            cov_map: std::ptr::null_mut(),
+            cov_map_len: 0,
+        }
+    }
+}
+
+// SAFETY: ExecCtx is only used single-threaded in the fuzzer executor.
+// The raw pointer to the coverage map is set once before each execution and
+// only written to via saturating_add (no tearing on u8).
+unsafe impl Send for ExecCtx {}
+
+impl ExecCtx {
+    /// Record a coverage hit for the given edge ID.
+    /// No-op when coverage tracking is disabled (cov_map is null).
+    #[inline(always)]
+    pub fn coverage_hit(&self, edge_id: usize) {
+        if !self.cov_map.is_null() && self.cov_map_len > 0 {
+            let idx = edge_id % self.cov_map_len;
+            unsafe {
+                let p = self.cov_map.add(idx);
+                *p = (*p).saturating_add(1);
+            }
         }
     }
 }

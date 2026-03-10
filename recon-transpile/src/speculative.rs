@@ -20,6 +20,11 @@ pub fn identify_causal_chain(
     invariant: &InvariantDescriptor,
     num_actors: usize,
 ) -> Vec<usize> {
+    // Deploy once, snapshot, revert for each replay
+    let mut world = World::new(num_actors);
+    let harness_addr = (config.deploy_fn)(&mut world);
+    let genesis = world.snapshot();
+
     let mut causal = Vec::new();
 
     for skip_idx in 0..transitions.len() {
@@ -31,8 +36,9 @@ pub fn identify_causal_chain(
             .map(|(_, t)| t)
             .collect();
 
-        // Replay without this transition
-        let still_fails = replay_subset_fails(&without, config, invariant, num_actors);
+        // Replay without this transition (revert to genesis, no re-deploy)
+        world.revert_to(genesis);
+        let still_fails = replay_subset_on_world(&without, config, invariant, &mut world, harness_addr);
 
         if !still_fails {
             // Skipping this transition prevented the failure → it's causal
@@ -43,33 +49,41 @@ pub fn identify_causal_chain(
     causal
 }
 
-/// Replay a subset of transitions and check if the invariant fails.
-fn replay_subset_fails(
+/// Replay a subset of transitions on an existing world and check if the invariant fails.
+fn replay_subset_on_world(
     transitions: &[&DynamicTransition],
     config: &HarnessConfig,
     invariant: &InvariantDescriptor,
-    num_actors: usize,
+    world: &mut World,
+    harness_addr: alloy_primitives::Address,
 ) -> bool {
-    let mut world = World::new(num_actors);
-    let harness_addr = (config.deploy_fn)(&mut world);
-
     for t in transitions {
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
         world.ctx.vm_state.assume_failed = false;
-        let _ = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
+        if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(world, t);
+            }
+        } else {
+            let action = &config.actions[t.action_index];
+            let _ = world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            );
+        }
         if world.ctx.vm_state.assume_failed {
             world.ctx.vm_state.assume_failed = false;
         }
@@ -95,14 +109,24 @@ pub fn format_causal_report(
     ));
 
     for (i, t) in transitions.iter().enumerate() {
-        let action = &config.actions[t.action_index];
+        let num_regular = config.actions.len();
+        let action_name = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                config.native_actions[native_idx].name.clone()
+            } else {
+                "unknown_native".into()
+            }
+        } else {
+            config.actions[t.action_index].name.clone()
+        };
         let is_causal = causal_indices.contains(&i);
         let marker = if is_causal { "\u{2605}" } else { " " };
         out.push_str(&format!(
             "[recon]   {} {}. {}()\n",
             marker,
             i + 1,
-            action.name,
+            action_name,
         ));
     }
 

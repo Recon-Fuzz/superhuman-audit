@@ -172,6 +172,9 @@ pub struct CodegenCtx<'a> {
     /// (from functions like `_unsafeAccess` that return `T storage` via assembly `.slot`).
     /// Member access on these generates sload; member write generates sstore.
     pub storage_pointer_vars: HashSet<i64>,
+    /// Map of storage pointer var decl ID → initializer expression NodeId.
+    /// Used to generate write-back code when fields are modified on the local copy.
+    pub storage_pointer_init_exprs: HashMap<NodeId, NodeId>,
     /// Detected ERC-7201 namespaces in the current contract.
     pub namespace_infos: Vec<crate::storage_ref::NamespaceInfo>,
     /// Map of namespace getter function ID → namespace field name.
@@ -199,6 +202,9 @@ pub struct CodegenCtx<'a> {
     pub yul_for_labels: Vec<syn::Lifetime>,
     /// Counter for unique label IDs.
     pub label_counter: usize,
+    /// Counter for unique coverage edge IDs.
+    /// Each branch point allocates 2+ edge IDs (one per outgoing edge).
+    pub next_edge_id: usize,
 }
 
 impl<'a> CodegenCtx<'a> {
@@ -230,6 +236,7 @@ impl<'a> CodegenCtx<'a> {
             storage_refs: HashMap::new(),
             storage_param_ids: HashSet::new(),
             storage_pointer_vars: HashSet::new(),
+            storage_pointer_init_exprs: HashMap::new(),
             namespace_infos: Vec::new(),
             namespace_getter_ids: HashMap::new(),
             loop_kind_stack: Vec::new(),
@@ -238,6 +245,7 @@ impl<'a> CodegenCtx<'a> {
             modifier_var_renames: HashMap::new(),
             yul_for_labels: Vec::new(),
             label_counter: 0,
+            next_edge_id: 0,
         }
     }
 
@@ -246,6 +254,14 @@ impl<'a> CodegenCtx<'a> {
         let id = self.label_counter;
         self.label_counter += 1;
         id
+    }
+
+    /// Allocate `count` consecutive coverage edge IDs.
+    /// Returns the first ID in the allocated range.
+    pub fn alloc_edge_ids(&mut self, count: usize) -> usize {
+        let base = self.next_edge_id;
+        self.next_edge_id += count;
+        base
     }
 
     /// Generate a fresh temporary variable name.
@@ -449,6 +465,7 @@ impl<'a> CodegenCtx<'a> {
         self.storage_refs.clear();
         self.storage_param_ids.clear();
         self.storage_pointer_vars.clear();
+        self.storage_pointer_init_exprs.clear();
         self.fn_marshaled_bytes_vars.clear();
         self.fn_mem_array_params.clear();
     }
@@ -489,6 +506,42 @@ impl<'a> CodegenCtx<'a> {
     /// enabling transparent read/write redirection to the actual storage location.
     pub fn get_storage_ref(&self, ref_id: NodeId) -> Option<&crate::storage_ref::StoragePath> {
         self.storage_refs.get(&ref_id)
+    }
+
+    /// Build the full canonical error signature from an ErrorDefinition node.
+    /// Returns e.g. "InsufficientLiquidity(uint256)" by resolving parameter types
+    /// from the ParameterList in the AST.
+    pub fn build_error_signature(&self, error_def_id: NodeId) -> Option<String> {
+        let ed = match self.ast.locate(error_def_id) {
+            Some(ASTNode::ErrorDefinition(ed)) => ed,
+            _ => return None,
+        };
+        // If the postprocessor already computed it, use that
+        if let Some(ref sig) = ed.signature {
+            return Some(sig.clone());
+        }
+        // Build from ParameterList
+        let param_types = self.resolve_param_abi_types(ed.parameters);
+        Some(format!("{}({})", ed.name, param_types.join(",")))
+    }
+
+    /// Resolve parameter types from a ParameterList into canonical ABI type strings.
+    fn resolve_param_abi_types(&self, param_list_id: NodeId) -> Vec<String> {
+        let param_list = match self.ast.locate(param_list_id) {
+            Some(ASTNode::ParameterList(pl)) => pl,
+            _ => return vec![],
+        };
+        param_list
+            .parameters
+            .iter()
+            .filter_map(|&param_id| {
+                if let Some(ASTNode::VariableDeclaration(vd)) = self.ast.locate(param_id) {
+                    Some(type_string_to_abi_canonical(&vd.type_string))
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     /// Recursively collect VariableDeclaration IDs from a block.
@@ -1090,7 +1143,154 @@ impl<'a> CodegenCtx<'a> {
             }
         }
 
+        // Generate errors.rs: deduplicated custom error definitions with selectors
+        {
+            let errors_rs = self.generate_errors_file();
+            if !errors_rs.is_empty() {
+                files.push(("errors.rs".to_string(), errors_rs));
+                // Patch lib.rs to include `pub mod errors;`
+                if let Some(lib_entry) = files.iter_mut().find(|(p, _)| p == "lib.rs") {
+                    lib_entry.1 = format!("{}\npub mod errors;\n", lib_entry.1);
+                }
+            }
+        }
+
         files
+    }
+
+    /// Generate an `errors.rs` file containing all custom error definitions in the project,
+    /// deduplicated by signature. Each error gets a const with its 4-byte selector and
+    /// a doc comment showing the full Solidity signature.
+    fn generate_errors_file(&self) -> String {
+        use std::collections::BTreeMap;
+
+        // Collect all ErrorDefinition nodes, deduplicate by signature
+        // Key: signature string (e.g. "InsufficientBalance(uint256,uint256)")
+        // Value: (name, selector_hex, param_types_vec)
+        let mut errors: BTreeMap<String, (String, String, Vec<String>)> = BTreeMap::new();
+
+        for (_id, node) in self.ast.iter() {
+            if let ASTNode::ErrorDefinition(err) = node {
+                // Build the signature from parameter types
+                let param_types: Vec<String> = if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(err.parameters) {
+                    pl.parameters.iter().filter_map(|&pid| {
+                        if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(pid) {
+                            // Use the canonical type string for ABI encoding
+                            let ty = var.type_string.clone();
+                            // Strip "struct X." prefix for struct types — use tuple form
+                            // For simple types, use as-is
+                            Some(Self::abi_type_from_type_string(&ty))
+                        } else {
+                            None
+                        }
+                    }).collect()
+                } else {
+                    vec![]
+                };
+
+                let sig = format!("{}({})", err.name, param_types.join(","));
+
+                // Compute selector via keccak256
+                let hash = alloy_primitives::keccak256(sig.as_bytes());
+                let selector_hex = format!("{:02x}{:02x}{:02x}{:02x}",
+                    hash[0], hash[1], hash[2], hash[3]);
+
+                errors.entry(sig.clone()).or_insert_with(|| {
+                    (err.name.clone(), selector_hex, param_types)
+                });
+            }
+        }
+
+        if errors.is_empty() {
+            return String::new();
+        }
+
+        // Generate the file content
+        let mut lines = Vec::new();
+        lines.push("//! Auto-generated custom error definitions.".to_string());
+        lines.push("//! Contains all custom errors from the Solidity project, deduplicated by signature.".to_string());
+        lines.push(String::new());
+
+        // Built-in Error(string) support
+        lines.push("use recon_transpile::suite::RevertMatcher;".to_string());
+        lines.push(String::new());
+        lines.push("/// `Error(string)` selector — matches Solidity `require(cond, \"message\")` reverts.".to_string());
+        lines.push("pub const ERROR: [u8; 4] = [0x08, 0xc3, 0x79, 0xa0];".to_string());
+        lines.push(String::new());
+        lines.push("/// Match a specific `Error(string)` revert message.".to_string());
+        lines.push("/// Use in `allowed_reverts`: `errors::error(\"message\")` matches only that string.".to_string());
+        lines.push("pub fn error(msg: &str) -> RevertMatcher {".to_string());
+        lines.push("    RevertMatcher::ErrorString(Some(msg.to_string()))".to_string());
+        lines.push("}".to_string());
+        lines.push(String::new());
+        lines.push("/// Match any `Error(string)` revert (regardless of message).".to_string());
+        lines.push("pub fn error_any() -> RevertMatcher {".to_string());
+        lines.push("    RevertMatcher::ErrorString(None)".to_string());
+        lines.push("}".to_string());
+        lines.push(String::new());
+
+        for (sig, (name, selector, _param_types)) in &errors {
+            lines.push(format!("/// `{}`", sig));
+            lines.push(format!("pub const {}: [u8; 4] = [0x{}, 0x{}, 0x{}, 0x{}];",
+                Self::error_const_name(name, &errors, sig),
+                &selector[0..2], &selector[2..4], &selector[4..6], &selector[6..8],
+            ));
+            lines.push(String::new());
+        }
+
+        // Also generate a lookup function
+        lines.push("/// Look up an error name by its 4-byte selector.".to_string());
+        lines.push("pub fn error_name(selector: [u8; 4]) -> Option<&'static str> {".to_string());
+        lines.push("    match selector {".to_string());
+        for (sig, (name, _selector, _param_types)) in &errors {
+            let const_name = Self::error_const_name(name, &errors, sig);
+            lines.push(format!("        {} => Some(\"{}\"),", const_name, sig));
+        }
+        lines.push("        _ => None,".to_string());
+        lines.push("    }".to_string());
+        lines.push("}".to_string());
+
+        lines.join("\n")
+    }
+
+    /// Convert a Solidity type_string to ABI-canonical form for error signature.
+    fn abi_type_from_type_string(type_str: &str) -> String {
+        let s = type_str.trim();
+        // Strip storage/memory/calldata location qualifiers
+        let s = s.replace(" storage", "").replace(" memory", "").replace(" calldata", "");
+        let s = s.trim();
+        // Strip "struct X.Y" prefix → just the inner type
+        if let Some(rest) = s.strip_prefix("struct ") {
+            // For struct types in error signatures, solc uses the tuple form
+            // but we don't have easy access to the struct fields here.
+            // Use the raw type identifier which is already in ABI form in error_selector.
+            // Fallback: just use the struct name (won't match ABI, but useful for display)
+            return rest.split_whitespace().next().unwrap_or(rest).to_string();
+        }
+        // Handle contract types → address
+        if s.starts_with("contract ") || s.starts_with("interface ") {
+            return "address".to_string();
+        }
+        // Handle enum types → uint8
+        if s.starts_with("enum ") {
+            return "uint8".to_string();
+        }
+        s.to_string()
+    }
+
+    /// Generate a unique const name for an error. If multiple errors share the same name
+    /// (different signatures), disambiguate with a suffix.
+    fn error_const_name(name: &str, all_errors: &std::collections::BTreeMap<String, (String, String, Vec<String>)>, sig: &str) -> String {
+        // Count how many errors share this name
+        let same_name_count = all_errors.values().filter(|(n, _, _)| n == name).count();
+        let const_base = heck::ToShoutySnakeCase::to_shouty_snake_case(name);
+        if same_name_count <= 1 {
+            const_base
+        } else {
+            // Disambiguate by appending param count
+            let param_count = sig.split(',').count();
+            format!("{}_{}", const_base, param_count)
+        }
     }
 
     /// Collect excluded source units referenced via ImportDirective from included SUs.
@@ -1413,19 +1613,8 @@ impl<'a> CodegenCtx<'a> {
         let error_name = format!("ERROR_{}", ed.name.to_uppercase());
         let error_ident = format_ident!("{}", error_name);
         // Compute the 4-byte selector from the error signature
-        let mut sig = ed.name.clone();
-        sig.push('(');
-        if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(ed.parameters) {
-            let param_types: Vec<String> = pl.parameters.iter()
-                .filter_map(|&pid| {
-                    if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(pid) {
-                        Some(var.type_string.clone())
-                    } else { None }
-                })
-                .collect();
-            sig.push_str(&param_types.join(","));
-        }
-        sig.push(')');
+        let param_types = self.resolve_param_abi_types(ed.parameters);
+        let sig = format!("{}({})", ed.name, param_types.join(","));
         let hash = alloy_primitives::keccak256(sig.as_bytes());
         let b0 = hash[0];
         let b1 = hash[1];
@@ -2000,4 +2189,49 @@ pub fn resolve_overload_names(ast: &ASTContext, children: &[NodeId]) -> HashMap<
         }
     }
     result
+}
+
+/// Convert a Solidity type_string to its ABI canonical form.
+/// Strips data location qualifiers and maps contract/enum/struct types.
+pub fn type_string_to_abi_canonical(type_string: &str) -> String {
+    let s = type_string.trim();
+
+    // Strip data location qualifiers
+    let s = s
+        .replace(" memory", "")
+        .replace(" storage ref", "")
+        .replace(" storage pointer", "")
+        .replace(" storage", "")
+        .replace(" calldata", "");
+    let s = s.trim();
+
+    // Handle array types: strip suffix, canonicalize base, re-add suffix
+    if s.ends_with("[]") {
+        let base = &s[..s.len() - 2];
+        return format!("{}[]", type_string_to_abi_canonical(base));
+    }
+    if s.ends_with(']') {
+        if let Some(bracket_pos) = s.rfind('[') {
+            let base = &s[..bracket_pos];
+            let size = &s[bracket_pos..];
+            return format!("{}{}", type_string_to_abi_canonical(base), size);
+        }
+    }
+
+    // Handle "contract X" -> "address"
+    if s.starts_with("contract ") {
+        return "address".to_string();
+    }
+
+    // Handle "enum X" -> "uint8"
+    if s.starts_with("enum ") {
+        return "uint8".to_string();
+    }
+
+    // Handle "struct X" -> "tuple" (ABI encoding)
+    if s.starts_with("struct ") {
+        return "tuple".to_string();
+    }
+
+    s.to_string()
 }

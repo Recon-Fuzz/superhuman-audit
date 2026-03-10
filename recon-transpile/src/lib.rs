@@ -8,13 +8,15 @@ pub mod template;
 pub mod runtime;
 pub mod dsl;
 pub mod suite;
+pub mod ctx;
 pub mod regression;
 pub mod mining;
 pub mod differential;
 pub mod attacks;
 pub mod speculative;
-pub mod encoding;
 pub mod fuzzer;
 pub mod corpus;
 pub mod dictionary;
 pub mod report;
+
+pub use ctx::{Ctx, CallResult};

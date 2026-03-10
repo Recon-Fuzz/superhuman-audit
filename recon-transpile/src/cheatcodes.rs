@@ -57,8 +57,7 @@ impl World {
 
     /// Write a storage slot for an address.
     pub fn store(&mut self, addr: Address, slot: U256, value: U256) {
-        self.ctx
-            .storage
+        std::rc::Rc::make_mut(&mut self.ctx.storage)
             .entry(addr)
             .or_default()
             .slots

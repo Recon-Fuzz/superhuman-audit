@@ -165,6 +165,40 @@ pub fn dictionary_len() -> usize {
     DICTIONARY.with(|d| d.borrow().len())
 }
 
+/// Convert current dictionary entries into LibAFL `Tokens` for token-level mutations.
+/// U256 → 32-byte big-endian, Address → 20 bytes, etc.
+pub fn to_libafl_tokens() -> libafl::mutators::token_mutations::Tokens {
+    use libafl::mutators::token_mutations::Tokens;
+
+    let mut tokens = Tokens::new();
+    DICTIONARY.with(|d| {
+        let dict = d.borrow();
+        for (_type_key, values) in &dict.entries {
+            for value in values {
+                let bytes = value_to_token_bytes(value);
+                if !bytes.is_empty() {
+                    tokens.add_token(&bytes);
+                }
+            }
+        }
+    });
+    tokens
+}
+
+/// Convert a Value to raw bytes for token mutation.
+fn value_to_token_bytes(value: &Value) -> Vec<u8> {
+    match value {
+        Value::Uint { val, .. } => val.to_be_bytes::<32>().to_vec(),
+        Value::Int { val, .. } => val.into_raw().to_be_bytes::<32>().to_vec(),
+        Value::Address(addr) => addr.as_slice().to_vec(),
+        Value::FixedBytes { size, val } => val[..*size as usize].to_vec(),
+        Value::Bytes(b) => b.clone(),
+        Value::String(s) => s.as_bytes().to_vec(),
+        Value::Bool(b) => vec![if *b { 1 } else { 0 }],
+        _ => vec![],
+    }
+}
+
 /// Write a libfuzzer-format dictionary file with DeFi constants and actor addresses.
 /// Format: `key="<hex bytes>"` — one per line. Values are 32-byte big-endian encoded.
 pub fn write_libfuzzer_dictionary(path: &std::path::Path, actors: &[Address]) {
@@ -306,6 +340,80 @@ pub fn harvest_value(value: &Value) {
     }
 }
 
+/// Harvest interesting values from raw ABI-encoded return data (32-byte chunks).
+/// Extracts uint256 values and potential addresses.
+pub fn harvest_return_data(data: &[u8]) {
+    for chunk in data.chunks(32) {
+        if chunk.len() == 32 {
+            let val = U256::from_be_slice(chunk);
+            if val > U256::from(1u64) {
+                add_to_dictionary("uint256", Value::uint(256, val));
+                // If value fits in 20 bytes, also add as address
+                if val.leading_zeros() >= 96 {
+                    use alloy_primitives::B256;
+                    add_to_dictionary(
+                        "address",
+                        Value::Address(Address::from_word(B256::from(val.to_be_bytes::<32>()))),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Harvest interesting values from revert data.
+/// Skips the first 4 bytes (error selector) and parses remaining as 32-byte chunks.
+pub fn harvest_revert_data(data: &[u8]) {
+    if data.len() <= 4 {
+        return;
+    }
+    let payload = &data[4..];
+    for chunk in payload.chunks(32) {
+        if chunk.len() == 32 {
+            let val = U256::from_be_slice(chunk);
+            if val > U256::from(1u64) {
+                add_to_dictionary("uint256", Value::uint(256, val));
+                if val.leading_zeros() >= 96 {
+                    use alloy_primitives::B256;
+                    add_to_dictionary(
+                        "address",
+                        Value::Address(Address::from_word(B256::from(val.to_be_bytes::<32>()))),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Harvest interesting values from emitted events (topics + data).
+pub fn harvest_events(events: &[sol_sym_engine::context::EmittedEvent]) {
+    for event in events {
+        // Topics[1..] contain indexed parameters
+        for topic in event.topics.iter().skip(1) {
+            let val = U256::from_be_bytes(*topic);
+            if val > U256::from(1u64) {
+                add_to_dictionary("uint256", Value::uint(256, val));
+                if val.leading_zeros() >= 96 {
+                    use alloy_primitives::B256;
+                    add_to_dictionary(
+                        "address",
+                        Value::Address(Address::from_word(B256::from(val.to_be_bytes::<32>()))),
+                    );
+                }
+            }
+        }
+        // Event data as 32-byte chunks
+        for chunk in event.data.chunks(32) {
+            if chunk.len() == 32 {
+                let val = U256::from_be_slice(chunk);
+                if val > U256::from(1u64) {
+                    add_to_dictionary("uint256", Value::uint(256, val));
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,6 +440,8 @@ mod tests {
             dispatch_target: None,
             weights: vec![],
             preconditions: vec![], seed_constants: vec![],
+            state_reset_fn: None,
+            coverage_edge_count: 0, ctx_actions: vec![],
         };
         init_dictionary(&config);
 

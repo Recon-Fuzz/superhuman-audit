@@ -87,7 +87,7 @@ impl DiffSuite {
             native_before_hook: None,
             native_after_hook: None,
             native_actions: vec![],
-            dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![], state_reset_fn: None,
+            dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![], state_reset_fn: None, coverage_edge_count: 0, ctx_actions: vec![],
         };
 
         set_harness_config(HarnessConfig {
@@ -105,7 +105,7 @@ impl DiffSuite {
             native_before_hook: None,
             native_after_hook: None,
             native_actions: vec![],
-            dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![], state_reset_fn: None,
+            dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![], state_reset_fn: None, coverage_edge_count: 0, ctx_actions: vec![],
         });
 
         let actions = self.actions;
@@ -132,15 +132,28 @@ impl DiffSuite {
                 if t.time_delta_secs > 0 {
                     let ts_a = world_a.timestamp();
                     world_a.warp(ts_a + U256::from(t.time_delta_secs));
-                    let bn_a = world_a.block_number();
-                    world_a.roll(bn_a + U256::from(t.time_delta_secs / 12 + 1));
 
                     let ts_b = world_b.timestamp();
                     world_b.warp(ts_b + U256::from(t.time_delta_secs));
+                }
+                if t.block_delta > 0 {
+                    let bn_a = world_a.block_number();
+                    world_a.roll(bn_a + U256::from(t.block_delta));
+
                     let bn_b = world_b.block_number();
-                    world_b.roll(bn_b + U256::from(t.time_delta_secs / 12 + 1));
+                    world_b.roll(bn_b + U256::from(t.block_delta));
                 }
 
+                // Skip native actions in differential mode
+                if t.action_index >= actions.len() {
+                    let config = crate::runtime::get_harness_config();
+                    let native_idx = t.action_index - actions.len();
+                    if native_idx < config.native_actions.len() {
+                        (config.native_actions[native_idx].execute)(&mut world_a, t);
+                        (config.native_actions[native_idx].execute)(&mut world_b, t);
+                    }
+                    continue;
+                }
                 let action = &actions[t.action_index];
                 let result_a = world_a.call(
                     t.caller, addr_a, action.selector,

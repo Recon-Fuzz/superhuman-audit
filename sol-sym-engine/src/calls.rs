@@ -1,5 +1,6 @@
 use alloy_primitives::{Address, U256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use crate::context::ExecCtx;
 use crate::errors::{EngineResult, Revert};
 use crate::value::Value;
@@ -82,6 +83,13 @@ pub struct CallRegistry {
     /// Handlers at these addresses must NOT be read through the HashMap
     /// (to avoid aliasing UB with the outstanding raw pointer).
     pub active_dispatches: Vec<Address>,
+    /// Lazy snapshot frame stack. Each frame captures pre-call handler states
+    /// on-demand (only when a handler is actually dispatched). On revert,
+    /// restore from the current frame. On success, merge into parent frame.
+    pub snapshot_frames: Vec<HashMap<Address, Box<dyn CallHandler>>>,
+    /// Handlers that were dispatched to since last clear.
+    /// Used by World for selective snapshot restore (only restore dirty handlers).
+    pub dirty_handlers: HashSet<Address>,
 }
 
 impl CallRegistry {
@@ -91,6 +99,8 @@ impl CallRegistry {
             eoas: HashMap::new(),
             default_success: true,
             active_dispatches: Vec::new(),
+            snapshot_frames: Vec::new(),
+            dirty_handlers: HashSet::new(),
         }
     }
 
@@ -151,6 +161,53 @@ impl CallRegistry {
         for (addr, handler) in snapshot {
             self.handlers.insert(addr, handler);
         }
+    }
+
+    /// Push a new lazy snapshot frame. Called at each call boundary
+    /// (world.call_raw and external_call).
+    pub fn push_snapshot_frame(&mut self) {
+        self.snapshot_frames.push(HashMap::new());
+    }
+
+    /// Ensure the handler at `addr` is snapshotted in the current (topmost) frame.
+    /// Only clones the handler if it hasn't been captured in this frame yet.
+    /// Skips handlers in active_dispatches (they have outstanding raw pointers).
+    pub fn ensure_handler_snapshotted(&mut self, addr: &Address) {
+        // Track this handler as dirty for World-level selective restore.
+        self.dirty_handlers.insert(*addr);
+
+        if self.snapshot_frames.is_empty() {
+            return;
+        }
+        let frame = self.snapshot_frames.last_mut().unwrap();
+        if frame.contains_key(addr) {
+            return;
+        }
+        if self.active_dispatches.contains(addr) {
+            return;
+        }
+        if let Some(handler) = self.handlers.get(addr) {
+            if let Some(cloned) = handler.clone_handler() {
+                frame.insert(*addr, cloned);
+            }
+        }
+    }
+
+    /// Pop the current snapshot frame. Returns the frame's snapshots.
+    pub fn pop_snapshot_frame(&mut self) -> Option<HashMap<Address, Box<dyn CallHandler>>> {
+        self.snapshot_frames.pop()
+    }
+
+    /// Merge a child frame's snapshots into the current top frame (on success).
+    /// Only inserts entries the parent doesn't already have — parent's snapshots
+    /// are older (more correct for rollback if the parent later reverts).
+    pub fn commit_frame_to_parent(&mut self, frame: HashMap<Address, Box<dyn CallHandler>>) {
+        if let Some(parent) = self.snapshot_frames.last_mut() {
+            for (addr, snapshot) in frame {
+                parent.entry(addr).or_insert(snapshot);
+            }
+        }
+        // If no parent, discard (outermost success)
     }
 
     /// Get balance of an address.
@@ -408,12 +465,11 @@ pub fn external_call(
             return_data: precompile_result,
         })
     } else if let Some(reg) = ctx.call_registry.clone() {
-        // Snapshot the target handler BEFORE marking it active (safe: no raw
-        // pointers exist yet). This captures pre-call state for rollback.
-        let target_handler_snapshot = {
-            let reg_ref = reg.borrow();
-            reg_ref.handlers.get(&target).and_then(|h| h.clone_handler())
-        };
+        // Push a lazy snapshot frame for this call.
+        reg.borrow_mut().push_snapshot_frame();
+        // Snapshot the target handler BEFORE any modifications (delegatecall
+        // storage swap). Only clones this one handler, not all ~22.
+        reg.borrow_mut().ensure_handler_snapshotted(&target);
 
         // For DelegateCall: swap caller's storage into target before dispatch.
         // EVM delegatecall executes target code with caller's storage.
@@ -424,7 +480,7 @@ pub fn external_call(
             // Copy caller's raw storage slots into target's slot space so
             // Yul-level sload/sstore sees the correct data.
             let caller_slots = ctx.storage.get(&caller_addr).cloned().unwrap_or_default();
-            ctx.storage.insert(target, caller_slots);
+            Rc::make_mut(&mut ctx.storage).insert(target, caller_slots);
 
             // Also apply high-level Value-typed fields via JSON merge
             // (for transpiled code that uses Value fields, not raw sstore).
@@ -441,13 +497,10 @@ pub fn external_call(
         }
 
         // Mark target as actively dispatched. This prevents nested calls'
-        // snapshot_all_handlers from reading this handler through &self,
+        // ensure_handler_snapshotted from reading this handler through &self,
         // which would alias with the raw *mut pointer we're about to create.
         reg.borrow_mut().active_dispatches.push(target);
 
-        // Snapshot all OTHER handler states for rollback on revert.
-        // Active handlers are skipped (their outer call frame owns the snapshot).
-        let handler_snapshot = reg.borrow().snapshot_all_handlers();
         // Use the pre-transfer ctx snapshot so rollback undoes ETH transfers too.
         let ctx_snapshot = pre_transfer_ctx_snapshot;
 
@@ -494,22 +547,22 @@ pub fn external_call(
         };
 
         if needs_rollback {
-            // Restore all non-active handler states from snapshot
-            if !handler_snapshot.is_empty() {
-                reg.borrow_mut().restore_all_handlers(handler_snapshot);
-            }
-            // Restore the target handler from its pre-call snapshot
-            if let Some(snap) = target_handler_snapshot {
-                reg.borrow_mut().handlers.insert(target, snap);
+            // Restore all handler states from this frame's lazy snapshots
+            let frame = reg.borrow_mut().pop_snapshot_frame();
+            if let Some(frame) = frame {
+                if !frame.is_empty() {
+                    reg.borrow_mut().restore_all_handlers(frame);
+                }
             }
             // Restore ctx state (balances, storage, etc.) but keep call_registry
             ctx.restore_from_rollback(ctx_snapshot);
         } else if is_staticcall {
-            // Successful staticcall: rollback ONLY the target handler and ctx state.
-            // Don't restore all handlers — other handlers (like a calling contract
-            // being constructed via raw pointer) must not be disturbed.
-            if let Some(snap) = target_handler_snapshot {
-                reg.borrow_mut().handlers.insert(target, snap);
+            // Successful staticcall: rollback handler and ctx state (no side effects).
+            let frame = reg.borrow_mut().pop_snapshot_frame();
+            if let Some(frame) = frame {
+                if !frame.is_empty() {
+                    reg.borrow_mut().restore_all_handlers(frame);
+                }
             }
             ctx.restore_from_rollback(ctx_snapshot);
         } else if is_delegatecall && caller_addr != target {
@@ -518,7 +571,7 @@ pub fn external_call(
 
             // Copy back raw storage slots from target → caller
             if let Some(target_slots) = ctx.storage.get(&target).cloned() {
-                ctx.storage.insert(caller_addr, target_slots);
+                Rc::make_mut(&mut ctx.storage).insert(caller_addr, target_slots);
             }
 
             // Copy back high-level Value-typed fields via JSON merge
@@ -526,9 +579,14 @@ pub fn external_call(
                 let reg_ref = reg.borrow();
                 reg_ref.handlers.get(&target).and_then(|h| h.serialize_storage())
             };
-            // Restore target handler to its pre-delegatecall state
-            if let Some(snap) = target_handler_snapshot {
-                reg.borrow_mut().handlers.insert(target, snap);
+            // Pop frame: restore target but commit other handler changes to parent
+            let frame = reg.borrow_mut().pop_snapshot_frame();
+            if let Some(mut frame) = frame {
+                let target_snap = frame.remove(&target);
+                reg.borrow_mut().commit_frame_to_parent(frame);
+                if let Some(snap) = target_snap {
+                    reg.borrow_mut().handlers.insert(target, snap);
+                }
             }
             // Apply modified storage to caller handler
             if let Some(ref storage) = modified_storage {
@@ -536,6 +594,12 @@ pub fn external_call(
                 if let Some(caller_handler) = reg_mut.handlers.get_mut(&caller_addr) {
                     caller_handler.apply_storage_from(storage);
                 }
+            }
+        } else {
+            // Normal success: commit frame to parent (merge snapshots up)
+            let frame = reg.borrow_mut().pop_snapshot_frame();
+            if let Some(frame) = frame {
+                reg.borrow_mut().commit_frame_to_parent(frame);
             }
         }
         // For low-level call/delegatecall/staticcall/send, convert Err to Ok(success=false).
@@ -699,7 +763,8 @@ pub fn external_call_via_registry(
 
     // Use the pre-transfer ctx snapshot so rollback undoes ETH transfers too.
     let ctx_snapshot = pre_transfer_ctx_snapshot;
-    let handler_snapshot = registry.snapshot_all_handlers();
+    registry.push_snapshot_frame();
+    registry.ensure_handler_snapshotted(&target);
 
     let dispatch_result = registry.dispatch(ctx, kind, target, value, &calldata);
 
@@ -711,10 +776,14 @@ pub fn external_call_via_registry(
     };
 
     if needs_rollback {
-        if !handler_snapshot.is_empty() {
-            registry.restore_all_handlers(handler_snapshot);
+        if let Some(frame) = registry.pop_snapshot_frame() {
+            if !frame.is_empty() {
+                registry.restore_all_handlers(frame);
+            }
         }
         ctx.restore_from_rollback(ctx_snapshot);
+    } else {
+        registry.pop_snapshot_frame();
     }
 
     // For low-level call/delegatecall/staticcall/send, convert Err to Ok(success=false).
@@ -985,5 +1054,133 @@ mod tests {
         )
         .unwrap();
         assert!(!result.success);
+    }
+
+    #[test]
+    fn bench_lazy_snapshot_throughput() {
+        // Micro-benchmark: register ~20 handlers, measure call throughput.
+        // With eager snapshot_all_handlers, every call clones all 20.
+        // With lazy snapshots, only the target handler is cloned.
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let num_handlers = 20;
+        let num_calls = 2000;
+
+        let mut ctx = ExecCtx::new();
+        let registry = Rc::new(RefCell::new(CallRegistry::new()));
+        ctx.call_registry = Some(registry.clone());
+
+        // Deploy 20 mock handlers with realistic state bulk.
+        // Real transpiled contracts have HashMap<U256, Value> storage fields,
+        // balances mappings, arrays, etc. We simulate this with extra data.
+        let mut addrs = Vec::new();
+        for i in 0..num_handlers {
+            let mut bytes = [0u8; 20];
+            bytes[0] = 0xCC;
+            bytes[19] = i as u8;
+            let addr = Address::from(bytes);
+            let mut mock = MockCallHandler::new();
+            // Add 100 selector responses to simulate real contract storage bulk
+            for j in 0..100u32 {
+                let sel = j.to_be_bytes();
+                mock.on_selector(sel, vec![0u8; 128]);
+            }
+            registry.borrow_mut().register(addr, Box::new(mock));
+            addrs.push(addr);
+        }
+
+        // Populate ctx with realistic state (balances, storage, code for 20 contracts)
+        for addr in &addrs {
+            ctx.set_balance(*addr, U256::from(1_000_000u64));
+            ctx.deploy_code(*addr, vec![0xFF; 32]); // placeholder bytecode
+            // Add some storage slots per contract
+            ctx.this = *addr;
+            for j in 0..10u64 {
+                ctx.sstore(U256::from(j), U256::from(j * 100)).unwrap();
+            }
+        }
+
+        let caller = Address::from([0x11; 20]);
+        ctx.this = caller;
+        let target = addrs[0];
+        let calldata = vec![0xAA, 0xBB, 0xCC, 0xDD];
+
+        let start = std::time::Instant::now();
+        for _ in 0..num_calls {
+            let _ = external_call(
+                &mut ctx,
+                CallKind::Call,
+                target,
+                U256::ZERO,
+                calldata.clone(),
+            );
+        }
+        let elapsed = start.elapsed();
+        let tx_per_sec = num_calls as f64 / elapsed.as_secs_f64();
+        eprintln!(
+            "[bench] lazy_snapshot: {} calls with {} handlers in {:.2}ms ({:.0} tx/s)",
+            num_calls,
+            num_handlers,
+            elapsed.as_secs_f64() * 1000.0,
+            tx_per_sec,
+        );
+
+        // Correctness: target handler should have logged all calls
+        let reg = registry.borrow();
+        let handler = reg.handlers.get(&target).unwrap();
+        let mock = handler.as_any().downcast_ref::<MockCallHandler>().unwrap();
+        assert_eq!(mock.call_log.len(), num_calls);
+
+        // Comparison: measure eager snapshot_all_handlers cost
+        drop(reg);
+        let start_eager = std::time::Instant::now();
+        for _ in 0..num_calls {
+            let _snap = registry.borrow().snapshot_all_handlers();
+        }
+        let elapsed_eager = start_eager.elapsed();
+        let snap_per_sec = num_calls as f64 / elapsed_eager.as_secs_f64();
+        eprintln!(
+            "[bench] eager snapshot_all_handlers ({} handlers): {} snapshots in {:.2}ms ({:.0}/s)",
+            num_handlers,
+            num_calls,
+            elapsed_eager.as_secs_f64() * 1000.0,
+            snap_per_sec,
+        );
+
+        // Measure lazy ensure_handler_snapshotted (1 handler only)
+        let start_lazy = std::time::Instant::now();
+        for _ in 0..num_calls {
+            let mut reg = registry.borrow_mut();
+            reg.push_snapshot_frame();
+            reg.ensure_handler_snapshotted(&target);
+            reg.pop_snapshot_frame();
+        }
+        let elapsed_lazy = start_lazy.elapsed();
+        let lazy_per_sec = num_calls as f64 / elapsed_lazy.as_secs_f64();
+        eprintln!(
+            "[bench] lazy ensure_handler_snapshotted (1 of {} handlers): {} snapshots in {:.2}ms ({:.0}/s)",
+            num_handlers,
+            num_calls,
+            elapsed_lazy.as_secs_f64() * 1000.0,
+            lazy_per_sec,
+        );
+
+        let speedup = elapsed_eager.as_secs_f64() / elapsed_lazy.as_secs_f64();
+        eprintln!("[bench] snapshot speedup: {:.1}x", speedup);
+
+        // Measure ctx clone_for_rollback (Rc-wrapped storage/code = O(1))
+        let start_ctx = std::time::Instant::now();
+        for _ in 0..num_calls {
+            let _snap = ctx.clone_for_rollback();
+        }
+        let elapsed_ctx = start_ctx.elapsed();
+        let ctx_per_sec = num_calls as f64 / elapsed_ctx.as_secs_f64();
+        eprintln!(
+            "[bench] ctx clone_for_rollback (Rc storage/code, {} contracts, {} slots each): {} clones in {:.2}ms ({:.0}/s)",
+            num_handlers, 10, num_calls,
+            elapsed_ctx.as_secs_f64() * 1000.0,
+            ctx_per_sec,
+        );
     }
 }

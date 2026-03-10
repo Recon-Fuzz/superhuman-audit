@@ -118,8 +118,16 @@ pub fn generate_regression_test(
     lines.push(String::new());
 
     for (i, t) in transitions.iter().enumerate() {
-        let action = &config.actions[t.action_index];
-        lines.push(format!("    // Step {}: {}()", i + 1, action.name));
+        let num_regular = config.actions.len();
+        let (action_name, action_selector) = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            let native = &config.native_actions[native_idx];
+            (native.name.clone(), [0u8; 4])
+        } else {
+            let action = &config.actions[t.action_index];
+            (action.name.clone(), action.selector)
+        };
+        lines.push(format!("    // Step {}: {}()", i + 1, action_name));
 
         // Add token flow comments for this step
         if let Some(comments) = token_comments.get(i) {
@@ -128,21 +136,36 @@ pub fn generate_regression_test(
             }
         }
 
+        // Skip native actions in codegen (they use Rust closures, not selectors)
+        if t.action_index >= num_regular {
+            let args_summary = if !t.resolved_args.is_empty() {
+                t.resolved_args.iter().map(|(k, v)| format!("{}={}", k, v)).collect::<Vec<_>>().join(", ")
+            } else {
+                let native_idx = t.action_index - num_regular;
+                let native = &config.native_actions[native_idx];
+                crate::runtime::fmt_args_from_params(&native.params, &t.args)
+            };
+            lines.push(format!("    // {}({}) ... (native)", action_name, args_summary));
+            continue;
+        }
+
         if t.time_delta_secs > 0 {
             lines.push(format!(
                 "    {{ let ts = world.timestamp(); world.warp(ts + U256::from({}u32)); }}",
                 t.time_delta_secs
             ));
+        }
+        if t.block_delta > 0 {
             lines.push(format!(
                 "    {{ let bn = world.block_number(); world.roll(bn + U256::from({}u32)); }}",
-                t.time_delta_secs / 12 + 1
+                t.block_delta
             ));
         }
 
         let caller_str = format_address_literal(&t.caller);
         let selector_str = format!(
             "[0x{:02x}, 0x{:02x}, 0x{:02x}, 0x{:02x}]",
-            action.selector[0], action.selector[1], action.selector[2], action.selector[3]
+            action_selector[0], action_selector[1], action_selector[2], action_selector[3]
         );
         let args_str = if t.args.is_empty() {
             "vec![]".into()
@@ -207,19 +230,30 @@ fn replay_for_token_comments(
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
         world.ctx.vm_state.assume_failed = false;
-        let result = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
+        let result = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(&mut world, t);
+            }
+            Ok(vec![])
+        } else {
+            let action = &config.actions[t.action_index];
+            world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            )
+        };
 
         let mut step_comments = Vec::new();
 
@@ -284,17 +318,38 @@ pub fn generate_solidity_poc(
     ));
 
     for (i, t) in transitions.iter().enumerate() {
-        let action = &config.actions[t.action_index];
-        lines.push(format!("        // Step {}: {}()", i + 1, action.name));
+        let num_regular = config.actions.len();
+        let action_name = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            config.native_actions[native_idx].name.clone()
+        } else {
+            config.actions[t.action_index].name.clone()
+        };
+        lines.push(format!("        // Step {}: {}()", i + 1, action_name));
+
+        // Skip native actions in Solidity codegen
+        if t.action_index >= num_regular {
+            let args_summary = if !t.resolved_args.is_empty() {
+                t.resolved_args.iter().map(|(k, v)| format!("{}={}", k, v)).collect::<Vec<_>>().join(", ")
+            } else {
+                let native_idx = t.action_index - num_regular;
+                let native = &config.native_actions[native_idx];
+                crate::runtime::fmt_args_from_params(&native.params, &t.args)
+            };
+            lines.push(format!("        // {}({}) ... (native)", action_name, args_summary));
+            continue;
+        }
 
         if t.time_delta_secs > 0 {
             lines.push(format!(
                 "        vm.warp(block.timestamp + {});",
                 t.time_delta_secs
             ));
+        }
+        if t.block_delta > 0 {
             lines.push(format!(
                 "        vm.roll(block.number + {});",
-                t.time_delta_secs / 12 + 1
+                t.block_delta
             ));
         }
 
@@ -314,12 +369,12 @@ pub fn generate_solidity_poc(
         if t.msg_value > U256::ZERO {
             lines.push(format!(
                 "        harness.{}{{value: {}}}({});",
-                action.name, t.msg_value, args_str
+                action_name, t.msg_value, args_str
             ));
         } else {
             lines.push(format!(
                 "        harness.{}({});",
-                action.name, args_str
+                action_name, args_str
             ));
         }
         lines.push(String::new());
@@ -382,24 +437,40 @@ pub fn generate_value_flow_report(
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
-
-            if t.time_delta_secs >= 86400 {
-                let days = t.time_delta_secs / 86400;
-                flows.push(format!("  [{} days elapsed]", days));
-            }
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
+        if t.time_delta_secs >= 86400 {
+            let days = t.time_delta_secs / 86400;
+            flows.push(format!("  [{} days elapsed]", days));
+        }
+
         world.ctx.vm_state.assume_failed = false;
-        let result = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
+        let (action_name, result) = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            let name = if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(&mut world, t);
+                config.native_actions[native_idx].name.clone()
+            } else {
+                "unknown_native".into()
+            };
+            (name, Ok(vec![]))
+        } else {
+            let action = &config.actions[t.action_index];
+            let name = action.name.clone();
+            let r = world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            );
+            (name, r)
+        };
 
         if world.ctx.vm_state.assume_failed {
             world.ctx.vm_state.assume_failed = false;
@@ -419,7 +490,7 @@ pub fn generate_value_flow_report(
             let amount_str = format_token_amount(xfer.amount);
             flows.push(format!(
                 "  {} \u{2192} {}: {} {} ({})",
-                from_label, to_label, amount_str, xfer.token_name, action.name
+                from_label, to_label, amount_str, xfer.token_name, action_name
             ));
         }
         prev_event_len = world.ctx.events.len();
@@ -435,7 +506,7 @@ pub fn generate_value_flow_report(
                         "  {} received {} wei ({})",
                         label,
                         diff,
-                        action.name
+                        action_name
                     ));
                 } else {
                     let diff = old_bal - *new_bal;
@@ -443,14 +514,14 @@ pub fn generate_value_flow_report(
                         "  {} sent {} wei ({})",
                         label,
                         diff,
-                        action.name
+                        action_name
                     ));
                 }
             }
         }
 
         if reverted {
-            flows.push(format!("  {} REVERTED", action.name));
+            flows.push(format!("  {} REVERTED", action_name));
         }
 
         prev_balances = curr_balances;
@@ -647,14 +718,18 @@ mod tests {
             native_after_hook: None,
             native_actions: vec![],
             dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![],
+            state_reset_fn: None,
+            coverage_edge_count: 0, ctx_actions: vec![],
         };
 
         let transitions = vec![DynamicTransition {
             action_index: 0,
             time_delta_secs: 3600,
+            block_delta: 301,
             caller: actors[0],
             msg_value: U256::ZERO,
             args: vec![sol_sym_engine::value::Value::uint(256, U256::from(100u64))],
+            resolved_args: vec![],
         }];
 
         let poc = generate_solidity_poc(&transitions, &config, "invariant_ok");
@@ -690,14 +765,18 @@ mod tests {
             native_after_hook: None,
             native_actions: vec![],
             dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![],
+            state_reset_fn: None,
+            coverage_edge_count: 0, ctx_actions: vec![],
         };
 
         let transitions = vec![DynamicTransition {
             action_index: 0,
             time_delta_secs: 0,
+            block_delta: 0,
             caller: actors[0],
             msg_value: U256::from(1000u64),
             args: vec![],
+            resolved_args: vec![],
         }];
 
         let poc = generate_solidity_poc(&transitions, &config, "inv");

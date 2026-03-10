@@ -20,6 +20,19 @@ thread_local! {
     static CALL_TRACE: std::cell::RefCell<Vec<TraceEntry>> = const { std::cell::RefCell::new(Vec::new()) };
     /// Stores actual DynamicTransition objects for replay-based post-shrink.
     static TRANSITION_LOG: std::cell::RefCell<Vec<DynamicTransition>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Stores actual parameter names+values logged by native actions via `FuzzRng::log()`.
+    /// Cleared before each native action execution, read after for trace formatting.
+    static NATIVE_PARAM_LOG: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Push a logged parameter from a native action (called by `FuzzRng::log()`).
+pub fn push_native_param(name: String, value: String) {
+    NATIVE_PARAM_LOG.with(|log| log.borrow_mut().push((name, value)));
+}
+
+/// Clear and return the native param log (called after native action executes).
+fn take_native_param_log() -> Vec<(String, String)> {
+    NATIVE_PARAM_LOG.with(|log| std::mem::take(&mut *log.borrow_mut()))
 }
 
 #[derive(Clone, Debug)]
@@ -30,6 +43,8 @@ struct TraceEntry {
     time_delta: u32,
     msg_value: U256,
     reverted: Option<String>,
+    /// Sub-calls made by native actions (captured via World call logging).
+    sub_calls: Vec<crate::world::LoggedCall>,
 }
 
 pub fn clear_call_trace() {
@@ -118,7 +133,7 @@ fn fmt_args(action: &ActionDescriptor, args: &[Value]) -> String {
     parts.join(", ")
 }
 
-fn fmt_args_from_params(params: &[ParamDescriptor], args: &[Value]) -> String {
+pub fn fmt_args_from_params(params: &[ParamDescriptor], args: &[Value]) -> String {
     if args.is_empty() {
         return String::new();
     }
@@ -134,6 +149,23 @@ fn fmt_args_from_params(params: &[ParamDescriptor], args: &[Value]) -> String {
         })
         .collect();
     parts.join(", ")
+}
+
+/// Format seconds into a human-readable duration string.
+fn format_duration(secs: u64) -> String {
+    if secs < 60 {
+        format!("{}s", secs)
+    } else if secs < 3600 {
+        format!("{}m{}s", secs / 60, secs % 60)
+    } else if secs < 86400 {
+        let h = secs / 3600;
+        let m = (secs % 3600) / 60;
+        format!("{}h{}m", h, m)
+    } else {
+        let d = secs / 86400;
+        let h = (secs % 86400) / 3600;
+        format!("{}d{}h", d, h)
+    }
 }
 
 fn format_failure_report(
@@ -153,16 +185,21 @@ fn format_failure_report(
         "[recon]   Call sequence, shrinking {}/{}:\n",
         shrunk_len, original_len
     ));
+    let mut cumulative_secs = 0u64;
     for (i, entry) in trace.iter().enumerate() {
+        // Show time travel as a separate line before the call
+        if entry.time_delta > 0 {
+            cumulative_secs += entry.time_delta as u64;
+            out.push_str(&format!(
+                "[recon]     \u{23f0} warp +{} (total: {})\n",
+                format_duration(entry.time_delta as u64),
+                format_duration(cumulative_secs),
+            ));
+        }
         let call_str = format!("{}({})", entry.action_name, entry.args_summary);
         let mut suffix = format!("from: {}", entry.caller_label);
         if entry.msg_value > U256::ZERO {
             suffix.push_str(&format!(" Value: {}", entry.msg_value));
-        }
-        if entry.time_delta > 0 {
-            suffix.push_str(&format!(" Time delay: {}s", entry.time_delta));
-            let block_delay = entry.time_delta / 12 + 1;
-            suffix.push_str(&format!(" Block delay: {}", block_delay));
         }
         let revert_marker = if entry.reverted.is_some() {
             " \u{2190} REVERTED"
@@ -176,6 +213,21 @@ fn format_failure_report(
             suffix,
             revert_marker,
         ));
+        // Show sub-calls made by native actions
+        for sc in &entry.sub_calls {
+            let target_label = sc.target_name.as_deref().unwrap_or("???");
+            let sel_fallback = format!("{:02x}{:02x}{:02x}{:02x}", sc.selector[0], sc.selector[1], sc.selector[2], sc.selector[3]);
+            let func_name = sc.func_sig.as_deref()
+                .and_then(|s| s.split('(').next())
+                .unwrap_or(&sel_fallback);
+            let args_str = sc.decoded_args.join(", ");
+            let revert_tag = if sc.reverted { " REVERTED" } else { "" };
+            let value_tag = if sc.value > U256::ZERO { format!(" value={}", sc.value) } else { String::new() };
+            out.push_str(&format!(
+                "[recon]        -> {}.{}({}){}{}\n",
+                target_label, func_name, args_str, value_tag, revert_tag,
+            ));
+        }
     }
     out
 }
@@ -361,13 +413,20 @@ pub struct InvariantViolation {
 // ─── DynamicTransition ──────────────────────────────────────────
 
 /// A single fuzzed transition — generic, works for any harness.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DynamicTransition {
     pub action_index: usize,
     pub time_delta_secs: u32,
+    /// Independent block delta (not derived from time_delta_secs).
+    #[serde(default)]
+    pub block_delta: u32,
     pub caller: Address,
     pub msg_value: U256,
     pub args: Vec<Value>,
+    /// Actual resolved parameters logged by native actions via `FuzzRng::log()`.
+    /// Populated after execution; used for readable repro traces and PoC generation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resolved_args: Vec<(String, String)>,
 }
 
 impl fmt::Display for DynamicTransition {
@@ -399,21 +458,36 @@ impl fmt::Display for DynamicTransition {
 
 // ─── Runtime Dispatch ───────────────────────────────────────────
 
+/// Outcome of executing a single transition.
+#[derive(Clone, Debug)]
+pub enum TransitionOutcome {
+    /// Call succeeded; `return_data` is the raw ABI-encoded return bytes.
+    Success { return_data: Vec<u8> },
+    /// Call reverted; `selector` is the first 4 bytes of revert data.
+    Reverted { selector: [u8; 4], data: Vec<u8> },
+    /// vm.assume(false) was called — transition should be skipped.
+    AssumeSkipped,
+}
+
 /// Execute a DynamicTransition against a World.
+/// Returns a `TransitionOutcome` describing what happened.
+/// Dictionary harvesting of return/revert data is left to the caller.
 pub fn apply_transition(
     world: &mut World,
     harness_addr: Address,
     actions: &[ActionDescriptor],
-    transition: &DynamicTransition,
-) {
+    transition: &mut DynamicTransition,
+) -> TransitionOutcome {
     let config = get_harness_config();
 
-    // Advance time
+    // Advance time and blocks independently
     if transition.time_delta_secs > 0 {
         let ts = world.timestamp();
         world.warp(ts + U256::from(transition.time_delta_secs));
+    }
+    if transition.block_delta > 0 {
         let bn = world.block_number();
-        world.roll(bn + U256::from(transition.time_delta_secs / 12 + 1));
+        world.roll(bn + U256::from(transition.block_delta));
     }
 
     // Reset assume_failed before the call
@@ -421,6 +495,106 @@ pub fn apply_transition(
 
     let num_regular = actions.len();
     let is_native = transition.action_index >= num_regular;
+
+    // ── Ctx-based action fast path ──
+    // If this action has a ctx_action_fn, it handles its own dispatch, reverts, etc.
+    if let Some(Some(ref ctx_fn)) = config.ctx_actions.get(transition.action_index) {
+        // Call global before hook (ctx actions still participate in global hooks)
+        if let Some(ref hook) = config.native_before_hook {
+            hook(world, transition);
+        }
+
+        let ctx_result = ctx_fn(world, transition, harness_addr);
+
+        // Write dispatched_args back to transition for regression codegen
+        if let Some(args) = ctx_result.dispatched_args {
+            transition.args = args;
+        }
+        // Write resolved_args for trace display
+        if !ctx_result.resolved_args.is_empty() {
+            transition.resolved_args = ctx_result.resolved_args;
+        }
+
+        // Call global after hook
+        if let Some(ref hook) = config.native_after_hook {
+            hook(world, transition);
+        }
+
+        // Check vm.assume(false)
+        if world.ctx.vm_state.assume_failed {
+            world.ctx.vm_state.assume_failed = false;
+            return TransitionOutcome::AssumeSkipped;
+        }
+
+        // Harvest dictionary from all sub-call results
+        for sub in &ctx_result.sub_calls {
+            if sub.success {
+                crate::dictionary::harvest_return_data(&sub.data);
+            } else {
+                crate::dictionary::harvest_revert_data(&sub.data);
+            }
+        }
+
+        // Also harvest args
+        for arg in &transition.args {
+            crate::dictionary::harvest_value(arg);
+        }
+
+        // Determine action name for trace
+        let action_name = if transition.action_index < num_regular {
+            actions[transition.action_index].name.clone()
+        } else {
+            let native_idx = transition.action_index - num_regular;
+            config.native_actions.get(native_idx)
+                .map(|n| n.name.clone())
+                .unwrap_or_else(|| format!("ctx_action[{}]", transition.action_index))
+        };
+
+        // Build args summary
+        let args_summary = if !transition.resolved_args.is_empty() {
+            transition.resolved_args.iter()
+                .map(|(k, v)| format!("{}={}", k, v))
+                .collect::<Vec<_>>().join(", ")
+        } else if transition.action_index < num_regular {
+            let action = &actions[transition.action_index];
+            fmt_args(action, &transition.args)
+        } else {
+            String::new()
+        };
+
+        // Determine outcome from last sub-call
+        let outcome = if let Some(last) = ctx_result.sub_calls.last() {
+            if last.success {
+                TransitionOutcome::Success { return_data: last.data.clone() }
+            } else {
+                let data = &last.data;
+                let selector = if data.len() >= 4 {
+                    [data[0], data[1], data[2], data[3]]
+                } else {
+                    [0u8; 4]
+                };
+                TransitionOutcome::Reverted { selector, data: data.clone() }
+            }
+        } else {
+            TransitionOutcome::Success { return_data: vec![] }
+        };
+
+        let reverted = matches!(&outcome, TransitionOutcome::Reverted { .. });
+        push_trace_entry(TraceEntry {
+            action_name,
+            caller_label: label_address(&transition.caller, world),
+            args_summary,
+            time_delta: transition.time_delta_secs,
+            msg_value: transition.msg_value,
+            reverted: if reverted { Some("reverted".into()) } else { None },
+            sub_calls: vec![],
+        });
+        if !reverted {
+            push_transition(transition);
+        }
+
+        return outcome;
+    }
 
     // Call before hook if configured
     if let Some(hook_sel) = config.before_hook {
@@ -434,17 +608,25 @@ pub fn apply_transition(
         );
     }
 
-    // Call native before hook if configured
+    // Call native before hook if configured (can mutate transition args)
     if let Some(ref hook) = config.native_before_hook {
         hook(world, transition);
     }
+
 
     // Dispatch the action
     let (action_name, result) = if is_native {
         // Native action — run Rust closure
         let native_idx = transition.action_index - num_regular;
         let native = &config.native_actions[native_idx];
+        // Clear param log so FuzzRng::log() calls are captured fresh
+        take_native_param_log();
         (native.execute)(world, transition);
+        // Capture resolved params from FuzzRng::log() onto the transition
+        let logged = take_native_param_log();
+        if !logged.is_empty() {
+            transition.resolved_args = logged;
+        }
         (native.name.clone(), Ok(vec![]))
     } else {
         // Regular action — call contract
@@ -459,26 +641,6 @@ pub fn apply_transition(
         );
         (action.name.clone(), r)
     };
-
-    // Harvest return values into the dictionary
-    if let Ok(ref ret) = result {
-        for chunk in ret.chunks(32) {
-            if chunk.len() == 32 {
-                let val = U256::from_be_slice(chunk);
-                if val > U256::from(1u64) {
-                    crate::dictionary::add_to_dictionary("uint256", Value::uint(256, val));
-                    // If value fits in 20 bytes, also add as address
-                    if val.leading_zeros() >= 96 {
-                        use alloy_primitives::B256;
-                        crate::dictionary::add_to_dictionary(
-                            "address",
-                            Value::Address(Address::from_word(B256::from(val.to_be_bytes::<32>()))),
-                        );
-                    }
-                }
-            }
-        }
-    }
 
     // Also harvest the transition's args (they may come from successful sequences)
     for arg in &transition.args {
@@ -505,7 +667,7 @@ pub fn apply_transition(
     // If vm.assume(false) was called, skip this transition (don't record in trace)
     if world.ctx.vm_state.assume_failed {
         world.ctx.vm_state.assume_failed = false;
-        return;
+        return TransitionOutcome::AssumeSkipped;
     }
 
     // For regular actions, check allowed_reverts and must_succeed
@@ -517,11 +679,17 @@ pub fn apply_transition(
                 .get(transition.action_index)
                 .cloned()
                 .unwrap_or_default();
-            if !allowed.is_empty() {
-                let revert_data = revert_err.to_bytes();
-                if revert_data.len() >= 4 {
-                    let sel = [revert_data[0], revert_data[1], revert_data[2], revert_data[3]];
-                    if !allowed.contains(&sel) {
+            let revert_data = revert_err.to_bytes();
+            if revert_data.len() >= 4 {
+                let sel = [revert_data[0], revert_data[1], revert_data[2], revert_data[3]];
+
+                // Always catch assert(false) as a genuine bug, regardless of allowed_reverts.
+                // Panic(uint256) selector = 0x4e487b71, assertion failure code = 1
+                const PANIC_SEL: [u8; 4] = [0x4e, 0x48, 0x7b, 0x71];
+                if sel == PANIC_SEL && revert_data.len() >= 36 {
+                    // Decode the uint256 panic code (last byte of the 32-byte word)
+                    let panic_code = revert_data[35];
+                    if panic_code == 0x01 {
                         push_trace_entry(TraceEntry {
                             action_name: action.name.clone(),
                             caller_label: label_address(&transition.caller, world),
@@ -529,13 +697,32 @@ pub fn apply_transition(
                             time_delta: transition.time_delta_secs,
                             msg_value: transition.msg_value,
                             reverted: Some(format!("{}", revert_err)),
+                            sub_calls: vec![],
                         });
                         push_transition(transition);
                         panic!(
-                            "[recon] Unexpected revert in {}(): selector {:02x}{:02x}{:02x}{:02x} not in allowed list",
-                            action.name, sel[0], sel[1], sel[2], sel[3]
+                            "[recon] BUG: assert(false) in {}(): Panic(1) — assertion failure",
+                            action.name,
                         );
                     }
+                }
+
+                // If allowed_reverts is provided, check against the whitelist
+                if !allowed.is_empty() && !allowed.iter().any(|m| m.matches(&revert_data)) {
+                    push_trace_entry(TraceEntry {
+                        action_name: action.name.clone(),
+                        caller_label: label_address(&transition.caller, world),
+                        args_summary: fmt_args(action, &transition.args),
+                        time_delta: transition.time_delta_secs,
+                        msg_value: transition.msg_value,
+                        reverted: Some(format!("{}", revert_err)),
+                        sub_calls: vec![],
+                    });
+                    push_transition(transition);
+                    panic!(
+                        "[recon] Unexpected revert in {}(): selector {:02x}{:02x}{:02x}{:02x} not in allowed list",
+                        action.name, sel[0], sel[1], sel[2], sel[3]
+                    );
                 }
             }
 
@@ -549,6 +736,7 @@ pub fn apply_transition(
                         time_delta: transition.time_delta_secs,
                         msg_value: transition.msg_value,
                         reverted: Some(format!("{}", revert_err)),
+                        sub_calls: vec![],
                     });
                     push_transition(transition);
                     panic!(
@@ -562,9 +750,14 @@ pub fn apply_transition(
 
     // Build args summary for trace
     let args_summary = if is_native {
-        let native_idx = transition.action_index - num_regular;
-        let native = &config.native_actions[native_idx];
-        fmt_args_from_params(&native.params, &transition.args)
+        // Use resolved_args (populated from FuzzRng::log()) if available
+        if !transition.resolved_args.is_empty() {
+            transition.resolved_args.iter().map(|(k, v)| format!("{}={}", k, v)).collect::<Vec<_>>().join(", ")
+        } else {
+            let native_idx = transition.action_index - num_regular;
+            let native = &config.native_actions[native_idx];
+            fmt_args_from_params(&native.params, &transition.args)
+        }
     } else {
         let action = &actions[transition.action_index];
         fmt_args(action, &transition.args)
@@ -579,21 +772,62 @@ pub fn apply_transition(
         time_delta: transition.time_delta_secs,
         msg_value: transition.msg_value,
         reverted: result.as_ref().err().map(|e| format!("{}", e)),
+        sub_calls: vec![],
     });
     if !reverted {
         push_transition(transition);
+    }
+
+    // Return structured outcome
+    match result {
+        Ok(data) => TransitionOutcome::Success { return_data: data },
+        Err(revert_err) => {
+            let bytes = revert_err.to_bytes();
+            let selector = if bytes.len() >= 4 {
+                [bytes[0], bytes[1], bytes[2], bytes[3]]
+            } else {
+                [0u8; 4]
+            };
+            TransitionOutcome::Reverted { selector, data: bytes }
+        }
     }
 }
 
 /// Check all invariants against the current world state.
 /// Returns `Err(InvariantViolation)` on the first failing invariant instead of panicking.
+/// Like `check_invariants` but skips invariants already found (avoids re-shrinking).
+pub fn check_invariants_filtered(
+    world: &mut World,
+    harness_addr: Address,
+    invariants: &[InvariantDescriptor],
+    config: &HarnessConfig,
+    skip: &HashSet<String>,
+) -> Result<(), InvariantViolation> {
+    check_invariants_inner(world, harness_addr, invariants, config, Some(skip))
+}
+
 pub fn check_invariants(
     world: &mut World,
     harness_addr: Address,
     invariants: &[InvariantDescriptor],
     config: &HarnessConfig,
 ) -> Result<(), InvariantViolation> {
+    check_invariants_inner(world, harness_addr, invariants, config, None)
+}
+
+fn check_invariants_inner(
+    world: &mut World,
+    harness_addr: Address,
+    invariants: &[InvariantDescriptor],
+    config: &HarnessConfig,
+    skip: Option<&HashSet<String>>,
+) -> Result<(), InvariantViolation> {
     for inv in invariants {
+        if let Some(skip_set) = skip {
+            if skip_set.contains(&inv.name) {
+                continue;
+            }
+        }
         let result = world.call_view(world.deployer, harness_addr, inv.selector, vec![]);
         if let Err(revert) = result {
             // Get the raw transitions for replay-based shrinking
@@ -658,6 +892,11 @@ pub fn check_invariants(
 
     // Check native Rust invariants
     for native_inv in &config.native_invariants {
+        if let Some(skip_set) = skip {
+            if skip_set.contains(&native_inv.name) {
+                continue;
+            }
+        }
         if let Err(err_msg) = (native_inv.check)(world) {
             let revert = Revert::error(&err_msg);
             let transitions = snapshot_transitions();
@@ -801,6 +1040,16 @@ pub fn report_optimization_results(config: &HarnessConfig, num_actors: usize) {
                         suffix.push_str(&format!("  dt={}s", entry.time_delta));
                     }
                     eprintln!("[recon]   {}. {:<40} {}", i + 1, call_str, suffix);
+                    for sc in &entry.sub_calls {
+                        let target_label = sc.target_name.as_deref().unwrap_or("???");
+                        let sel_fallback = format!("{:02x}{:02x}{:02x}{:02x}", sc.selector[0], sc.selector[1], sc.selector[2], sc.selector[3]);
+                        let func_name = sc.func_sig.as_deref()
+                            .and_then(|s| s.split('(').next())
+                            .unwrap_or(&sel_fallback);
+                        let args_str = sc.decoded_args.join(", ");
+                        let revert_tag = if sc.reverted { " REVERTED" } else { "" };
+                        eprintln!("[recon]      -> {}.{}({}){}", target_label, func_name, args_str, revert_tag);
+                    }
                 }
             }
         }
@@ -824,34 +1073,65 @@ pub fn get_best_score_and_transitions(name: &str) -> Option<(U256, Vec<DynamicTr
 
 // ─── Replay & Shrink ────────────────────────────────────────────
 
+/// Cached genesis world for shrinking — deploy once, snapshot, revert for each replay.
+struct ShrinkGenesis {
+    world: World,
+    harness_addr: Address,
+    snapshot_id: usize,
+}
+
+impl ShrinkGenesis {
+    fn new(config: &HarnessConfig, num_actors: usize) -> Self {
+        let mut world = World::new(num_actors);
+        let harness_addr = (config.deploy_fn)(&mut world);
+        let snapshot_id = world.snapshot();
+        ShrinkGenesis { world, harness_addr, snapshot_id }
+    }
+
+    /// Get a fresh world reverted to genesis (no re-deploy).
+    fn fresh_world(&mut self) -> (&mut World, Address) {
+        self.world.revert_to(self.snapshot_id);
+        (&mut self.world, self.harness_addr)
+    }
+}
+
 /// Replay a sequence of transitions on a fresh world and check if the
 /// given invariant still fails.
-fn replay_fails(
+fn replay_fails_with_genesis(
     transitions: &[DynamicTransition],
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) -> bool {
-    let mut world = World::new(num_actors);
-    let harness_addr = (config.deploy_fn)(&mut world);
+    let (world, harness_addr) = genesis.fresh_world();
 
     for t in transitions {
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
         world.ctx.vm_state.assume_failed = false;
-        let _ = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
+        if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(world, t);
+            }
+        } else {
+            let action = &config.actions[t.action_index];
+            let _ = world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            );
+        }
         if world.ctx.vm_state.assume_failed {
             world.ctx.vm_state.assume_failed = false;
         }
@@ -877,13 +1157,22 @@ pub fn semantic_shrink(
     invariant: &InvariantDescriptor,
 ) -> Vec<DynamicTransition> {
     let mut best = transitions.to_vec();
+    let mut genesis = ShrinkGenesis::new(config, num_actors);
 
-    shrink_noops(&mut best, config, num_actors, invariant);
-    shrink_ddmin(&mut best, config, num_actors, invariant);
-    shrink_duplicate_collapse(&mut best, config, num_actors, invariant);
-    shrink_values(&mut best, config, num_actors, invariant);
-    shrink_remove_with_adjust(&mut best, config, num_actors, invariant);
-    shrink_ddmin(&mut best, config, num_actors, invariant);
+    // Phase 0: Noop detection
+    shrink_noops(&mut best, config, &mut genesis, invariant);
+    // Phase 1: Delta-debugging binary removal
+    shrink_ddmin(&mut best, config, &mut genesis, invariant);
+    // Phase 2: Duplicate action collapse
+    shrink_duplicate_collapse(&mut best, config, &mut genesis, invariant);
+    // Phase 3: Call-to-delay conversion (replace actions with time-only noops)
+    shrink_call_to_delay(&mut best, config, &mut genesis, invariant);
+    // Phase 4: Value + sender + time/block simplification
+    shrink_values(&mut best, config, &mut genesis, invariant);
+    // Phase 5: Index-adjusted removal
+    shrink_remove_with_adjust(&mut best, config, &mut genesis, invariant);
+    // Phase 6: Final ddmin pass (value simplification may unlock further removals)
+    shrink_ddmin(&mut best, config, &mut genesis, invariant);
 
     best
 }
@@ -896,6 +1185,7 @@ pub fn semantic_shrink_native(
     check: &NativeInvariantFn,
 ) -> Vec<DynamicTransition> {
     let mut best = transitions.to_vec();
+    let mut genesis = ShrinkGenesis::new(config, num_actors);
 
     // Simple backward removal: try removing each transition from the end
     let mut i = best.len();
@@ -906,13 +1196,17 @@ pub fn semantic_shrink_native(
         if candidate.is_empty() {
             continue;
         }
-        // Replay and check if invariant still fails
-        let mut world = World::new(num_actors);
-        let harness_addr = (config.deploy_fn)(&mut world);
-        for t in &candidate {
-            apply_transition_for_shrink(&mut world, harness_addr, &config.actions, t);
+        // Replay WITH hooks so ghost state is properly rebuilt
+        let (world, harness_addr) = genesis.fresh_world();
+        // Reset thread-local state so ghost variables start fresh
+        if let Some(ref reset_fn) = config.state_reset_fn {
+            reset_fn(world);
         }
-        if (check)(&mut world).is_err() {
+        for t in &candidate {
+            let mut t_mut = t.clone();
+            apply_transition(world, harness_addr, &config.actions, &mut t_mut);
+        }
+        if (check)(world).is_err() {
             best = candidate;
             // Don't decrement i — next iteration checks same index (now different transition)
         }
@@ -922,27 +1216,41 @@ pub fn semantic_shrink_native(
 }
 
 /// Apply transition without hooks/tracing (for shrinking only).
+#[allow(dead_code)]
 fn apply_transition_for_shrink(
     world: &mut World,
     harness_addr: Address,
     actions: &[ActionDescriptor],
     transition: &DynamicTransition,
 ) {
+    let config = get_harness_config();
     if transition.time_delta_secs > 0 {
         let ts = world.timestamp();
         world.warp(ts + U256::from(transition.time_delta_secs));
-        let bn = world.block_number();
-        world.roll(bn + U256::from(transition.time_delta_secs / 12 + 1));
     }
-    let action = &actions[transition.action_index];
+    if transition.block_delta > 0 {
+        let bn = world.block_number();
+        world.roll(bn + U256::from(transition.block_delta));
+    }
     world.ctx.vm_state.assume_failed = false;
-    let _ = world.call(
-        transition.caller,
-        harness_addr,
-        action.selector,
-        transition.args.clone(),
-        transition.msg_value,
-    );
+
+    let num_regular = actions.len();
+    if transition.action_index >= num_regular {
+        // Native action — run via closure
+        let native_idx = transition.action_index - num_regular;
+        if native_idx < config.native_actions.len() {
+            (config.native_actions[native_idx].execute)(world, transition);
+        }
+    } else {
+        let action = &actions[transition.action_index];
+        let _ = world.call(
+            transition.caller,
+            harness_addr,
+            action.selector,
+            transition.args.clone(),
+            transition.msg_value,
+        );
+    }
 }
 
 /// Snapshot all handler storage for noop detection.
@@ -959,32 +1267,46 @@ fn snapshot_all_storage(world: &World) -> HashMap<Address, Option<serde_json::Va
 fn shrink_noops(
     best: &mut Vec<DynamicTransition>,
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) {
-    let mut world = World::new(num_actors);
-    let harness_addr = (config.deploy_fn)(&mut world);
+    // Use a fresh world from genesis for noop detection (separate from genesis used for replay)
+    let (world, harness_addr) = genesis.fresh_world();
+    let noop_harness_addr = harness_addr;
+    let noop_snap = world.snapshot();
+    world.revert_to(noop_snap);
     let mut noop_indices = Vec::new();
 
     for (i, t) in best.iter().enumerate() {
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
-        let storage_before = snapshot_all_storage(&world);
+        let storage_before = snapshot_all_storage(world);
         world.ctx.vm_state.assume_failed = false;
 
-        let result = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
+        let result = if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(world, t);
+            }
+            Ok(vec![])
+        } else {
+            let action = &config.actions[t.action_index];
+            world.call(
+                t.caller,
+                noop_harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            )
+        };
 
         if world.ctx.vm_state.assume_failed {
             world.ctx.vm_state.assume_failed = false;
@@ -997,7 +1319,7 @@ fn shrink_noops(
             continue;
         }
 
-        let storage_after = snapshot_all_storage(&world);
+        let storage_after = snapshot_all_storage(world);
         if storage_before == storage_after {
             noop_indices.push(i);
         }
@@ -1015,7 +1337,7 @@ fn shrink_noops(
         .map(|(_, t)| t.clone())
         .collect();
 
-    if !candidate.is_empty() && replay_fails(&candidate, config, num_actors, invariant) {
+    if !candidate.is_empty() && replay_fails_with_genesis(&candidate, config, genesis, invariant) {
         *best = candidate;
     }
 }
@@ -1024,7 +1346,7 @@ fn shrink_noops(
 fn shrink_ddmin(
     best: &mut Vec<DynamicTransition>,
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) {
     let mut granularity = 2usize;
@@ -1046,7 +1368,7 @@ fn shrink_ddmin(
                 .cloned()
                 .collect();
 
-            if !candidate.is_empty() && replay_fails(&candidate, config, num_actors, invariant) {
+            if !candidate.is_empty() && replay_fails_with_genesis(&candidate, config, genesis, invariant) {
                 *best = candidate;
                 changed = true;
                 granularity = 2.max(granularity - 1);
@@ -1070,7 +1392,7 @@ fn shrink_ddmin(
             .map(|(_, t)| t.clone())
             .collect();
 
-        if !candidate.is_empty() && replay_fails(&candidate, config, num_actors, invariant) {
+        if !candidate.is_empty() && replay_fails_with_genesis(&candidate, config, genesis, invariant) {
             *best = candidate;
         } else {
             i += 1;
@@ -1082,7 +1404,7 @@ fn shrink_ddmin(
 fn shrink_duplicate_collapse(
     best: &mut Vec<DynamicTransition>,
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) {
     let mut i = 0;
@@ -1095,7 +1417,7 @@ fn shrink_duplicate_collapse(
                 .map(|(_, t)| t.clone())
                 .collect();
 
-            if replay_fails(&candidate, config, num_actors, invariant) {
+            if replay_fails_with_genesis(&candidate, config, genesis, invariant) {
                 *best = candidate;
             } else {
                 let candidate2: Vec<_> = best
@@ -1105,7 +1427,7 @@ fn shrink_duplicate_collapse(
                     .map(|(_, t)| t.clone())
                     .collect();
 
-                if replay_fails(&candidate2, config, num_actors, invariant) {
+                if replay_fails_with_genesis(&candidate2, config, genesis, invariant) {
                     *best = candidate2;
                 } else {
                     i += 1;
@@ -1121,7 +1443,7 @@ fn shrink_duplicate_collapse(
 fn shrink_remove_with_adjust(
     best: &mut Vec<DynamicTransition>,
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) {
     let mut i = 0;
@@ -1138,7 +1460,7 @@ fn shrink_remove_with_adjust(
             .filter(|&(j, _)| j != i)
             .map(|(_, t)| {
                 let mut t = t.clone();
-                if t.action_index != removed_action {
+                if t.action_index != removed_action && t.action_index < config.actions.len() {
                     let action_desc = &config.actions[t.action_index];
                     for (arg_idx, arg) in t.args.iter_mut().enumerate() {
                         let param_name = action_desc
@@ -1168,7 +1490,7 @@ fn shrink_remove_with_adjust(
             })
             .collect();
 
-        if !adjusted.is_empty() && replay_fails(&adjusted, config, num_actors, invariant) {
+        if !adjusted.is_empty() && replay_fails_with_genesis(&adjusted, config, genesis, invariant) {
             *best = adjusted;
         } else {
             i += 1;
@@ -1180,7 +1502,7 @@ fn shrink_remove_with_adjust(
 fn shrink_values(
     best: &mut Vec<DynamicTransition>,
     config: &HarnessConfig,
-    num_actors: usize,
+    genesis: &mut ShrinkGenesis,
     invariant: &InvariantDescriptor,
 ) {
     for i in 0..best.len() {
@@ -1200,7 +1522,7 @@ fn shrink_values(
                     continue;
                 }
                 best[i].args[arg_idx] = small;
-                if replay_fails(best, config, num_actors, invariant) {
+                if replay_fails_with_genesis(best, config, genesis, invariant) {
                     found = true;
                     break;
                 }
@@ -1213,19 +1535,272 @@ fn shrink_values(
         if best[i].time_delta_secs > 0 {
             let orig = best[i].time_delta_secs;
             best[i].time_delta_secs = 0;
-            if !replay_fails(best, config, num_actors, invariant) {
+            if !replay_fails_with_genesis(best, config, genesis, invariant) {
                 best[i].time_delta_secs = orig;
             }
         }
-        // Simplify caller to actor[0]
-        if best[i].caller != config.actors[0] {
-            let orig = best[i].caller;
-            best[i].caller = config.actors[0];
-            if !replay_fails(best, config, num_actors, invariant) {
-                best[i].caller = orig;
+        // Simplify caller: try each earlier actor in sorted order (not just actor[0])
+        {
+            let orig_caller = best[i].caller;
+            let mut sorted_actors = config.actors.clone();
+            sorted_actors.sort();
+            let current_pos = sorted_actors.iter().position(|a| *a == orig_caller);
+            if let Some(pos) = current_pos {
+                for try_pos in 0..pos {
+                    best[i].caller = sorted_actors[try_pos];
+                    if replay_fails_with_genesis(best, config, genesis, invariant) {
+                        break; // found a simpler caller
+                    }
+                }
+                if !replay_fails_with_genesis(best, config, genesis, invariant) {
+                    best[i].caller = orig_caller;
+                }
+            }
+        }
+
+        // Simplify block_delta to 0
+        if best[i].block_delta > 0 {
+            let orig = best[i].block_delta;
+            best[i].block_delta = 0;
+            if !replay_fails_with_genesis(best, config, genesis, invariant) {
+                best[i].block_delta = orig;
             }
         }
     }
+}
+
+/// Call-to-delay conversion: replace actions with noop delays during shrinking.
+/// A noop keeps time/block deltas but replaces the action with a skip.
+fn shrink_call_to_delay(
+    best: &mut Vec<DynamicTransition>,
+    config: &HarnessConfig,
+    genesis: &mut ShrinkGenesis,
+    invariant: &InvariantDescriptor,
+) {
+    let noop_action_index = usize::MAX;
+    let mut probes = 0;
+
+    // Greedy scan: try converting each non-last transition to a noop
+    for i in 0..best.len().saturating_sub(1) {
+        if probes >= 20 {
+            break;
+        }
+        if best[i].action_index == noop_action_index {
+            continue; // already a noop
+        }
+
+        let mut candidate = best.clone();
+        candidate[i].action_index = noop_action_index;
+        candidate[i].args.clear();
+        candidate[i].msg_value = U256::ZERO;
+        probes += 1;
+
+        if replay_fails_noop_aware(&candidate, config, genesis, invariant) {
+            best[i].action_index = noop_action_index;
+            best[i].args.clear();
+            best[i].msg_value = U256::ZERO;
+        }
+    }
+
+    // Merge consecutive noops: sum their delays
+    let mut i = 0;
+    while i + 1 < best.len() {
+        if best[i].action_index == noop_action_index
+            && best[i + 1].action_index == noop_action_index
+        {
+            best[i].time_delta_secs = best[i].time_delta_secs.saturating_add(best[i + 1].time_delta_secs);
+            best[i].block_delta = best[i].block_delta.saturating_add(best[i + 1].block_delta);
+            best.remove(i + 1);
+        } else {
+            i += 1;
+        }
+    }
+
+    // Remove zero-delay noops
+    best.retain(|t| {
+        t.action_index != noop_action_index
+            || t.time_delta_secs > 0
+            || t.block_delta > 0
+    });
+}
+
+/// Replay with noop-aware dispatch: noop transitions (action_index == usize::MAX) only advance time.
+fn replay_fails_noop_aware(
+    transitions: &[DynamicTransition],
+    config: &HarnessConfig,
+    genesis: &mut ShrinkGenesis,
+    invariant: &InvariantDescriptor,
+) -> bool {
+    let (world, harness_addr) = genesis.fresh_world();
+
+    for t in transitions {
+        if t.time_delta_secs > 0 {
+            let ts = world.timestamp();
+            world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
+            let bn = world.block_number();
+            world.roll(bn + U256::from(t.block_delta));
+        }
+
+        if t.action_index == usize::MAX {
+            continue; // noop — only time/block advance
+        }
+
+        world.ctx.vm_state.assume_failed = false;
+        let num_regular = config.actions.len();
+        if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                (config.native_actions[native_idx].execute)(world, t);
+            }
+        } else {
+            let action = &config.actions[t.action_index];
+            let _ = world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            );
+        }
+        if world.ctx.vm_state.assume_failed {
+            world.ctx.vm_state.assume_failed = false;
+        }
+    }
+
+    world
+        .call_view(world.deployer, harness_addr, invariant.selector, vec![])
+        .is_err()
+}
+
+/// Semantic shrink for assertion-mode failures (panics inside actions).
+/// Uses catch_unwind to replay and check if the target action still panics.
+pub fn semantic_shrink_assertion(
+    transitions: &[DynamicTransition],
+    config: &HarnessConfig,
+    num_actors: usize,
+    panicking_action_index: usize,
+) -> Vec<DynamicTransition> {
+    let mut best = transitions.to_vec();
+    let mut genesis = ShrinkGenesis::new(config, num_actors);
+
+    // Simple backward removal: try removing each transition
+    let mut i = best.len();
+    while i > 0 {
+        i -= 1;
+        // Don't remove the transition that actually panics (last occurrence of the action)
+        if best[i].action_index == panicking_action_index && i == best.len() - 1 {
+            continue;
+        }
+        let mut candidate = best.clone();
+        candidate.remove(i);
+        if candidate.is_empty() {
+            continue;
+        }
+        if replay_panics(&candidate, config, &mut genesis, panicking_action_index) {
+            best = candidate;
+        }
+    }
+
+    // Value simplification
+    for i in 0..best.len() {
+        for arg_idx in 0..best[i].args.len() {
+            let original = best[i].args[arg_idx].clone();
+            let mut found = false;
+            for try_val in 0u64..=5 {
+                let small = match &original {
+                    Value::Uint { bits, .. } => Value::uint(*bits, U256::from(try_val)),
+                    Value::Int { bits, .. } => {
+                        Value::int(*bits, alloy_primitives::I256::try_from(try_val as i64).unwrap())
+                    }
+                    _ => break,
+                };
+                if fmt_value(&small) == fmt_value(&original) {
+                    continue;
+                }
+                best[i].args[arg_idx] = small;
+                if replay_panics(&best, config, &mut genesis, panicking_action_index) {
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                best[i].args[arg_idx] = original;
+            }
+        }
+        // Simplify time_delta
+        if best[i].time_delta_secs > 0 {
+            let orig = best[i].time_delta_secs;
+            best[i].time_delta_secs = 0;
+            if !replay_panics(&best, config, &mut genesis, panicking_action_index) {
+                best[i].time_delta_secs = orig;
+            }
+        }
+        // Simplify block_delta
+        if best[i].block_delta > 0 {
+            let orig = best[i].block_delta;
+            best[i].block_delta = 0;
+            if !replay_panics(&best, config, &mut genesis, panicking_action_index) {
+                best[i].block_delta = orig;
+            }
+        }
+    }
+
+    best
+}
+
+/// Replay a sequence and check if any action with the given index panics.
+fn replay_panics(
+    transitions: &[DynamicTransition],
+    config: &HarnessConfig,
+    genesis: &mut ShrinkGenesis,
+    target_action_index: usize,
+) -> bool {
+    let (world, harness_addr) = genesis.fresh_world();
+
+    for t in transitions {
+        if t.time_delta_secs > 0 {
+            let ts = world.timestamp();
+            world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
+            let bn = world.block_number();
+            world.roll(bn + U256::from(t.block_delta));
+        }
+
+        world.ctx.vm_state.assume_failed = false;
+        let num_regular = config.actions.len();
+
+        if t.action_index >= num_regular {
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                let world_ptr = world as *mut World;
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let w = unsafe { &mut *world_ptr };
+                    (config.native_actions[native_idx].execute)(w, t);
+                }));
+                if result.is_err() && t.action_index == target_action_index {
+                    return true;
+                }
+            }
+        } else {
+            let world_ptr = world as *mut World;
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let w = unsafe { &mut *world_ptr };
+                let mut t_mut = t.clone();
+                apply_transition(w, harness_addr, &config.actions, &mut t_mut);
+            }));
+            if result.is_err() && t.action_index == target_action_index {
+                return true;
+            }
+        }
+        if world.ctx.vm_state.assume_failed {
+            world.ctx.vm_state.assume_failed = false;
+        }
+    }
+
+    false
 }
 
 /// Replay transitions on a fresh world and collect trace entries for reporting.
@@ -1236,39 +1811,81 @@ fn replay_for_trace(
 ) -> Vec<TraceEntry> {
     let mut world = World::new(num_actors);
     let harness_addr = (config.deploy_fn)(&mut world);
+    // Register all known function selectors for decoded call traces
+    for action in &config.actions {
+        world.register_selector(action.selector, &action.name);
+    }
+    for inv in &config.invariants {
+        world.register_selector(inv.selector, &inv.name);
+    }
     let mut trace = Vec::new();
-
     for t in transitions {
         if t.time_delta_secs > 0 {
             let ts = world.timestamp();
             world.warp(ts + U256::from(t.time_delta_secs));
+        }
+        if t.block_delta > 0 {
             let bn = world.block_number();
-            world.roll(bn + U256::from(t.time_delta_secs / 12 + 1));
+            world.roll(bn + U256::from(t.block_delta));
         }
 
-        let action = &config.actions[t.action_index];
         world.ctx.vm_state.assume_failed = false;
-        let result = world.call(
-            t.caller,
-            harness_addr,
-            action.selector,
-            t.args.clone(),
-            t.msg_value,
-        );
+        let num_regular = config.actions.len();
 
-        if world.ctx.vm_state.assume_failed {
-            world.ctx.vm_state.assume_failed = false;
-            continue;
+        if t.action_index >= num_regular {
+            // Native action
+            let native_idx = t.action_index - num_regular;
+            if native_idx < config.native_actions.len() {
+                let native = &config.native_actions[native_idx];
+                take_native_param_log(); // clear before execution
+                crate::world::enable_call_logging();
+                (native.execute)(&mut world, t);
+                let sub_calls = crate::world::disable_call_logging();
+                if world.ctx.vm_state.assume_failed {
+                    world.ctx.vm_state.assume_failed = false;
+                    continue;
+                }
+                let logged = take_native_param_log();
+                let args_summary = if !logged.is_empty() {
+                    logged.iter().map(|(k, v)| format!("{}={}", k, v)).collect::<Vec<_>>().join(", ")
+                } else {
+                    fmt_args_from_params(&native.params, &t.args)
+                };
+                trace.push(TraceEntry {
+                    action_name: native.name.clone(),
+                    caller_label: label_address(&t.caller, &world),
+                    args_summary,
+                    time_delta: t.time_delta_secs,
+                    msg_value: t.msg_value,
+                    reverted: None,
+                    sub_calls,
+                });
+            }
+        } else {
+            let action = &config.actions[t.action_index];
+            let result = world.call(
+                t.caller,
+                harness_addr,
+                action.selector,
+                t.args.clone(),
+                t.msg_value,
+            );
+
+            if world.ctx.vm_state.assume_failed {
+                world.ctx.vm_state.assume_failed = false;
+                continue;
+            }
+
+            trace.push(TraceEntry {
+                action_name: action.name.clone(),
+                caller_label: label_address(&t.caller, &world),
+                args_summary: fmt_args(action, &t.args),
+                time_delta: t.time_delta_secs,
+                msg_value: t.msg_value,
+                reverted: result.as_ref().err().map(|e| format!("{}", e)),
+                sub_calls: vec![],
+            });
         }
-
-        trace.push(TraceEntry {
-            action_name: action.name.clone(),
-            caller_label: label_address(&t.caller, &world),
-            args_summary: fmt_args(action, &t.args),
-            time_delta: t.time_delta_secs,
-            msg_value: t.msg_value,
-            reverted: result.as_ref().err().map(|e| format!("{}", e)),
-        });
     }
 
     trace
@@ -1299,8 +1916,11 @@ pub struct NativeInvariant {
     pub check: NativeInvariantFn,
 }
 
-/// Native Rust hook — a closure called before/after each action with full World access.
+/// Native Rust hook — a closure called after each action with full World access.
 pub type NativeHookFn = Box<dyn Fn(&mut World, &DynamicTransition) + Send + Sync>;
+
+/// Native before-action hook — takes `&mut DynamicTransition` so per-action hooks can mutate args.
+pub type NativeBeforeHookFn = Box<dyn Fn(&mut World, &mut DynamicTransition) + Send + Sync>;
 
 /// Native Rust action — a closure executed instead of a contract call.
 /// Used for meta-actions like switchSpoke/setPrice that modify shared state.
@@ -1318,6 +1938,17 @@ pub struct NativeAction {
 /// to determine which contract address to dispatch to.
 pub type DispatchTargetFn = std::sync::Arc<dyn Fn(&World) -> Address + Send + Sync>;
 
+/// Result returned by a ctx-based action function.
+pub struct CtxActionResult {
+    pub sub_calls: Vec<crate::ctx::SubCallResult>,
+    pub dispatched_args: Option<Vec<Value>>,
+    pub resolved_args: Vec<(String, String)>,
+}
+
+/// A ctx-based action function. Takes world, transition (for args/caller), and executes
+/// the full action lifecycle (clamping, dispatch, post-assertions).
+pub type CtxActionFn = Box<dyn Fn(&mut World, &mut DynamicTransition, Address) -> CtxActionResult + Send + Sync>;
+
 /// Configuration bundle for the harness.
 pub struct HarnessConfig {
     pub actions: Vec<ActionDescriptor>,
@@ -1331,14 +1962,15 @@ pub struct HarnessConfig {
     pub after_hook: Option<[u8; 4]>,
     /// Multi-phase campaign configuration.
     pub phases: Option<Vec<PhaseConfig>>,
-    /// Per-action allowed revert selectors (indexed by action index).
-    pub allowed_reverts: Vec<Vec<[u8; 4]>>,
+    /// Per-action allowed revert matchers (indexed by action index).
+    pub allowed_reverts: Vec<Vec<crate::suite::RevertMatcher>>,
     /// Per-action must_succeed predicates (indexed by action index).
     pub must_succeed_predicates: Vec<Option<MustSucceedPredicate>>,
     /// Native Rust invariants (closures with direct World access).
     pub native_invariants: Vec<NativeInvariant>,
     /// Native before-action hook (called before each action with full World access).
-    pub native_before_hook: Option<NativeHookFn>,
+    /// Takes `&mut DynamicTransition` so per-action hooks can mutate args (clamping, etc.).
+    pub native_before_hook: Option<NativeBeforeHookFn>,
     /// Native after-action hook (called after each action with full World access).
     pub native_after_hook: Option<NativeHookFn>,
     /// Native actions — Rust closures that participate in random sequence generation.
@@ -1360,6 +1992,13 @@ pub struct HarnessConfig {
     /// Reset user state to genesis. Called after World::revert_to() to reset
     /// the Suite<S> state without re-deploying contracts.
     pub state_reset_fn: Option<Box<dyn Fn(&World) + Send + Sync>>,
+    /// Total number of codegen-instrumented coverage edges in the transpiled code.
+    /// When > 0, the fuzzer allocates a coverage map of exactly this size.
+    /// When 0, falls back to a default 65536-byte map.
+    pub coverage_edge_count: usize,
+    /// Ctx-based actions indexed by action_index. `Some(fn)` for ctx-based, `None` for legacy.
+    /// Covers both regular actions (0..actions.len()) and native actions (actions.len()..).
+    pub ctx_actions: Vec<Option<CtxActionFn>>,
 }
 
 // Thread-local storage for harness config.
@@ -1383,7 +2022,7 @@ pub fn set_harness_config_arc(arc: std::sync::Arc<HarnessConfig>) {
     });
 }
 
-fn get_harness_config() -> std::sync::Arc<HarnessConfig> {
+pub fn get_harness_config() -> std::sync::Arc<HarnessConfig> {
     HARNESS_CONFIG.with(|cell| {
         cell.borrow()
             .as_ref()
@@ -1448,6 +2087,8 @@ mod tests {
             dispatch_target: None,
             weights: vec![],
             preconditions: vec![], seed_constants: vec![],
+            state_reset_fn: None,
+            coverage_edge_count: 0, ctx_actions: vec![],
         });
 
         let initial_ts = world.timestamp();
@@ -1456,12 +2097,15 @@ mod tests {
         let t = DynamicTransition {
             action_index: 0,
             time_delta_secs: 3600,
+            block_delta: 301,
             caller: world.actors[0],
             msg_value: U256::ZERO,
             args: vec![],
+            resolved_args: vec![],
         };
 
-        apply_transition(&mut world, harness_addr, &actions, &t);
+        let mut t = t;
+        apply_transition(&mut world, harness_addr, &actions, &mut t);
 
         assert_eq!(
             world.timestamp(),
@@ -1469,7 +2113,7 @@ mod tests {
         );
         assert_eq!(
             world.block_number(),
-            initial_bn + U256::from(3600u32 / 12 + 1)
+            initial_bn + U256::from(301u32)
         );
     }
 }

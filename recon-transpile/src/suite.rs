@@ -4,9 +4,10 @@
 //! Actions are defined by Solidity signature strings (auto arg gen, auto selector).
 //! Per-action target, clamping, hooks, weight, preconditions.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use alloy_primitives::{Address, U256};
 use sol_sym_engine::value::Value;
@@ -17,8 +18,105 @@ use crate::runtime::{
     NativeAction, NativeInvariant, OptimizationDescriptor, ParamDescriptor, PhaseConfig,
     build_actors,
 };
+
+// ─── Thread-local state for Suite<S> ──────────────────────────
+// Each worker thread gets its own state instance — zero contention.
+thread_local! {
+    static SUITE_STATE: RefCell<Option<Box<dyn std::any::Any>>> = const { RefCell::new(None) };
+}
+
+fn set_suite_state<S: 'static>(s: S) {
+    SUITE_STATE.with(|ws| {
+        *ws.borrow_mut() = Some(Box::new(s));
+    });
+}
+
+fn with_state<S: 'static, R>(f: impl FnOnce(&S) -> R) -> R {
+    SUITE_STATE.with(|ws| {
+        let guard = ws.borrow();
+        let s = guard.as_ref().expect("suite state not initialized")
+            .downcast_ref::<S>().expect("suite state type mismatch");
+        f(s)
+    })
+}
+
+fn with_state_mut<S: 'static, R>(f: impl FnOnce(&mut S) -> R) -> R {
+    SUITE_STATE.with(|ws| {
+        let mut guard = ws.borrow_mut();
+        let s = guard.as_mut().expect("suite state not initialized")
+            .downcast_mut::<S>().expect("suite state type mismatch");
+        f(s)
+    })
+}
 use crate::strategies::ClampRange;
 use crate::world::World;
+
+// ─── Revert matching ────────────────────────────────────────────
+
+/// Matcher for allowed reverts.
+#[derive(Clone, Debug)]
+pub enum RevertMatcher {
+    /// Match by 4-byte selector only (e.g. custom errors).
+    Selector([u8; 4]),
+    /// Match `Error(string)` reverts.
+    /// `None` = match any Error(string), `Some(msg)` = match only if decoded string equals msg.
+    ErrorString(Option<String>),
+}
+
+impl From<[u8; 4]> for RevertMatcher {
+    fn from(sel: [u8; 4]) -> Self {
+        RevertMatcher::Selector(sel)
+    }
+}
+
+impl From<&[u8; 4]> for RevertMatcher {
+    fn from(sel: &[u8; 4]) -> Self {
+        RevertMatcher::Selector(*sel)
+    }
+}
+
+impl RevertMatcher {
+    /// The `Error(string)` selector: `0x08c379a0`.
+    pub const ERROR_STRING_SEL: [u8; 4] = [0x08, 0xc3, 0x79, 0xa0];
+
+    /// Check if this matcher matches the given revert data.
+    pub fn matches(&self, revert_data: &[u8]) -> bool {
+        match self {
+            RevertMatcher::Selector(sel) => {
+                revert_data.len() >= 4 && revert_data[..4] == sel[..]
+            }
+            RevertMatcher::ErrorString(expected_msg) => {
+                if revert_data.len() < 4 || revert_data[..4] != Self::ERROR_STRING_SEL {
+                    return false;
+                }
+                match expected_msg {
+                    None => true, // match any Error(string)
+                    Some(msg) => {
+                        // Decode the string from ABI-encoded Error(string) data
+                        if let Some(decoded) = Self::decode_error_string(&revert_data[4..]) {
+                            decoded == *msg
+                        } else {
+                            false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Decode ABI-encoded string from Error(string) data (after selector).
+    fn decode_error_string(data: &[u8]) -> Option<String> {
+        // ABI: offset (32 bytes) + length (32 bytes) + string data
+        if data.len() < 64 {
+            return None;
+        }
+        let len = u32::from_be_bytes([data[60], data[61], data[62], data[63]]) as usize;
+        if data.len() < 64 + len {
+            return None;
+        }
+        String::from_utf8(data[64..64 + len].to_vec()).ok()
+    }
+}
 
 // ─── Entry types ────────────────────────────────────────────────
 
@@ -27,11 +125,11 @@ struct ActionEntry<S> {
     spec: ActionSpec,
     target_fn: Option<Box<dyn Fn(&S) -> Address + Send + Sync>>,
     clamps: Vec<(usize, ClampRange)>,
-    before: Option<Box<dyn Fn(&mut World, &mut S, &mut Vec<Value>) + Send + Sync>>,
+    before: Option<Box<dyn Fn(&mut World, &mut S, &mut DynamicTransition) + Send + Sync>>,
     after: Option<Box<dyn Fn(&mut World, &mut S, &[Value]) + Send + Sync>>,
     weight: u32,
     precondition: Option<Box<dyn Fn(&S) -> bool + Send + Sync>>,
-    allowed_reverts: Vec<[u8; 4]>,
+    allowed_reverts: Vec<RevertMatcher>,
     must_succeed: Option<Box<dyn Fn(&S, &[Value]) -> bool + Send + Sync>>,
 }
 
@@ -41,6 +139,15 @@ struct NativeEntry<S> {
     execute: Box<dyn Fn(&mut World, &mut S, &mut FuzzRng<'_>) + Send + Sync>,
     weight: u32,
     precondition: Option<Box<dyn Fn(&S) -> bool + Send + Sync>>,
+}
+
+/// A ctx-based action — standalone function handling its full lifecycle.
+struct CtxActionEntry<S> {
+    name: String,
+    spec: Option<ActionSpec>,
+    execute: Box<dyn Fn(&mut crate::ctx::Ctx<'_, S>) + Send + Sync>,
+    weight: u32,
+    target_fn: Option<Box<dyn Fn(&S) -> Address + Send + Sync>>,
 }
 
 /// An invariant — either a selector-based or native Rust check.
@@ -95,6 +202,7 @@ pub struct Suite<S> {
     init_state_fn: Option<Box<dyn Fn(&World) -> S + Send + Sync>>,
     actions: Vec<ActionEntry<S>>,
     native_actions: Vec<NativeEntry<S>>,
+    ctx_actions: Vec<CtxActionEntry<S>>,
     invariants: Vec<InvariantEntry<S>>,
     optimizations: Vec<OptimizationDescriptor>,
     global_before: Option<Box<dyn Fn(&mut World, &mut S, &DynamicTransition) + Send + Sync>>,
@@ -106,6 +214,8 @@ pub struct Suite<S> {
     dispatch_target: Option<Box<dyn Fn(&S) -> Address + Send + Sync>>,
     seed_constants: Vec<(String, Value)>,
     workers: usize,
+    /// Total codegen-instrumented coverage edges. Set via `.coverage_edges(N)`.
+    coverage_edge_count: usize,
 }
 
 impl<S: Send + Sync + 'static> Suite<S> {
@@ -119,6 +229,7 @@ impl<S: Send + Sync + 'static> Suite<S> {
             init_state_fn: None,
             actions: Vec::new(),
             native_actions: Vec::new(),
+            ctx_actions: Vec::new(),
             invariants: Vec::new(),
             optimizations: Vec::new(),
             global_before: None,
@@ -129,14 +240,24 @@ impl<S: Send + Sync + 'static> Suite<S> {
             phases: None,
             dispatch_target: None,
             seed_constants: Vec::new(),
-            workers: 1,
+            workers: 4,
+            coverage_edge_count: 0,
         }
     }
 
-    /// Set the number of parallel fuzzing workers (default: 1).
-    /// When > 1, uses `run_random_sequences_parallel` with shared coverage + corpus.
+    /// Set the number of parallel fuzzing workers (default: 4).
+    /// Uses LibAFL Launcher with fork+LLMP for shared corpus across workers.
     pub fn workers(mut self, n: usize) -> Self {
         self.workers = n.max(1);
+        self
+    }
+
+    /// Set the exact number of codegen-instrumented coverage edges.
+    /// Use `<crate>::__COVERAGE_EDGE_COUNT` from the transpiled crate.
+    /// When set, the fuzzer allocates a coverage map of exactly this size
+    /// instead of the default 65536 bytes.
+    pub fn coverage_edges(mut self, count: usize) -> Self {
+        self.coverage_edge_count = count;
         self
     }
 
@@ -163,6 +284,39 @@ impl<S: Send + Sync + 'static> Suite<S> {
                 must_succeed: None,
             },
         }
+    }
+
+    /// Add a ctx-based action. If `name` contains `(`, it's treated as a sig-based action
+    /// (fuzzer generates args from the signature). Otherwise, it's a non-sig action
+    /// (fuzzer provides a single entropy value used to seed the RNG).
+    ///
+    /// The function body handles the full lifecycle: arg clamping, dispatch, post-checks.
+    pub fn add<F>(mut self, name: &str, f: F) -> Self
+    where
+        F: Fn(&mut crate::ctx::Ctx<'_, S>) + Send + Sync + 'static,
+    {
+        let spec = if name.contains('(') { Some(ActionSpec::from_signature(name)) } else { None };
+        self.ctx_actions.push(CtxActionEntry {
+            name: name.to_string(),
+            spec,
+            execute: Box::new(f),
+            weight: 1,
+            target_fn: None,
+        });
+        self
+    }
+
+    /// Compose the suite by applying a registration function.
+    /// Enables multi-file module composition:
+    /// ```ignore
+    /// suite.with(targets::spoke::register)
+    ///      .with(targets::hub::register)
+    /// ```
+    pub fn with<F>(self, f: F) -> Self
+    where
+        F: FnOnce(Self) -> Self,
+    {
+        f(self)
     }
 
     /// Add a native Rust action (no contract call, gets `&mut World, &mut S, &mut FuzzRng`).
@@ -295,13 +449,9 @@ impl<S: Send + Sync + 'static> Suite<S> {
         let (config, _num_actors) = self.into_harness_config();
         let config = Arc::new(config);
 
-        if num_workers > 1 {
-            crate::fuzzer::run_random_sequences_parallel(
-                &config, cases, seq_len, corpus_dir.as_deref(), num_workers,
-            );
-        } else {
-            crate::fuzzer::run_random_sequences(&config, cases, seq_len, corpus_dir.as_deref());
-        }
+        crate::fuzzer::run_recon_fuzzer(
+            &config, cases, seq_len, corpus_dir.as_deref(), num_workers,
+        );
     }
 
     /// Explore state space without invariant checking.
@@ -336,6 +486,8 @@ impl<S: Send + Sync + 'static> Suite<S> {
             dispatch_target: None,
             weights: vec![],
             preconditions: vec![], seed_constants: vec![], state_reset_fn: None,
+            coverage_edge_count: 0,
+            ctx_actions: vec![],
         };
 
         use rand::SeedableRng;
@@ -363,19 +515,29 @@ impl<S: Send + Sync + 'static> Suite<S> {
         all_snapshots
     }
 
-    /// Convert Suite<S> into HarnessConfig by wrapping S in Arc<Mutex<S>>.
+    /// Convert Suite<S> into a shareable config + number of actors.
+    ///
+    /// Use this when you need to build the config ahead of time
+    /// (e.g., for a standalone binary with CLI args).
+    pub fn into_config(self) -> (Arc<HarnessConfig>, usize) {
+        let (config, n) = self.into_harness_config();
+        (Arc::new(config), n)
+    }
+
+    /// Convert Suite<S> into HarnessConfig using thread-local state.
+    /// Each worker thread gets its own state instance — zero contention.
     fn into_harness_config(self) -> (HarnessConfig, usize) {
         let num_actors = self.actors;
 
-        // Build action descriptors
-        let action_descriptors: Vec<ActionDescriptor> = self
+        // Build action descriptors (mutable — ctx sig-based actions append here)
+        let mut action_descriptors: Vec<ActionDescriptor> = self
             .actions
             .iter()
             .map(|a| a.spec.to_descriptor())
             .collect();
 
-        // Per-action allowed_reverts
-        let allowed_reverts: Vec<Vec<[u8; 4]>> = self
+        // Per-action allowed_reverts (mutable — ctx actions append empty vecs)
+        let mut allowed_reverts: Vec<Vec<RevertMatcher>> = self
             .actions
             .iter()
             .map(|a| a.allowed_reverts.clone())
@@ -405,28 +567,23 @@ impl<S: Send + Sync + 'static> Suite<S> {
                 .collect()
         });
 
-        // ── Wrap state in Arc<Mutex<S>> ──
-        // The state is created fresh per-sequence in deploy_fn, so we use a
-        // "slot" pattern: the deploy closure writes into the shared slot.
-        let state: Arc<Mutex<Option<S>>> = Arc::new(Mutex::new(None));
-
         // ── Setup function ──
+        // State is stored in thread-local SUITE_STATE — each worker thread
+        // gets its own instance, eliminating all mutex contention.
         let setup_fn = self.setup_fn;
-        let state_for_deploy = state.clone();
         let deploy_fn: Box<dyn Fn(&mut World) -> Address + Send + Sync> =
             Box::new(move |world: &mut World| {
                 let (addr, s) = setup_fn(world);
-                *state_for_deploy.lock().unwrap() = Some(s);
+                set_suite_state(s);
                 addr
             });
 
         // ── State reset function (for snapshot/restore optimization) ──
         let state_reset_fn: Option<Box<dyn Fn(&World) + Send + Sync>> =
             if let Some(init_fn) = self.init_state_fn {
-                let st = state.clone();
                 Some(Box::new(move |world: &World| {
                     let s = init_fn(world);
-                    *st.lock().unwrap() = Some(s);
+                    set_suite_state(s);
                 }))
             } else {
                 None
@@ -442,13 +599,10 @@ impl<S: Send + Sync + 'static> Suite<S> {
                     selector_invariants.push(InvariantDescriptor { name, selector });
                 }
                 InvariantEntry::Native { name, check } => {
-                    let st = state.clone();
                     native_invariants.push(NativeInvariant {
                         name,
                         check: Box::new(move |world: &mut World| {
-                            let guard = st.lock().unwrap();
-                            let s = guard.as_ref().expect("state not initialized");
-                            check(world, s)
+                            with_state(|s: &S| check(world, s))
                         }),
                     });
                 }
@@ -456,7 +610,6 @@ impl<S: Send + Sync + 'static> Suite<S> {
         }
 
         // ── Per-action clamps + per-action target + before/after hooks ──
-        // We build per-action-index dispatch tables captured in the native hooks.
         let action_entries = self.actions;
         let native_entries = self.native_actions;
         let global_before = self.global_before;
@@ -473,8 +626,7 @@ impl<S: Send + Sync + 'static> Suite<S> {
 
         // Build per-action before/after + target tables
         struct ActionHooks<S> {
-            target_fn: Option<Box<dyn Fn(&S) -> Address + Send + Sync>>,
-            before: Option<Box<dyn Fn(&mut World, &mut S, &mut Vec<Value>) + Send + Sync>>,
+            before: Option<Box<dyn Fn(&mut World, &mut S, &mut DynamicTransition) + Send + Sync>>,
             after: Option<Box<dyn Fn(&mut World, &mut S, &[Value]) + Send + Sync>>,
             weight: u32,
             precondition: Option<Box<dyn Fn(&S) -> bool + Send + Sync>>,
@@ -485,7 +637,6 @@ impl<S: Send + Sync + 'static> Suite<S> {
             action_entries
                 .into_iter()
                 .map(|a| ActionHooks {
-                    target_fn: a.target_fn,
                     before: a.before,
                     after: a.after,
                     weight: a.weight,
@@ -497,20 +648,18 @@ impl<S: Send + Sync + 'static> Suite<S> {
 
         // ── must_succeed predicates (indexed by action index) ──
         let hooks_for_must_succeed = hooks.clone();
-        let state_for_must_succeed = state.clone();
-        let must_succeed_predicates: Vec<Option<crate::runtime::MustSucceedPredicate>> = (0..hooks_for_must_succeed.len())
+        let mut must_succeed_predicates: Vec<Option<crate::runtime::MustSucceedPredicate>> = (0..hooks_for_must_succeed.len())
             .map(|i| {
                 if hooks_for_must_succeed[i].must_succeed.is_some() {
                     let hk = hooks.clone();
-                    let st = state_for_must_succeed.clone();
                     let pred: crate::runtime::MustSucceedPredicate = Box::new(move |_world, transition| {
-                        let guard = st.lock().unwrap();
-                        let s = guard.as_ref().expect("state not initialized");
-                        if let Some(ref f) = hk[i].must_succeed {
-                            f(s, &transition.args)
-                        } else {
-                            false
-                        }
+                        with_state(|s: &S| {
+                            if let Some(ref f) = hk[i].must_succeed {
+                                f(s, &transition.args)
+                            } else {
+                                false
+                            }
+                        })
                     });
                     Some(pred)
                 } else {
@@ -522,37 +671,27 @@ impl<S: Send + Sync + 'static> Suite<S> {
         // ── Native before hook: applies clamps + per-action before + global before ──
         let clamps_for_before = action_clamps.clone();
         let hooks_for_before = hooks.clone();
-        let state_for_before = state.clone();
-        let native_before_hook: Option<crate::runtime::NativeHookFn> = {
+        let native_before_hook: Option<crate::runtime::NativeBeforeHookFn> = {
             let has_clamps = clamps_for_before.iter().any(|c| !c.is_empty());
             let has_per_action_before = hooks_for_before.iter().any(|h| h.before.is_some());
             let has_global_before = global_before.is_some();
 
             if has_clamps || has_per_action_before || has_global_before {
                 let global_before = global_before;
-                Some(Box::new(move |world: &mut World, transition: &DynamicTransition| {
+                Some(Box::new(move |world: &mut World, transition: &mut DynamicTransition| {
                     let num_regular = clamps_for_before.len();
                     let is_native = transition.action_index >= num_regular;
 
                     if !is_native && transition.action_index < num_regular {
-                        // Apply clamps
-                        // Note: transition.args is already generated — we need to mutate
-                        // them in-place. Since DynamicTransition is passed by ref, we
-                        // apply clamps via the before hook pattern.
-                        // Actually, apply_transition passes &DynamicTransition... we can't
-                        // mutate args. Clamps need to happen at generation time in fuzzer.
-                        // For now, clamps are applied in the native_before_hook by
-                        // re-encoding the call with clamped args — but since we can't
-                        // mutate the transition, we'll handle this differently.
-                        // TODO: Clamps are best applied at generation time; for now
-                        // the before hook approach needs mutable transition.
+                        // Per-action before hook (clamps args, sets onBehalfOf, etc.)
+                        if let Some(ref f) = hooks_for_before[transition.action_index].before {
+                            with_state_mut(|s: &mut S| f(world, s, transition));
+                        }
                     }
 
                     // Call global before hook
                     if let Some(ref f) = global_before {
-                        let mut guard = state_for_before.lock().unwrap();
-                        let s = guard.as_mut().expect("state not initialized");
-                        f(world, s, transition);
+                        with_state_mut(|s: &mut S| f(world, s, transition));
                     }
                 }))
             } else {
@@ -562,7 +701,6 @@ impl<S: Send + Sync + 'static> Suite<S> {
 
         // ── Native after hook: per-action after + global after ──
         let hooks_for_after = hooks.clone();
-        let state_for_after = state.clone();
         let native_after_hook: Option<crate::runtime::NativeHookFn> = {
             let has_per_action_after = hooks_for_after.iter().any(|h| h.after.is_some());
             let has_global_after = global_after.is_some();
@@ -575,17 +713,13 @@ impl<S: Send + Sync + 'static> Suite<S> {
                     // Per-action after hook
                     if transition.action_index < num_regular {
                         if let Some(ref f) = hooks_for_after[transition.action_index].after {
-                            let mut guard = state_for_after.lock().unwrap();
-                            let s = guard.as_mut().expect("state not initialized");
-                            f(world, s, &transition.args);
+                            with_state_mut(|s: &mut S| f(world, s, &transition.args));
                         }
                     }
 
                     // Global after hook
                     if let Some(ref f) = global_after {
-                        let mut guard = state_for_after.lock().unwrap();
-                        let s = guard.as_mut().expect("state not initialized");
-                        f(world, s, transition);
+                        with_state_mut(|s: &mut S| f(world, s, transition));
                     }
                 }))
             } else {
@@ -594,32 +728,18 @@ impl<S: Send + Sync + 'static> Suite<S> {
         };
 
         // ── Dispatch target ──
+        // Wrap dispatch_target_fn in Arc for sharing between ctx actions and HarnessConfig.
+        // (This is consumed later; ctx actions also get a clone.)
+        let dispatch_target_arc: Option<Arc<dyn Fn(&S) -> Address + Send + Sync>> =
+            dispatch_target_fn.map(|f| -> Arc<dyn Fn(&S) -> Address + Send + Sync> {
+                Arc::from(f)
+            });
+
         let dispatch_target: Option<crate::runtime::DispatchTargetFn> = {
-            let hooks_for_target = hooks.clone();
-            let state_for_target = state.clone();
-            let dispatch_fn = dispatch_target_fn;
-
-            // If any action has a per-action target, or we have a global dispatch_target
-            let has_per_action = hooks_for_target.iter().any(|h| h.target_fn.is_some());
-            let has_global = dispatch_fn.is_some();
-
-            if has_per_action || has_global {
+            if let Some(ref arc) = dispatch_target_arc {
+                let arc2 = arc.clone();
                 Some(Arc::new(move |_world: &World| {
-                    // Check current transition's action_index from the thread-local
-                    // Actually, dispatch_target doesn't receive the transition — it
-                    // only gets &World. For per-action targets we need the action index.
-                    // The runtime calls dispatch_target before each action.
-                    // We can use the thread-local HARNESS_CONFIG... but that doesn't help.
-                    // Per-action targets need to go through a different mechanism.
-                    //
-                    // For now, use the global dispatch_target only.
-                    if let Some(ref f) = dispatch_fn {
-                        let guard = state_for_target.lock().unwrap();
-                        let s = guard.as_ref().expect("state not initialized");
-                        f(s)
-                    } else {
-                        Address::ZERO
-                    }
+                    with_state(|s: &S| arc2(s))
                 }))
             } else {
                 None
@@ -635,16 +755,13 @@ impl<S: Send + Sync + 'static> Suite<S> {
             .collect();
 
         // ── Native actions ──
-        let state_for_natives = state.clone();
-        let native_action_entries: Vec<NativeAction> = native_entries
+        let mut native_action_entries: Vec<NativeAction> = native_entries
             .into_iter()
             .map(|ne| {
-                let st = state_for_natives.clone();
                 let execute = ne.execute;
                 NativeAction {
                     name: ne.name,
                     params: vec![
-                        // Native actions get a single uint256 entropy param for randomness
                         ParamDescriptor {
                             name: "entropy".into(),
                             type_string: "uint256".into(),
@@ -655,7 +772,6 @@ impl<S: Send + Sync + 'static> Suite<S> {
                         let seed = transition.args.first()
                             .map(|v| {
                                 let u = v.to_u256();
-                                // Truncate to u64 — just use low bits
                                 u.as_limbs()[0]
                             })
                             .unwrap_or(0);
@@ -665,54 +781,157 @@ impl<S: Send + Sync + 'static> Suite<S> {
                             rng: &mut rng,
                             actors: &actors,
                         };
-                        let mut guard = st.lock().unwrap();
-                        let s = guard.as_mut().expect("state not initialized");
-                        execute(world, s, &mut fuzz_rng);
+                        with_state_mut(|s: &mut S| execute(world, s, &mut fuzz_rng));
                     }),
                 }
             })
             .collect();
 
+        // ── Ctx-based actions ──
+        // Sig-based → appended to action_descriptors (and allowed_reverts, must_succeed_predicates)
+        // Non-sig → appended to native_action_entries
+        let ctx_entries = self.ctx_actions;
+        let num_legacy_regular = action_descriptors.len();
+        let num_legacy_native = native_action_entries.len();
+
+        // Pre-fill ctx_action_fns with None for legacy regular actions
+        let mut ctx_action_fns: Vec<Option<crate::runtime::CtxActionFn>> =
+            (0..num_legacy_regular).map(|_| None).collect();
+
+        let mut weights_from_ctx_sig: Vec<u32> = Vec::new();
+        let mut weights_from_ctx_native: Vec<u32> = Vec::new();
+
+        for ce in ctx_entries {
+            if let Some(spec) = ce.spec {
+                // Sig-based ctx action → regular ActionDescriptor slot
+                action_descriptors.push(spec.to_descriptor());
+                allowed_reverts.push(vec![]); // user handles in function body
+                must_succeed_predicates.push(None);
+
+                let execute = Arc::new(ce.execute);
+                let ce_target_fn: Option<Arc<dyn Fn(&S) -> Address + Send + Sync>> =
+                    ce.target_fn.map(|f| -> Arc<dyn Fn(&S) -> Address + Send + Sync> { Arc::from(f) });
+                let dispatch_arc = dispatch_target_arc.clone();
+                let selector = spec.selector;
+
+                let ctx_fn: crate::runtime::CtxActionFn = Box::new(move |world: &mut World, transition: &mut DynamicTransition, harness_addr: Address| {
+                    use rand::SeedableRng;
+                    let seed = transition.args.first()
+                        .map(|v| v.to_u256().as_limbs()[0])
+                        .unwrap_or(0);
+                    let rng = rand::rngs::SmallRng::seed_from_u64(seed);
+
+                    let target = with_state(|s: &S| {
+                        if let Some(ref tf) = ce_target_fn {
+                            tf(s)
+                        } else if let Some(ref df) = dispatch_arc {
+                            df(s)
+                        } else {
+                            harness_addr
+                        }
+                    });
+
+                    let execute = execute.clone();
+                    with_state_mut(|s: &mut S| {
+                        let mut ctx = crate::ctx::Ctx::new_sig(
+                            world, s, rng, transition.caller, transition.msg_value,
+                            target, selector, transition.args.clone(),
+                        );
+                        execute(&mut ctx);
+                        crate::runtime::CtxActionResult {
+                            sub_calls: std::mem::take(&mut ctx.call_results),
+                            dispatched_args: ctx.dispatched_args.take(),
+                            resolved_args: std::mem::take(&mut ctx.resolved_args),
+                        }
+                    })
+                });
+                ctx_action_fns.push(Some(ctx_fn));
+                weights_from_ctx_sig.push(ce.weight);
+            } else {
+                // Non-sig ctx action → NativeAction slot
+                let execute = Arc::new(ce.execute);
+                native_action_entries.push(NativeAction {
+                    name: ce.name.clone(),
+                    params: vec![
+                        ParamDescriptor {
+                            name: "entropy".into(),
+                            type_string: "uint256".into(),
+                        },
+                    ],
+                    execute: Box::new(move |world: &mut World, transition: &DynamicTransition| {
+                        use rand::SeedableRng;
+                        let seed = transition.args.first()
+                            .map(|v| v.to_u256().as_limbs()[0])
+                            .unwrap_or(0);
+                        let rng = rand::rngs::SmallRng::seed_from_u64(seed);
+
+                        let execute = execute.clone();
+                        with_state_mut(|s: &mut S| {
+                            let mut ctx = crate::ctx::Ctx::new_native(
+                                world, s, rng, transition.caller,
+                            );
+                            execute(&mut ctx);
+                            for (name, value) in ctx.resolved_args {
+                                crate::runtime::push_native_param(name, value);
+                            }
+                        });
+                    }),
+                });
+                weights_from_ctx_native.push(ce.weight);
+            }
+        }
+
+        // Fill ctx_action_fns with None for all native actions (legacy + ctx non-sig)
+        let total_native = num_legacy_native + weights_from_ctx_native.len();
+        for _ in 0..total_native {
+            ctx_action_fns.push(None);
+        }
+
         // ── Build weights vector (regular actions + native actions) ──
         let mut weights: Vec<u32> = (0..hooks.len())
             .map(|i| hooks[i].weight)
             .collect();
+        // Ctx sig-based action weights
+        weights.extend_from_slice(&weights_from_ctx_sig);
+        // Legacy native weights
         weights.extend_from_slice(&native_weights);
+        // Ctx non-sig action weights
+        weights.extend_from_slice(&weights_from_ctx_native);
 
         // ── Build preconditions vector ──
-        // Regular action preconditions need state access, so wrap in World-only closure
         let num_regular = hooks.len();
         let mut preconditions: Vec<Option<Box<dyn Fn(&World) -> bool + Send + Sync>>> =
             Vec::with_capacity(num_regular + native_preconditions.len());
 
         // Regular action preconditions
         let hooks_for_precond = hooks.clone();
-        let state_for_precond = state.clone();
         for i in 0..num_regular {
             if hooks_for_precond[i].precondition.is_some() {
                 let hk = hooks_for_precond.clone();
-                let st = state_for_precond.clone();
                 preconditions.push(Some(Box::new(move |_world: &World| {
-                    let guard = st.lock().unwrap();
-                    let s = guard.as_ref().expect("state not initialized");
-                    hk[i].precondition.as_ref().unwrap()(s)
+                    with_state(|s: &S| hk[i].precondition.as_ref().unwrap()(s))
                 })));
             } else {
                 preconditions.push(None);
             }
         }
-        // Native action preconditions
+        // Ctx sig-based action preconditions (None — no preconditions for ctx actions)
+        for _ in 0..weights_from_ctx_sig.len() {
+            preconditions.push(None);
+        }
+        // Native action preconditions (legacy)
         for pred in native_preconditions {
             if let Some(p) = pred {
-                let st = state.clone();
                 preconditions.push(Some(Box::new(move |_world: &World| {
-                    let guard = st.lock().unwrap();
-                    let s = guard.as_ref().expect("state not initialized");
-                    p(s)
+                    with_state(|s: &S| p(s))
                 })));
             } else {
                 preconditions.push(None);
             }
+        }
+        // Ctx non-sig action preconditions (None)
+        for _ in 0..weights_from_ctx_native.len() {
+            preconditions.push(None);
         }
 
         let config = HarnessConfig {
@@ -735,6 +954,8 @@ impl<S: Send + Sync + 'static> Suite<S> {
             preconditions,
             seed_constants: self.seed_constants,
             state_reset_fn,
+            coverage_edge_count: self.coverage_edge_count,
+            ctx_actions: ctx_action_fns,
         };
 
         (config, num_actors)
@@ -769,9 +990,10 @@ impl<S: Send + Sync + 'static> ActionBuilder<S> {
     }
 
     /// Set a before-action hook for this action.
+    /// Receives `&mut DynamicTransition` — mutate `t.args` for clamping, access `t.caller`, etc.
     pub fn before<F>(mut self, f: F) -> Self
     where
-        F: Fn(&mut World, &mut S, &mut Vec<Value>) + Send + Sync + 'static,
+        F: Fn(&mut World, &mut S, &mut DynamicTransition) + Send + Sync + 'static,
     {
         self.entry.before = Some(Box::new(f));
         self
@@ -807,9 +1029,18 @@ impl<S: Send + Sync + 'static> ActionBuilder<S> {
         self
     }
 
-    /// Set allowed revert selectors for this action.
-    pub fn allowed_reverts(mut self, selectors: &[[u8; 4]]) -> Self {
-        self.entry.allowed_reverts = selectors.to_vec();
+    /// Set allowed revert matchers for this action.
+    ///
+    /// Accepts anything convertible to `RevertMatcher`:
+    /// - `[u8; 4]` selectors (custom errors)
+    /// - `RevertMatcher::ErrorString(None)` (any Error(string))
+    /// - `RevertMatcher::ErrorString(Some("msg"))` (specific Error(string))
+    pub fn allowed_reverts<I, M>(mut self, matchers: I) -> Self
+    where
+        I: IntoIterator<Item = M>,
+        M: Into<RevertMatcher>,
+    {
+        self.entry.allowed_reverts = matchers.into_iter().map(Into::into).collect();
         self
     }
 
@@ -917,20 +1148,30 @@ fn apply_transition_simple(
     if transition.time_delta_secs > 0 {
         let ts = world.timestamp();
         world.warp(ts + U256::from(transition.time_delta_secs));
+    }
+    if transition.block_delta > 0 {
         let bn = world.block_number();
-        world.roll(bn + U256::from(transition.time_delta_secs / 12 + 1));
+        world.roll(bn + U256::from(transition.block_delta));
     }
 
-    let action = &actions[transition.action_index];
     world.ctx.vm_state.assume_failed = false;
 
-    let _ = world.call(
-        transition.caller,
-        harness_addr,
-        action.selector,
-        transition.args.clone(),
-        transition.msg_value,
-    );
+    if transition.action_index >= actions.len() {
+        let config = crate::runtime::get_harness_config();
+        let native_idx = transition.action_index - actions.len();
+        if native_idx < config.native_actions.len() {
+            (config.native_actions[native_idx].execute)(world, transition);
+        }
+    } else {
+        let action = &actions[transition.action_index];
+        let _ = world.call(
+            transition.caller,
+            harness_addr,
+            action.selector,
+            transition.args.clone(),
+            transition.msg_value,
+        );
+    }
 
     if world.ctx.vm_state.assume_failed {
         world.ctx.vm_state.assume_failed = false;

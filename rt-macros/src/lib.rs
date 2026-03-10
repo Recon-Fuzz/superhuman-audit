@@ -522,7 +522,8 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         quote! { Err(sol_sym_engine::errors::Revert::error("unknown selector")) }
     };
 
-    // Generate proxy methods (same pattern as sol-codegen proxy)
+    // Generate signature constants and proxy methods
+    let mut sig_constants = Vec::new();
     let mut proxy_methods = Vec::new();
     for info in &method_infos {
         if info.kind != MethodKind::Normal {
@@ -531,6 +532,14 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
         // Skip hook methods from API proxy (they're internal)
         if info.hook.is_some() {
             continue;
+        }
+        // Generate SIG_<NAME> constant
+        {
+            let const_name = format_ident!("SIG_{}", info.name.to_snake_case().to_uppercase());
+            let sig_str = &info.abi_signature;
+            sig_constants.push(quote! {
+                pub const #const_name: &'static str = #sig_str;
+            });
         }
         let method_name = format_ident!("{}", info.name.to_snake_case());
         let sig_str = &info.abi_signature;
@@ -705,6 +714,7 @@ fn expand_impl(impl_block: ItemImpl, options: &RtContractOptions) -> TokenStream
             }
 
             impl #api_name {
+                #(#sig_constants)*
                 #(#proxy_methods)*
             }
         }

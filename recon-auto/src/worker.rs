@@ -325,9 +325,11 @@ fn build_sequence_strategy(
                     DynamicTransition {
                         action_index,
                         time_delta_secs,
+                        block_delta: time_delta_secs / 12 + 1,
                         caller,
                         msg_value,
                         args,
+                        resolved_args: vec![],
                     }
                 })
         }),

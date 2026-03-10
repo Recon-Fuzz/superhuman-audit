@@ -359,8 +359,10 @@ fn transpile_all(foundry_root: &Path, output: &Path, no_ignore: bool) -> Result<
     let mut transpile_config = sol_codegen::config::TranspileConfig::default();
     transpile_config.source_filter = Some(source_filter);
     transpile_config.module_prefix = Some("contracts".to_string());
-    let transpiled_files = sol_codegen::transpile_files(&ctx, transpile_config);
-    eprintln!("[rt] Transpiled {} files in {:.1}s", transpiled_files.len(), transpile_start.elapsed().as_secs_f64());
+    let transpile_result = sol_codegen::transpile_files_with_coverage(&ctx, transpile_config);
+    let transpiled_files = transpile_result.files;
+    let coverage_edge_count = transpile_result.coverage_edge_count;
+    eprintln!("[rt] Transpiled {} files in {:.1}s ({} coverage edges)", transpiled_files.len(), transpile_start.elapsed().as_secs_f64(), coverage_edge_count);
 
     std::fs::create_dir_all(output.join("src/contracts")).map_err(|e| format!("{}", e))?;
 
@@ -376,7 +378,11 @@ fn transpile_all(foundry_root: &Path, output: &Path, no_ignore: bool) -> Result<
         std::fs::write(&target, content).map_err(|e| format!("{}", e))?;
     }
 
-    let lib_rs = recon_transpile::template::gen_lib_rs();
+    let lib_rs = format!(
+        "{}\n/// Total number of codegen-instrumented coverage edges.\npub const __COVERAGE_EDGE_COUNT: usize = {};\n",
+        recon_transpile::template::gen_lib_rs(),
+        coverage_edge_count,
+    );
     std::fs::write(output.join("src/lib.rs"), lib_rs).map_err(|e| format!("{}", e))?;
 
     let ws_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

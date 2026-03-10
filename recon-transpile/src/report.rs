@@ -28,14 +28,16 @@ pub struct FuzzReport {
     pub crashes: Vec<CrashEntry>,
     pub optimizations: Vec<OptimizationResult>,
     pub timeseries: Vec<TimeSeriesPoint>,
-    pub coverage_breakdown: CoverageBreakdown,
+    pub action_stats: Vec<ActionStat>,
 }
 
-#[derive(Serialize, Default)]
-pub struct CoverageBreakdown {
-    pub action_outcomes: usize,
-    pub storage_states: usize,
-    pub event_sigs: usize,
+#[derive(Serialize)]
+pub struct ActionStat {
+    pub name: String,
+    pub ok_count: u64,
+    pub revert_count: u64,
+    pub total: u64,
+    pub revert_pct: f64,
 }
 
 #[derive(Serialize)]
@@ -96,7 +98,7 @@ impl FuzzReport {
             crashes: Vec::new(),
             optimizations: Vec::new(),
             timeseries: Vec::new(),
-            coverage_breakdown: CoverageBreakdown::default(),
+            action_stats: Vec::new(),
         }
     }
 
@@ -130,9 +132,26 @@ impl FuzzReport {
         });
     }
 
-    /// Set coverage breakdown (action_outcomes, storage_states, event_sigs).
-    pub fn set_coverage_breakdown(&mut self, action_outcomes: usize, storage_states: usize, event_sigs: usize) {
-        self.coverage_breakdown = CoverageBreakdown { action_outcomes, storage_states, event_sigs };
+    /// Set per-action statistics.
+    pub fn set_action_stats(&mut self, names: &[String], stats: &[(u64, u64)]) {
+        self.action_stats = names
+            .iter()
+            .zip(stats.iter())
+            .map(|(name, &(ok, rev))| {
+                let total = ok + rev;
+                ActionStat {
+                    name: name.clone(),
+                    ok_count: ok,
+                    revert_count: rev,
+                    total,
+                    revert_pct: if total > 0 {
+                        rev as f64 / total as f64 * 100.0
+                    } else {
+                        0.0
+                    },
+                }
+            })
+            .collect();
     }
 
     /// Finalize stats at the end of the campaign.
@@ -220,6 +239,53 @@ impl FuzzReport {
             Err(e) => eprintln!("[recon] Failed to write report: {}", e),
         }
     }
+}
+
+/// Generate a report from on-disk artifacts (stats/, crashes/) written during a campaign.
+///
+/// `base_dir` is the corpus directory (containing `stats/`, `crashes/`, etc.).
+/// `output` is the path to write the HTML report to.
+pub fn generate_report_from_artifacts(
+    config: &HarnessConfig,
+    base_dir: &Path,
+    output: &Path,
+) -> Result<(), String> {
+    let stats_dir = base_dir.join("stats");
+    let total_actions = config.actions.len() + config.native_actions.len();
+
+    // Aggregate stats
+    let (agg_coverage_bits, agg_corpus_size, agg_action_stats, agg_failed_invariants) =
+        crate::fuzzer::aggregate_stats_from_files(&stats_dir, total_actions);
+
+    let campaign_name = base_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("recon-fuzz");
+
+    let mut report = FuzzReport::new(campaign_name);
+    report.finalize(
+        0.0, // elapsed unknown from artifacts alone
+        0,   // sequences_run unknown
+        0,   // total_sequences unknown
+        0.0, // rate unknown
+        0,   // dict_size unknown
+        agg_coverage_bits,
+        agg_corpus_size,
+        1,   // num_workers approximation
+        config,
+        &agg_failed_invariants,
+    );
+
+    let action_names: Vec<String> = config
+        .actions
+        .iter()
+        .map(|a| a.name.clone())
+        .chain(config.native_actions.iter().map(|a| a.name.clone()))
+        .collect();
+    report.set_action_stats(&action_names, &agg_action_stats);
+
+    report.write_html(output);
+    Ok(())
 }
 
 fn format_unix_timestamp(secs: u64) -> String {
@@ -310,8 +376,11 @@ svg .grid-line{stroke:#2a2a4a;stroke-dasharray:4,4}
 <h2>Invariant Results</h2>
 <table id="inv-table"><thead><tr><th>Invariant</th><th>Result</th></tr></thead><tbody></tbody></table>
 
-<h2>Coverage Breakdown</h2>
+<h2>LLVM Edge Coverage</h2>
 <div class="stats-grid" id="cov-breakdown"></div>
+
+<h2 id="action-stats-heading" style="display:none">Action Stats</h2>
+<table id="action-stats-table" style="display:none"><thead><tr><th>Action</th><th>OK</th><th>Reverted</th><th>Total</th><th>Revert%</th></tr></thead><tbody></tbody></table>
 
 <h2>Coverage Over Time</h2>
 <div class="chart-container" id="chart-container">
@@ -402,15 +471,28 @@ if (DATA.optimizations.length > 0) {
   });
 }
 
-// Coverage breakdown
-const cb = DATA.coverage_breakdown;
+// Coverage: codegen-instrumented edges
 const cbGrid = document.getElementById('cov-breakdown');
-[['Action Outcomes', cb.action_outcomes], ['Storage States', cb.storage_states], ['Event Signatures', cb.event_sigs], ['Total', cb.action_outcomes + cb.storage_states + cb.event_sigs]].forEach(([label, value]) => {
+[['Codegen Edges', DATA.coverage_total]].forEach(([label, value]) => {
   const card = document.createElement('div');
   card.className = 'stat-card';
   card.innerHTML = '<div class="stat-value">' + value + '</div><div class="stat-label">' + esc(label) + '</div>';
   cbGrid.appendChild(card);
 });
+
+// Action Stats
+if (DATA.action_stats && DATA.action_stats.length > 0) {
+  document.getElementById('action-stats-heading').style.display = '';
+  const ast = document.getElementById('action-stats-table');
+  ast.style.display = '';
+  const astb = ast.querySelector('tbody');
+  DATA.action_stats.forEach(a => {
+    const tr = document.createElement('tr');
+    const warn = a.total === 0 ? ' style="color:#e94560"' : (a.ok_count === 0 ? ' style="color:#ffaa00"' : '');
+    tr.innerHTML = '<td' + warn + '>' + esc(a.name) + '</td><td>' + a.ok_count + '</td><td>' + a.revert_count + '</td><td>' + a.total + '</td><td>' + a.revert_pct.toFixed(1) + '%</td>';
+    astb.appendChild(tr);
+  });
+}
 
 // Chart
 drawChart();

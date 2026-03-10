@@ -1,43 +1,102 @@
-//! Core fuzzing runtime — called from generated fuzz targets.
+//! LibAFL-based fuzzing engine for recon.
 //!
-//! This module provides the functions that libfuzzer fuzz_target!/fuzz_mutator!/fuzz_crossover!
-//! macros call into. It also provides `run_random_sequences()` for stable-Rust random testing
-//! (used by Suite::run and DiffSuite::run when libfuzzer is not available).
+//! Single entry point: `run_recon_fuzzer()` — uses LibAFL's `Launcher` for multi-core
+//! fuzzing with shared corpus via LLMP (shared memory message passing).
+//! Uses `IndexesLenTimeMinimizerScheduler`, `StdMutationalStage`,
+//! `HitcountsMapObserver`, `TimeObserver`, `CachedOnDiskCorpus`, and `OnDiskCorpus`.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::ops::Range;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use alloy_primitives::{Address, U256};
-use rand::Rng;
+use libafl::corpus::{CachedOnDiskCorpus, Corpus, OnDiskCorpus};
+use libafl::events::launcher::Launcher;
+use libafl::events::EventConfig;
+use libafl::executors::{ExitKind, HasObservers};
+use libafl::common::HasMetadata;
+use libafl::feedbacks::{CrashFeedback, MaxMapFeedback};
+use libafl::fuzzer::{Fuzzer, StdFuzzer};
+use libafl::inputs::Input;
+use libafl::monitors::multi::MultiMonitor;
+use libafl::mutators::MutationResult;
+use libafl::observers::{CanTrack, HitcountsMapObserver, StdMapObserver, TimeObserver};
+use libafl::schedulers::IndexesLenTimeMinimizerScheduler;
+use libafl::state::{HasCorpus, HasRand, StdState};
+use libafl::Error as LibAflError;
+use libafl_bolts::core_affinity::Cores;
+use libafl_bolts::rands::{Rand, StdRand};
+use libafl_bolts::shmem::{ShMemProvider, StdShMemProvider};
+use libafl_bolts::tuples::{tuple_list, RefIndexable};
+use libafl_bolts::{HasLen, Named};
+use rand::{Rng, SeedableRng};
+use serde::{Deserialize, Serialize};
 use sol_sym_engine::value::Value;
 
-use std::cell::Cell;
+// ─── FuzzerConfig ────────────────────────────────────────────────
+
+/// All parameters for a fuzzing campaign, bundled into one struct.
+pub struct FuzzerConfig {
+    pub harness: Arc<HarnessConfig>,
+    /// Number of sequences to run (0 = unlimited).
+    pub num_sequences: usize,
+    /// Sequence length range.
+    pub seq_len: Range<usize>,
+    /// Base directory for corpus, crashes, stats, and report.
+    pub corpus_dir: PathBuf,
+    /// Number of parallel fuzzing workers.
+    pub num_workers: usize,
+    /// Monitor mode.
+    pub monitor_mode: MonitorMode,
+}
+
+/// How to display fuzzer progress.
+pub enum MonitorMode {
+    /// MultiMonitor — per-worker stats printed to stderr (default).
+    Multi,
+    /// TUI dashboard (requires `tui` feature).
+    #[cfg(feature = "tui")]
+    Tui,
+}
+
+// ─── Codegen-instrumented coverage map ───────────────────────────
+// Default fallback size when coverage_edge_count is not set.
+const DEFAULT_COV_MAP_SIZE: usize = 65536;
+
 use crate::dictionary;
 use crate::runtime::PhaseConfig;
+use crate::runtime::{
+    apply_transition, check_invariants_filtered, check_optimizations,
+    clear_optimization_scores, format_results_summary,
+    report_optimization_results, set_harness_config_arc,
+    DynamicTransition, HarnessConfig,
+};
+use crate::strategies::{strategy_for_type, ValueStrategy};
+use crate::world::World;
+
+use std::cell::Cell;
+use std::collections::HashMap;
 
 // ─── Global stop flag (set by SIGINT handler) ────────────────────
 
 static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
 
-/// Install a SIGINT handler that sets the stop flag instead of killing the process.
-/// Safe to call multiple times — only the first call installs the handler.
 fn install_signal_handler() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        // Reset in case a previous run left it set
         STOP_REQUESTED.store(false, Ordering::SeqCst);
         unsafe {
-            libc::signal(libc::SIGINT, signal_handler as libc::sighandler_t);
+            libc::signal(libc::SIGINT, signal_handler as *const () as libc::sighandler_t);
         }
     });
 }
 
 extern "C" fn signal_handler(_sig: libc::c_int) {
     if STOP_REQUESTED.load(Ordering::SeqCst) {
-        // Second ctrl+c — force exit
         eprintln!("\n[recon] Force exit.");
         std::process::exit(1);
     }
@@ -45,6 +104,7 @@ extern "C" fn signal_handler(_sig: libc::c_int) {
     eprintln!("\n[recon] Stopping gracefully... (press Ctrl+C again to force)");
 }
 
+#[allow(dead_code)]
 fn should_stop() -> bool {
     STOP_REQUESTED.load(Ordering::Relaxed)
 }
@@ -53,7 +113,7 @@ thread_local! {
     static DICT_INITIALIZED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Ensure dictionary is initialized once per thread for libfuzzer mode.
+#[allow(dead_code)]
 fn ensure_dictionary_init(config: &HarnessConfig) {
     DICT_INITIALIZED.with(|init| {
         if !init.get() {
@@ -63,16 +123,15 @@ fn ensure_dictionary_init(config: &HarnessConfig) {
     });
 }
 
+// ─── FuzzRng ──────────────────────────────────────────────────────
+
 /// Ergonomic RNG wrapper passed to native action closures in `Suite<S>`.
-///
-/// Provides convenience methods for common fuzzing patterns.
 pub struct FuzzRng<'a> {
     pub(crate) rng: &'a mut rand::rngs::SmallRng,
     pub(crate) actors: &'a [Address],
 }
 
 impl<'a> FuzzRng<'a> {
-    /// Pick a random actor address.
     pub fn actor(&mut self) -> Address {
         if self.actors.is_empty() {
             Address::ZERO
@@ -82,7 +141,6 @@ impl<'a> FuzzRng<'a> {
         }
     }
 
-    /// Generate a U256 in `[lo, hi]` (inclusive).
     pub fn range_u256(&mut self, lo: U256, hi: U256) -> U256 {
         if hi <= lo {
             return lo;
@@ -92,12 +150,10 @@ impl<'a> FuzzRng<'a> {
         lo + (U256::from(r) % span)
     }
 
-    /// Return `true` with `pct`% probability.
     pub fn percent(&mut self, pct: u8) -> bool {
         self.rng.gen_range(0u8..100) < pct
     }
 
-    /// Delegate to the underlying `Rng::gen_range`.
     pub fn gen_range<T, R>(&mut self, range: R) -> T
     where
         T: rand::distributions::uniform::SampleUniform,
@@ -105,342 +161,1197 @@ impl<'a> FuzzRng<'a> {
     {
         self.rng.gen_range(range)
     }
-}
 
-use crate::encoding::{decode_sequence, encode_sequence};
-use crate::runtime::{
-    apply_transition, check_invariants, check_optimizations,
-    clear_optimization_scores, format_results_summary, get_best_score,
-    report_optimization_results, set_harness_config_arc,
-    DynamicTransition, HarnessConfig,
-};
-use crate::strategies::{strategy_for_type, ValueStrategy};
-use crate::world::World;
-
-/// Main fuzz harness body — called from fuzz_target!.
-/// Returns `true` if the corpus entry should be kept, `false` to reject.
-pub fn fuzz_harness(data: &[u8], config: &HarnessConfig) -> bool {
-    fuzz_harness_with_corpus(data, config, None)
-}
-
-/// Main fuzz harness body with optional corpus directory for crash artifact saving.
-pub fn fuzz_harness_with_corpus(data: &[u8], config: &HarnessConfig, corpus_dir: Option<&Path>) -> bool {
-    ensure_dictionary_init(config);
-
-    let transitions = match decode_sequence(data, &config.actions, &config.actors) {
-        Some(t) if !t.is_empty() && t.len() <= 100 => t,
-        _ => return false,
-    };
-
-    let mut world = World::new(config.actors.len());
-    let harness_addr = (config.deploy_fn)(&mut world);
-
-    for t in &transitions {
-        apply_transition(&mut world, harness_addr, &config.actions, t);
+    /// Log an actual parameter name+value for readable repro traces.
+    /// Call this after generating a value so the trace shows real params
+    /// instead of the raw entropy seed.
+    ///
+    /// Example:
+    /// ```ignore
+    /// let rid = rng.gen_range(0..6);
+    /// rng.log("reserveId", rid);
+    /// let price = rng.range_u256(lo, hi);
+    /// rng.log("price", price);
+    /// ```
+    pub fn log(&self, name: &str, value: impl std::fmt::Display) {
+        crate::runtime::push_native_param(name.to_string(), value.to_string());
     }
-
-    if let Err(violation) = check_invariants(&mut world, harness_addr, &config.invariants, config) {
-        if let Some(dir) = corpus_dir {
-            let crash_dir = dir.join("crashes");
-            crate::corpus::save_crash_artifacts(&crash_dir, &violation, &violation.shrunk_transitions, config);
-        }
-        panic!("{}", violation.report);
-    }
-    check_optimizations(&mut world, harness_addr, &config.optimizations);
-
-    true
 }
 
-/// Custom mutator — called from fuzz_mutator!.
-/// Performs structure-aware mutation on the encoded transition sequence.
-pub fn mutate_sequence(
-    data: &mut [u8],
-    size: usize,
-    max_size: usize,
-    seed: u32,
-    config: &HarnessConfig,
-) -> usize {
-    use rand::SeedableRng;
-    let mut rng = rand::rngs::SmallRng::seed_from_u64(seed as u64);
+// ─── Worker Stats ────────────────────────────────────────────────
 
-    // Decode current sequence
-    let transitions = match decode_sequence(&data[..size], &config.actions, &config.actors) {
-        Some(t) if !t.is_empty() => t,
-        _ => {
-            // Can't decode — generate a random single-action sequence
-            let t = random_transition(&mut rng, config);
-            let encoded = encode_sequence(&[t], &config.actions, &config.actors);
-            let n = encoded.len().min(max_size);
-            data[..n].copy_from_slice(&encoded[..n]);
-            return n;
-        }
-    };
+/// Statistics returned by each worker after fuzzing.
+#[derive(Serialize, Deserialize)]
+pub struct WorkerStats {
+    pub sequences_run: usize,
+    pub coverage_bits: usize,
+    pub corpus_size: usize,
+    /// Per-action (ok_count, revert_count) indexed by action_index.
+    pub action_stats: Vec<(u64, u64)>,
+    pub failed_invariants: HashSet<String>,
+}
 
-    let mut seq = transitions;
-    let op = rng.gen_range(0u32..100);
+// ─── Custom Input Type ──────────────────────────────────────────
 
-    match op {
-        // Insert action (20%)
-        0..=19 => {
-            if seq.len() < 100 {
-                let pos = rng.gen_range(0..=seq.len());
-                let t = random_transition(&mut rng, config);
-                seq.insert(pos, t);
-            }
-        }
-        // Delete action (15%)
-        20..=34 => {
-            if seq.len() > 1 {
-                let pos = rng.gen_range(0..seq.len());
-                seq.remove(pos);
-            }
-        }
-        // Swap actions (10%)
-        35..=44 => {
-            if seq.len() > 1 {
-                let a = rng.gen_range(0..seq.len());
-                let b = rng.gen_range(0..seq.len());
-                seq.swap(a, b);
-            }
-        }
-        // Mutate arg (25%)
-        45..=69 => {
-            let idx = rng.gen_range(0..seq.len());
-            let action = &config.actions[seq[idx].action_index];
-            if !action.params.is_empty() {
-                let arg_idx = rng.gen_range(0..action.params.len());
-                let strat = strategy_for_type(&action.params[arg_idx].type_string);
-                seq[idx].args[arg_idx] = random_value(&mut rng, &strat, &config.actors);
-            }
-        }
-        // Change caller (10%)
-        70..=79 => {
-            let idx = rng.gen_range(0..seq.len());
-            let caller_idx = rng.gen_range(0..config.actors.len());
-            seq[idx].caller = config.actors[caller_idx];
-        }
-        // Change time delta (10%)
-        80..=89 => {
-            let idx = rng.gen_range(0..seq.len());
-            seq[idx].time_delta_secs = random_time_delta(&mut rng);
-        }
-        // Fallback: byte-level mutation via libfuzzer (10%)
-        _ => {
-            // Just re-encode without mutation — libfuzzer will do byte-level mutation
-            let encoded = encode_sequence(&seq, &config.actions, &config.actors);
-            let n = encoded.len().min(max_size);
-            data[..n].copy_from_slice(&encoded[..n]);
-            return n;
+/// A sequence of `DynamicTransition`s as a LibAFL `Input`.
+#[derive(Clone, Debug)]
+pub struct TransitionSequence {
+    pub transitions: Vec<DynamicTransition>,
+}
+
+impl TransitionSequence {
+    pub fn new(transitions: Vec<DynamicTransition>) -> Self {
+        Self { transitions }
+    }
+}
+
+impl std::hash::Hash for TransitionSequence {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.transitions.len().hash(state);
+        for t in &self.transitions {
+            t.action_index.hash(state);
+            t.time_delta_secs.hash(state);
+            t.block_delta.hash(state);
+            t.caller.hash(state);
+            t.msg_value.to_be_bytes::<32>().hash(state);
+            t.args.len().hash(state);
         }
     }
-
-    let encoded = encode_sequence(&seq, &config.actions, &config.actors);
-    let n = encoded.len().min(max_size);
-    data[..n].copy_from_slice(&encoded[..n]);
-    n
 }
 
-/// Custom crossover — called from fuzz_crossover!.
-/// Takes prefix from seq1 and suffix from seq2 at random cut points.
-pub fn crossover_sequences(
-    data1: &[u8],
-    data2: &[u8],
-    out: &mut [u8],
-    seed: u32,
-    config: &HarnessConfig,
-) -> usize {
-    use rand::SeedableRng;
-    let mut rng = rand::rngs::SmallRng::seed_from_u64(seed as u64);
-
-    let seq1 = decode_sequence(data1, &config.actions, &config.actors);
-    let seq2 = decode_sequence(data2, &config.actions, &config.actors);
-
-    let combined = match (seq1, seq2) {
-        (Some(s1), Some(s2)) if !s1.is_empty() && !s2.is_empty() => {
-            let cut1 = rng.gen_range(0..=s1.len());
-            let cut2 = rng.gen_range(0..=s2.len());
-            let mut result: Vec<DynamicTransition> = s1[..cut1].to_vec();
-            result.extend_from_slice(&s2[cut2..]);
-            if result.is_empty() {
-                // Take at least one from each
-                result.push(s1[0].clone());
-            }
-            result
-        }
-        (Some(s), None) | (None, Some(s)) => s,
-        _ => {
-            let t = random_transition(&mut rng, config);
-            vec![t]
-        }
-    };
-
-    let encoded = encode_sequence(&combined, &config.actions, &config.actors);
-    let n = encoded.len().min(out.len());
-    out[..n].copy_from_slice(&encoded[..n]);
-    n
-}
-
-// ─── Coverage + Corpus for random runner ──────────────────────
-
-/// Coverage tracking: action outcomes, storage state changes, and event signatures.
-struct CoverageMap {
-    /// (action_index, succeeded) pairs seen.
-    action_outcomes: HashSet<(usize, bool)>,
-    /// Hash of (addr, slot, value_bucket) — tracks storage value changes, not just existence.
-    /// Values are bucketed: 0, 1, small (2-255), medium (256-2^64), large (>2^64).
-    storage_states: HashSet<u64>,
-    /// Event signature hashes (topic0) seen — tracks which code paths emitted events.
-    event_sigs: HashSet<[u8; 32]>,
-}
-
-impl CoverageMap {
-    fn new() -> Self {
-        Self {
-            action_outcomes: HashSet::new(),
-            storage_states: HashSet::new(),
-            event_sigs: HashSet::new(),
-        }
+impl Serialize for TransitionSequence {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let json = serde_json::to_string(&self.transitions)
+            .map_err(serde::ser::Error::custom)?;
+        serializer.serialize_str(&json)
     }
+}
 
-    /// Bucket a storage value into a small number of categories for coverage.
-    fn value_bucket(val: U256) -> u8 {
-        if val == U256::ZERO { 0 }
-        else if val == U256::from(1u64) { 1 }
-        else if val < U256::from(256u64) { 2 }
-        else if val < U256::from(1u64) << 64 { 3 }
-        else if val < U256::from(1u64) << 128 { 4 }
-        else { 5 }
+impl<'de> Deserialize<'de> for TransitionSequence {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let json = String::deserialize(deserializer)?;
+        let transitions: Vec<DynamicTransition> =
+            serde_json::from_str(&json).map_err(serde::de::Error::custom)?;
+        Ok(Self { transitions })
     }
+}
 
-    /// Returns true if the sequence contributed new coverage bits.
-    fn has_new_bits(
-        &mut self,
-        action_outcomes: &[(usize, bool)],
-        storage_states: impl Iterator<Item = (Address, U256, U256)>,
-        events: &[sol_sym_engine::context::EmittedEvent],
-    ) -> bool {
-        let mut found_new = false;
-        for &pair in action_outcomes {
-            if self.action_outcomes.insert(pair) {
-                found_new = true;
-            }
-        }
-        for (addr, slot, value) in storage_states {
+impl HasLen for TransitionSequence {
+    fn len(&self) -> usize {
+        self.transitions.len()
+    }
+}
+
+impl Input for TransitionSequence {
+    fn generate_name(&self, id: Option<libafl::corpus::CorpusId>) -> String {
+        if let Some(id) = id {
+            format!("recon-seq-{}-len{}", id, self.transitions.len())
+        } else {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
-            addr.hash(&mut hasher);
-            slot.hash(&mut hasher);
-            Self::value_bucket(value).hash(&mut hasher);
-            let key = hasher.finish();
-            if self.storage_states.insert(key) {
-                found_new = true;
-            }
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            self.hash(&mut h);
+            format!("recon-seq-{:016x}-len{}", h.finish(), self.transitions.len())
         }
-        for event in events {
-            if !event.topics.is_empty() {
-                if self.event_sigs.insert(event.topics[0]) {
-                    found_new = true;
-                }
-            }
-        }
-        found_new
-    }
-
-    fn total(&self) -> usize {
-        self.action_outcomes.len() + self.storage_states.len() + self.event_sigs.len()
-    }
-
-    fn breakdown(&self) -> (usize, usize, usize) {
-        (self.action_outcomes.len(), self.storage_states.len(), self.event_sigs.len())
     }
 }
 
-/// Corpus entry with energy for scheduling.
-struct CorpusEntry {
-    seq: Vec<DynamicTransition>,
-    /// Energy: higher = more likely to be picked for mutation.
-    /// Starts at 4, halves each time it's picked without finding new coverage.
-    energy: u32,
-}
+// ─── Custom Executor ─────────────────────────────────────────────
 
-/// Live corpus of transition sequences with energy-based scheduling.
-/// Entries that recently discovered coverage get more mutations.
-struct LiveCorpus {
-    entries: Vec<CorpusEntry>,
+use libafl::observers::map::ExplicitTracking;
+
+/// The tracked map observer type (with index tracking enabled).
+type TrackedMapObs = ExplicitTracking<HitcountsMapObserver<StdMapObserver<'static, u8, false>>, true, false>;
+
+/// Concrete observer tuple type.
+type ObsTuple = (TrackedMapObs, (TimeObserver, ()));
+
+// ─── Snapshot Pool (ItyFuzz-style state jumping) ─────────────────
+
+/// Pool of interesting World states stored as snapshot IDs within the executor's World.
+/// Each snapshot ID can be used with `World::revert_to()` to restore state.
+struct SnapshotPool {
+    /// Snapshot IDs (indices into `World.snapshots`) representing interesting states.
+    snapshot_ids: Vec<usize>,
     max_size: usize,
 }
 
-impl LiveCorpus {
+impl SnapshotPool {
     fn new(max_size: usize) -> Self {
         Self {
-            entries: Vec::new(),
+            snapshot_ids: Vec::new(),
             max_size,
         }
     }
 
-    fn add(&mut self, seq: Vec<DynamicTransition>) {
-        let entry = CorpusEntry { seq, energy: 4 };
-        if self.entries.len() >= self.max_size {
-            // Evict lowest-energy entry
-            if let Some((min_idx, _)) = self.entries.iter().enumerate()
-                .min_by_key(|(_, e)| e.energy)
-            {
-                self.entries[min_idx] = entry;
-            }
+    /// Save a snapshot. If full, replace a random entry (reservoir sampling).
+    fn save<R: Rng>(&mut self, rng: &mut R, snapshot_id: usize) {
+        if self.snapshot_ids.len() < self.max_size {
+            self.snapshot_ids.push(snapshot_id);
         } else {
-            self.entries.push(entry);
+            let idx = rng.gen_range(0..self.snapshot_ids.len());
+            self.snapshot_ids[idx] = snapshot_id;
         }
     }
 
-    /// Energy-weighted pick. Higher energy = more likely to be selected.
-    fn pick<R: Rng>(&mut self, rng: &mut R) -> Option<(usize, &Vec<DynamicTransition>)> {
-        if self.entries.is_empty() {
-            return None;
+    /// Pick a random snapshot ID. Returns None if pool is empty.
+    fn pick<R: Rng>(&self, rng: &mut R) -> Option<usize> {
+        if self.snapshot_ids.is_empty() {
+            None
+        } else {
+            let idx = rng.gen_range(0..self.snapshot_ids.len());
+            Some(self.snapshot_ids[idx])
         }
-        let total_energy: u64 = self.entries.iter().map(|e| e.energy as u64).sum();
-        if total_energy == 0 {
-            // All drained — reset all to 1
-            for e in &mut self.entries {
-                e.energy = 1;
-            }
-            let idx = rng.gen_range(0..self.entries.len());
-            return Some((idx, &self.entries[idx].seq));
-        }
-        let mut r = rng.gen_range(0..total_energy);
-        for (i, entry) in self.entries.iter().enumerate() {
-            if r < entry.energy as u64 {
-                return Some((i, &entry.seq));
-            }
-            r -= entry.energy as u64;
-        }
-        let last = self.entries.len() - 1;
-        Some((last, &self.entries[last].seq))
-    }
-
-    /// Reward: boost energy of entry that found new coverage.
-    fn reward(&mut self, idx: usize) {
-        if idx < self.entries.len() {
-            self.entries[idx].energy = (self.entries[idx].energy * 2).min(16);
-        }
-    }
-
-    /// Penalize: halve energy of entry that didn't find new coverage.
-    fn penalize(&mut self, idx: usize) {
-        if idx < self.entries.len() {
-            self.entries[idx].energy = (self.entries[idx].energy / 2).max(1);
-        }
-    }
-
-    fn len(&self) -> usize {
-        self.entries.len()
     }
 }
 
-/// Mutate a sequence of transitions (same ops as `mutate_sequence` but no encode/decode roundtrip).
-fn mutate_transitions<R: Rng>(
+// ─── Test State Machine (matches EVM recon-fuzzer) ───────────────
+
+/// Per-invariant test state: Open → Large → Solved.
+#[derive(Clone, Debug)]
+enum TestState {
+    /// Not yet found a violation.
+    Open,
+    /// Found unshrunk violation, currently shrinking.
+    Large(()),
+    /// Shrinking complete, saved artifacts.
+    Solved,
+}
+
+/// A LibAFL Executor that runs `TransitionSequence` against a recon `World`.
+///
+/// Coverage is provided by codegen-instrumented edge tracking via `ctx.coverage_hit()`.
+/// The coverage map is populated by transpiled code at every branch point.
+///
+/// Invariant dedup across forked workers uses file-based coordination:
+/// each worker atomically creates `crashes/.invariant_<name>.lock` before shrinking.
+pub struct ReconExecutor {
+    world: World,
+    harness_addr: Address,
+    config: Arc<HarnessConfig>,
+    genesis_snapshot: Option<usize>,
+    observers: ObsTuple,
+    crash_dir: Option<PathBuf>,
+    /// Per-action (ok_count, revert_count) — accumulated across all sequences.
+    pub action_stats: Vec<(u64, u64)>,
+    /// Invariant names that have failed during this worker's run.
+    pub failed_invariants: HashSet<String>,
+    /// Coverage map pointer + length, wired to ExecCtx before each execution.
+    cov_map_ptr: *mut u8,
+    cov_map_len: usize,
+    /// Snapshot pool for ItyFuzz-style state jumping.
+    snapshot_pool: SnapshotPool,
+    /// Coverage bits from previous execution (for detecting new coverage).
+    prev_coverage_bits: usize,
+    /// RNG for snapshot decisions.
+    snapshot_rng: rand::rngs::SmallRng,
+    /// Per-invariant test state machine (Open → Large → Solved).
+    test_states: HashMap<String, TestState>,
+    /// Execution counter for throughput measurement.
+    exec_count: u64,
+    /// Start time for throughput measurement.
+    exec_start: std::time::Instant,
+}
+
+// SAFETY: ReconExecutor is only used within a single thread.
+unsafe impl Send for ReconExecutor {}
+
+/// Count non-zero bytes in a coverage map.
+fn count_coverage_edges(map: &[u8]) -> usize {
+    map.iter().filter(|&&b| b != 0).count()
+}
+
+/// Allocate a coverage map of the given size, leaked to `'static` for LibAFL observers.
+/// Returns (mutable slice, raw pointer, length).
+fn alloc_coverage_map(size: usize) -> &'static mut [u8] {
+    let v = vec![0u8; size];
+    Box::leak(v.into_boxed_slice())
+}
+
+impl ReconExecutor {
+    pub fn new(
+        config: Arc<HarnessConfig>,
+        observers: ObsTuple,
+        crash_dir: Option<PathBuf>,
+    ) -> Self {
+        let total_actions = config.actions.len() + config.native_actions.len();
+        let mut world = World::new(config.actors.len());
+        let harness_addr = (config.deploy_fn)(&mut world);
+        let genesis_snapshot = if config.state_reset_fn.is_some() {
+            Some(world.snapshot())
+        } else {
+            None
+        };
+        Self {
+            world,
+            harness_addr,
+            config,
+            genesis_snapshot,
+            observers,
+            crash_dir,
+            action_stats: vec![(0, 0); total_actions],
+            failed_invariants: HashSet::new(),
+            cov_map_ptr: std::ptr::null_mut(),
+            cov_map_len: 0,
+            snapshot_pool: SnapshotPool::new(64),
+            prev_coverage_bits: 0,
+            snapshot_rng: rand::rngs::SmallRng::seed_from_u64(0xdead_beef),
+            test_states: HashMap::new(),
+            exec_count: 0,
+            exec_start: std::time::Instant::now(),
+        }
+    }
+
+
+
+    /// Read which invariants have already been claimed by any worker (file-based).
+    fn file_claimed_invariants(&self) -> HashSet<String> {
+        let mut claimed = HashSet::new();
+        if let Some(ref crash_dir) = self.crash_dir {
+            if let Ok(entries) = std::fs::read_dir(crash_dir) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    if let Some(inv_name) = name.strip_prefix(".invariant_").and_then(|s| s.strip_suffix(".lock")) {
+                        claimed.insert(inv_name.to_string());
+                    }
+                }
+            }
+        }
+        claimed
+    }
+
+    /// Atomically try to claim an invariant for shrinking. Returns true if we got it.
+    fn try_claim_invariant(&self, inv_name: &str) -> bool {
+        if let Some(ref crash_dir) = self.crash_dir {
+            let lock_path = crash_dir.join(format!(".invariant_{}.lock", inv_name));
+            // O_CREAT | O_EXCL = atomic create-if-not-exists
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&lock_path)
+            {
+                Ok(_) => true,
+                Err(_) => false,
+            }
+        } else {
+            true // no crash dir = always claim
+        }
+    }
+
+    fn execute_sequence(&mut self, input: &TransitionSequence) -> ExitKind {
+        self.exec_count += 1;
+        if self.exec_count % 500 == 0 {
+            let elapsed = self.exec_start.elapsed().as_secs_f64();
+            let rate = self.exec_count as f64 / elapsed.max(0.001);
+            eprintln!("[recon] {} sequences executed ({:.0} seq/sec, {:.1}s elapsed)",
+                self.exec_count, rate, elapsed);
+        }
+
+        // Decide: start from genesis (70%) or a saved interesting snapshot (30%)
+        let picked_snapshot = if !self.snapshot_pool.snapshot_ids.is_empty()
+            && self.snapshot_rng.gen_range(0u32..100) < 30
+        {
+            self.snapshot_pool.pick(&mut self.snapshot_rng.clone())
+        } else {
+            None
+        };
+
+        if let Some(snap_id) = picked_snapshot {
+            self.world.revert_to(snap_id);
+            // Reset thread-local state so ghost variables don't leak across sequences
+            if let Some(ref reset_fn) = self.config.state_reset_fn {
+                reset_fn(&self.world);
+            }
+        } else if let Some(snap_id) = self.genesis_snapshot {
+            self.world.revert_to(snap_id);
+            if let Some(ref reset_fn) = self.config.state_reset_fn {
+                reset_fn(&self.world);
+            }
+        } else {
+            self.world = World::new(self.config.actors.len());
+            self.harness_addr = (self.config.deploy_fn)(&mut self.world);
+        }
+        crate::runtime::clear_call_trace();
+
+        // Wire coverage map into ExecCtx
+        self.world.ctx.cov_map = self.cov_map_ptr;
+        self.world.ctx.cov_map_len = self.cov_map_len;
+
+        // Pre-allocate scratch transition to avoid cloning in the hot loop.
+        // Only used when before hooks need to mutate args.
+        let has_hooks = self.config.native_before_hook.is_some()
+            || self.config.before_hook.is_some()
+            || self.config.ctx_actions.iter().any(|a| a.is_some());
+        let mut scratch = DynamicTransition {
+            action_index: 0,
+            time_delta_secs: 0,
+            block_delta: 0,
+            caller: Address::ZERO,
+            msg_value: U256::ZERO,
+            args: Vec::new(),
+            resolved_args: Vec::new(),
+        };
+
+        for t in &input.transitions {
+            // Only clone args when hooks might mutate them; otherwise borrow directly.
+            let t_mut: &mut DynamicTransition = if has_hooks {
+                scratch.action_index = t.action_index;
+                scratch.time_delta_secs = t.time_delta_secs;
+                scratch.block_delta = t.block_delta;
+                scratch.caller = t.caller;
+                scratch.msg_value = t.msg_value;
+                scratch.args.clone_from(&t.args);
+                scratch.resolved_args.clear();
+                &mut scratch
+            } else {
+                // SAFETY: apply_transition only writes to resolved_args on the transition
+                // when no hooks are present, and we discard the scratch anyway.
+                scratch.action_index = t.action_index;
+                scratch.time_delta_secs = t.time_delta_secs;
+                scratch.block_delta = t.block_delta;
+                scratch.caller = t.caller;
+                scratch.msg_value = t.msg_value;
+                scratch.args.clear();
+                scratch.args.extend_from_slice(&t.args);
+                scratch.resolved_args.clear();
+                &mut scratch
+            };
+
+            // catch_unwind: assertion mode — panic!() inside ctx actions (e.g. invariant-as-action
+            // triggering assert!(false)) is caught here and turned into ExitKind::Crash.
+            let world_ptr = &mut self.world as *mut World;
+            let t_mut_ptr = t_mut as *mut DynamicTransition;
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let world = unsafe { &mut *world_ptr };
+                let t_mut = unsafe { &mut *t_mut_ptr };
+                apply_transition(
+                    world,
+                    self.harness_addr,
+                    &self.config.actions,
+                    t_mut,
+                )
+            }));
+
+            let outcome = match result {
+                Ok(outcome) => outcome,
+                Err(panic_info) => {
+                    // Assertion mode: panic inside action = crash objective.
+                    // Extract invariant name for dedup (matches EVM recon-fuzzer's test state machine).
+                    let msg = if let Some(s) = panic_info.downcast_ref::<String>() {
+                        s.clone()
+                    } else if let Some(s) = panic_info.downcast_ref::<&str>() {
+                        s.to_string()
+                    } else {
+                        "assertion failure".to_string()
+                    };
+
+                    // Derive invariant name from the action that panicked
+                    let inv_name = {
+                        let action_name = build_action_name_for_index(&self.config, scratch.action_index);
+                        action_name
+                    };
+
+                    // Test state machine: Open → Large → Solved
+                    let state = self.test_states.entry(inv_name.clone()).or_insert(TestState::Open);
+                    match state {
+                        TestState::Large(_) | TestState::Solved => {
+                            // Already found — skip (dedup)
+                            return ExitKind::Crash;
+                        }
+                        TestState::Open => {
+                            // First time finding this assertion
+                            if !self.try_claim_invariant(&inv_name) {
+                                self.failed_invariants.insert(inv_name.clone());
+                                *self.test_states.get_mut(&inv_name).unwrap() = TestState::Solved;
+                                return ExitKind::Crash;
+                            }
+
+                            self.failed_invariants.insert(inv_name.clone());
+                            eprintln!("[recon] Assertion failure in '{}': {} (seq len={})",
+                                inv_name, msg, input.transitions.len());
+
+                            // Save unshrunk crash artifacts immediately (fast)
+                            if let Some(ref crash_dir) = self.crash_dir {
+                                let unshrunk_dir = crash_dir.join("unshrunk");
+                                let _ = std::fs::create_dir_all(&unshrunk_dir);
+                                save_assertion_crash(&unshrunk_dir, &inv_name, &msg, &input.transitions, &self.config);
+                            }
+
+                            // Defer shrinking: only shrink short sequences (≤30 transitions)
+                            // to avoid blocking the hot path for long sequences.
+                            if input.transitions.len() <= 30 {
+                                let shrunk = crate::runtime::semantic_shrink_assertion(
+                                    &input.transitions,
+                                    &self.config,
+                                    self.config.actors.len(),
+                                    scratch.action_index,
+                                );
+                                if let Some(ref crash_dir) = self.crash_dir {
+                                    save_assertion_crash(crash_dir, &inv_name, &msg, &shrunk, &self.config);
+                                }
+                                eprintln!("[recon] Shrunk {} from {} to {} transitions",
+                                    inv_name, input.transitions.len(), shrunk.len());
+                            }
+
+                            *self.test_states.get_mut(&inv_name).unwrap() = TestState::Solved;
+                            return ExitKind::Crash;
+                        }
+                    }
+                }
+            };
+
+            let ok = matches!(outcome, crate::runtime::TransitionOutcome::Success { .. });
+
+            // Track per-action stats
+            if scratch.action_index < self.action_stats.len() {
+                if ok {
+                    self.action_stats[scratch.action_index].0 += 1;
+                } else {
+                    self.action_stats[scratch.action_index].1 += 1;
+                }
+            }
+
+            match outcome {
+                crate::runtime::TransitionOutcome::Success { ref return_data } => {
+                    dictionary::harvest_return_data(return_data);
+                }
+                crate::runtime::TransitionOutcome::Reverted {
+                    selector: _,
+                    ref data,
+                } => {
+                    dictionary::harvest_revert_data(data);
+                }
+                crate::runtime::TransitionOutcome::AssumeSkipped => {}
+            }
+        }
+
+        // Harvest storage + events
+        harvest_storage(&self.world);
+        dictionary::harvest_events(&self.world.ctx.events);
+
+        // Check invariants (property mode) — after full sequence.
+        // Assertion mode (Panic(1) inside actions) is already caught inline by CallResult::allow().
+        {
+            let skip = self.file_claimed_invariants();
+
+            // Check selector-based invariants (transpiled Solidity)
+            let failing_name = self.config.invariants.iter().find_map(|inv| {
+                if !skip.contains(&inv.name)
+                    && self.world
+                        .call_view(self.world.deployer, self.harness_addr, inv.selector, vec![])
+                        .is_err()
+                {
+                    Some(inv.name.clone())
+                } else {
+                    None
+                }
+            });
+
+            // Check native Rust invariants (.check() API)
+            let failing_name = failing_name.or_else(|| {
+                self.config.native_invariants.iter().find_map(|ni| {
+                    if !skip.contains(&ni.name) {
+                        if let Err(_) = (ni.check)(&mut self.world) {
+                            Some(ni.name.clone())
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                })
+            });
+
+            if let Some(inv_name) = failing_name {
+                let already_claimed = !self.try_claim_invariant(&inv_name);
+                if already_claimed {
+                    self.failed_invariants.insert(inv_name);
+                    return ExitKind::Crash;
+                }
+                // Run expensive shrink+report (only one worker per invariant)
+                if let Err(violation) = check_invariants_filtered(
+                    &mut self.world,
+                    self.harness_addr,
+                    &self.config.invariants,
+                    &self.config,
+                    &skip,
+                ) {
+                    self.failed_invariants.insert(violation.invariant_name.clone());
+                    if let Some(ref crash_dir) = self.crash_dir {
+                        crate::corpus::save_crash_artifacts(
+                            crash_dir,
+                            &violation,
+                            &violation.shrunk_transitions,
+                            &self.config,
+                        );
+                    }
+                    eprintln!("{}", violation.report);
+                    return ExitKind::Crash;
+                }
+            }
+        }
+
+        check_optimizations(&mut self.world, self.harness_addr, &self.config.optimizations);
+
+        // Save snapshot if we discovered new coverage
+        let current_bits = unsafe {
+            count_coverage_edges(core::slice::from_raw_parts(self.cov_map_ptr, self.cov_map_len))
+        };
+        if current_bits > self.prev_coverage_bits {
+            let snap_id = self.world.snapshot();
+            let mut rng = self.snapshot_rng.clone();
+            self.snapshot_pool.save(&mut rng, snap_id);
+            self.prev_coverage_bits = current_bits;
+
+            // Dictionary learning: record all args from the coverage-causing sequence
+            for t in &input.transitions {
+                for arg in &t.args {
+                    dictionary::harvest_value(arg);
+                }
+            }
+        }
+
+        ExitKind::Ok
+    }
+}
+
+impl<EM, S, Z> libafl::executors::Executor<EM, TransitionSequence, S, Z> for ReconExecutor {
+    fn run_target(
+        &mut self,
+        _fuzzer: &mut Z,
+        _state: &mut S,
+        _mgr: &mut EM,
+        input: &TransitionSequence,
+    ) -> Result<ExitKind, LibAflError> {
+        Ok(self.execute_sequence(input))
+    }
+}
+
+impl HasObservers for ReconExecutor {
+    type Observers = ObsTuple;
+
+    fn observers(&self) -> RefIndexable<&Self::Observers, Self::Observers> {
+        RefIndexable::from(&self.observers)
+    }
+
+    fn observers_mut(&mut self) -> RefIndexable<&mut Self::Observers, Self::Observers> {
+        RefIndexable::from(&mut self.observers)
+    }
+}
+
+// ─── Custom Mutator ──────────────────────────────────────────────
+
+/// Structure-aware mutator wrapping `mutate_transitions`.
+pub struct ReconMutator {
+    config: Arc<HarnessConfig>,
+    seq_len: Range<usize>,
+}
+
+impl ReconMutator {
+    pub fn new(config: Arc<HarnessConfig>, seq_len: Range<usize>) -> Self {
+        Self { config, seq_len }
+    }
+}
+
+impl Named for ReconMutator {
+    fn name(&self) -> &Cow<'static, str> {
+        static NAME: Cow<'static, str> = Cow::Borrowed("ReconMutator");
+        &NAME
+    }
+}
+
+impl<S> libafl::mutators::Mutator<TransitionSequence, S> for ReconMutator
+where
+    S: HasRand + HasCorpus<TransitionSequence>,
+{
+    fn mutate(
+        &mut self,
+        state: &mut S,
+        input: &mut TransitionSequence,
+    ) -> Result<MutationResult, LibAflError> {
+        let seed = state.rand_mut().next();
+        let mut rng = rand::rngs::SmallRng::seed_from_u64(seed);
+
+        if input.transitions.is_empty() {
+            let len = rng.gen_range(self.seq_len.clone());
+            input.transitions = (0..len)
+                .map(|_| random_transition(&mut rng, &self.config))
+                .collect();
+            return Ok(MutationResult::Mutated);
+        }
+
+        // 25% chance to grab a donor from the corpus for splice/crossover
+        let donor = if rng.gen_range(0u32..100) < 25 {
+            pick_random_corpus_entry(state)
+        } else {
+            None
+        };
+
+        input.transitions =
+            mutate_transitions(&mut rng, &input.transitions, &self.config, donor.as_deref());
+        Ok(MutationResult::Mutated)
+    }
+
+    fn post_exec(
+        &mut self,
+        _state: &mut S,
+        _new_corpus_id: Option<libafl::corpus::CorpusId>,
+    ) -> Result<(), LibAflError> {
+        Ok(())
+    }
+}
+
+/// Pick a random corpus entry's transitions as a donor for splice/crossover.
+fn pick_random_corpus_entry<S>(state: &mut S) -> Option<Vec<DynamicTransition>>
+where
+    S: HasCorpus<TransitionSequence> + HasRand,
+{
+    let count = state.corpus().count();
+    if count == 0 {
+        return None;
+    }
+    let target = state.rand_mut().next() as usize % count;
+    let corpus = state.corpus();
+    let mut current = corpus.first();
+    for _ in 0..target {
+        if let Some(id) = current {
+            current = corpus.next(id);
+        } else {
+            break;
+        }
+    }
+    if let Some(id) = current {
+        if let Ok(testcase) = corpus.get(id) {
+            let tc = testcase.borrow();
+            if let Some(input) = tc.input() {
+                return Some(input.transitions.clone());
+            }
+        }
+    }
+    None
+}
+
+// ─── Custom Generator ────────────────────────────────────────────
+
+/// Generates random `TransitionSequence` inputs for initial corpus seeding.
+pub struct ReconGenerator {
+    config: Arc<HarnessConfig>,
+    seq_len: Range<usize>,
+}
+
+impl ReconGenerator {
+    pub fn new(config: Arc<HarnessConfig>, seq_len: Range<usize>) -> Self {
+        Self { config, seq_len }
+    }
+}
+
+impl<S: HasRand> libafl::generators::Generator<TransitionSequence, S> for ReconGenerator {
+    fn generate(&mut self, state: &mut S) -> Result<TransitionSequence, LibAflError> {
+        let seed = state.rand_mut().next();
+        let mut rng = rand::rngs::SmallRng::seed_from_u64(seed);
+        let len = rng.gen_range(self.seq_len.clone());
+        let transitions = (0..len)
+            .map(|_| random_transition(&mut rng, &self.config))
+            .collect();
+        Ok(TransitionSequence::new(transitions))
+    }
+}
+
+// ─── Main Entry Point ────────────────────────────────────────────
+
+/// Backward-compatible entry point. Prefer `run_recon_fuzzer_with_config` for new code.
+pub fn run_recon_fuzzer(
+    config: &Arc<HarnessConfig>,
+    num_sequences: usize,
+    seq_len: Range<usize>,
+    corpus_dir: Option<&Path>,
+    num_workers: usize,
+) {
+    let fuzzer_config = FuzzerConfig {
+        harness: config.clone(),
+        num_sequences,
+        seq_len,
+        corpus_dir: corpus_dir
+            .map(|d| d.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("./recon-corpus")),
+        num_workers,
+        monitor_mode: MonitorMode::Multi,
+    };
+    run_recon_fuzzer_with_config(&fuzzer_config);
+}
+
+/// Run the recon fuzzer using LibAFL's `Launcher` for multi-core fuzzing.
+///
+/// Uses `fork()` + LLMP shared memory to automatically share corpus entries
+/// across all workers. Each forked child gets COW isolation so `Rc<RefCell<>>`
+/// in `World` is safe without `Send`/`Sync`.
+pub fn run_recon_fuzzer_with_config(fuzzer_config: &FuzzerConfig) {
+    let config = &fuzzer_config.harness;
+    let num_sequences = fuzzer_config.num_sequences;
+    let seq_len = fuzzer_config.seq_len.clone();
+    let num_workers = fuzzer_config.num_workers;
+
+    install_signal_handler();
+    set_harness_config_arc(config.clone());
+    dictionary::init_dictionary(config);
+    clear_optimization_scores();
+
+    let base_dir = &fuzzer_config.corpus_dir;
+    let campaign_name = base_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("recon-fuzz")
+        .to_string();
+
+    let crash_dir = base_dir.join("crashes");
+    let corpus_subdir = base_dir.join("corpus");
+    let stats_dir = base_dir.join("stats");
+    let _ = std::fs::create_dir_all(&crash_dir);
+    let _ = std::fs::create_dir_all(&corpus_subdir);
+    let _ = std::fs::create_dir_all(&stats_dir);
+
+    // Clean stale stats from previous run
+    if let Ok(entries) = std::fs::read_dir(&stats_dir) {
+        for entry in entries.flatten() {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+
+    let bench_start = std::time::Instant::now();
+    let workers = num_workers.max(1);
+    let seqs_per_worker = if num_sequences == 0 { 0 } else { num_sequences / workers };
+
+    eprintln!(
+        "[recon] Launching {} workers via fork+LLMP ({} sequences each, shared corpus)",
+        workers,
+        if seqs_per_worker == 0 { "unlimited".to_string() } else { seqs_per_worker.to_string() }
+    );
+
+    // Capture values for the closure (will be forked via COW)
+    let config_clone = config.clone();
+    let seq_len_clone = seq_len.clone();
+    let corpus_dir_clone = corpus_subdir.clone();
+    let crash_dir_clone = crash_dir.clone();
+    let stats_dir_clone = stats_dir.clone();
+    let mut run_client = |_state: Option<StdState<_, _, _, _>>,
+                          mut mgr: _,
+                          client_desc: libafl::events::ClientDescription|
+     -> Result<(), LibAflError> {
+        let worker_id = client_desc.id();
+
+        // Re-init thread-local state in forked child
+        set_harness_config_arc(config_clone.clone());
+        dictionary::init_dictionary(&config_clone);
+
+        // ── Coverage map ──
+        let cov_map_size = if config_clone.coverage_edge_count > 0 {
+            config_clone.coverage_edge_count
+        } else {
+            DEFAULT_COV_MAP_SIZE
+        };
+        let cov_map = alloc_coverage_map(cov_map_size);
+        let cov_map_ptr = cov_map.as_mut_ptr();
+        let cov_map_len = cov_map.len();
+        let edges_observer = unsafe {
+            HitcountsMapObserver::new(StdMapObserver::new("edges", cov_map))
+                .track_indices()
+        };
+        let time_observer = TimeObserver::new("time");
+
+        let mut feedback = MaxMapFeedback::new(&edges_observer);
+        let mut objective = CrashFeedback::new();
+
+        // Shared corpus directory — LLMP deduplicates across workers
+        let mut state = StdState::new(
+            StdRand::new(),
+            CachedOnDiskCorpus::<TransitionSequence>::new(&corpus_dir_clone, 1024)
+                .expect("create cached corpus"),
+            OnDiskCorpus::new(&crash_dir_clone).expect("create crash corpus"),
+            &mut feedback,
+            &mut objective,
+        )
+        .expect("create fuzzer state");
+
+        let tokens = dictionary::to_libafl_tokens();
+        state.add_metadata(tokens);
+
+        let scheduler = IndexesLenTimeMinimizerScheduler::new(
+            &edges_observer,
+            libafl::schedulers::QueueScheduler::new(),
+        );
+
+        let mut fuzzer = StdFuzzer::new(scheduler, feedback, objective);
+
+        let obs_tuple = tuple_list!(edges_observer, time_observer);
+        let mut executor = ReconExecutor::new(
+            config_clone.clone(),
+            obs_tuple,
+            Some(crash_dir_clone.clone()),
+        );
+        executor.cov_map_ptr = cov_map_ptr;
+        executor.cov_map_len = cov_map_len;
+
+        let mutator = libafl::mutators::scheduled::HavocScheduledMutator::new(tuple_list!(
+            ReconMutator::new(config_clone.clone(), seq_len_clone.clone())
+        ));
+        let mut stages = tuple_list!(
+            libafl::stages::mutational::StdMutationalStage::transforming_with_max_iterations(
+                mutator,
+                std::num::NonZero::new(1).unwrap(),
+            )
+        );
+
+        // Seed initial corpus
+        let mut generator = ReconGenerator::new(config_clone.clone(), seq_len_clone.clone());
+        state
+            .generate_initial_inputs(&mut fuzzer, &mut executor, &mut generator, &mut mgr, 16)
+            .expect("generate initial corpus");
+
+        eprintln!(
+            "[recon] [W{}] Starting LibAFL fuzzer (16 seeds, {} edges, {})",
+            worker_id,
+            cov_map_len,
+            if seqs_per_worker == 0 { "unlimited".to_string() } else { format!("{} sequences", seqs_per_worker) }
+        );
+
+        // Fuzz
+        let fuzz_result = if seqs_per_worker == 0 {
+            fuzzer.fuzz_loop(&mut stages, &mut executor, &mut state, &mut mgr)
+        } else {
+            fuzzer.fuzz_loop_for(&mut stages, &mut executor, &mut state, &mut mgr, seqs_per_worker as u64)
+                .map(|_| ())
+        };
+
+        // Collect & write stats
+        let coverage_bits = unsafe {
+            count_coverage_edges(core::slice::from_raw_parts(cov_map_ptr, cov_map_len))
+        };
+        let corpus_size = state.corpus().count();
+        let stats = WorkerStats {
+            sequences_run: seqs_per_worker,
+            coverage_bits,
+            corpus_size,
+            action_stats: executor.action_stats.clone(),
+            failed_invariants: executor.failed_invariants.clone(),
+        };
+        let stats_path = stats_dir_clone.join(format!("worker-{}.json", worker_id));
+        if let Ok(json) = serde_json::to_string(&stats) {
+            let _ = std::fs::write(&stats_path, json);
+        }
+
+        match fuzz_result {
+            Ok(_) => Ok(()),
+            Err(LibAflError::ShuttingDown) => Ok(()),
+            Err(e) => {
+                eprintln!("[recon] Worker {} error: {:?}", worker_id, e);
+                Err(e)
+            }
+        }
+    };
+
+    let cores = Cores::from((0..workers).collect::<Vec<usize>>());
+    let mon = MultiMonitor::new(move |s| {
+        let elapsed_total = bench_start.elapsed();
+        let mins = elapsed_total.as_secs() / 60;
+        let secs = elapsed_total.as_secs() % 60;
+        eprintln!("[recon] [{:02}:{:02}] {}", mins, secs, s);
+    });
+
+    let shmem_provider = StdShMemProvider::new().expect("init shared memory provider");
+
+    let result = Launcher::builder()
+        .shmem_provider(shmem_provider)
+        .configuration(EventConfig::from_name("recon"))
+        .monitor(mon)
+        .run_client(&mut run_client)
+        .cores(&cores)
+        .broker_port(1337_u16)
+        .build()
+        .launch();
+
+    match result {
+        Ok(()) => {}
+        Err(LibAflError::ShuttingDown) => {
+            eprintln!("[recon] Launcher finished (all workers done).");
+        }
+        Err(e) => {
+            eprintln!("[recon] Launcher error: {:?}", e);
+        }
+    }
+
+    // Aggregate stats from worker files
+    let elapsed = bench_start.elapsed();
+    let (agg_coverage_bits, agg_corpus_size, agg_action_stats, agg_failed_invariants) =
+        aggregate_stats_from_files(&stats_dir, config.actions.len() + config.native_actions.len());
+
+    let rate = num_sequences as f64 / elapsed.as_secs_f64().max(0.001);
+
+    report_optimization_results(config, config.actors.len());
+    let summary = format_results_summary(config, &agg_failed_invariants);
+    eprintln!("{}", summary);
+
+    let mut report = crate::report::FuzzReport::new(&campaign_name);
+    report.finalize(
+        elapsed.as_secs_f64(),
+        num_sequences,
+        num_sequences,
+        rate,
+        dictionary::dictionary_len(),
+        agg_coverage_bits,
+        agg_corpus_size,
+        workers,
+        config,
+        &agg_failed_invariants,
+    );
+
+    let action_names = build_action_names(config);
+    report.set_action_stats(&action_names, &agg_action_stats);
+    report.write_html(&base_dir.join("report.html"));
+}
+
+// ─── Crash Replay ────────────────────────────────────────────────
+
+/// Callback to decode a 4-byte revert selector into a human-readable error name.
+pub type ErrorDecoder = Box<dyn Fn(&[u8; 4]) -> Option<String>>;
+
+/// Replay a crash artifact (JSON file containing `Vec<DynamicTransition>`)
+/// against a freshly deployed world.
+///
+/// Returns a human-readable report on success, or an error message.
+pub fn replay_crash(
+    config: &Arc<HarnessConfig>,
+    crash_path: &Path,
+    verbose: bool,
+) -> Result<String, String> {
+    replay_crash_with_decoder(config, crash_path, verbose, None)
+}
+
+/// Replay a crash artifact with an optional project-specific error decoder.
+pub fn replay_crash_with_decoder(
+    config: &Arc<HarnessConfig>,
+    crash_path: &Path,
+    verbose: bool,
+    error_decoder: Option<ErrorDecoder>,
+) -> Result<String, String> {
+    set_harness_config_arc(config.clone());
+    dictionary::init_dictionary(config);
+
+    let json = std::fs::read_to_string(crash_path)
+        .map_err(|e| format!("Failed to read crash file: {}", e))?;
+    let transitions: Vec<DynamicTransition> = serde_json::from_str(&json)
+        .map_err(|e| format!("Failed to parse crash JSON: {}", e))?;
+
+    let mut world = World::new(config.actors.len());
+    let harness_addr = (config.deploy_fn)(&mut world);
+
+    let mut report = String::new();
+    report.push_str(&format!(
+        "Replaying {} transitions from {}\n",
+        transitions.len(),
+        crash_path.display()
+    ));
+    report.push_str(&format!("{}\n", "─".repeat(60)));
+
+    for (i, t) in transitions.iter().enumerate() {
+        let mut t_mut = t.clone();
+        let action_name = if t.action_index < config.actions.len() {
+            &config.actions[t.action_index].name
+        } else {
+            let native_idx = t.action_index - config.actions.len();
+            if native_idx < config.native_actions.len() {
+                &config.native_actions[native_idx].name
+            } else {
+                "unknown"
+            }
+        };
+
+        let outcome = apply_transition(
+            &mut world,
+            harness_addr,
+            &config.actions,
+            &mut t_mut,
+        );
+
+        let status = match &outcome {
+            crate::runtime::TransitionOutcome::Success { .. } => "OK".to_string(),
+            crate::runtime::TransitionOutcome::Reverted { selector, data } => {
+                let sel_hex = format!("0x{:02x}{:02x}{:02x}{:02x}", selector[0], selector[1], selector[2], selector[3]);
+                let name = error_decoder
+                    .as_ref()
+                    .and_then(|dec| dec(selector))
+                    .unwrap_or_else(|| {
+                        // Try to decode Error(string) automatically
+                        if *selector == [0x08, 0xc3, 0x79, 0xa0] && data.len() >= 68 {
+                            let len = u32::from_be_bytes([data[64], data[65], data[66], data[67]]) as usize;
+                            if data.len() >= 68 + len {
+                                if let Ok(msg) = String::from_utf8(data[68..68 + len].to_vec()) {
+                                    return format!("Error(\"{}\")", msg);
+                                }
+                            }
+                        }
+                        sel_hex.clone()
+                    });
+                format!("REVERT({})", name)
+            }
+            crate::runtime::TransitionOutcome::AssumeSkipped => "SKIPPED".to_string(),
+        };
+
+        if verbose {
+            report.push_str(&format!(
+                "[{:3}] {} caller={} dt={}s → {}\n",
+                i, action_name, t.caller, t.time_delta_secs, status
+            ));
+            if verbose {
+                for (j, arg) in t.args.iter().enumerate() {
+                    report.push_str(&format!("       arg[{}] = {:?}\n", j, arg));
+                }
+            }
+        } else {
+            report.push_str(&format!("[{:3}] {} → {}\n", i, action_name, status));
+        }
+    }
+
+    report.push_str(&format!("{}\n", "─".repeat(60)));
+
+    // Check invariants
+    let mut violations = Vec::new();
+    for inv in &config.invariants {
+        let result = world.call_view(
+            world.deployer,
+            harness_addr,
+            inv.selector,
+            vec![],
+        );
+        if result.is_err() {
+            violations.push(inv.name.clone());
+        }
+    }
+    for ni in &config.native_invariants {
+        if let Err(msg) = (ni.check)(&mut world) {
+            violations.push(format!("{}: {}", ni.name, msg));
+        }
+    }
+
+    if violations.is_empty() {
+        report.push_str("All invariants PASS (crash may no longer reproduce)\n");
+    } else {
+        report.push_str(&format!("VIOLATIONS ({}):\n", violations.len()));
+        for v in &violations {
+            report.push_str(&format!("  - {}\n", v));
+        }
+    }
+
+    Ok(report)
+}
+
+/// Get the action name for a given action_index.
+fn build_action_name_for_index(config: &HarnessConfig, action_index: usize) -> String {
+    if action_index < config.actions.len() {
+        config.actions[action_index].name.clone()
+    } else {
+        let native_idx = action_index - config.actions.len();
+        if native_idx < config.native_actions.len() {
+            config.native_actions[native_idx].name.clone()
+        } else {
+            format!("action_{}", action_index)
+        }
+    }
+}
+
+/// Save crash artifacts for an assertion-mode failure (panic inside a ctx action).
+/// Saves: JSON transitions (for replay), and a minimal report file.
+fn save_assertion_crash(
+    crash_dir: &Path,
+    inv_name: &str,
+    msg: &str,
+    transitions: &[DynamicTransition],
+    config: &HarnessConfig,
+) {
+    let _ = std::fs::create_dir_all(crash_dir);
+
+    // Hash based on transitions JSON for unique naming
+    let json = serde_json::to_vec(transitions).unwrap_or_default();
+    let hash = alloy_primitives::keccak256(&json);
+    let hash_hex = format!("{:x}", hash);
+    let short_hash = &hash_hex[..16.min(hash_hex.len())];
+
+    // Save transitions as JSON for replay
+    let json_path = crash_dir.join(format!("crash-{}.json", short_hash));
+    if let Ok(json_pretty) = serde_json::to_string_pretty(transitions) {
+        let _ = std::fs::write(&json_path, json_pretty);
+    }
+
+    // Save report file
+    let report_path = crash_dir.join(format!("crash-{}.report.txt", short_hash));
+    let action_names = build_action_names(config);
+    let mut report = String::new();
+    report.push_str(&format!("Assertion failure: {}\n", inv_name));
+    report.push_str(&format!("Message: {}\n", msg));
+    report.push_str(&format!("Sequence length: {} transitions\n\n", transitions.len()));
+    for (i, t) in transitions.iter().enumerate() {
+        let name = if t.action_index < action_names.len() {
+            &action_names[t.action_index]
+        } else {
+            "unknown"
+        };
+        report.push_str(&format!("[{:3}] {} caller={} dt={}s\n", i, name, t.caller, t.time_delta_secs));
+    }
+    let _ = std::fs::write(&report_path, report);
+
+    eprintln!("[recon] Assertion crash artifacts saved:");
+    eprintln!("[recon]   {}", json_path.display());
+    eprintln!("[recon]   {}", report_path.display());
+}
+
+/// Aggregate worker stats from JSON files written by forked children.
+pub fn aggregate_stats_from_files(
+    stats_dir: &Path,
+    total_actions: usize,
+) -> (usize, usize, Vec<(u64, u64)>, HashSet<String>) {
+    let mut agg_coverage_bits = 0usize;
+    let mut agg_corpus_size = 0usize;
+    let mut agg_action_stats = vec![(0u64, 0u64); total_actions];
+    let mut agg_failed_invariants = HashSet::new();
+
+    if let Ok(entries) = std::fs::read_dir(stats_dir) {
+        for entry in entries.flatten() {
+            if let Ok(data) = std::fs::read_to_string(entry.path()) {
+                if let Ok(ws) = serde_json::from_str::<WorkerStats>(&data) {
+                    agg_coverage_bits = agg_coverage_bits.max(ws.coverage_bits);
+                    agg_corpus_size += ws.corpus_size;
+                    for (i, &(ok, rev)) in ws.action_stats.iter().enumerate() {
+                        if i < agg_action_stats.len() {
+                            agg_action_stats[i].0 += ok;
+                            agg_action_stats[i].1 += rev;
+                        }
+                    }
+                    agg_failed_invariants.extend(ws.failed_invariants);
+                }
+            }
+        }
+    }
+
+    (agg_coverage_bits, agg_corpus_size, agg_action_stats, agg_failed_invariants)
+}
+
+/// Build a vector of action names (regular + native) matching action_index ordering.
+fn build_action_names(config: &HarnessConfig) -> Vec<String> {
+    let mut names: Vec<String> = config.actions.iter().map(|a| a.name.clone()).collect();
+    names.extend(config.native_actions.iter().map(|a| a.name.clone()));
+    names
+}
+
+
+// ─── Mutation Helpers ────────────────────────────────────────────
+
+/// Mutate a sequence of transitions (structure-aware).
+///
+/// `donor`: optional transitions from another corpus entry, used for splice/crossover.
+pub fn mutate_transitions<R: Rng>(
     rng: &mut R,
     seq: &[DynamicTransition],
     config: &HarnessConfig,
+    donor: Option<&[DynamicTransition]>,
 ) -> Vec<DynamicTransition> {
     let mut seq = seq.to_vec();
     if seq.is_empty() {
@@ -449,64 +1360,146 @@ fn mutate_transitions<R: Rng>(
 
     let op = rng.gen_range(0u32..100);
     match op {
-        // Insert action (20%)
-        0..=19 => {
+        // Insert action (15%)
+        0..=14 => {
             if seq.len() < 100 {
                 let pos = rng.gen_range(0..=seq.len());
                 let t = random_transition(rng, config);
                 seq.insert(pos, t);
             }
         }
-        // Delete action (15%)
-        20..=34 => {
+        // Delete action (10%)
+        15..=24 => {
             if seq.len() > 1 {
                 let pos = rng.gen_range(0..seq.len());
                 seq.remove(pos);
             }
         }
-        // Swap actions (10%)
-        35..=44 => {
+        // Swap actions (8%)
+        25..=32 => {
             if seq.len() > 1 {
                 let a = rng.gen_range(0..seq.len());
                 let b = rng.gen_range(0..seq.len());
                 seq.swap(a, b);
             }
         }
-        // Mutate arg (25%) — goes through random_value which now includes dictionary
-        45..=69 => {
+        // Mutate arg — delta mutation (20%)
+        // Matches EVM recon-fuzzer: mutate a single arg of a random transition
+        33..=52 => {
             let idx = rng.gen_range(0..seq.len());
-            let total_regular = config.actions.len();
-            let is_native = seq[idx].action_index >= total_regular;
-            let params = if is_native {
-                let native_idx = seq[idx].action_index - total_regular;
-                &config.native_actions[native_idx].params
-            } else {
-                &config.actions[seq[idx].action_index].params
-            };
-            if !params.is_empty() {
-                let arg_idx = rng.gen_range(0..params.len());
-                let strat = strategy_for_type(&params[arg_idx].type_string);
-                seq[idx].args[arg_idx] = random_value(rng, &strat, &config.actors);
+            if !seq[idx].args.is_empty() {
+                let arg_idx = rng.gen_range(0..seq[idx].args.len());
+                seq[idx].args[arg_idx] = mutate_value(rng, &seq[idx].args[arg_idx], &config.actors);
             }
         }
-        // Change caller (10%)
-        70..=79 => {
+        // Change caller (8%)
+        53..=60 => {
             let idx = rng.gen_range(0..seq.len());
             let caller_idx = rng.gen_range(0..config.actors.len());
             seq[idx].caller = config.actors[caller_idx];
         }
-        // Change time delta (10%)
-        80..=89 => {
+        // Mutate time delta — 6 strategies matching EVM recon-fuzzer (8%)
+        61..=68 => {
             let idx = rng.gen_range(0..seq.len());
-            seq[idx].time_delta_secs = random_time_delta(rng);
+            seq[idx].time_delta_secs = mutate_time_delta(rng, seq[idx].time_delta_secs);
         }
-        // Duplicate a transition (10%)
-        _ => {
+        // Duplicate a transition (6%)
+        69..=74 => {
             if seq.len() < 100 {
                 let src = rng.gen_range(0..seq.len());
                 let pos = rng.gen_range(0..=seq.len());
                 let t = seq[src].clone();
                 seq.insert(pos, t);
+            }
+        }
+        // Splice: prefix from seq + suffix from donor (10%)
+        75..=84 => {
+            if let Some(donor) = donor {
+                if !donor.is_empty() {
+                    let min_len = seq.len().min(donor.len());
+                    let split = rng.gen_range(1..=min_len);
+                    let mut spliced = seq[..split].to_vec();
+                    if split < donor.len() {
+                        spliced.extend_from_slice(&donor[split..]);
+                    }
+                    seq = spliced;
+                }
+            } else {
+                // Fallback: insert random action
+                if seq.len() < 100 {
+                    let pos = rng.gen_range(0..=seq.len());
+                    seq.insert(pos, random_transition(rng, config));
+                }
+            }
+        }
+        // Crossover: interleave chunks from seq and donor (10%)
+        85..=94 => {
+            if let Some(donor) = donor {
+                if !donor.is_empty() {
+                    let mut result = Vec::new();
+                    let chunk_size = rng.gen_range(1..=3);
+                    let mut si = 0;
+                    let mut di = 0;
+                    let mut from_seq = true;
+                    while si < seq.len() || di < donor.len() {
+                        if from_seq && si < seq.len() {
+                            let end = (si + chunk_size).min(seq.len());
+                            result.extend_from_slice(&seq[si..end]);
+                            si = end;
+                        } else if di < donor.len() {
+                            let end = (di + chunk_size).min(donor.len());
+                            result.extend_from_slice(&donor[di..end]);
+                            di = end;
+                        } else {
+                            break;
+                        }
+                        from_seq = !from_seq;
+                    }
+                    if result.len() > 100 {
+                        result.truncate(100);
+                    }
+                    seq = result;
+                }
+            } else {
+                // Fallback: delta-mutate a random arg
+                let idx = rng.gen_range(0..seq.len());
+                if !seq[idx].args.is_empty() {
+                    let arg_idx = rng.gen_range(0..seq[idx].args.len());
+                    seq[idx].args[arg_idx] = mutate_value(rng, &seq[idx].args[arg_idx], &config.actors);
+                }
+            }
+        }
+        // Per-transition mutation — matches EVM recon-fuzzer mutate_tx (3%)
+        // Apply multiple small mutations to a single transition (10% chance each component)
+        95..=97 => {
+            let idx = rng.gen_range(0..seq.len());
+            // 10% chance: mutate time delta
+            if rng.gen_range(0u32..10) == 0 {
+                seq[idx].time_delta_secs = mutate_time_delta(rng, seq[idx].time_delta_secs);
+            }
+            // 10% chance: mutate block delta
+            if rng.gen_range(0u32..10) == 0 {
+                seq[idx].block_delta = mutate_block_delta(rng, seq[idx].block_delta);
+            }
+            // 10% chance: change caller
+            if rng.gen_range(0u32..10) == 0 && !config.actors.is_empty() {
+                seq[idx].caller = config.actors[rng.gen_range(0..config.actors.len())];
+            }
+            // 10% chance: mutate msg.value
+            if rng.gen_range(0u32..10) == 0 {
+                seq[idx].msg_value = mutate_msg_value(rng, seq[idx].msg_value);
+            }
+            // 9% chance: mutate a single arg (matches Echidna oftenUsually)
+            if rng.gen_range(0u32..11) == 0 && !seq[idx].args.is_empty() {
+                let arg_idx = rng.gen_range(0..seq[idx].args.len());
+                seq[idx].args[arg_idx] = mutate_value(rng, &seq[idx].args[arg_idx], &config.actors);
+            }
+        }
+        // Prefix trim: keep a random prefix (2%)
+        _ => {
+            if seq.len() > 1 {
+                let keep = rng.gen_range(1..seq.len());
+                seq.truncate(keep);
             }
         }
     }
@@ -515,8 +1508,8 @@ fn mutate_transitions<R: Rng>(
 }
 
 /// Harvest non-zero storage slot values into the dictionary.
-fn harvest_storage(world: &crate::world::World) {
-    for (_addr, contract_storage) in &world.ctx.storage {
+fn harvest_storage(world: &World) {
+    for (_addr, contract_storage) in world.ctx.storage.iter() {
         for (_slot, value) in &contract_storage.slots {
             if *value != U256::ZERO && *value != U256::from(1u64) {
                 dictionary::add_to_dictionary("uint256", Value::uint(256, *value));
@@ -525,536 +1518,9 @@ fn harvest_storage(world: &crate::world::World) {
     }
 }
 
-/// Random sequence runner for Suite::run() — no libfuzzer needed, stable Rust.
-/// Now with dictionary seeding, coverage-guided corpus mutation, and return-value harvesting.
-pub fn run_random_sequences(
-    config: &std::sync::Arc<HarnessConfig>,
-    num_sequences: usize,
-    seq_len: Range<usize>,
-    corpus_dir: Option<&Path>,
-) {
-    install_signal_handler();
-    use rand::SeedableRng;
-    let mut rng = rand::rngs::SmallRng::from_entropy();
-
-    // Store the real config in thread-local (shares Arc, no cloning closures)
-    set_harness_config_arc(config.clone());
-    clear_optimization_scores();
-
-    // Initialize dictionary with constants + actors
-    dictionary::init_dictionary(config);
-
-    // Load existing corpus seeds
-    let mut seed_sequences: Vec<Vec<DynamicTransition>> = Vec::new();
-    if let Some(dir) = corpus_dir {
-        let corpus_subdir = dir.join("corpus");
-        seed_sequences = crate::corpus::load_corpus_dir(&corpus_subdir, config);
-        if !seed_sequences.is_empty() {
-            eprintln!("[recon] Loaded {} corpus seeds from {}", seed_sequences.len(), corpus_subdir.display());
-        }
-    }
-
-    let bench_start = std::time::Instant::now();
-    let mut last_progress = std::time::Instant::now();
-    let mut sequences_run = 0usize;
-    let mut failed_invariants: HashSet<String> = HashSet::new();
-
-    let total_sequences = num_sequences;
-
-    // HTML report
-    let campaign_name = corpus_dir
-        .and_then(|d| d.file_name())
-        .and_then(|n| n.to_str())
-        .unwrap_or("recon-fuzz");
-    let mut report = crate::report::FuzzReport::new(campaign_name);
-
-    // Coverage-guided corpus
-    let mut coverage = CoverageMap::new();
-    let mut live_corpus = LiveCorpus::new(1024);
-
-    // Seed the live corpus with loaded seeds
-    for seq in &seed_sequences {
-        live_corpus.add(seq.clone());
-    }
-    let seed_count = seed_sequences.len().min(num_sequences);
-
-    // If state_reset_fn is available, deploy once + snapshot/revert (much faster).
-    // Otherwise fall back to full re-deploy each sequence.
-    let use_snapshots = config.state_reset_fn.is_some();
-    let mut world = World::new(config.actors.len());
-    let harness_addr = (config.deploy_fn)(&mut world);
-    let genesis_snapshot = if use_snapshots { Some(world.snapshot()) } else { None };
-
-    // Profiling accumulators
-    let mut t_setup = std::time::Duration::ZERO;
-    let mut t_actions = std::time::Duration::ZERO;
-    let mut t_invariants = std::time::Duration::ZERO;
-    let mut t_coverage = std::time::Duration::ZERO;
-    let mut total_actions_run = 0usize;
-
-    for seq_idx in 0..num_sequences {
-        if should_stop() {
-            eprintln!("[recon] Ctrl+C received — stopping after {} sequences", seq_idx);
-            break;
-        }
-        // Track which corpus entry was used (for energy feedback)
-        let mut corpus_source_idx: Option<usize> = None;
-
-        let transitions = if seq_idx < seed_count {
-            // Replay seed corpus first
-            seed_sequences[seq_idx].clone()
-        } else if !live_corpus.entries.is_empty() && rng.gen_range(0u32..100) < 60 {
-            // 60% mutate from live corpus (energy-weighted pick)
-            let (idx, base) = live_corpus.pick(&mut rng).unwrap();
-            let base = base.clone(); // clone before mutable borrow
-            corpus_source_idx = Some(idx);
-            mutate_transitions(&mut rng, &base, config)
-        } else if let Some(ref phases) = config.phases {
-            // Fresh phased sequence
-            generate_phased_sequence(&mut rng, config, phases)
-        } else {
-            // 40% fresh random
-            let len = rng.gen_range(seq_len.clone());
-            (0..len).map(|_| random_transition(&mut rng, config)).collect()
-        };
-
-        // Reset world state for this sequence
-        let ts = std::time::Instant::now();
-        if let Some(snap_id) = genesis_snapshot {
-            world.revert_to(snap_id);
-            if let Some(ref reset_fn) = config.state_reset_fn {
-                reset_fn(&world);
-            }
-        } else {
-            world = World::new(config.actors.len());
-            let _ = (config.deploy_fn)(&mut world);
-        }
-        crate::runtime::clear_call_trace();
-        t_setup += ts.elapsed();
-
-        // Track action outcomes for coverage
-        let ts = std::time::Instant::now();
-        let mut action_outcomes: Vec<(usize, bool)> = Vec::new();
-        for t in &transitions {
-            let succeeded_before = world.ctx.vm_state.assume_failed;
-            apply_transition(&mut world, harness_addr, &config.actions, t);
-            let succeeded = !world.ctx.vm_state.assume_failed || succeeded_before;
-            action_outcomes.push((t.action_index, succeeded));
-        }
-        total_actions_run += transitions.len();
-        t_actions += ts.elapsed();
-
-        // Harvest storage values into dictionary
-        let ts = std::time::Instant::now();
-        harvest_storage(&world);
-
-        // Check coverage — add to live corpus if new bits found
-        let storage_states = world.ctx.storage.iter().flat_map(|(addr, cs)| {
-            cs.slots.iter().map(move |(slot, value)| (*addr, *slot, *value))
-        });
-        let found_new_cov = coverage.has_new_bits(&action_outcomes, storage_states, &world.ctx.events);
-        if found_new_cov {
-            live_corpus.add(transitions.clone());
-            if let Some(idx) = corpus_source_idx {
-                live_corpus.reward(idx);
-            }
-            if let Some(dir) = corpus_dir {
-                let corpus_subdir = dir.join("corpus");
-                crate::corpus::save_corpus_entry(&corpus_subdir, &transitions, config);
-            }
-        } else if let Some(idx) = corpus_source_idx {
-            live_corpus.penalize(idx);
-        }
-        t_coverage += ts.elapsed();
-
-        let ts = std::time::Instant::now();
-        if let Err(violation) = check_invariants(&mut world, harness_addr, &config.invariants, config) {
-            failed_invariants.insert(violation.invariant_name.clone());
-            report.record_crash(&violation);
-            if let Some(dir) = corpus_dir {
-                let crash_dir = dir.join("crashes");
-                crate::corpus::save_crash_artifacts(&crash_dir, &violation, &violation.shrunk_transitions, config);
-                // Write report on crash
-                let elapsed = bench_start.elapsed();
-                let rate = sequences_run as f64 / elapsed.as_secs_f64().max(0.001);
-                let (ao, ss, es) = coverage.breakdown();
-                report.set_coverage_breakdown(ao, ss, es);
-                report.finalize(
-                    elapsed.as_secs_f64(), sequences_run, total_sequences, rate,
-                    dictionary::dictionary_len(), coverage.total(), live_corpus.len(),
-                    1, config, &failed_invariants,
-                );
-                report.write_html(&dir.join("report.html"));
-            }
-            // Print final summary before panicking
-            let summary = format_results_summary(config, &failed_invariants);
-            eprintln!(
-                "[recon] dict: {}, cov: {}, corpus: {}",
-                dictionary::dictionary_len(), coverage.total(), live_corpus.len()
-            );
-            eprintln!("{}", summary);
-            panic!("{}", violation.report);
-        }
-        t_invariants += ts.elapsed();
-        check_optimizations(&mut world, harness_addr, &config.optimizations);
-
-        sequences_run += 1;
-
-        // Periodic progress (every 5 seconds)
-        if last_progress.elapsed().as_secs() >= 5 {
-            let elapsed = bench_start.elapsed();
-            let rate = if elapsed.as_secs() > 0 {
-                sequences_run as f64 / elapsed.as_secs_f64()
-            } else {
-                0.0
-            };
-            let mins = elapsed.as_secs() / 60;
-            let secs = elapsed.as_secs() % 60;
-            let mut line = format!(
-                "[recon] [{:02}:{:02}] tests: {}/{}, fuzzing: {}/{} ({:.0}/s), dict: {}, cov: {}, corpus: {}",
-                mins, secs,
-                failed_invariants.len(), config.invariants.len(),
-                sequences_run, total_sequences,
-                rate,
-                dictionary::dictionary_len(), coverage.total(), live_corpus.len(),
-            );
-            // Show optimization values
-            if !config.optimizations.is_empty() {
-                let opt_vals: Vec<String> = config.optimizations.iter()
-                    .filter_map(|opt| get_best_score(&opt.name).map(|s| format!("{}", s)))
-                    .collect();
-                if !opt_vals.is_empty() {
-                    line.push_str(&format!(", opt: [{}]", opt_vals.join(", ")));
-                }
-            }
-            eprintln!("{}", line);
-            report.sample(
-                elapsed.as_secs_f64(),
-                sequences_run,
-                coverage.total(),
-                live_corpus.len(),
-                dictionary::dictionary_len(),
-            );
-            last_progress = std::time::Instant::now();
-        }
-    }
-
-    let elapsed = bench_start.elapsed();
-    let rate = if elapsed.as_secs_f64() > 0.0 {
-        sequences_run as f64 / elapsed.as_secs_f64()
-    } else {
-        0.0
-    };
-    eprintln!(
-        "[recon] Ran {} sequences in {:.1}s ({:.0}/s)",
-        sequences_run, elapsed.as_secs_f64(), rate
-    );
-    eprintln!(
-        "[profile] setup: {:.2}s, actions: {:.2}s ({} total, {:.0} tx/s), invariants: {:.2}s, coverage: {:.2}s",
-        t_setup.as_secs_f64(),
-        t_actions.as_secs_f64(),
-        total_actions_run,
-        total_actions_run as f64 / t_actions.as_secs_f64().max(0.001),
-        t_invariants.as_secs_f64(),
-        t_coverage.as_secs_f64(),
-    );
-    eprintln!(
-        "[recon] dict: {}, cov: {}, corpus: {}",
-        dictionary::dictionary_len(), coverage.total(), live_corpus.len()
-    );
-
-    report_optimization_results(config, config.actors.len());
-
-    // Final results summary
-    let summary = format_results_summary(config, &failed_invariants);
-    eprintln!("{}", summary);
-
-    // Write HTML report
-    let (ao, ss, es) = coverage.breakdown();
-    report.set_coverage_breakdown(ao, ss, es);
-    report.finalize(
-        elapsed.as_secs_f64(), sequences_run, total_sequences, rate,
-        dictionary::dictionary_len(), coverage.total(), live_corpus.len(),
-        1, config, &failed_invariants,
-    );
-    if let Some(dir) = corpus_dir {
-        report.write_html(&dir.join("report.html"));
-    }
-}
-
-/// Multi-worker parallel fuzzing. Spawns `num_workers` threads, each running
-/// its own fuzzing loop. Coverage map and live corpus are shared across workers.
-/// Dictionary is thread-local (each worker seeds its own).
-pub fn run_random_sequences_parallel(
-    config: &std::sync::Arc<HarnessConfig>,
-    num_sequences: usize,
-    seq_len: Range<usize>,
-    corpus_dir: Option<&Path>,
-    num_workers: usize,
-) {
-    use std::sync::{Arc, Mutex, atomic::{AtomicUsize, AtomicBool, Ordering}};
-
-    install_signal_handler();
-
-    let num_workers = num_workers.max(1);
-    let sequences_per_worker = num_sequences / num_workers;
-
-    // Shared state
-    let coverage = Arc::new(Mutex::new(CoverageMap::new()));
-    let live_corpus = Arc::new(Mutex::new(LiveCorpus::new(1024)));
-    let total_sequences_run = Arc::new(AtomicUsize::new(0));
-    let failed = Arc::new(AtomicBool::new(false));
-    let failed_invariants: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
-    let corpus_dir_owned = corpus_dir.map(|p| p.to_path_buf());
-
-    // HTML report
-    let campaign_name = corpus_dir
-        .and_then(|d| d.file_name())
-        .and_then(|n| n.to_str())
-        .unwrap_or("recon-fuzz");
-    let report = Arc::new(Mutex::new(crate::report::FuzzReport::new(campaign_name)));
-
-    // Load seed corpus
-    let mut seed_sequences: Vec<Vec<DynamicTransition>> = Vec::new();
-    if let Some(ref dir) = corpus_dir_owned {
-        let corpus_subdir = dir.join("corpus");
-        seed_sequences = crate::corpus::load_corpus_dir(&corpus_subdir, config);
-        if !seed_sequences.is_empty() {
-            eprintln!("[recon] Loaded {} corpus seeds from {}", seed_sequences.len(), corpus_subdir.display());
-            let mut lc = live_corpus.lock().unwrap();
-            for seq in &seed_sequences {
-                lc.add(seq.clone());
-            }
-        }
-    }
-    let seed_sequences = Arc::new(seed_sequences);
-
-    let bench_start = std::time::Instant::now();
-
-    // Clones for post-scope access
-    let coverage_post = coverage.clone();
-    let live_corpus_post = live_corpus.clone();
-    let total_run_post = total_sequences_run.clone();
-    let failed_inv_post = failed_invariants.clone();
-    let report_post = report.clone();
-
-    eprintln!("[recon] Starting {} workers, {} sequences each", num_workers, sequences_per_worker);
-
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-
-        // Clone Arcs for progress thread (before worker loop consumes them)
-        let prog_total_run = total_sequences_run.clone();
-        let prog_failed = failed.clone();
-        let prog_coverage = coverage.clone();
-        let prog_live_corpus = live_corpus.clone();
-        let prog_report = report.clone();
-
-        for worker_id in 0..num_workers {
-            let config = config.clone();
-            let coverage = coverage.clone();
-            let live_corpus = live_corpus.clone();
-            let total_run = total_sequences_run.clone();
-            let failed = failed.clone();
-            let failed_inv = failed_invariants.clone();
-            let corpus_dir = corpus_dir_owned.clone();
-            let seeds = seed_sequences.clone();
-            let seq_len = seq_len.clone();
-            let report = report.clone();
-
-            // Worker 0 replays seeds, others start fresh
-            let my_seed_count = if worker_id == 0 { seeds.len().min(sequences_per_worker) } else { 0 };
-
-            handles.push(scope.spawn(move || {
-                use rand::SeedableRng;
-                let mut rng = rand::rngs::SmallRng::from_entropy();
-
-                // Each worker inits its own thread-local dictionary + config
-                set_harness_config_arc(config.clone());
-                dictionary::init_dictionary(&config);
-
-                // Deploy once per worker, snapshot/revert if state_reset_fn available
-                let use_snapshots = config.state_reset_fn.is_some();
-                let mut world = World::new(config.actors.len());
-                let harness_addr = (config.deploy_fn)(&mut world);
-                let genesis_snapshot = if use_snapshots { Some(world.snapshot()) } else { None };
-
-                for seq_idx in 0..sequences_per_worker {
-                    if failed.load(Ordering::Relaxed) || should_stop() {
-                        break;
-                    }
-
-                    let mut corpus_source_idx: Option<usize> = None;
-
-                    let transitions = if seq_idx < my_seed_count {
-                        seeds[seq_idx].clone()
-                    } else {
-                        // Try corpus mutation (60%) or fresh (40%)
-                        let from_corpus = {
-                            let lc = live_corpus.lock().unwrap();
-                            !lc.entries.is_empty() && rng.gen_range(0u32..100) < 60
-                        };
-                        if from_corpus {
-                            let (idx, base) = {
-                                let mut lc = live_corpus.lock().unwrap();
-                                let (idx, base) = lc.pick(&mut rng).unwrap();
-                                (idx, base.clone())
-                            };
-                            corpus_source_idx = Some(idx);
-                            mutate_transitions(&mut rng, &base, &config)
-                        } else {
-                            let len = rng.gen_range(seq_len.clone());
-                            (0..len).map(|_| random_transition(&mut rng, &config)).collect()
-                        }
-                    };
-
-                    // Reset world state for this sequence
-                    if let Some(snap_id) = genesis_snapshot {
-                        world.revert_to(snap_id);
-                        if let Some(ref reset_fn) = config.state_reset_fn {
-                            reset_fn(&world);
-                        }
-                    } else {
-                        world = World::new(config.actors.len());
-                        let _ = (config.deploy_fn)(&mut world);
-                    }
-                    crate::runtime::clear_call_trace();
-
-                    let mut action_outcomes: Vec<(usize, bool)> = Vec::new();
-                    for t in &transitions {
-                        let before = world.ctx.vm_state.assume_failed;
-                        apply_transition(&mut world, harness_addr, &config.actions, t);
-                        let ok = !world.ctx.vm_state.assume_failed || before;
-                        action_outcomes.push((t.action_index, ok));
-                    }
-
-                    harvest_storage(&world);
-
-                    // Check coverage (shared)
-                    let storage_states: Vec<_> = world.ctx.storage.iter().flat_map(|(addr, cs)| {
-                        cs.slots.iter().map(move |(slot, value)| (*addr, *slot, *value))
-                    }).collect();
-
-                    let found_new = {
-                        let mut cov = coverage.lock().unwrap();
-                        cov.has_new_bits(&action_outcomes, storage_states.into_iter(), &world.ctx.events)
-                    };
-
-                    if found_new {
-                        let mut lc = live_corpus.lock().unwrap();
-                        lc.add(transitions.clone());
-                        if let Some(idx) = corpus_source_idx {
-                            lc.reward(idx);
-                        }
-                        if let Some(ref dir) = corpus_dir {
-                            let corpus_subdir = dir.join("corpus");
-                            crate::corpus::save_corpus_entry(&corpus_subdir, &transitions, &config);
-                        }
-                    } else if let Some(idx) = corpus_source_idx {
-                        let mut lc = live_corpus.lock().unwrap();
-                        lc.penalize(idx);
-                    }
-
-                    if let Err(violation) = check_invariants(&mut world, harness_addr, &config.invariants, &config) {
-                        failed_inv.lock().unwrap().insert(violation.invariant_name.clone());
-                        report.lock().unwrap().record_crash(&violation);
-                        if let Some(ref dir) = corpus_dir {
-                            let crash_dir = dir.join("crashes");
-                            crate::corpus::save_crash_artifacts(&crash_dir, &violation, &violation.shrunk_transitions, &config);
-                        }
-                        failed.store(true, Ordering::Relaxed);
-                        // Store violation message for main thread
-                        eprintln!("{}", violation.report);
-                        break;
-                    }
-                    check_optimizations(&mut world, harness_addr, &config.optimizations);
-
-                    total_run.fetch_add(1, Ordering::Relaxed);
-                }
-            }));
-        }
-
-        // Progress reporting thread
-        let _progress_handle = scope.spawn(move || {
-            loop {
-                std::thread::sleep(std::time::Duration::from_secs(5));
-                let run = prog_total_run.load(Ordering::Relaxed);
-                if run >= num_sequences || prog_failed.load(Ordering::Relaxed) || should_stop() {
-                    break;
-                }
-                let elapsed = bench_start.elapsed();
-                let rate = run as f64 / elapsed.as_secs_f64().max(0.001);
-                let mins = elapsed.as_secs() / 60;
-                let secs = elapsed.as_secs() % 60;
-                let (cov_total, corpus_len) = {
-                    let cov = prog_coverage.lock().unwrap();
-                    let lc = prog_live_corpus.lock().unwrap();
-                    (cov.total(), lc.len())
-                };
-                eprintln!(
-                    "[recon] [{:02}:{:02}] workers: {}, fuzzing: {}/{} ({:.0}/s), cov: {}, corpus: {}",
-                    mins, secs, num_workers, run, num_sequences, rate, cov_total, corpus_len,
-                );
-                prog_report.lock().unwrap().sample(
-                    elapsed.as_secs_f64(), run, cov_total, corpus_len,
-                    dictionary::dictionary_len(),
-                );
-            }
-        });
-
-        // Wait for all workers
-        for h in handles {
-            h.join().unwrap();
-        }
-        // Progress thread will exit on next check
-    });
-
-    let elapsed = bench_start.elapsed();
-    let total_run = total_run_post.load(std::sync::atomic::Ordering::Relaxed);
-    let rate = total_run as f64 / elapsed.as_secs_f64().max(0.001);
-    let cov_total = coverage_post.lock().unwrap().total();
-    let corpus_len = live_corpus_post.lock().unwrap().len();
-
-    eprintln!(
-        "[recon] Ran {} sequences in {:.1}s ({:.0}/s) across {} workers",
-        total_run, elapsed.as_secs_f64(), rate, num_workers
-    );
-    eprintln!("[recon] cov: {}, corpus: {}", cov_total, corpus_len);
-
-    report_optimization_results(config, config.actors.len());
-
-    let fi = failed_inv_post.lock().unwrap();
-    let summary = format_results_summary(config, &fi);
-    eprintln!("{}", summary);
-
-    // Write HTML report
-    {
-        let mut rpt = report_post.lock().unwrap();
-        let cov = coverage.lock().unwrap();
-        let (ao, ss, es) = cov.breakdown();
-        rpt.set_coverage_breakdown(ao, ss, es);
-        drop(cov);
-        rpt.finalize(
-            elapsed.as_secs_f64(), total_run, num_sequences, rate,
-            dictionary::dictionary_len(), cov_total, corpus_len,
-            num_workers, config, &fi,
-        );
-        if let Some(dir) = corpus_dir {
-            rpt.write_html(&dir.join("report.html"));
-        }
-    }
-
-    if !fi.is_empty() {
-        panic!("[recon] {} invariant(s) violated", fi.len());
-    }
-}
-
 /// Pick an action index using weighted selection + preconditions.
-/// Falls back to uniform if weights are empty.
-/// Retries up to 10 times if precondition fails, then falls back to any eligible action.
 fn pick_action<R: Rng>(rng: &mut R, config: &HarnessConfig, total_actions: usize) -> usize {
     let use_weights = !config.weights.is_empty() && config.weights.len() == total_actions;
-    let has_preconditions = !config.preconditions.is_empty();
 
     for _ in 0..10 {
         let idx = if use_weights {
@@ -1062,21 +1528,9 @@ fn pick_action<R: Rng>(rng: &mut R, config: &HarnessConfig, total_actions: usize
         } else {
             rng.gen_range(0..total_actions)
         };
-
-        // Check precondition
-        if has_preconditions && idx < config.preconditions.len() {
-            if let Some(ref pred) = config.preconditions[idx] {
-                // Preconditions need a World, but we don't have one here.
-                // They're checked at generation time without world access.
-                // For now, skip precondition check at generation time —
-                // preconditions are best checked at execution time.
-                let _ = pred;
-            }
-        }
         return idx;
     }
 
-    // Fallback: uniform random
     rng.gen_range(0..total_actions)
 }
 
@@ -1097,15 +1551,13 @@ fn weighted_pick<R: Rng>(rng: &mut R, weights: &[u32]) -> usize {
 }
 
 /// Generate a random DynamicTransition.
-/// Action indices 0..actions.len() are regular actions, actions.len().. are native actions.
-/// Uses weighted selection if `config.weights` is non-empty, otherwise uniform.
-/// Respects `config.preconditions` — skips actions whose precondition returns false.
 pub fn random_transition<R: Rng>(rng: &mut R, config: &HarnessConfig) -> DynamicTransition {
     let total_actions = config.actions.len() + config.native_actions.len();
     let action_index = pick_action(rng, config, total_actions);
     let caller_index = rng.gen_range(0..config.actors.len());
     let caller = config.actors[caller_index];
     let time_delta_secs = random_time_delta(rng);
+    let block_delta = random_block_delta(rng);
 
     let is_native = action_index >= config.actions.len();
 
@@ -1117,7 +1569,7 @@ pub fn random_transition<R: Rng>(rng: &mut R, config: &HarnessConfig) -> Dynamic
     };
 
     let msg_value = if is_payable {
-        let gwei = rng.gen_range(0u64..10_000_000_000u64); // 0..10 ETH in gwei
+        let gwei = rng.gen_range(0u64..10_000_000_000u64);
         U256::from(gwei) * U256::from(1_000_000_000u64)
     } else {
         U256::ZERO
@@ -1134,9 +1586,11 @@ pub fn random_transition<R: Rng>(rng: &mut R, config: &HarnessConfig) -> Dynamic
     DynamicTransition {
         action_index,
         time_delta_secs,
+        block_delta,
         caller,
         msg_value,
         args,
+        resolved_args: vec![],
     }
 }
 
@@ -1150,6 +1604,7 @@ pub fn random_transition_from_set<R: Rng>(
     let caller_index = rng.gen_range(0..config.actors.len());
     let caller = config.actors[caller_index];
     let time_delta_secs = random_time_delta(rng);
+    let block_delta = random_block_delta(rng);
 
     let total_regular = config.actions.len();
     let is_native = action_index >= total_regular;
@@ -1179,15 +1634,16 @@ pub fn random_transition_from_set<R: Rng>(
     DynamicTransition {
         action_index,
         time_delta_secs,
+        block_delta,
         caller,
         msg_value,
         args,
+        resolved_args: vec![],
     }
 }
 
-/// Generate a phased sequence: each phase contributes its own transitions
-/// from its restricted action set, concatenated in order.
-fn generate_phased_sequence<R: Rng>(
+/// Generate a phased sequence.
+pub fn generate_phased_sequence<R: Rng>(
     rng: &mut R,
     config: &HarnessConfig,
     phases: &[PhaseConfig],
@@ -1206,14 +1662,317 @@ fn generate_phased_sequence<R: Rng>(
 }
 
 /// Generate a random time delta with weighted distribution.
+/// Ranges match EVM recon-fuzzer: up to ~73 years (2.3B seconds) for interest accrual bugs.
 fn random_time_delta<R: Rng>(rng: &mut R) -> u32 {
+    let bucket = rng.gen_range(0u32..12);
+    match bucket {
+        0..=2 => 0,                                        // 25% zero
+        3..=4 => rng.gen_range(1..3600),                   // 17% seconds..1h
+        5..=6 => rng.gen_range(3600..86400),               // 17% 1h..1d
+        7 => rng.gen_range(86400..604800),                 // 8%  1d..1w
+        8 => rng.gen_range(604800..2_592_000),             // 8%  1w..30d
+        9 => rng.gen_range(2_592_000..31_536_000),         // 8%  30d..1y
+        10 => rng.gen_range(31_536_000..315_360_000),      // 8%  1y..10y
+        _ => rng.gen_range(315_360_000..2_000_000_000),    // 8%  10y..~63y
+    }
+}
+
+// ─── AFL++ Interesting Values (from EVM recon-fuzzer) ────────────
+
+/// Interesting U256 values for mutation — AFL++ style + Ethereum specific.
+fn interesting_u256() -> &'static [U256] {
+    use std::sync::LazyLock;
+    static VALS: LazyLock<Vec<U256>> = LazyLock::new(|| {
+        vec![
+            U256::ZERO,
+            U256::from(1u64),
+            U256::from(2u64),
+            U256::MAX,
+            U256::MAX - U256::from(1u64),
+            // Powers of 2
+            U256::from(1u64) << 8,
+            U256::from(1u64) << 16,
+            U256::from(1u64) << 32,
+            U256::from(1u64) << 64,
+            U256::from(1u64) << 128,
+            U256::from(1u64) << 255,
+            // Powers of 2 minus 1
+            (U256::from(1u64) << 8) - U256::from(1u64),
+            (U256::from(1u64) << 16) - U256::from(1u64),
+            (U256::from(1u64) << 32) - U256::from(1u64),
+            (U256::from(1u64) << 64) - U256::from(1u64),
+            (U256::from(1u64) << 128) - U256::from(1u64),
+            // Ethereum specific
+            U256::from(1_000_000_000u64),                   // 1 gwei
+            U256::from(1_000_000_000_000_000_000u128),      // 1 ether
+            U256::from(1_000_000_000_000_000_000_000u128),  // 1000 ether
+            // Percentages (basis points)
+            U256::from(100u64),   // 1%
+            U256::from(1000u64),  // 10%
+            U256::from(5000u64),  // 50%
+            U256::from(10000u64), // 100%
+            // Time values
+            U256::from(60u64),       // 1 minute
+            U256::from(3600u64),     // 1 hour
+            U256::from(86400u64),    // 1 day
+            U256::from(604800u64),   // 1 week
+            U256::from(2592000u64),  // 30 days
+            U256::from(31536000u64), // 1 year
+            // DeFi-specific
+            U256::from(1_000_000u64),        // USDC/USDT 1.0
+            U256::from(100_000_000u64),      // WBTC 1.0
+        ]
+    });
+    &VALS
+}
+
+// ─── Delta Mutation for Value (matches EVM recon-fuzzer) ─────────
+
+/// Mutate a U256 value with delta mutation (matches Echidna/recon-fuzzer).
+/// Delta is random in [0, x], then add or subtract.
+fn mutate_u256<R: Rng>(rng: &mut R, x: U256) -> U256 {
+    // 20% chance: use an interesting value
+    if rng.gen_range(0u32..5) == 0 {
+        let vals = interesting_u256();
+        return vals[rng.gen_range(0..vals.len())];
+    }
+
+    // 80% chance: delta mutation
+    let delta = if x.is_zero() {
+        U256::from(rng.gen::<u64>())
+    } else if x == U256::MAX {
+        let bytes: [u8; 32] = rng.gen();
+        U256::from_be_bytes(bytes)
+    } else {
+        let bytes: [u8; 32] = rng.gen();
+        U256::from_be_bytes(bytes) % (x + U256::from(1u64))
+    };
+
+    if rng.gen() {
+        x.saturating_add(delta)
+    } else {
+        x.saturating_sub(delta)
+    }
+}
+
+/// Mutate a Value in-place (AFL++ style: delta mutation + interesting values).
+/// Matches the EVM recon-fuzzer's `mutate_abi_value` / `Mutable` trait approach.
+fn mutate_value<R: Rng>(rng: &mut R, val: &Value, actors: &[Address]) -> Value {
+    match val {
+        Value::Uint { bits, val: v } => {
+            // 10% chance of actual mutation (matches Echidna)
+            if rng.gen_range(0u32..10) == 0 {
+                let mutated = mutate_u256(rng, *v);
+                let bits = *bits;
+                if bits >= 256 {
+                    Value::uint(bits, mutated)
+                } else {
+                    let max = (U256::from(1u64) << bits) - U256::from(1u64);
+                    Value::uint(bits, mutated % (max + U256::from(1u64)))
+                }
+            } else {
+                val.clone()
+            }
+        }
+        Value::Int { bits, val: v } => {
+            if rng.gen_range(0u32..10) == 0 {
+                let abs_x = v.unsigned_abs();
+                let delta = if abs_x.is_zero() {
+                    U256::ZERO
+                } else {
+                    let bytes: [u8; 32] = rng.gen();
+                    U256::from_be_bytes(bytes) % (abs_x + U256::from(1u64))
+                };
+                let delta_i = alloy_primitives::I256::from_raw(delta);
+                let mutated = if rng.gen() {
+                    v.saturating_add(delta_i)
+                } else {
+                    v.saturating_sub(delta_i)
+                };
+                Value::int(*bits, mutated)
+            } else {
+                val.clone()
+            }
+        }
+        Value::Bool(_) => Value::Bool(rng.gen()),
+        Value::Address(_) => {
+            if !actors.is_empty() {
+                Value::Address(actors[rng.gen_range(0..actors.len())])
+            } else {
+                val.clone()
+            }
+        }
+        Value::Tuple(elements) => {
+            // Mutate exactly one element (matches Echidna mutateAbiCall)
+            if elements.is_empty() {
+                return val.clone();
+            }
+            let mut new = elements.clone();
+            let idx = rng.gen_range(0..new.len());
+            new[idx] = mutate_value(rng, &new[idx], actors);
+            Value::Tuple(new)
+        }
+        Value::Struct(fields) => {
+            if fields.is_empty() {
+                return val.clone();
+            }
+            let mut new = fields.clone();
+            let idx = rng.gen_range(0..new.len());
+            let key = new.get_index(idx).unwrap().0.clone();
+            let old = new.get(&key).unwrap().clone();
+            new.insert(key, mutate_value(rng, &old, actors));
+            Value::Struct(new)
+        }
+        Value::Array(elements) => {
+            if elements.is_empty() {
+                return val.clone();
+            }
+            let mut new = elements.clone();
+            let idx = rng.gen_range(0..new.len());
+            new[idx] = mutate_value(rng, &new[idx], actors);
+            Value::Array(new)
+        }
+        Value::Bytes(b) => {
+            if rng.gen_range(0u32..10) == 0 {
+                Value::Bytes(mutate_bytes(rng, b, None))
+            } else {
+                val.clone()
+            }
+        }
+        Value::String(s) => {
+            if rng.gen_range(0u32..10) == 0 {
+                let bytes = s.as_bytes().to_vec();
+                let mutated = mutate_bytes(rng, &bytes, None);
+                Value::String(String::from_utf8_lossy(&mutated).into_owned())
+            } else {
+                val.clone()
+            }
+        }
+        Value::FixedBytes { size, val: v } => {
+            if rng.gen_range(0u32..10) == 0 {
+                let mutated = mutate_bytes(rng, &v[..*size as usize], Some(*size as usize));
+                let mut new_val = [0u8; 32];
+                let len = mutated.len().min(32);
+                new_val[..len].copy_from_slice(&mutated[..len]);
+                Value::FixedBytes { size: *size, val: new_val }
+            } else {
+                val.clone()
+            }
+        }
+        // For other types (Enum, etc.), keep as-is
+        _ => val.clone(),
+    }
+}
+
+/// Mutate a byte sequence (matches EVM recon-fuzzer's `mutate_ll` logic).
+/// 1/31 no-op, 10/31 expand (duplicate random element), 10/31 delete, 10/31 swap.
+/// If `target_len` is set (for FixedBytes), pad/truncate to that size with random bytes.
+fn mutate_bytes<R: Rng>(rng: &mut R, data: &[u8], target_len: Option<usize>) -> Vec<u8> {
+    let mut result = data.to_vec();
+    if result.is_empty() {
+        // Start with a random byte
+        result.push(rng.gen());
+    } else {
+        let op = rng.gen_range(0u32..31);
+        match op {
+            0 => {} // no-op (1/31)
+            1..=10 => {
+                // Expand: duplicate a random element at a random position
+                if result.len() < 1024 {
+                    let src = rng.gen_range(0..result.len());
+                    let byte = result[src];
+                    let pos = rng.gen_range(0..=result.len());
+                    result.insert(pos, byte);
+                }
+            }
+            11..=20 => {
+                // Delete: remove a random element
+                if result.len() > 1 {
+                    let pos = rng.gen_range(0..result.len());
+                    result.remove(pos);
+                }
+            }
+            _ => {
+                // Swap: swap two random bytes
+                if result.len() > 1 {
+                    let a = rng.gen_range(0..result.len());
+                    let b = rng.gen_range(0..result.len());
+                    result.swap(a, b);
+                }
+                // Also flip a random bit
+                let pos = rng.gen_range(0..result.len());
+                let bit = rng.gen_range(0u8..8);
+                result[pos] ^= 1 << bit;
+            }
+        }
+    }
+
+    // For FixedBytes: pad/truncate to target length
+    if let Some(target) = target_len {
+        result.resize(target, rng.gen());
+    }
+
+    result
+}
+
+/// Mutate a time delta using 6 strategies (matches EVM recon-fuzzer mutate_delay_component).
+fn mutate_time_delta<R: Rng>(rng: &mut R, current: u32) -> u32 {
+    let strategy = rng.gen_range(0u32..6);
+    match strategy {
+        0 => 0,                                                        // zero
+        1 => current.saturating_add(rng.gen_range(1..86400)),          // +small (up to 1 day)
+        2 => current.saturating_sub(rng.gen_range(1..86400).min(current)), // -small
+        3 => rng.gen_range(0..86400),                                  // random day range
+        4 => current.saturating_mul(2).min(2_000_000_000),            // double
+        _ => random_time_delta(rng),                                   // completely new
+    }
+}
+
+/// Mutate a block delta using 6 strategies (block-appropriate ranges).
+fn mutate_block_delta<R: Rng>(rng: &mut R, current: u32) -> u32 {
+    let strategy = rng.gen_range(0u32..6);
+    match strategy {
+        0 => 0,                                                        // zero
+        1 => current.saturating_add(rng.gen_range(1..1000)),           // +small blocks
+        2 => current.saturating_sub(rng.gen_range(1..1000).min(current)), // -small blocks
+        3 => rng.gen_range(0..1000),                                   // random block range
+        4 => current.saturating_mul(2).min(100_000),                   // double
+        _ => random_block_delta(rng),                                  // completely new
+    }
+}
+
+/// Generate a random block delta with weighted distribution.
+fn random_block_delta<R: Rng>(rng: &mut R) -> u32 {
     let bucket = rng.gen_range(0u32..10);
     match bucket {
-        0..=2 => 0,
-        3..=4 => rng.gen_range(1..3600),
-        5..=6 => rng.gen_range(3600..86400),
-        7..=8 => rng.gen_range(86400..604800),
-        _ => rng.gen_range(604800..2592000),
+        0..=2 => 0,                               // 30% zero
+        3..=4 => rng.gen_range(1..300),            // 20% 1..~1h of blocks
+        5..=6 => rng.gen_range(300..7200),         // 20% ~1h..~1d
+        7 => rng.gen_range(7200..50400),           // 10% ~1d..~1w
+        8 => rng.gen_range(50400..216000),         // 10% ~1w..~30d
+        _ => rng.gen_range(216000..2_600_000),     // 10% ~30d..~1y
+    }
+}
+
+/// Mutate msg.value with 8 strategies (matches EVM recon-fuzzer).
+fn mutate_msg_value<R: Rng>(rng: &mut R, value: U256) -> U256 {
+    let strategy = rng.gen_range(0u32..8);
+    let one_eth = U256::from(1_000_000_000_000_000_000u128);
+    match strategy {
+        0 => U256::ZERO,                                                    // zero
+        1 => U256::from(1u64),                                              // 1 wei
+        2 => one_eth,                                                       // 1 ETH
+        3 => value.saturating_add(U256::from(rng.gen_range(1u64..1000))),   // +small
+        4 => value.saturating_sub(U256::from(rng.gen_range(1u64..1000))),   // -small
+        5 => {                                                              // ±ETH amounts
+            let eth = U256::from(rng.gen_range(1u64..10)) * one_eth;
+            if rng.gen() { value.saturating_add(eth) } else { value.saturating_sub(eth) }
+        }
+        6 => {                                                              // random
+            let bytes: [u8; 32] = rng.gen();
+            U256::from_be_bytes(bytes)
+        }
+        _ => value / U256::from(2u64),                                      // halve
     }
 }
 
@@ -1243,9 +2002,9 @@ fn strat_to_type_key(strat: &ValueStrategy) -> String {
 
 /// Generate a random value for a given strategy.
 pub fn random_value<R: Rng>(rng: &mut R, strat: &ValueStrategy, actors: &[Address]) -> Value {
-    // 40% chance to use dictionary value (skip for complex types)
+    // 91% chance to use dictionary value (matches EVM recon-fuzzer's oftenUsually pattern)
     let type_key = strat_to_type_key(strat);
-    if !type_key.is_empty() && rng.gen_range(0u32..100) < 40 {
+    if !type_key.is_empty() && rng.gen_range(0u32..100) < 91 {
         if let Some(val) = crate::dictionary::pick_from_dictionary(rng, &type_key) {
             return val;
         }
@@ -1255,13 +2014,11 @@ pub fn random_value<R: Rng>(rng: &mut R, strat: &ValueStrategy, actors: &[Addres
         ValueStrategy::Bool => Value::Bool(rng.gen()),
         ValueStrategy::Uint { bits } => {
             let bits = *bits;
-            // 30% edge cases, 70% random
             let edge = rng.gen_range(0u32..10);
             match edge {
                 0 => Value::uint(bits, U256::ZERO),
                 1 => Value::uint(bits, U256::from(1u64)),
                 2 => {
-                    // MAX
                     let max = if bits >= 256 {
                         U256::MAX
                     } else {
@@ -1278,7 +2035,6 @@ pub fn random_value<R: Rng>(rng: &mut R, strat: &ValueStrategy, actors: &[Addres
                         };
                         Value::uint(bits, U256::from(rng.gen_range(0..=max)))
                     } else {
-                        // Use u64 range mostly, full range sparingly
                         if rng.gen_range(0u32..5) == 0 {
                             let bytes: [u8; 32] = rng.gen();
                             Value::uint(bits, U256::from_be_bytes(bytes))
@@ -1402,7 +2158,12 @@ mod tests {
             native_before_hook: None,
             native_after_hook: None,
             native_actions: vec![],
-            dispatch_target: None, weights: vec![], preconditions: vec![], seed_constants: vec![],
+            dispatch_target: None,
+            weights: vec![],
+            preconditions: vec![],
+            seed_constants: vec![],
+            state_reset_fn: None,
+            coverage_edge_count: 0, ctx_actions: vec![],
         }
     }
 
@@ -1423,46 +2184,28 @@ mod tests {
     }
 
     #[test]
-    fn test_mutate_roundtrip() {
+    fn test_mutate_transitions() {
         use rand::SeedableRng;
         let mut rng = rand::rngs::SmallRng::seed_from_u64(42);
         let config = test_config();
 
-        // Generate initial sequence
         let seq = generate_random_sequence(&mut rng, &config, 5);
-        let encoded = encode_sequence(&seq, &config.actions, &config.actors);
-
-        // Mutate it
-        let mut buf = vec![0u8; 4096];
-        let n = encoded.len().min(buf.len());
-        buf[..n].copy_from_slice(&encoded[..n]);
-
-        let buf_len = buf.len();
-        let new_size = mutate_sequence(&mut buf, n, buf_len, 42, &config);
-        assert!(new_size > 0);
-
-        // Should still decode
-        let decoded = decode_sequence(&buf[..new_size], &config.actions, &config.actors);
-        assert!(decoded.is_some());
+        let mutated = mutate_transitions(&mut rng, &seq, &config, None);
+        assert!(!mutated.is_empty());
     }
 
     #[test]
-    fn test_crossover() {
+    fn test_transition_sequence_serde() {
         use rand::SeedableRng;
         let mut rng = rand::rngs::SmallRng::seed_from_u64(42);
         let config = test_config();
 
-        let seq1 = generate_random_sequence(&mut rng, &config, 3);
-        let seq2 = generate_random_sequence(&mut rng, &config, 4);
+        let seq = generate_random_sequence(&mut rng, &config, 3);
+        let input = TransitionSequence::new(seq);
 
-        let enc1 = encode_sequence(&seq1, &config.actions, &config.actors);
-        let enc2 = encode_sequence(&seq2, &config.actions, &config.actors);
-
-        let mut out = vec![0u8; 4096];
-        let n = crossover_sequences(&enc1, &enc2, &mut out, 42, &config);
-        assert!(n > 0);
-
-        let decoded = decode_sequence(&out[..n], &config.actions, &config.actors);
-        assert!(decoded.is_some());
+        let json = serde_json::to_string(&input).unwrap();
+        let decoded: TransitionSequence = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded.transitions.len(), input.transitions.len());
     }
+
 }

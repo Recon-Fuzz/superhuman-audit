@@ -773,7 +773,7 @@ fn generate_storage_reconstruction(ctx: &mut CodegenCtx, expr_id: NodeId) -> Tok
             if let Some(ref mut __kl) = ctx.keccak_log {
                 __kl.record(&__recon_input, __recon_slot);
             }
-            let __recon_storage = ctx.storage.entry(ctx.this).or_default();
+            let __recon_storage = std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default();
             let mut __recon_kl = sol_sym_engine::storage_oracle::KeccakLog::new();
             __using_for_obj = sol_sym_engine::storage_oracle::read_value_from_storage(
                 #val_type_str,
@@ -939,7 +939,7 @@ fn generate_materialize_reconcile_wrap(ctx: &CodegenCtx) -> (TokenStream, TokenS
             let __snap = sol_sym_engine::storage_oracle::materialize(
                 &__layout,
                 &__fields,
-                ctx.storage.entry(ctx.this).or_default(),
+                std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default(),
                 &mut __keccak_log,
             );
             ctx.keccak_log = Some(__keccak_log);
@@ -956,7 +956,7 @@ fn generate_materialize_reconcile_wrap(ctx: &CodegenCtx) -> (TokenStream, TokenS
                 || sol_sym_engine::storage_oracle::KeccakLog::new()
             );
             {
-                let __storage = ctx.storage.entry(ctx.this).or_default();
+                let __storage = std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default();
                 let mut __fields_mut: Vec<(&str, &mut Value)> = vec![#(#field_refs_mut),*];
                 sol_sym_engine::storage_oracle::reconcile(
                     &__layout,
@@ -1447,6 +1447,20 @@ fn codegen_assign_to_inner(ctx: &mut CodegenCtx, lhs_id: NodeId, rhs: TokenStrea
                 } else {
                     quote! { { *#rust_name = #rhs; #rust_name.clone() } }
                 }
+            } else if ctx.is_storage_pointer_var(ref_id) {
+                // Storage pointer var: assign locally then write back to original storage location
+                let writeback = if let Some(&init_expr_id) = ctx.storage_pointer_init_exprs.get(&ref_id) {
+                    generate_writeback(ctx, init_expr_id, quote! { #rust_name.clone() })
+                        .map(|wb| quote! { #wb; })
+                        .unwrap_or_else(TokenStream::new)
+                } else {
+                    TokenStream::new()
+                };
+                if stmt {
+                    quote! { { #rust_name = #rhs; #writeback } }
+                } else {
+                    quote! { { #rust_name = #rhs; #writeback #rust_name.clone() } }
+                }
             } else {
                 if stmt {
                     quote! { #rust_name = #rhs }
@@ -1522,6 +1536,18 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
             // Runtime dispatch: if the pointer holds a Value::Struct (from mapping),
             // use set_field; if it holds a Value::Uint (slot from assembly), use sstore.
             if ctx.is_storage_pointer_var(ref_id) {
+                // Generate write-back to the original storage location for the Struct arm.
+                // When a storage pointer var was initialized from e.g. mapping[k1][k2],
+                // after modifying fields we must write the value back through the original expression.
+                let struct_writeback = if let Some(&init_expr_id) = ctx.storage_pointer_init_exprs.get(&ref_id) {
+                    let var_name_wb = format_ident!("{}", names::to_rust_ident(&ident.name));
+                    generate_writeback(ctx, init_expr_id, quote! { #var_name_wb.clone() })
+                        .map(|wb| quote! { #wb; })
+                        .unwrap_or_else(TokenStream::new)
+                } else {
+                    TokenStream::new()
+                };
+
                 if let Some((slot_off, byte_off, size)) = compute_storage_pointer_field_offset(ctx, ref_id, field) {
                     let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
                     let field_offset_u64 = slot_off;
@@ -1533,6 +1559,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                                 match &#var_name {
                                     Value::Struct(_) | Value::Default => {
                                         #var_name.set_field(#member, __val.clone());
+                                        #struct_writeback
                                     }
                                     _ => {
                                         let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
@@ -1552,6 +1579,7 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                                 match &#var_name {
                                     Value::Struct(_) | Value::Default => {
                                         #var_name.set_field(#member, __val.clone());
+                                        #struct_writeback
                                     }
                                     _ => {
                                         let __slot = #var_name.to_u256() + U256::from(#field_offset_u64);
@@ -1567,6 +1595,17 @@ fn codegen_member_assign(ctx: &mut CodegenCtx, obj_id: NodeId, field: &str, rhs:
                         };
                     }
                 }
+                // No slot info but is a storage pointer — use set_field + write-back
+                let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
+                let member = field;
+                return quote! {
+                    {
+                        let __val = #rhs;
+                        #var_name.set_field(#member, __val.clone());
+                        #struct_writeback
+                        #val_return
+                    }
+                };
             }
 
             if ctx.is_state_var(ref_id) {
@@ -2275,23 +2314,35 @@ fn codegen_binary_op(ctx: &mut CodegenCtx, op: &BinaryOperation) -> TokenStream 
         };
     }
 
+    // Allocate coverage edges for checked arithmetic (6 ops × 2 edges = 12)
+    let arith_base = ctx.alloc_edge_ids(12);
+
     match op.operator.as_str() {
         // Pre-eval both sides into temporaries to avoid double-borrow of ctx
-        // when operands contain function calls (e.g., using-for library calls)
-        "+" => quote! { { let __l = #left; let __r = #right; arithmetic::add(ctx, &__l, &__r, #bits, #signed)? } },
-        "-" => quote! { { let __l = #left; let __r = #right; arithmetic::sub(ctx, &__l, &__r, #bits, #signed)? } },
-        "*" => quote! { { let __l = #left; let __r = #right; arithmetic::mul(ctx, &__l, &__r, #bits, #signed)? } },
-        "/" => quote! { { let __l = #left; let __r = #right; arithmetic::div(ctx, &__l, &__r, #bits, #signed)? } },
-        "%" => quote! { { let __l = #left; let __r = #right; arithmetic::modulo(ctx, &__l, &__r, #bits, #signed)? } },
-        "**" => quote! { { let __l = #left; let __r = #right; arithmetic::exp(ctx, &__l, &__r, #bits, #signed)? } },
+        // when operands contain function calls (e.g., using-for library calls).
+        // Each arithmetic op gets 2 coverage edges: ok and overflow.
+        "+" => { let ok = arith_base; let ov = arith_base + 1;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::add(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
+        "-" => { let ok = arith_base + 2; let ov = arith_base + 3;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::sub(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
+        "*" => { let ok = arith_base + 4; let ov = arith_base + 5;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::mul(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
+        "/" => { let ok = arith_base + 6; let ov = arith_base + 7;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::div(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
+        "%" => { let ok = arith_base + 8; let ov = arith_base + 9;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::modulo(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
+        "**" => { let ok = arith_base + 10; let ov = arith_base + 11;
+            quote! { { let __l = #left; let __r = #right; match arithmetic::exp(ctx, &__l, &__r, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } } },
         "==" => quote! { comparison::eq(&#left, &#right) },
         "!=" => quote! { comparison::ne(&#left, &#right) },
         "<" => quote! { comparison::lt(&#left, &#right, #cmp_signed) },
         ">" => quote! { comparison::gt(&#left, &#right, #cmp_signed) },
         "<=" => quote! { comparison::le(&#left, &#right, #cmp_signed) },
         ">=" => quote! { comparison::ge(&#left, &#right, #cmp_signed) },
-        "&&" => quote! { Value::Bool((#left).is_true() && (#right).is_true()) },
-        "||" => quote! { Value::Bool((#left).is_true() || (#right).is_true()) },
+        "&&" => { let base = ctx.alloc_edge_ids(2); let sc_t = base; let sc_f = base + 1;
+            quote! { { let __a = (#left).is_true(); if __a { ctx.coverage_hit(#sc_t); Value::Bool((#right).is_true()) } else { ctx.coverage_hit(#sc_f); Value::Bool(false) } } } },
+        "||" => { let base = ctx.alloc_edge_ids(2); let sc_t = base; let sc_f = base + 1;
+            quote! { { let __a = (#left).is_true(); if __a { ctx.coverage_hit(#sc_t); Value::Bool(true) } else { ctx.coverage_hit(#sc_f); Value::Bool((#right).is_true()) } } } },
         "&" => quote! { bitwise::and(&#left, &#right, #bits) },
         "|" => quote! { bitwise::or(&#left, &#right, #bits) },
         "^" => quote! { bitwise::xor(&#left, &#right, #bits) },
@@ -2330,14 +2381,18 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
                 // In constant context: no ctx available, do direct two's complement negation
                 quote! { { let __neg_val = #sub; Value::int(#bits, I256::from_raw(U256::ZERO.wrapping_sub(__neg_val.to_u256()))) } }
             } else {
-                quote! { { let __neg_val = #sub; arithmetic::neg(ctx, &__neg_val, #bits)? } }
+                let base = ctx.alloc_edge_ids(2);
+                let ok = base; let ov = base + 1;
+                quote! { { let __neg_val = #sub; match arithmetic::neg(ctx, &__neg_val, #bits) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
             }
         }
         "++" => {
             let sub_read = codegen_expr(ctx, op.sub_expression);
+            let base = ctx.alloc_edge_ids(2);
+            let ok = base; let ov = base + 1;
             if op.prefix {
                 // ++x: compute new value, assign, return new
-                let new_val = quote! { arithmetic::increment(ctx, &#sub_read, #bits, #signed)? };
+                let new_val = quote! { match arithmetic::increment(ctx, &#sub_read, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } };
                 let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val.clone() });
                 quote! {
                     {
@@ -2348,7 +2403,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
                 }
             } else {
                 // x++: save old, compute new, assign new, return old
-                let new_val = quote! { arithmetic::increment(ctx, &__old_val, #bits, #signed)? };
+                let new_val = quote! { match arithmetic::increment(ctx, &__old_val, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } };
                 let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val });
                 quote! {
                     {
@@ -2362,8 +2417,10 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
         }
         "--" => {
             let sub_read = codegen_expr(ctx, op.sub_expression);
+            let base = ctx.alloc_edge_ids(2);
+            let ok = base; let ov = base + 1;
             if op.prefix {
-                let new_val = quote! { arithmetic::decrement(ctx, &#sub_read, #bits, #signed)? };
+                let new_val = quote! { match arithmetic::decrement(ctx, &#sub_read, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } };
                 let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val.clone() });
                 quote! {
                     {
@@ -2373,7 +2430,7 @@ fn codegen_unary_op(ctx: &mut CodegenCtx, op: &UnaryOperation, _node_id: NodeId)
                     }
                 }
             } else {
-                let new_val = quote! { arithmetic::decrement(ctx, &__old_val, #bits, #signed)? };
+                let new_val = quote! { match arithmetic::decrement(ctx, &__old_val, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } };
                 let assign = codegen_assign_to_stmt(ctx, op.sub_expression, quote! { __new_val });
                 quote! {
                     {
@@ -2422,28 +2479,35 @@ fn codegen_assignment_inner(ctx: &mut CodegenCtx, asgn: &Assignment, stmt: bool)
     let bits = type_info.bits;
     let signed = type_info.signed;
 
+    // Allocate coverage edges for compound assignment arithmetic (5 ops × 2 edges = 10)
+    let compound_arith_base = ctx.alloc_edge_ids(10);
+
     let final_rhs = match asgn.operator.as_str() {
         "=" => rhs,
         "+=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
-            // Pre-eval both sides to avoid double borrow of ctx when either contains function calls
-            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; arithmetic::add(ctx, &__lhs, &__rhs, #bits, #signed)? } }
+            let ok = compound_arith_base; let ov = compound_arith_base + 1;
+            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; match arithmetic::add(ctx, &__lhs, &__rhs, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
         }
         "-=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
-            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; arithmetic::sub(ctx, &__lhs, &__rhs, #bits, #signed)? } }
+            let ok = compound_arith_base + 2; let ov = compound_arith_base + 3;
+            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; match arithmetic::sub(ctx, &__lhs, &__rhs, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
         }
         "*=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
-            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; arithmetic::mul(ctx, &__lhs, &__rhs, #bits, #signed)? } }
+            let ok = compound_arith_base + 4; let ov = compound_arith_base + 5;
+            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; match arithmetic::mul(ctx, &__lhs, &__rhs, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
         }
         "/=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
-            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; arithmetic::div(ctx, &__lhs, &__rhs, #bits, #signed)? } }
+            let ok = compound_arith_base + 6; let ov = compound_arith_base + 7;
+            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; match arithmetic::div(ctx, &__lhs, &__rhs, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
         }
         "%=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
-            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; arithmetic::modulo(ctx, &__lhs, &__rhs, #bits, #signed)? } }
+            let ok = compound_arith_base + 8; let ov = compound_arith_base + 9;
+            quote! { { let __lhs = #lhs_read; let __rhs = #rhs; match arithmetic::modulo(ctx, &__lhs, &__rhs, #bits, #signed) { Ok(v) => { ctx.coverage_hit(#ok); v } Err(e) => { ctx.coverage_hit(#ov); return Err(e); } } } }
         }
         "&=" => {
             let lhs_read = codegen_expr(ctx, asgn.left_hand_side);
@@ -2479,12 +2543,18 @@ fn codegen_conditional(ctx: &mut CodegenCtx, cond: &Conditional) -> TokenStream 
     let condition = codegen_expr(ctx, cond.condition);
     let true_expr = codegen_expr(ctx, cond.true_expression);
     let false_expr = codegen_expr(ctx, cond.false_expression);
+    let base = ctx.alloc_edge_ids(2);
+    let edge_true = base;
+    let edge_false = base + 1;
     quote! {
-        if (#condition).is_true() { #true_expr } else { #false_expr }
+        if (#condition).is_true() { ctx.coverage_hit(#edge_true); #true_expr } else { ctx.coverage_hit(#edge_false); #false_expr }
     }
 }
 
 fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStream {
+    // When a FunctionCall uses named arguments, solc stores arguments in SOURCE order,
+    // not function parameter order. Reorder to match positional parameter order.
+    let call = &reorder_named_call_args(ctx, call);
     let args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_expr(ctx, a)).collect();
 
     // Type conversion calls (uint256(x), address(y), etc.)
@@ -2684,28 +2754,37 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     return quote! { /* require with no args */ };
                 }
                 let cond = &args[0];
+                let base = ctx.alloc_edge_ids(2);
+                let edge_pass = base;
+                let edge_revert = base + 1;
                 if args.len() > 1 {
                     // Check if the second argument is a custom error (FunctionCall referencing ErrorDefinition)
                     let second_arg_id = call.arguments[1];
                     if let Some(custom_error_tokens) = codegen_require_custom_error(ctx, second_arg_id) {
                         return quote! {
                             if !(#cond).is_true() {
+                                ctx.coverage_hit(#edge_revert);
                                 return Err(#custom_error_tokens);
                             }
+                            ctx.coverage_hit(#edge_pass);
                         };
                     }
                     let m = &args[1];
                     let msg = quote! { #m.to_string_val() };
                     return quote! {
                         if !(#cond).is_true() {
+                            ctx.coverage_hit(#edge_revert);
                             return Err(Revert::error(#msg));
                         }
+                        ctx.coverage_hit(#edge_pass);
                     };
                 } else {
                     return quote! {
                         if !(#cond).is_true() {
+                            ctx.coverage_hit(#edge_revert);
                             return Err(Revert::error("require failed"));
                         }
+                        ctx.coverage_hit(#edge_pass);
                     };
                 }
             }
@@ -2714,10 +2793,15 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     return quote! { /* assert with no args */ };
                 }
                 let cond = &args[0];
+                let base = ctx.alloc_edge_ids(2);
+                let edge_pass = base;
+                let edge_revert = base + 1;
                 return quote! {
                     if !(#cond).is_true() {
+                        ctx.coverage_hit(#edge_revert);
                         return Err(Revert::panic(0x01));
                     }
+                    ctx.coverage_hit(#edge_pass);
                 };
             }
             "revert" => {
@@ -2789,12 +2873,17 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     let a = &args[0];
                     let b = &args[1];
                     let n = &args[2];
+                    let base = ctx.alloc_edge_ids(2);
+                    let edge_pass = base;
+                    let edge_divzero = base + 1;
                     return quote! {
                         {
                             let __n = (#n).to_u256();
                             if __n.is_zero() {
+                                ctx.coverage_hit(#edge_divzero);
                                 return Err(Revert::panic(0x12));
                             }
+                            ctx.coverage_hit(#edge_pass);
                             Value::uint(256, (#a).to_u256().add_mod((#b).to_u256(), __n))
                         }
                     };
@@ -2806,12 +2895,17 @@ fn codegen_function_call(ctx: &mut CodegenCtx, call: &FunctionCall) -> TokenStre
                     let a = &args[0];
                     let b = &args[1];
                     let n = &args[2];
+                    let base = ctx.alloc_edge_ids(2);
+                    let edge_pass = base;
+                    let edge_divzero = base + 1;
                     return quote! {
                         {
                             let __n = (#n).to_u256();
                             if __n.is_zero() {
+                                ctx.coverage_hit(#edge_divzero);
                                 return Err(Revert::panic(0x12));
                             }
+                            ctx.coverage_hit(#edge_pass);
                             Value::uint(256, (#a).to_u256().mul_mod((#b).to_u256(), __n))
                         }
                     };
@@ -3400,11 +3494,17 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                 _ => quote! { U256::ZERO },
             };
             // Route through external_call — the runtime call registry handles self-calls
+            let base = ctx.alloc_edge_ids(2);
+            let edge_ok = base;
+            let edge_err = base + 1;
             return quote! {
                 {
                     let __target = (#obj).to_address();
                     let __calldata = #calldata;
-                    let __result = calls::external_call(ctx, #kind, __target, #value_expr, __calldata)?;
+                    let __result = match calls::external_call(ctx, #kind, __target, #value_expr, __calldata) {
+                        Ok(r) => { ctx.coverage_hit(#edge_ok); r }
+                        Err(e) => { ctx.coverage_hit(#edge_err); return Err(e); }
+                    };
                     Value::Tuple(vec![
                         Value::Bool(__result.success),
                         Value::Bytes(__result.return_data),
@@ -3872,6 +3972,9 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
             quote! { U256::ZERO }
         };
 
+        let base = ctx.alloc_edge_ids(2);
+        let edge_ok = base;
+        let edge_err = base + 1;
         return quote! {
             {
                 // Pre-evaluate target and args to avoid double mutable borrow of ctx
@@ -3880,13 +3983,16 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
                     #selector_expr,
                     &[#(#args),*],
                 );
-                let __result = calls::external_call(
+                let __result = match calls::external_call(
                     ctx,
                     calls::CallKind::Call,
                     __target,
                     #call_value_expr,
                     __calldata,
-                )?;
+                ) {
+                    Ok(r) => { ctx.coverage_hit(#edge_ok); r }
+                    Err(e) => { ctx.coverage_hit(#edge_err); return Err(e); }
+                };
                 if !__result.success {
                     return Err(Revert::raw(__result.return_data));
                 }
@@ -4149,11 +4255,9 @@ fn codegen_require_custom_error(ctx: &mut CodegenCtx, node_id: NodeId) -> Option
         return None;
     }
 
-    let error_sig = match ctx.ast.locate(ref_id) {
-        Some(ASTNode::ErrorDefinition(ed)) => {
-            ed.signature.clone().unwrap_or_else(|| ed.name.clone())
-        }
-        _ => return None,
+    let error_sig = match ctx.build_error_signature(ref_id) {
+        Some(sig) => sig,
+        None => return None,
     };
 
     let error_args: Vec<TokenStream> = call.arguments.iter().map(|&a| codegen_expr(ctx, a)).collect();
@@ -5164,6 +5268,82 @@ fn resolve_struct_abi_tuple(ast: &solc_ast_rs::ast::context::ASTContext, type_st
     }
 
     None
+}
+
+/// Reorder named function call arguments to match the function's parameter positional order.
+///
+/// In Solidity, named arguments like `f({b: 2, a: 1})` store arguments in SOURCE order
+/// in the AST (b=2 first, a=1 second), but the function definition has `f(uint a, uint b)`.
+/// The codegen must reorder arguments to match the definition order.
+fn reorder_named_call_args(ctx: &CodegenCtx, call: &FunctionCall) -> FunctionCall {
+    if call.names.is_empty()
+        || call.kind == FunctionCallKind::StructConstructorCall
+        || call.kind == FunctionCallKind::TypeConversion
+    {
+        return call.clone();
+    }
+
+    let callee_id = resolve_call_target_func_id(ctx, call.expression);
+    if callee_id <= 0 {
+        return call.clone();
+    }
+
+    // Get parameter names in definition order
+    let param_names = match ctx.ast.locate(callee_id) {
+        Some(ASTNode::FunctionDefinition(fd)) => {
+            match ctx.ast.locate(fd.parameters) {
+                Some(ASTNode::ParameterList(pl)) => {
+                    pl.parameters.iter().filter_map(|&pid| {
+                        if let Some(ASTNode::VariableDeclaration(v)) = ctx.ast.locate(pid) {
+                            Some(v.name.clone())
+                        } else {
+                            None
+                        }
+                    }).collect::<Vec<_>>()
+                }
+                _ => return call.clone(),
+            }
+        }
+        _ => return call.clone(),
+    };
+
+    if param_names.len() != call.names.len() || call.names.len() != call.arguments.len() {
+        return call.clone();
+    }
+
+    // Already in correct order — skip clone+reorder
+    if call.names == param_names {
+        return call.clone();
+    }
+
+    // Build reordered arguments: for each param (definition order), find the matching named arg
+    let mut reordered_args = Vec::with_capacity(call.arguments.len());
+    let mut reordered_names = Vec::with_capacity(call.names.len());
+    for param_name in &param_names {
+        if let Some(idx) = call.names.iter().position(|n| n == param_name) {
+            reordered_args.push(call.arguments[idx]);
+            reordered_names.push(call.names[idx].clone());
+        } else {
+            // Name not found — shouldn't happen, bail
+            return call.clone();
+        }
+    }
+
+    let mut result = call.clone();
+    result.arguments = reordered_args;
+    result.names = reordered_names;
+    result
+}
+
+/// Resolve the target function definition ID from a call expression.
+fn resolve_call_target_func_id(ctx: &CodegenCtx, expr_id: NodeId) -> NodeId {
+    match ctx.ast.locate(expr_id) {
+        Some(ASTNode::Identifier(ident)) => ident.referenced_declaration,
+        Some(ASTNode::MemberAccess(ma)) => ma.referenced_declaration,
+        Some(ASTNode::IdentifierPath(ip)) => ip.referenced_declaration,
+        Some(ASTNode::FunctionCallOptions(opts)) => resolve_call_target_func_id(ctx, opts.expression),
+        _ => 0,
+    }
 }
 
 #[cfg(test)]

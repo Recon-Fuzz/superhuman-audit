@@ -183,7 +183,10 @@ pub fn codegen_yul_if(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
 
     let cond = codegen_yul_expr(ctx, stmt.condition);
     let body = codegen_yul_block(ctx, stmt.body);
-    quote! { if !#cond.is_zero() #body }
+    let base = ctx.alloc_edge_ids(2);
+    let edge_true = base;
+    let edge_false = base + 1;
+    quote! { if !#cond.is_zero() { ctx.coverage_hit(#edge_true); #body } else { ctx.coverage_hit(#edge_false); } }
 }
 
 /// Generate code for a YulSwitch.
@@ -196,19 +199,26 @@ pub fn codegen_yul_switch(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream 
     let expr = codegen_yul_expr(ctx, stmt.expression);
     let temp = ctx.fresh_temp("sw");
 
+    // Allocate coverage edges: one per case + one for default
+    let case_count = stmt.cases.len();
+    let switch_edge_base = ctx.alloc_edge_ids(case_count + 1);
+
     let mut arms = Vec::new();
     let mut default_body = None;
+    let mut case_idx = 0usize;
 
     for &case_id in &stmt.cases {
         if let Some(ASTNode::YulCase(case)) = ctx.ast.locate(case_id) {
             let body = codegen_yul_block(ctx, case.body);
+            let edge = switch_edge_base + case_idx;
+            case_idx += 1;
             match &case.value {
                 YulCaseValue::Default => {
-                    default_body = Some(body);
+                    default_body = Some(quote! { { ctx.coverage_hit(#edge); #body } });
                 }
                 YulCaseValue::Node(lit_id) => {
                     let lit = codegen_yul_expr(ctx, *lit_id);
-                    arms.push(quote! { if #temp == #lit #body });
+                    arms.push(quote! { if #temp == #lit { ctx.coverage_hit(#edge); #body } });
                 }
             }
         }
@@ -257,6 +267,10 @@ pub fn codegen_yul_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         proc_macro2::Span::call_site(),
     );
 
+    let base = ctx.alloc_edge_ids(2);
+    let edge_enter = base;
+    let edge_exit = base + 1;
+
     // pre block statements are inlined (not wrapped) so vars are in scope for the loop
     let pre = codegen_yul_block_inner(ctx, stmt.pre);
     let cond = codegen_yul_expr(ctx, stmt.condition);
@@ -271,7 +285,8 @@ pub fn codegen_yul_for(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         {
             #pre
             loop {
-                if (#cond).is_zero() { break; }
+                if (#cond).is_zero() { ctx.coverage_hit(#edge_exit); break; }
+                ctx.coverage_hit(#edge_enter);
                 #body_label: {
                     #body
                 }
