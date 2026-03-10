@@ -479,6 +479,27 @@ pub fn apply_transition(
     transition: &mut DynamicTransition,
 ) -> TransitionOutcome {
     let config = get_harness_config();
+    apply_transition_inner(world, harness_addr, actions, transition, &config)
+}
+
+/// Hot-path variant that takes config directly, avoiding thread-local lookup per call.
+pub fn apply_transition_with_config(
+    world: &mut World,
+    harness_addr: Address,
+    actions: &[ActionDescriptor],
+    transition: &mut DynamicTransition,
+    config: &std::sync::Arc<HarnessConfig>,
+) -> TransitionOutcome {
+    apply_transition_inner(world, harness_addr, actions, transition, config)
+}
+
+fn apply_transition_inner(
+    world: &mut World,
+    harness_addr: Address,
+    actions: &[ActionDescriptor],
+    transition: &mut DynamicTransition,
+    config: &std::sync::Arc<HarnessConfig>,
+) -> TransitionOutcome {
 
     // Advance time and blocks independently
     if transition.time_delta_secs > 0 {

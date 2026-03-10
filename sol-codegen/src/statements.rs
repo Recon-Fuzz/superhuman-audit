@@ -1447,7 +1447,7 @@ fn generate_materialize_reconcile(
                     let sf_items: Vec<_> = fields_layout.iter().map(|(name, ts, s, o, sz)| {
                         quote! {
                             sol_sym_engine::storage_oracle::VarSlotInfo {
-                                var_name: #name.into(),
+                                var_name: #name,
                                 type_string: #ts.into(),
                                 base_slot: U256::from(#s),
                                 offset: #o,
@@ -1466,7 +1466,7 @@ fn generate_materialize_reconcile(
 
             var_infos.push(quote! {
                 sol_sym_engine::storage_oracle::VarSlotInfo {
-                    var_name: #name_str.into(),
+                    var_name: #name_str,
                     type_string: #type_str.into(),
                     base_slot: U256::from(#slot_val),
                     offset: #offset,
@@ -1485,20 +1485,21 @@ fn generate_materialize_reconcile(
     }
 
     let prologue = quote! {
-        {
+        let __materialize_snapshot = {
             let __layout = sol_sym_engine::storage_oracle::ContractStorageLayout {
                 vars: vec![#(#var_infos),*],
             };
             let mut __keccak_log = sol_sym_engine::storage_oracle::KeccakLog::new();
             let __fields: Vec<(&str, &Value)> = vec![#(#field_idents_ref),*];
-            sol_sym_engine::storage_oracle::materialize(
+            let __snap = sol_sym_engine::storage_oracle::materialize(
                 &__layout,
                 &__fields,
                 std::rc::Rc::make_mut(&mut ctx.storage).entry(ctx.this).or_default(),
                 &mut __keccak_log,
             );
             ctx.keccak_log = Some(__keccak_log);
-        }
+            __snap
+        };
     };
 
     let epilogue = quote! {
@@ -1515,7 +1516,7 @@ fn generate_materialize_reconcile(
                     __storage,
                     &__keccak_log,
                     &mut __fields_mut,
-                    None,
+                    Some(&__materialize_snapshot),
                 );
             }
         }

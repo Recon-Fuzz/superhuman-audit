@@ -7,7 +7,7 @@
 //! just work for any storage pattern (arrays, mappings, packed vars, structs).
 
 use alloy_primitives::{keccak256, U256};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::context::ContractStorage;
 use crate::value::Value;
@@ -15,7 +15,7 @@ use crate::value::Value;
 /// Describes how a single state variable maps to storage slots.
 #[derive(Debug, Clone)]
 pub struct VarSlotInfo {
-    pub var_name: String,
+    pub var_name: &'static str,
     pub type_string: String,
     /// Base slot number assigned at compile time.
     pub base_slot: U256,
@@ -191,7 +191,7 @@ fn value_to_type_hint(v: &Value) -> &str {
 }
 
 /// Compute how many storage slots a struct Value occupies using Solidity packing rules.
-fn compute_struct_slots(fields: &indexmap::IndexMap<String, Value>) -> usize {
+fn compute_struct_slots(fields: &indexmap::IndexMap<&'static str, Value>) -> usize {
     let mut slots = 0usize;
     let mut offset: u64 = 0;
     for (_name, field_val) in fields.iter() {
@@ -248,7 +248,7 @@ fn mapping_entry_slot(key: U256, slot: U256) -> U256 {
 
 /// Snapshot of slot values written during materialization.
 /// Used by reconcile to detect which slots were actually modified by the call.
-pub type MaterializeSnapshot = HashMap<U256, U256>;
+pub type MaterializeSnapshot = FxHashMap<U256, U256>;
 
 /// Serialize a single Value into the slot map at the given slot/offset.
 /// Records each written (slot → value) pair into `snapshot` for dirty tracking.
@@ -363,7 +363,7 @@ pub fn materialize(
     storage: &mut ContractStorage,
     keccak_log: &mut KeccakLog,
 ) -> MaterializeSnapshot {
-    let mut snapshot = MaterializeSnapshot::new();
+    let mut snapshot = MaterializeSnapshot::default();
     for info in &layout.vars {
         if let Some(&(_name, value)) = fields.iter().find(|(n, _)| *n == info.var_name) {
             materialize_value(
@@ -400,6 +400,7 @@ fn slot_changed(slot: U256, storage: &ContractStorage, snapshot: Option<&Materia
 }
 
 /// Deserialize a single Value from the slot map.
+/// Returns `None` if the value is unchanged (avoids cloning).
 /// When `snapshot` is provided, only reconciles fields whose storage slots actually
 /// changed from the materialized values. This preserves direct Value modifications
 /// made by library functions (not through sstore).
@@ -413,7 +414,7 @@ fn reconcile_value(
     original: &Value,
     struct_fields: &[VarSlotInfo],
     snapshot: Option<&MaterializeSnapshot>,
-) -> Value {
+) -> Option<Value> {
     // Dynamic arrays
     if type_string.contains("[]") {
         let length_changed = slot_changed(slot, storage, snapshot);
@@ -430,9 +431,9 @@ fn reconcile_value(
             for i in 0..len {
                 let elem_slot = data_base.wrapping_add(U256::from(i * stride));
                 let orig = original_elems.get(i).unwrap_or(&Value::Default);
-                elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
+                elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot).unwrap_or_else(|| orig.clone()));
             }
-            return Value::Array(elems);
+            return Some(Value::Array(elems));
         }
 
         // Length unchanged — check if any element slots were modified
@@ -440,7 +441,6 @@ fn reconcile_value(
             let data_base = array_data_slot(slot);
             let mut any_elem_changed = false;
             for i in 0..original_elems.len() {
-                // Check all slots belonging to this element
                 for s in 0..stride {
                     let check_slot = data_base.wrapping_add(U256::from(i * stride + s));
                     if slot_changed(check_slot, storage, snapshot) {
@@ -451,17 +451,16 @@ fn reconcile_value(
                 if any_elem_changed { break; }
             }
             if any_elem_changed {
-                // Some elements changed — reconcile element-by-element, keeping unchanged ones
                 let mut elems = Vec::with_capacity(original_elems.len());
                 for i in 0..original_elems.len() {
                     let elem_slot = data_base.wrapping_add(U256::from(i * stride));
                     let orig = &original_elems[i];
-                    elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
+                    elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot).unwrap_or_else(|| orig.clone()));
                 }
-                return Value::Array(elems);
+                return Some(Value::Array(elems));
             }
-            // No changes at all — keep original
-            return original.clone();
+            // No changes at all — keep original (no clone!)
+            return None;
         }
 
         // No snapshot — full reconcile (backward compat)
@@ -472,56 +471,68 @@ fn reconcile_value(
         for i in 0..len {
             let elem_slot = data_base.wrapping_add(U256::from(i * stride));
             let orig = original_elems.get(i).unwrap_or(&Value::Default);
-            elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot));
+            elems.push(reconcile_value(&elem_type, elem_slot, 0, 32, storage, keccak_log, orig, &[], snapshot).unwrap_or_else(|| orig.clone()));
         }
-        return Value::Array(elems);
+        return Some(Value::Array(elems));
     }
 
     // Mappings: use keccak log to find accessed keys
     if type_string.starts_with("mapping(") {
+        let val_type = mapping_value_type(type_string);
+        let slot_bytes = slot.to_be_bytes::<32>();
+        // Check if any keccak log entries match this mapping slot
+        let has_entries = keccak_log.entries.iter().any(|e| e.input.len() == 64 && e.input[32..] == slot_bytes);
+        if !has_entries {
+            return None; // No assembly access to this mapping — keep original
+        }
         let mut result_map = if let Value::Mapping(m) = original {
             m.clone()
         } else {
-            HashMap::new()
+            FxHashMap::default()
         };
-        let val_type = mapping_value_type(type_string);
-        let slot_bytes = slot.to_be_bytes::<32>();
         for entry in &keccak_log.entries {
             if entry.input.len() == 64 && entry.input[32..] == slot_bytes {
                 let key = U256::from_be_slice(&entry.input[..32]);
                 let entry_slot = entry.output;
                 let orig_val = result_map.get(&key).unwrap_or(&Value::Default);
-                let new_val = reconcile_value(&val_type, entry_slot, 0, 32, storage, keccak_log, orig_val, &[], snapshot);
+                let new_val = reconcile_value(&val_type, entry_slot, 0, 32, storage, keccak_log, orig_val, &[], snapshot).unwrap_or_else(|| orig_val.clone());
                 result_map.insert(key, new_val);
             }
         }
-        return Value::Mapping(result_map);
+        return Some(Value::Mapping(result_map));
     }
 
     // Structs: recursively reconcile each field (dirty tracking is per-field)
     if type_string.starts_with("struct ") {
         if !struct_fields.is_empty() {
             let existing_fields = if let Value::Struct(f) = original { Some(f) } else { None };
+            let mut any_changed = false;
             let mut new_fields = indexmap::IndexMap::new();
             for sf in struct_fields {
                 let field_slot = slot.wrapping_add(U256::from(sf.base_slot));
                 let orig = existing_fields
                     .and_then(|f| f.get(&sf.var_name))
                     .unwrap_or(&Value::Default);
-                // Recursion passes snapshot through — each field checks its own slot(s)
-                let new_val = reconcile_value(
+                match reconcile_value(
                     &sf.type_string, field_slot, sf.offset, sf.size_bytes,
                     storage, keccak_log, orig, &sf.struct_fields, snapshot,
-                );
-                new_fields.insert(sf.var_name.clone(), new_val);
+                ) {
+                    Some(new_val) => {
+                        any_changed = true;
+                        new_fields.insert(sf.var_name, new_val);
+                    }
+                    None => {
+                        new_fields.insert(sf.var_name, orig.clone());
+                    }
+                }
             }
-            return Value::Struct(new_fields);
+            return if any_changed { Some(Value::Struct(new_fields)) } else { None };
         }
         if let Value::Struct(fields) = original {
-            // No explicit struct_fields — compute packing from original Value types.
             let mut new_fields = indexmap::IndexMap::new();
             let mut current_slot_offset: u64 = 0;
             let mut current_slot_idx: u64 = 0;
+            let mut any_changed = false;
             for (name, field_val) in fields.iter() {
                 let size = value_storage_bytes(field_val);
                 if size >= 32 {
@@ -530,8 +541,15 @@ fn reconcile_value(
                         current_slot_offset = 0;
                     }
                     let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                    let new_val = reconcile_value(value_to_type_hint(field_val), field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot);
-                    new_fields.insert(name.clone(), new_val);
+                    match reconcile_value(value_to_type_hint(field_val), field_slot, 0, 32, storage, keccak_log, field_val, &[], snapshot) {
+                        Some(new_val) => {
+                            any_changed = true;
+                            new_fields.insert(*name, new_val);
+                        }
+                        None => {
+                            new_fields.insert(*name, field_val.clone());
+                        }
+                    }
                     current_slot_idx += 1;
                     continue;
                 }
@@ -540,22 +558,29 @@ fn reconcile_value(
                     current_slot_offset = 0;
                 }
                 let field_slot = slot.wrapping_add(U256::from(current_slot_idx));
-                let new_val = reconcile_value(value_to_type_hint(field_val), field_slot, current_slot_offset, size, storage, keccak_log, field_val, &[], snapshot);
-                new_fields.insert(name.clone(), new_val);
+                match reconcile_value(value_to_type_hint(field_val), field_slot, current_slot_offset, size, storage, keccak_log, field_val, &[], snapshot) {
+                    Some(new_val) => {
+                        any_changed = true;
+                        new_fields.insert(*name, new_val);
+                    }
+                    None => {
+                        new_fields.insert(*name, field_val.clone());
+                    }
+                }
                 current_slot_offset += size;
                 if current_slot_offset >= 32 {
                     current_slot_idx += 1;
                     current_slot_offset = 0;
                 }
             }
-            return Value::Struct(new_fields);
+            return if any_changed { Some(Value::Struct(new_fields)) } else { None };
         }
-        return original.clone();
+        return None;
     }
 
     // Primitive types: check if slot changed before reconciling
     if !slot_changed(slot, storage, snapshot) {
-        return original.clone();
+        return None; // Unchanged — no clone needed
     }
 
     let raw = if offset == 0 && size_bytes == 32 {
@@ -565,7 +590,7 @@ fn reconcile_value(
         unpack_from_slot(full, offset, size_bytes)
     };
 
-    match original {
+    Some(match original {
         Value::Bool(_) => Value::Bool(!raw.is_zero()),
         Value::Address(_) => {
             let mut addr_bytes = [0u8; 20];
@@ -589,7 +614,7 @@ fn reconcile_value(
         _ => {
             Value::Uint { bits: 256, val: raw }
         }
-    }
+    })
 }
 
 /// Reconcile all state variable Values from the EVM slot map.
@@ -605,7 +630,7 @@ pub fn reconcile(
 ) {
     for info in &layout.vars {
         if let Some((_name, ref mut value)) = fields.iter_mut().find(|(n, _)| *n == info.var_name) {
-            let new_val = reconcile_value(
+            if let Some(new_val) = reconcile_value(
                 &info.type_string,
                 info.base_slot,
                 info.offset,
@@ -615,8 +640,10 @@ pub fn reconcile(
                 value,
                 &info.struct_fields,
                 snapshot,
-            );
-            **value = new_val;
+            ) {
+                **value = new_val;
+            }
+            // None = unchanged, skip assignment (no clone)
         }
     }
 }
@@ -631,8 +658,10 @@ pub fn read_value_from_storage(
     keccak_log: &mut KeccakLog,
     struct_fields: &[VarSlotInfo],
 ) -> Value {
-    // Use reconcile_value with Default as the original — it reads from storage
+    // Use reconcile_value with Default as the original — it reads from storage.
+    // With snapshot=None, slot_changed always returns true, so this always returns Some.
     reconcile_value(type_string, slot, 0, 32, storage, keccak_log, &Value::Default, struct_fields, None)
+        .unwrap_or(Value::Default)
 }
 
 /// Compute the derived slot for a mapping entry: keccak256(key_padded ++ base_slot_padded).
@@ -725,7 +754,7 @@ mod tests {
     fn test_materialize_simple() {
         let layout = ContractStorageLayout {
             vars: vec![VarSlotInfo {
-                var_name: "x".into(),
+                var_name: "x",
                 type_string: "uint256".into(),
                 base_slot: U256::from(0u64),
                 offset: 0,
@@ -745,7 +774,7 @@ mod tests {
     fn test_materialize_reconcile_array() {
         let layout = ContractStorageLayout {
             vars: vec![VarSlotInfo {
-                var_name: "arr".into(),
+                var_name: "arr",
                 type_string: "uint256[]".into(),
                 base_slot: U256::from(0u64),
                 offset: 0,
@@ -789,7 +818,7 @@ mod tests {
     fn test_materialize_reconcile_array_length_change() {
         let layout = ContractStorageLayout {
             vars: vec![VarSlotInfo {
-                var_name: "arr".into(),
+                var_name: "arr",
                 type_string: "uint256[]".into(),
                 base_slot: U256::from(0u64),
                 offset: 0,
@@ -841,7 +870,7 @@ mod tests {
         let layout = ContractStorageLayout {
             vars: vec![
                 VarSlotInfo {
-                    var_name: "flag".into(),
+                    var_name: "flag",
                     type_string: "bool".into(),
                     base_slot: U256::from(0u64),
                     offset: 0,
@@ -849,7 +878,7 @@ mod tests {
                     struct_fields: vec![],
                 },
                 VarSlotInfo {
-                    var_name: "count".into(),
+                    var_name: "count",
                     type_string: "uint8".into(),
                     base_slot: U256::from(0u64),
                     offset: 1,
@@ -888,14 +917,14 @@ mod tests {
         // - Reconcile _data from storage (slot changed)
         let layout = ContractStorageLayout {
             vars: vec![VarSlotInfo {
-                var_name: "buffer".into(),
+                var_name: "buffer",
                 type_string: "struct Test.Buffer".into(),
                 base_slot: U256::ZERO,
                 offset: 0,
                 size_bytes: 32,
                 struct_fields: vec![
                     VarSlotInfo {
-                        var_name: "_count".into(),
+                        var_name: "_count",
                         type_string: "uint256".into(),
                         base_slot: U256::ZERO,
                         offset: 0,
@@ -903,7 +932,7 @@ mod tests {
                         struct_fields: vec![],
                     },
                     VarSlotInfo {
-                        var_name: "_data".into(),
+                        var_name: "_data",
                         type_string: "bytes32[]".into(),
                         base_slot: U256::from(1u64),
                         offset: 0,
@@ -917,8 +946,8 @@ mod tests {
         // Initial: _count=0, _data=[]
         let mut buffer = Value::Struct({
             let mut m = indexmap::IndexMap::new();
-            m.insert("_count".to_string(), Value::Uint { bits: 256, val: U256::ZERO });
-            m.insert("_data".to_string(), Value::Array(vec![]));
+            m.insert("_count", Value::Uint { bits: 256, val: U256::ZERO });
+            m.insert("_data", Value::Array(vec![]));
             m
         });
 
@@ -929,7 +958,7 @@ mod tests {
 
         // Simulate: library sets _count=5 directly on Value (no sstore)
         if let Value::Struct(ref mut f) = buffer {
-            f.insert("_count".to_string(), Value::Uint { bits: 256, val: U256::from(5u64) });
+            f.insert("_count", Value::Uint { bits: 256, val: U256::from(5u64) });
         }
 
         // Simulate: assembly sets _data length to 3 via sstore at slot 1
@@ -958,7 +987,7 @@ mod tests {
         // Without snapshot, reconcile should update everything (backward compat)
         let layout = ContractStorageLayout {
             vars: vec![VarSlotInfo {
-                var_name: "x".into(),
+                var_name: "x",
                 type_string: "uint256".into(),
                 base_slot: U256::ZERO,
                 offset: 0,

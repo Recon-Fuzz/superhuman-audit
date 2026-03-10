@@ -1,5 +1,6 @@
 use alloy_primitives::{Address, U256};
-use std::collections::{HashMap, HashSet};
+use rustc_hash::FxHashMap;
+use std::collections::HashSet;
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::value::Value;
@@ -100,7 +101,7 @@ pub struct EmittedEvent {
 /// Per-contract storage.
 #[derive(Debug, Clone, Default)]
 pub struct ContractStorage {
-    pub slots: HashMap<U256, U256>,
+    pub slots: FxHashMap<U256, U256>,
 }
 
 /// Foundry-compatible VM cheatcode state, accessible from inside transpiled code.
@@ -179,12 +180,12 @@ impl Drop for ArithGuard {
 /// Lightweight snapshot of ExecCtx mutable state for call-level rollback.
 /// Uses Rc-wrapped fields for O(1) clone of rarely-mutated data.
 pub struct CtxRollbackSnapshot {
-    pub storage: Rc<HashMap<Address, ContractStorage>>,
-    pub balances: HashMap<Address, U256>,
-    pub code: Rc<HashMap<Address, Vec<u8>>>,
-    pub nonces: HashMap<Address, u64>,
+    pub storage: Rc<FxHashMap<Address, ContractStorage>>,
+    pub balances: FxHashMap<Address, U256>,
+    pub code: Rc<FxHashMap<Address, Vec<u8>>>,
+    pub nonces: FxHashMap<Address, u64>,
     pub destroyed: HashSet<Address>,
-    pub transient_storage: HashMap<(Address, U256), U256>,
+    pub transient_storage: FxHashMap<(Address, U256), U256>,
     pub events_len: usize,
     pub vm_state: VmState,
     pub keccak_log: Option<KeccakLog>,
@@ -200,23 +201,23 @@ pub struct ExecCtx {
     pub this: Address,
     /// Per-contract storage. Rc-wrapped for O(1) snapshot cloning;
     /// mutations go through Rc::make_mut (COW semantics).
-    pub storage: Rc<HashMap<Address, ContractStorage>>,
+    pub storage: Rc<FxHashMap<Address, ContractStorage>>,
     pub returndata: Vec<u8>,
     pub events: Vec<EmittedEvent>,
     pub call_stack: Vec<CallFrame>,
     /// Ether balances per address.
-    pub balances: HashMap<Address, U256>,
+    pub balances: FxHashMap<Address, U256>,
     /// Deployed bytecode per address (for extcodesize/extcodehash/codesize/codecopy).
     /// Rc-wrapped: code rarely changes after deployment, so snapshots are O(1).
-    pub code: Rc<HashMap<Address, Vec<u8>>>,
+    pub code: Rc<FxHashMap<Address, Vec<u8>>>,
     /// Nonce per address (for CREATE address derivation).
-    pub nonces: HashMap<Address, u64>,
+    pub nonces: FxHashMap<Address, u64>,
     /// Addresses that have been self-destructed.
     pub destroyed: HashSet<Address>,
     /// Remaining gas (decremented by gas-consuming ops if desired).
     pub gas_remaining: u64,
     /// Transient storage (EIP-1153): per-address, keyed by slot, cleared per transaction.
-    pub transient_storage: HashMap<(Address, U256), U256>,
+    pub transient_storage: FxHashMap<(Address, U256), U256>,
     /// Optional call registry for cross-contract dispatch.
     pub call_registry: Option<Rc<RefCell<CallRegistry>>>,
     /// Foundry-compatible VM cheatcode state (prank, assume, etc.).
@@ -228,7 +229,7 @@ pub struct ExecCtx {
     /// Runtime storage slot tracking for storage references passed to library functions.
     /// Stack-based: callers push (param_name, slot) before library calls, pop after.
     /// Used by `.slot` suffix resolution in assembly blocks.
-    pub storage_ref_slots: Vec<(String, U256)>,
+    pub storage_ref_slots: Vec<(&'static str, U256)>,
     /// When true, state-modifying operations (sstore, log, create, selfdestruct)
     /// revert. Set during STATICCALL execution.
     pub read_only: bool,
@@ -471,16 +472,16 @@ impl Default for ExecCtx {
             block: BlockCtx::default(),
             tx: TxCtx::default(),
             this: Address::ZERO,
-            storage: Rc::new(HashMap::new()),
+            storage: Rc::new(FxHashMap::default()),
             returndata: Vec::new(),
             events: Vec::new(),
             call_stack: Vec::new(),
-            balances: HashMap::new(),
-            code: Rc::new(HashMap::new()),
-            nonces: HashMap::new(),
+            balances: FxHashMap::default(),
+            code: Rc::new(FxHashMap::default()),
+            nonces: FxHashMap::default(),
             destroyed: HashSet::new(),
             gas_remaining: 30_000_000,
-            transient_storage: HashMap::new(),
+            transient_storage: FxHashMap::default(),
             call_registry: None,
             vm_state: VmState::default(),
             keccak_log: None,
@@ -529,7 +530,7 @@ impl ExecCtx {
     /// Resolve a storage reference slot by name, falling back to the given value's U256 representation.
     pub fn resolve_storage_ref(&self, name: &str, fallback: &Value) -> U256 {
         self.storage_ref_slots.iter().rev()
-            .find(|(n, _)| n == name)
+            .find(|(n, _)| *n == name)
             .map(|(_, s)| *s)
             .unwrap_or_else(|| fallback.to_u256())
     }
@@ -537,7 +538,7 @@ impl ExecCtx {
     /// Resolve a storage reference slot by name, falling back to U256::ZERO.
     pub fn resolve_storage_ref_or_zero(&self, name: &str) -> U256 {
         self.storage_ref_slots.iter().rev()
-            .find(|(n, _)| n == name)
+            .find(|(n, _)| *n == name)
             .map(|(_, s)| *s)
             .unwrap_or(U256::ZERO)
     }

@@ -1,6 +1,6 @@
 use alloy_primitives::{Address, U256, I256};
 use indexmap::IndexMap;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
 /// Wrapper for function pointers stored in Value.
@@ -26,6 +26,23 @@ impl<'de> serde::Deserialize<'de> for FnPointer {
     }
 }
 
+/// Intern a runtime String into a `&'static str` by leaking.
+/// Used only during deserialization (cold path). In normal operation,
+/// struct field names are compile-time string literals.
+fn intern_str(s: std::string::String) -> &'static str {
+    Box::leak(s.into_boxed_str())
+}
+
+/// Deserialize an `IndexMap<&'static str, Value>` from string-keyed JSON.
+fn deserialize_struct_fields<'de, D>(deserializer: D) -> Result<IndexMap<&'static str, Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::Deserialize;
+    let map: IndexMap<std::string::String, Value> = IndexMap::deserialize(deserializer)?;
+    Ok(map.into_iter().map(|(k, v)| (intern_str(k), v)).collect())
+}
+
 /// Runtime value representing any Solidity type.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum Value {
@@ -48,11 +65,11 @@ pub enum Value {
     /// memory array
     Array(Vec<Value>),
     /// struct with named fields (preserves insertion order)
-    Struct(IndexMap<String, Value>),
+    Struct(#[serde(deserialize_with = "deserialize_struct_fields")] IndexMap<&'static str, Value>),
     /// enum as uint8
     Enum(u8),
     /// mapping (key → value) stored in-memory
-    Mapping(HashMap<U256, Value>),
+    Mapping(FxHashMap<U256, Value>),
     /// Internal function pointer.
     /// Represents Solidity `function(...) returns(...)` types passed as values.
     Function(FnPointer),
@@ -362,7 +379,7 @@ impl Value {
         }
     }
 
-    /// Get struct field by name.
+    /// Get struct field by name (cloned).
     pub fn get_field(&self, name: &str) -> Value {
         match self {
             Value::Struct(map) => map.get(name).cloned().unwrap_or(Value::Default),
@@ -370,15 +387,25 @@ impl Value {
         }
     }
 
+    /// Get struct field by reference (no clone). Returns `&Value::Default` if not found.
+    #[inline]
+    pub fn get_field_ref(&self, name: &str) -> &Value {
+        static DEFAULT: Value = Value::Default;
+        match self {
+            Value::Struct(map) => map.get(name).unwrap_or(&DEFAULT),
+            _ => &DEFAULT,
+        }
+    }
+
     /// Convert tuples to structs recursively using the given field names.
     /// For Array values, applies the conversion to each element.
-    pub fn wrap_tuples_as_structs(self, field_names: &[&str]) -> Value {
+    pub fn wrap_tuples_as_structs(self, field_names: &[&'static str]) -> Value {
         match self {
             Value::Tuple(t) => {
                 let mut map = indexmap::IndexMap::new();
                 for (i, name) in field_names.iter().enumerate() {
                     if i < t.len() {
-                        map.insert(name.to_string(), t[i].clone());
+                        map.insert(*name, t[i].clone());
                     }
                 }
                 Value::Struct(map)
@@ -394,18 +421,18 @@ impl Value {
 
     /// Get a mutable reference to a struct field.
     /// Auto-promotes Default to Struct, and creates the field if it doesn't exist.
-    pub fn get_field_mut(&mut self, name: &str) -> &mut Value {
+    pub fn get_field_mut(&mut self, name: &'static str) -> &mut Value {
         if matches!(self, Value::Default) {
             *self = Value::Struct(indexmap::IndexMap::new());
         }
         if let Value::Struct(ref mut map) = self {
-            map.entry(name.to_string()).or_insert(Value::Default)
+            map.entry(name).or_insert(Value::Default)
         } else {
             // For non-struct values, we can't return a mutable reference to a field.
             // Fallback: convert to struct.
             *self = Value::Struct(indexmap::IndexMap::new());
             if let Value::Struct(ref mut map) = self {
-                map.entry(name.to_string()).or_insert(Value::Default)
+                map.entry(name).or_insert(Value::Default)
             } else {
                 unreachable!()
             }
@@ -413,13 +440,13 @@ impl Value {
     }
 
     /// Set struct field by name.
-    pub fn set_field(&mut self, name: &str, val: Value) {
+    pub fn set_field(&mut self, name: &'static str, val: Value) {
         // Auto-promote Default to Struct (for mapping entries not yet initialized)
         if matches!(self, Value::Default) {
             *self = Value::Struct(indexmap::IndexMap::new());
         }
         if let Value::Struct(ref mut map) = self {
-            map.insert(name.to_string(), val);
+            map.insert(name, val);
         }
     }
 }

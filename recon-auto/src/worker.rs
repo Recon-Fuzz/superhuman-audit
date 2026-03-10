@@ -106,7 +106,8 @@ fn value_strategy_from_desc(
                 .prop_map(move |vals| {
                     let mut map = indexmap::IndexMap::new();
                     for (name, val) in names.iter().zip(vals) {
-                        map.insert(name.clone(), val);
+                        let key: &'static str = Box::leak(name.clone().into_boxed_str());
+                        map.insert(key, val);
                     }
                     Value::Struct(map)
                 })

@@ -5,10 +5,10 @@
 //! This handler decodes the selector and applies the cheatcode effect to `ExecCtx`.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use alloy_primitives::{keccak256, Address, U256};
 use k256::ecdsa::{SigningKey, signature::hazmat::PrehashSigner};
+use rustc_hash::FxHashMap;
 
 use crate::calls::{CallHandler, CallKind, CallResult};
 use crate::context::{ExecCtx, PrankInfo};
@@ -17,7 +17,7 @@ use crate::errors::{EngineResult, Revert};
 // ── Key Registry ──────────────────────────────────────────────────────────
 
 thread_local! {
-    static KEY_REGISTRY: RefCell<HashMap<Address, U256>> = RefCell::new(HashMap::new());
+    static KEY_REGISTRY: RefCell<FxHashMap<Address, U256>> = RefCell::new(FxHashMap::default());
 }
 
 /// Register a private key for an address (called automatically by `make_addr`).

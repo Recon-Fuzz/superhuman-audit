@@ -2553,6 +2553,7 @@ dependencies = [
  "num-bigint",
  "p256",
  "ripemd",
+ "rustc-hash",
  "serde",
  "serde_json",
  "sha2",

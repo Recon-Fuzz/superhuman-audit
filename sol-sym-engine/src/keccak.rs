@@ -1,4 +1,6 @@
 use alloy_primitives::{keccak256, U256};
+use rustc_hash::FxHashMap;
+use std::cell::RefCell;
 
 /// Compute keccak256 of raw bytes, returning U256.
 pub fn keccak256_bytes(data: &[u8]) -> U256 {
@@ -20,6 +22,20 @@ pub fn keccak256_concat(key: U256, slot: U256) -> U256 {
     keccak256_bytes(&data)
 }
 
+thread_local! {
+    static KECCAK_CACHE: RefCell<FxHashMap<(U256, U256), U256>> = RefCell::new(FxHashMap::default());
+}
+
+/// Cached version of `keccak256_concat`. Since keccak256 is deterministic,
+/// results can be cached indefinitely. The cache is thread-local to avoid
+/// synchronization overhead.
+pub fn keccak256_concat_cached(key: U256, slot: U256) -> U256 {
+    KECCAK_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        *cache.entry((key, slot)).or_insert_with(|| keccak256_concat(key, slot))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,5 +55,18 @@ mod tests {
 
         let c = keccak256_concat(U256::from(2), U256::from(0));
         assert_ne!(a, c);
+    }
+
+    #[test]
+    fn test_keccak256_concat_cached_matches_uncached() {
+        let key = U256::from(42);
+        let slot = U256::from(7);
+        let uncached = keccak256_concat(key, slot);
+        let cached = keccak256_concat_cached(key, slot);
+        assert_eq!(uncached, cached);
+
+        // Second call should hit cache
+        let cached2 = keccak256_concat_cached(key, slot);
+        assert_eq!(uncached, cached2);
     }
 }

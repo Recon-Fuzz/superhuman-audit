@@ -6,7 +6,7 @@ use crate::value::Value;
 /// Compute the storage slot for mapping[key] at base slot.
 /// Solidity: keccak256(abi.encode(key, slot)) — key left-padded to 32 bytes, slot left-padded to 32 bytes.
 pub fn mapping_slot(key: U256, base_slot: U256) -> U256 {
-    keccak::keccak256_concat(key, base_slot)
+    keccak::keccak256_concat_cached(key, base_slot)
 }
 
 /// Compute slot for nested mapping: mapping[k1][k2].
@@ -77,7 +77,7 @@ pub fn value_mapping_set(map: &mut Value, key: &Value, val: Value) {
 
 /// Create a new empty Value::Mapping.
 pub fn value_mapping_default() -> Value {
-    Value::Mapping(std::collections::HashMap::new())
+    Value::Mapping(rustc_hash::FxHashMap::default())
 }
 
 #[cfg(test)]

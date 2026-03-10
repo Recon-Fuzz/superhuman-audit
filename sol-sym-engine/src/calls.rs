@@ -1,4 +1,5 @@
 use alloy_primitives::{Address, U256};
+use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use crate::context::ExecCtx;
@@ -74,9 +75,9 @@ pub enum AccountKind {
 /// Registry of deployed contracts and EOAs that can receive calls.
 #[derive(Default)]
 pub struct CallRegistry {
-    pub handlers: HashMap<Address, Box<dyn CallHandler>>,
+    pub handlers: FxHashMap<Address, Box<dyn CallHandler>>,
     /// Track which addresses are EOAs (no handler needed, just receive ETH).
-    pub eoas: HashMap<Address, U256>, // address → balance
+    pub eoas: FxHashMap<Address, U256>, // address → balance
     /// Fallback behavior when no handler AND not a known EOA.
     pub default_success: bool,
     /// Addresses currently being dispatched via raw pointer.
@@ -86,7 +87,7 @@ pub struct CallRegistry {
     /// Lazy snapshot frame stack. Each frame captures pre-call handler states
     /// on-demand (only when a handler is actually dispatched). On revert,
     /// restore from the current frame. On success, merge into parent frame.
-    pub snapshot_frames: Vec<HashMap<Address, Box<dyn CallHandler>>>,
+    pub snapshot_frames: Vec<FxHashMap<Address, Box<dyn CallHandler>>>,
     /// Handlers that were dispatched to since last clear.
     /// Used by World for selective snapshot restore (only restore dirty handlers).
     pub dirty_handlers: HashSet<Address>,
@@ -95,8 +96,8 @@ pub struct CallRegistry {
 impl CallRegistry {
     pub fn new() -> Self {
         Self {
-            handlers: HashMap::new(),
-            eoas: HashMap::new(),
+            handlers: FxHashMap::default(),
+            eoas: FxHashMap::default(),
             default_success: true,
             active_dispatches: Vec::new(),
             snapshot_frames: Vec::new(),
@@ -139,8 +140,8 @@ impl CallRegistry {
     /// Snapshot all handler states for rollback. Returns clones of all handlers
     /// that support clone_handler(), skipping any handlers currently being
     /// dispatched via raw pointer (to avoid aliasing UB).
-    pub fn snapshot_all_handlers(&self) -> HashMap<Address, Box<dyn CallHandler>> {
-        let mut snapshot = HashMap::new();
+    pub fn snapshot_all_handlers(&self) -> FxHashMap<Address, Box<dyn CallHandler>> {
+        let mut snapshot = FxHashMap::default();
         for (addr, handler) in &self.handlers {
             // Skip handlers that are currently being dispatched — they have
             // outstanding raw *mut pointers, so reading them through &self
@@ -157,7 +158,7 @@ impl CallRegistry {
     }
 
     /// Restore handler states from a snapshot (rollback).
-    pub fn restore_all_handlers(&mut self, snapshot: HashMap<Address, Box<dyn CallHandler>>) {
+    pub fn restore_all_handlers(&mut self, snapshot: FxHashMap<Address, Box<dyn CallHandler>>) {
         for (addr, handler) in snapshot {
             self.handlers.insert(addr, handler);
         }
@@ -166,7 +167,7 @@ impl CallRegistry {
     /// Push a new lazy snapshot frame. Called at each call boundary
     /// (world.call_raw and external_call).
     pub fn push_snapshot_frame(&mut self) {
-        self.snapshot_frames.push(HashMap::new());
+        self.snapshot_frames.push(FxHashMap::default());
     }
 
     /// Ensure the handler at `addr` is snapshotted in the current (topmost) frame.
@@ -194,14 +195,14 @@ impl CallRegistry {
     }
 
     /// Pop the current snapshot frame. Returns the frame's snapshots.
-    pub fn pop_snapshot_frame(&mut self) -> Option<HashMap<Address, Box<dyn CallHandler>>> {
+    pub fn pop_snapshot_frame(&mut self) -> Option<FxHashMap<Address, Box<dyn CallHandler>>> {
         self.snapshot_frames.pop()
     }
 
     /// Merge a child frame's snapshots into the current top frame (on success).
     /// Only inserts entries the parent doesn't already have — parent's snapshots
     /// are older (more correct for rollback if the parent later reverts).
-    pub fn commit_frame_to_parent(&mut self, frame: HashMap<Address, Box<dyn CallHandler>>) {
+    pub fn commit_frame_to_parent(&mut self, frame: FxHashMap<Address, Box<dyn CallHandler>>) {
         if let Some(parent) = self.snapshot_frames.last_mut() {
             for (addr, snapshot) in frame {
                 parent.entry(addr).or_insert(snapshot);

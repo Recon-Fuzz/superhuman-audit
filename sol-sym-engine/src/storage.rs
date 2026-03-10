@@ -1,18 +1,18 @@
 use alloy_primitives::U256;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use crate::value::Value;
 use crate::keccak;
 
 /// Per-contract slot-based storage.
 #[derive(Debug, Clone, Default)]
 pub struct Storage {
-    slots: HashMap<U256, U256>,
+    slots: FxHashMap<U256, U256>,
 }
 
 impl Storage {
     pub fn new() -> Self {
         Self {
-            slots: HashMap::new(),
+            slots: FxHashMap::default(),
         }
     }
 

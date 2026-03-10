@@ -25,6 +25,7 @@ pub use types::SolType;
 pub use context::{ExecCtx, ArithMode, ArithGuard, VmState, PrankInfo};
 pub use errors::Revert;
 pub use vm_handler::{VmHandler, HEVM_ADDRESS, make_addr, addr_from_pk, sign, sign_with_addr, Signer, register_key, lookup_key};
+pub use rustc_hash::FxHashMap;
 
 // --- Compact codegen macros ---
 
@@ -96,13 +97,13 @@ macro_rules! sol_struct {
 
             pub fn default() -> Value {
                 let mut map = IndexMap::new();
-                $( map.insert($sol_name.to_string(), $default_val); )+
+                $( map.insert($sol_name, $default_val); )+
                 Value::Struct(map)
             }
 
             pub fn new($( $param_name: impl IntoValue ),+) -> Value {
                 let mut map = IndexMap::new();
-                $( map.insert($sol_name.to_string(), IntoValue::into_value($param_name)); )+
+                $( map.insert($sol_name, IntoValue::into_value($param_name)); )+
                 Value::Struct(map)
             }
 
@@ -116,7 +117,7 @@ macro_rules! sol_struct {
                 fn from_abi_values(values: &[Value]) -> Self {
                     let mut map = IndexMap::new();
                     let mut __i = 0usize;
-                    $( map.insert($sol_name.to_string(), values[__i].clone()); __i += 1; )+
+                    $( map.insert($sol_name, values[__i].clone()); __i += 1; )+
                     let _ = __i;
                     Returns(Value::Struct(map))
                 }

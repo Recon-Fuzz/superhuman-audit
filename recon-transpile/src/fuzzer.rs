@@ -69,7 +69,7 @@ const DEFAULT_COV_MAP_SIZE: usize = 65536;
 use crate::dictionary;
 use crate::runtime::PhaseConfig;
 use crate::runtime::{
-    apply_transition, check_invariants_filtered, check_optimizations,
+    apply_transition, apply_transition_with_config, check_invariants_filtered, check_optimizations,
     clear_optimization_scores, format_results_summary,
     report_optimization_results, set_harness_config_arc,
     DynamicTransition, HarnessConfig,
@@ -308,6 +308,7 @@ impl SnapshotPool {
 
 /// Per-invariant test state: Open → Large → Solved.
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 enum TestState {
     /// Not yet found a violation.
     Open,
@@ -440,7 +441,7 @@ impl ReconExecutor {
 
     fn execute_sequence(&mut self, input: &TransitionSequence) -> ExitKind {
         self.exec_count += 1;
-        if self.exec_count % 500 == 0 {
+        if self.exec_count % 100 == 0 {
             let elapsed = self.exec_start.elapsed().as_secs_f64();
             let rate = self.exec_count as f64 / elapsed.max(0.001);
             eprintln!("[recon] {} sequences executed ({:.0} seq/sec, {:.1}s elapsed)",
@@ -521,14 +522,16 @@ impl ReconExecutor {
             // triggering assert!(false)) is caught here and turned into ExitKind::Crash.
             let world_ptr = &mut self.world as *mut World;
             let t_mut_ptr = t_mut as *mut DynamicTransition;
+            let config_ref = &self.config;
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let world = unsafe { &mut *world_ptr };
                 let t_mut = unsafe { &mut *t_mut_ptr };
-                apply_transition(
+                apply_transition_with_config(
                     world,
                     self.harness_addr,
-                    &self.config.actions,
+                    &config_ref.actions,
                     t_mut,
+                    config_ref,
                 )
             }));
 
@@ -1818,8 +1821,8 @@ fn mutate_value<R: Rng>(rng: &mut R, val: &Value, actors: &[Address]) -> Value {
             }
             let mut new = fields.clone();
             let idx = rng.gen_range(0..new.len());
-            let key = new.get_index(idx).unwrap().0.clone();
-            let old = new.get(&key).unwrap().clone();
+            let key = *new.get_index(idx).unwrap().0;
+            let old = new.get(key).unwrap().clone();
             new.insert(key, mutate_value(rng, &old, actors));
             Value::Struct(new)
         }
@@ -2101,7 +2104,8 @@ pub fn random_value<R: Rng>(rng: &mut R, strat: &ValueStrategy, actors: &[Addres
         ValueStrategy::Struct { fields } => {
             let mut map = indexmap::IndexMap::new();
             for (name, fs) in fields {
-                map.insert(name.clone(), random_value(rng, fs, actors));
+                let key: &'static str = Box::leak(name.clone().into_boxed_str());
+                map.insert(key, random_value(rng, fs, actors));
             }
             Value::Struct(map)
         }

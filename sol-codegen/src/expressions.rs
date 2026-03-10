@@ -246,7 +246,7 @@ fn generate_storage_slot_tracking(
         if let Some(slot_expr) = compute_arg_slot_expr(ctx, arg_node_id) {
             let param_name_str = param_name.clone();
             pushes.push(quote! {
-                ctx.storage_ref_slots.push((#param_name_str.to_string(), #slot_expr));
+                ctx.storage_ref_slots.push((#param_name_str, #slot_expr));
             });
             pops.push(quote! {
                 ctx.storage_ref_slots.pop();
@@ -283,7 +283,7 @@ fn generate_storage_slot_tracking_using_for(
                 if let Some(slot_expr) = compute_arg_slot_expr(ctx, obj_node_id) {
                     let param_name_str = param_name.clone();
                     pushes.push(quote! {
-                        ctx.storage_ref_slots.push((#param_name_str.to_string(), #slot_expr));
+                        ctx.storage_ref_slots.push((#param_name_str, #slot_expr));
                     });
                     pops.push(quote! {
                         ctx.storage_ref_slots.pop();
@@ -303,7 +303,7 @@ fn generate_storage_slot_tracking_using_for(
                 if let Some(slot_expr) = compute_arg_slot_expr(ctx, arg_node_id) {
                     let param_name_str = param_name.clone();
                     pushes.push(quote! {
-                        ctx.storage_ref_slots.push((#param_name_str.to_string(), #slot_expr));
+                        ctx.storage_ref_slots.push((#param_name_str, #slot_expr));
                     });
                     pops.push(quote! {
                         ctx.storage_ref_slots.pop();
@@ -824,7 +824,7 @@ fn generate_recursive_struct_fields(ast: &solc_ast_rs::ast::context::ASTContext,
         };
         quote! {
             sol_sym_engine::storage_oracle::VarSlotInfo {
-                var_name: #name.into(),
+                var_name: #name,
                 type_string: #ts.into(),
                 base_slot: U256::from(#s),
                 offset: #o,
@@ -909,7 +909,7 @@ fn generate_materialize_reconcile_wrap(ctx: &CodegenCtx) -> (TokenStream, TokenS
 
         var_infos.push(quote! {
             sol_sym_engine::storage_oracle::VarSlotInfo {
-                var_name: #var_name_str.into(),
+                var_name: #var_name_str,
                 type_string: #type_str.into(),
                 base_slot: U256::from(#slot_val),
                 offset: #offset_val,
@@ -970,6 +970,22 @@ fn generate_materialize_reconcile_wrap(ctx: &CodegenCtx) -> (TokenStream, TokenS
     };
 
     (prologue, epilogue)
+}
+
+/// Generate expression code without cloning for simple identifiers.
+/// For Identifier nodes, returns bare variable access (e.g., `self.field` instead of `self.field.clone()`).
+/// For all other expression types, delegates to `codegen_expr` (they produce owned values anyway).
+/// Use this when the result will be used via a method that takes `&self` (like `get_field`, `to_u256`).
+pub fn codegen_expr_borrow(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
+    let node = match ctx.ast.locate(node_id) {
+        Some(n) => n.clone(),
+        None => return quote! { Value::Default },
+    };
+    match &node {
+        ASTNode::Identifier(ident) => codegen_identifier_borrow(ctx, ident),
+        // For MemberAccess, the result of get_field is already owned — no need for borrow variant
+        _ => codegen_expr(ctx, node_id),
+    }
 }
 
 /// Generate Rust expression code for any expression node.
@@ -1397,6 +1413,46 @@ fn codegen_identifier(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
     } else {
         // Local variable or parameter
         quote! { #rust_name.clone() }
+    }
+}
+
+/// Like codegen_identifier but without `.clone()` — for use when the result is borrowed.
+fn codegen_identifier_borrow(ctx: &mut CodegenCtx, ident: &Identifier) -> TokenStream {
+    let name = &ident.name;
+    let ref_id = ident.referenced_declaration;
+
+    // For constants, functions, storage refs — delegate to full codegen (they don't emit .clone())
+    if ref_id > 0 {
+        if let Some(ASTNode::FunctionDefinition(_)) = ctx.ast.locate(ref_id) {
+            return codegen_identifier(ctx, ident);
+        }
+        if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(ref_id) {
+            if var.constant {
+                return codegen_identifier(ctx, ident);
+            }
+        }
+    }
+
+    if let Some(storage_path) = ctx.get_storage_ref(ref_id) {
+        return storage_path.read_tokens(); // storage refs are already special
+    }
+
+    if let Some(renamed) = ctx.modifier_var_renames.get(&ref_id) {
+        let renamed_ident = format_ident!("{}", renamed);
+        return quote! { #renamed_ident }; // no .clone()
+    }
+
+    let rust_name = format_ident!("{}", names::to_rust_ident(name));
+
+    if ctx.is_state_var(ref_id) {
+        let field_name = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, name));
+        if ctx.in_library {
+            quote! { #field_name } // no .clone()
+        } else {
+            quote! { self.#field_name } // no .clone()
+        }
+    } else {
+        quote! { #rust_name } // no .clone()
     }
 }
 
@@ -3278,7 +3334,7 @@ fn codegen_type_conversion(ctx: &mut CodegenCtx, call: &FunctionCall, args: &[To
 fn codegen_struct_constructor(ctx: &mut CodegenCtx, call: &FunctionCall, args: &[TokenStream]) -> TokenStream {
     if !call.names.is_empty() {
         let field_inits: Vec<TokenStream> = call.names.iter().zip(args.iter()).map(|(name, val)| {
-            quote! { __map.insert(#name.to_string(), #val); }
+            quote! { __map.insert(#name, #val); }
         }).collect();
 
         quote! {
@@ -3291,7 +3347,7 @@ fn codegen_struct_constructor(ctx: &mut CodegenCtx, call: &FunctionCall, args: &
     } else {
         let field_names = resolve_struct_fields(ctx, call.expression);
         let field_inits: Vec<TokenStream> = field_names.iter().zip(args.iter()).map(|(name, val)| {
-            quote! { __map.insert(#name.to_string(), #val); }
+            quote! { __map.insert(#name, #val); }
         }).collect();
 
         quote! {
@@ -4039,7 +4095,7 @@ fn codegen_abi_decode(ctx: &mut CodegenCtx, args: &[TokenStream], call: &Functio
             // Single struct decode: wrap in Value::Struct with field names
             if let Some(ref field_names) = type_infos[0].struct_fields {
                 let wrap_code: Vec<TokenStream> = field_names.iter().enumerate().map(|(i, name)| {
-                    quote! { __map.insert(#name.to_string(), __tup.tuple_get(#i)); }
+                    quote! { __map.insert(#name, __tup.tuple_get(#i)); }
                 }).collect();
                 return quote! {
                     {
@@ -4347,7 +4403,7 @@ fn codegen_member_access(ctx: &mut CodegenCtx, ma: &MemberAccess) -> TokenStream
         }
     }
 
-    let obj = codegen_expr(ctx, ma.expression);
+    let obj = codegen_expr_borrow(ctx, ma.expression);
 
     // Check if the base is a library/contract/interface identifier — cross-library access or function selector
     if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(ma.expression) {
