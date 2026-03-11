@@ -51,6 +51,16 @@ pub enum StoragePath {
         /// The struct type constructor function name (e.g., `ERC20Storage`)
         struct_constructor: String,
     },
+    /// Nested mapping element: `self.mapping[key1][key2]`
+    /// Used when the base of an IndexAccess is itself a MappingEntry.
+    NestedMappingEntry {
+        /// The parent MappingEntry (or deeper NestedMappingEntry)
+        parent: Box<StoragePath>,
+        /// Key expression for the inner access
+        key_expr: TokenStream,
+        /// The AST NodeId of the key expression (for deferred codegen).
+        key_node_id: Option<NodeId>,
+    },
     /// Storage parameter: `param` (which is `&mut Value`)
     StorageParam(String),
 }
@@ -79,6 +89,10 @@ impl StoragePath {
             StoragePath::StructField { parent, field } => {
                 let parent_read = parent.read_tokens();
                 quote! { (#parent_read).get_field(#field) }
+            }
+            StoragePath::NestedMappingEntry { parent, key_expr, .. } => {
+                let parent_read = parent.read_tokens();
+                quote! { mapping::value_mapping_get(&#parent_read, &#key_expr) }
             }
             StoragePath::StorageParam(name) => {
                 let ident = format_ident!("{}", name);
@@ -117,6 +131,18 @@ impl StoragePath {
                         let mut __parent_storage = #parent_read;
                         __parent_storage.set_field(#field, #value);
                         #parent_write_back;
+                    }
+                }
+            }
+            StoragePath::NestedMappingEntry { parent, key_expr, .. } => {
+                // Read parent mapping, set inner key, write parent back
+                let parent_read = parent.read_tokens();
+                let parent_write = parent.write_tokens(quote! { __parent_map });
+                quote! {
+                    {
+                        let mut __parent_map = #parent_read;
+                        mapping::value_mapping_set(&mut __parent_map, &#key_expr, #value);
+                        #parent_write;
                     }
                 }
             }
@@ -211,6 +237,14 @@ pub fn resolve_deferred_exprs(path: &mut StoragePath, ctx: &mut crate::codegen::
         StoragePath::ArrayEntry { index_expr, index_node_id, .. } => {
             if let Some(node_id) = index_node_id.take() {
                 *index_expr = crate::expressions::codegen_expr(ctx, node_id);
+            }
+        }
+        StoragePath::NestedMappingEntry { parent, key_expr, key_node_id, .. } => {
+            // Resolve parent first (recursively)
+            resolve_deferred_exprs(parent.as_mut(), ctx);
+            // Then resolve our own key expression
+            if let Some(node_id) = key_node_id.take() {
+                *key_expr = crate::expressions::codegen_expr(ctx, node_id);
             }
         }
         StoragePath::StructField { parent, .. } => {
@@ -332,9 +366,19 @@ pub fn resolve_storage_path(
                             });
                         }
                     }
-                    // For MappingEntry/ArrayEntry bases (nested indexing), we can't
-                    // easily compose paths (would need multi-key get/set).
-                    // Fall through to None — codegen handles via local variable approach.
+                    // For MappingEntry/ArrayEntry bases (nested indexing), compose
+                    // using NestedMappingEntry to support multi-key get/set write-backs.
+                    StoragePath::MappingEntry { .. } | StoragePath::NestedMappingEntry { .. } => {
+                        if base_type.starts_with("mapping(") {
+                            return Some(StoragePath::NestedMappingEntry {
+                                parent: Box::new(parent_path),
+                                key_expr: quote! { __storage_key },
+                                key_node_id: Some(key_id),
+                            });
+                        }
+                        // Non-mapping nested access (array of mapping, etc.) — not supported yet
+                        return None;
+                    }
                     _ => return None,
                 }
             }

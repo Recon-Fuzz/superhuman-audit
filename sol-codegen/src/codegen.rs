@@ -4,7 +4,16 @@ use quote::{format_ident, quote};
 use solc_ast_rs::ast::context::ASTContext;
 use solc_ast_rs::ast::nodes::*;
 use solc_ast_rs::ast::node_id::NodeId;
+use solc_ast_rs::FunctionStateMutability;
 use crate::config::TranspileConfig;
+
+/// Check if a Solidity type_string represents a memory struct type.
+/// Only structs need `&mut` pass-by-reference in library functions because
+/// struct field mutations must be visible to the caller.
+/// Arrays/bytes/string use Yul-level pointer operations and work correctly by value.
+fn is_memory_reference_type(type_string: &str) -> bool {
+    type_string.trim().starts_with("struct ")
+}
 
 /// Derive a flat Rust module name from a Solidity source unit absolute path.
 ///
@@ -205,6 +214,10 @@ pub struct CodegenCtx<'a> {
     /// Counter for unique coverage edge IDs.
     /// Each branch point allocates 2+ edge IDs (one per outgoing edge).
     pub next_edge_id: usize,
+    /// True when generating code inside a `view` or `pure` function.
+    /// Used to suppress storage write-backs for "using for" library calls,
+    /// matching EVM `staticcall` semantics where view/pure cannot write storage.
+    pub in_view_or_pure: bool,
 }
 
 impl<'a> CodegenCtx<'a> {
@@ -246,6 +259,7 @@ impl<'a> CodegenCtx<'a> {
             yul_for_labels: Vec::new(),
             label_counter: 0,
             next_edge_id: 0,
+            in_view_or_pure: false,
         }
     }
 
@@ -438,6 +452,10 @@ impl<'a> CodegenCtx<'a> {
     /// Enter a function scope — populates local var IDs (params + body locals).
     pub fn enter_function(&mut self, func: &FunctionDefinition) {
         self.local_scope_ids.clear();
+        self.in_view_or_pure = matches!(
+            func.state_mutability,
+            FunctionStateMutability::View | FunctionStateMutability::Pure
+        );
 
         // Add parameter IDs
         if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(func.parameters) {
@@ -462,6 +480,7 @@ impl<'a> CodegenCtx<'a> {
     /// Leave a function scope.
     pub fn leave_function(&mut self) {
         self.local_scope_ids.clear();
+        self.in_view_or_pure = false;
         self.storage_refs.clear();
         self.storage_param_ids.clear();
         self.storage_pointer_vars.clear();
@@ -482,16 +501,27 @@ impl<'a> CodegenCtx<'a> {
         self.storage_pointer_vars.contains(&ref_id)
     }
 
-    /// Get which parameter indices of a callee function have `DataLocation::Storage`.
+    /// Get which parameter indices of a callee function have `DataLocation::Storage`
+    /// or (for library functions) `DataLocation::Memory` with reference types.
     /// Returns a set of 0-based indices. Used at call sites to generate
     /// clone-call-writeback patterns for storage-ref arguments.
     pub fn get_callee_storage_param_indices(&self, callee_func_id: NodeId) -> HashSet<usize> {
         let mut result = HashSet::new();
         if let Some(ASTNode::FunctionDefinition(fd)) = self.ast.locate(callee_func_id) {
+            // Check if the callee is in a library
+            let callee_in_library = if let Some(ASTNode::ContractDefinition(cd)) = self.ast.locate(fd.scope) {
+                cd.kind == solc_ast_rs::ContractKind::Library
+            } else {
+                false
+            };
             if let Some(ASTNode::ParameterList(pl)) = self.ast.locate(fd.parameters) {
                 for (i, &param_id) in pl.parameters.iter().enumerate() {
                     if let Some(ASTNode::VariableDeclaration(var)) = self.ast.locate(param_id) {
-                        if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                        let is_mut_ref = var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                            || (callee_in_library
+                                && var.storage_location == solc_ast_rs::ast::constants::DataLocation::Memory
+                                && is_memory_reference_type(&var.type_string));
+                        if is_mut_ref {
                             result.insert(i);
                         }
                     }
@@ -970,9 +1000,19 @@ impl<'a> CodegenCtx<'a> {
             })
             .unwrap_or_default();
 
-        let lib_rs = quote! {
-            #preamble
-            #(#top_level_mods)*
+        // When a module_prefix is set (e.g., "contracts"), this lib.rs becomes
+        // a mod.rs under that prefix. The real lib.rs (written by rt.rs) has all
+        // the pub use re-exports, so we just need `use crate::*;` here.
+        let lib_rs = if self.config.module_prefix.is_some() {
+            quote! {
+                use crate::*;
+                #(#top_level_mods)*
+            }
+        } else {
+            quote! {
+                #preamble
+                #(#top_level_mods)*
+            }
         };
         files.push(("lib.rs".to_string(), lib_rs.to_string()));
 
@@ -1212,7 +1252,7 @@ impl<'a> CodegenCtx<'a> {
         lines.push(String::new());
 
         // Built-in Error(string) support
-        lines.push("use recon_transpile::suite::RevertMatcher;".to_string());
+        lines.push("use recon_transpile::ctx::RevertMatcher;".to_string());
         lines.push(String::new());
         lines.push("/// `Error(string)` selector — matches Solidity `require(cond, \"message\")` reverts.".to_string());
         lines.push("pub const ERROR: [u8; 4] = [0x08, 0xc3, 0x79, 0xa0];".to_string());
@@ -1910,26 +1950,52 @@ impl<'a> CodegenCtx<'a> {
         uses
     }
 
-    /// Generate import preamble.
+    /// Generate import preamble for lib.rs.
+    /// Uses `pub use` so child modules can access via `use crate::*;`.
     fn generate_preamble(&self) -> TokenStream {
+        let dsl_imports = if self.config.emit_dispatch_table {
+            quote! {
+                pub use recon_transpile::dsl::{
+                    deploy, rt_contract, AddressExt, CallBuilder, Constructable,
+                    ContractApi, CreateBuilder, DeployBuilder, DeployTarget,
+                    ExecCtxDeploy, TypedCallBuilder,
+                };
+            }
+        } else {
+            quote! {}
+        };
+
         quote! {
-            #![allow(unused_variables, unused_mut, unused_imports, non_snake_case, dead_code)]
-            use sol_sym_engine::value::{Value, IntoValue};
-            use sol_sym_engine::context::{ExecCtx, ArithMode, ArithGuard};
-            use sol_sym_engine::errors::{Revert, EngineResult};
-            use sol_sym_engine::arithmetic;
-            use sol_sym_engine::comparison;
-            use sol_sym_engine::bitwise;
-            use sol_sym_engine::cast;
-            use sol_sym_engine::events;
-            use sol_sym_engine::calls;
-            use sol_sym_engine::abi;
-            use sol_sym_engine::array;
-            use sol_sym_engine::mapping;
-            use sol_sym_engine::yul_ops;
-            use alloy_primitives::{U256, I256, keccak256};
-            use indexmap::IndexMap;
-            use sol_sym_engine::{fn_guard, unchecked, yul_hex, sol_struct, revert};
+            #![allow(
+                unused_variables,
+                unused_mut,
+                unused_imports,
+                unused_assignments,
+                unused_must_use,
+                unreachable_code,
+                non_snake_case,
+                dead_code,
+                non_camel_case_types,
+                non_upper_case_globals,
+                ambiguous_glob_reexports
+            )]
+            pub use sol_sym_engine::value::{Value, IntoValue};
+            pub use sol_sym_engine::context::{ExecCtx, ArithMode, ArithGuard};
+            pub use sol_sym_engine::errors::{Revert, EngineResult};
+            pub use sol_sym_engine::arithmetic;
+            pub use sol_sym_engine::comparison;
+            pub use sol_sym_engine::bitwise;
+            pub use sol_sym_engine::cast;
+            pub use sol_sym_engine::events;
+            pub use sol_sym_engine::calls;
+            pub use sol_sym_engine::abi;
+            pub use sol_sym_engine::array;
+            pub use sol_sym_engine::mapping;
+            pub use sol_sym_engine::yul_ops;
+            pub use alloy_primitives::{U256, I256, keccak256};
+            pub use indexmap::IndexMap;
+            pub use sol_sym_engine::{fn_guard, unchecked, yul_hex, sol_struct, revert};
+            #dsl_imports
         }
     }
 

@@ -2,7 +2,7 @@
 name = "recon-transpile"
 version = "0.1.0"
 edition = "2021"
-description = "Stateful fuzzing framework for Solidity — transpile + scaffold coverage-guided fuzz harnesses"
+description = "Solidity-to-Rust transpiler runtime"
 license = "MIT"
 
 [dependencies]
@@ -15,16 +15,12 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 indexmap = { workspace = true }
 clap = { version = "4", features = ["derive"] }
-heck = "0.5"
 rt-macros = { path = "../rt-macros" }
 rand = { version = "0.8", features = ["small_rng"] }
 libc = "0.2"
-libafl = { version = "0.15" }
-libafl_bolts = { version = "0.15" }
 
 [features]
 default = []
-tui = ["libafl/tui_monitor"]
 
 [[bin]]
 name = "rt"

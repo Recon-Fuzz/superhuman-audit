@@ -22,11 +22,11 @@ use sol_sym_engine::value::Value;
 use sol_sym_engine::yul_ops;
 pub fn ERC20Storage() -> Value {
     let mut map = IndexMap::new();
-    map.insert("balances".to_string(), mapping::value_mapping_default());
-    map.insert("allowances".to_string(), mapping::value_mapping_default());
-    map.insert("totalSupply".to_string(), Value::uint(256u16, U256::ZERO));
-    map.insert("name".to_string(), Value::String(String::new()));
-    map.insert("symbol".to_string(), Value::String(String::new()));
+    map.insert("balances", mapping::value_mapping_default());
+    map.insert("allowances", mapping::value_mapping_default());
+    map.insert("totalSupply", Value::uint(256u16, U256::ZERO));
+    map.insert("name", Value::String(String::new()));
+    map.insert("symbol", Value::String(String::new()));
     Value::Struct(map)
 }
 /// Hand-patched: added erc20_storage field for namespaced storage persistence.

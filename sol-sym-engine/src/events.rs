@@ -90,6 +90,10 @@ pub fn emit_event(
     if ctx.read_only {
         return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
     }
+    // Skip event encoding/storage when events are disabled (e.g. during fuzzing)
+    if ctx.events_disabled {
+        return Ok(());
+    }
     let mut topics = Vec::new();
 
     // Topic 0: event selector
@@ -153,6 +157,9 @@ pub fn emit_anonymous(
 ) -> crate::errors::EngineResult<()> {
     if ctx.read_only {
         return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
+    }
+    if ctx.events_disabled {
+        return Ok(());
     }
     ctx.events.push(crate::context::EmittedEvent {
         address: ctx.this,

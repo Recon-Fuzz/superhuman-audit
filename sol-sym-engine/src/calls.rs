@@ -349,6 +349,42 @@ impl CallHandler for MockCallHandler {
 ///
 /// If `registry` is provided, dispatches through it (allowing inter-contract calls).
 /// Otherwise uses a simple default behavior.
+// Global perf counters for diagnosing degradation
+use std::sync::atomic::{AtomicU64, Ordering};
+pub static PERF_CLONE_ROLLBACK_NS: AtomicU64 = AtomicU64::new(0);
+pub static PERF_HANDLER_SNAPSHOT_NS: AtomicU64 = AtomicU64::new(0);
+pub static PERF_DISPATCH_NS: AtomicU64 = AtomicU64::new(0);
+pub static PERF_FRAME_COMMIT_NS: AtomicU64 = AtomicU64::new(0);
+pub static PERF_ABI_ENCODE_NS: AtomicU64 = AtomicU64::new(0);
+pub static PERF_CALL_COUNT: AtomicU64 = AtomicU64::new(0);
+
+pub fn reset_perf_counters() {
+    PERF_CLONE_ROLLBACK_NS.store(0, Ordering::Relaxed);
+    PERF_HANDLER_SNAPSHOT_NS.store(0, Ordering::Relaxed);
+    PERF_DISPATCH_NS.store(0, Ordering::Relaxed);
+    PERF_FRAME_COMMIT_NS.store(0, Ordering::Relaxed);
+    PERF_ABI_ENCODE_NS.store(0, Ordering::Relaxed);
+    PERF_CALL_COUNT.store(0, Ordering::Relaxed);
+}
+
+pub fn dump_perf_counters(label: &str) {
+    let count = PERF_CALL_COUNT.load(Ordering::Relaxed);
+    if count == 0 { return; }
+    let clone_us = PERF_CLONE_ROLLBACK_NS.load(Ordering::Relaxed) / 1000;
+    let snap_us = PERF_HANDLER_SNAPSHOT_NS.load(Ordering::Relaxed) / 1000;
+    let disp_us = PERF_DISPATCH_NS.load(Ordering::Relaxed) / 1000;
+    let commit_us = PERF_FRAME_COMMIT_NS.load(Ordering::Relaxed) / 1000;
+    let abi_us = PERF_ABI_ENCODE_NS.load(Ordering::Relaxed) / 1000;
+    eprintln!("  [perf {}] {} calls: clone_rb={} us, snap={} us, dispatch={} us, commit={} us, abi={} us",
+        label, count, clone_us, snap_us, disp_us, commit_us, abi_us);
+    eprintln!("    per-call avg: clone_rb={:.1} us, snap={:.1} us, dispatch={:.1} us, commit={:.1} us, abi={:.1} us",
+        clone_us as f64 / count as f64,
+        snap_us as f64 / count as f64,
+        disp_us as f64 / count as f64,
+        commit_us as f64 / count as f64,
+        abi_us as f64 / count as f64);
+}
+
 pub fn external_call(
     ctx: &mut ExecCtx,
     kind: CallKind,
@@ -356,6 +392,8 @@ pub fn external_call(
     value: U256,
     calldata: Vec<u8>,
 ) -> EngineResult<CallResult> {
+    PERF_CALL_COUNT.fetch_add(1, Ordering::Relaxed);
+
     // Push call frame
     ctx.call_stack.push(crate::context::CallFrame {
         caller: ctx.this,
@@ -371,9 +409,9 @@ pub fn external_call(
     let saved_sig = ctx.msg.sig;
 
     // Snapshot ctx BEFORE value transfer so rollback undoes the transfer too.
-    // This is moved later into the registry block if we reach it; otherwise
-    // the pre-transfer snapshot is used.
+    let __t0 = std::time::Instant::now();
     let pre_transfer_ctx_snapshot = ctx.clone_for_rollback();
+    PERF_CLONE_ROLLBACK_NS.fetch_add(__t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
 
     // Transfer ether for value-bearing calls (Call, Transfer, Send)
     // DelegateCall and StaticCall never transfer value
@@ -468,9 +506,9 @@ pub fn external_call(
     } else if let Some(reg) = ctx.call_registry.clone() {
         // Push a lazy snapshot frame for this call.
         reg.borrow_mut().push_snapshot_frame();
-        // Snapshot the target handler BEFORE any modifications (delegatecall
-        // storage swap). Only clones this one handler, not all ~22.
+        let __t1 = std::time::Instant::now();
         reg.borrow_mut().ensure_handler_snapshotted(&target);
+        PERF_HANDLER_SNAPSHOT_NS.fetch_add(__t1.elapsed().as_nanos() as u64, Ordering::Relaxed);
 
         // For DelegateCall: swap caller's storage into target before dispatch.
         // EVM delegatecall executes target code with caller's storage.
@@ -520,6 +558,7 @@ pub fn external_call(
             }
         }; // RefCell borrow dropped here
 
+        let __t2 = std::time::Instant::now();
         let dispatch_result = if let Some(ptr) = handler_ptr {
             let handler = unsafe { &mut *ptr };
             handler.handle_call(ctx, kind, value, &calldata)
@@ -528,6 +567,7 @@ pub fn external_call(
         } else {
             Ok(CallResult { success: reg.borrow().default_success, return_data: vec![] })
         };
+        PERF_DISPATCH_NS.fetch_add(__t2.elapsed().as_nanos() as u64, Ordering::Relaxed);
 
         // Unmark active dispatch — remove only the LAST occurrence (matching
         // the push for this call frame). Using retain would remove ALL
@@ -547,6 +587,7 @@ pub fn external_call(
             _ => false,
         };
 
+        let __t3 = std::time::Instant::now();
         if needs_rollback {
             // Restore all handler states from this frame's lazy snapshots
             let frame = reg.borrow_mut().pop_snapshot_frame();
@@ -603,6 +644,7 @@ pub fn external_call(
                 reg.borrow_mut().commit_frame_to_parent(frame);
             }
         }
+        PERF_FRAME_COMMIT_NS.fetch_add(__t3.elapsed().as_nanos() as u64, Ordering::Relaxed);
         // For low-level call/delegatecall/staticcall/send, convert Err to Ok(success=false).
         // In Solidity, these never revert — they return (false, revertdata).
         // Only transfer() propagates the revert.

@@ -233,6 +233,9 @@ pub struct ExecCtx {
     /// When true, state-modifying operations (sstore, log, create, selfdestruct)
     /// revert. Set during STATICCALL execution.
     pub read_only: bool,
+    /// When true, event emission is skipped (no encoding, no storage).
+    /// Used during fuzzing for performance; disabled during replay/tracing.
+    pub events_disabled: bool,
     /// Coverage map pointer for codegen-instrumented edge coverage.
     /// Points to an external u8 array owned by the fuzzer executor.
     /// Null when coverage tracking is disabled (default).
@@ -276,6 +279,7 @@ impl Clone for ExecCtx {
             mem: self.mem.clone(),
             storage_ref_slots: self.storage_ref_slots.clone(),
             read_only: self.read_only,
+            events_disabled: self.events_disabled,
             cov_map: self.cov_map,
             cov_map_len: self.cov_map_len,
         }
@@ -339,6 +343,9 @@ impl ExecCtx {
     pub fn emit(&mut self, topics: Vec<[u8; 32]>, data: Vec<u8>) -> crate::errors::EngineResult<()> {
         if self.read_only {
             return Err(crate::errors::Revert::error("state modification in STATICCALL context"));
+        }
+        if self.events_disabled {
+            return Ok(());
         }
         self.events.push(EmittedEvent {
             address: self.this,
@@ -488,6 +495,7 @@ impl Default for ExecCtx {
             mem: Memory::new(),
             storage_ref_slots: Vec::new(),
             read_only: false,
+            events_disabled: false,
             cov_map: std::ptr::null_mut(),
             cov_map_len: 0,
         }

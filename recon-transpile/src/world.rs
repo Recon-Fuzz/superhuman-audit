@@ -420,7 +420,13 @@ impl World {
             self.ctx.msg.sig.copy_from_slice(&calldata[..4]);
         }
 
-        // Dispatch directly — no snapshot, no rollback.
+        // Snapshot before dispatch so any handler mutations are rolled back
+        // (view/pure calls must not persist state changes — EVM staticcall semantics).
+        let snap_id = self.snapshot();
+
+        // Mark the target handler as dirty so revert_to will restore it.
+        self.dirty_handlers.insert(to);
+
         // Use raw pointer so nested calls can borrow the registry.
         let handler_ptr: Option<*mut dyn CallHandler> = {
             let mut reg = self.registry.borrow_mut();
@@ -441,7 +447,8 @@ impl World {
             })
         };
 
-        // Restore context
+        // Rollback all handler state, then restore the msg context
+        self.revert_to(snap_id);
         self.ctx.msg.sender = saved_sender;
         self.ctx.msg.value = saved_value;
         self.ctx.this = saved_this;
@@ -463,8 +470,11 @@ impl World {
         value: U256,
     ) -> EngineResult<Vec<u8>> {
         // EIP-1153: clear transient storage at start of each top-level transaction
+        // Also reset EVM memory — it's per-transaction, not persistent across calls.
+        // Without this, memory grows unboundedly and clone_for_rollback becomes O(n).
         if self.ctx.call_stack.is_empty() {
             self.ctx.clear_transient_storage();
+            self.ctx.mem = sol_sym_engine::memory::Memory::new();
         }
 
         // Apply prank from VM state

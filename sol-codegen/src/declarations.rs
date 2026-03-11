@@ -64,6 +64,14 @@ pub fn is_struct_in_scope(type_string: &str, in_scope_names: &[&str]) -> bool {
     }
 }
 
+/// Check if a Solidity type_string represents a memory struct type.
+/// Only structs need `&mut` pass-by-reference in library functions because
+/// struct field mutations must be visible to the caller.
+/// Arrays/bytes/string use Yul-level pointer operations and work correctly by value.
+fn is_memory_reference_type(type_string: &str) -> bool {
+    type_string.trim().starts_with("struct ")
+}
+
 /// Generate Rust struct + impl for a ContractDefinition.
 pub fn codegen_contract(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
     let contract = match ctx.ast.locate(node_id) {
@@ -655,7 +663,9 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
 
     let fn_name = format_ident!("{}", ctx.resolve_fn_name(node_id, &func.name));
 
-    // Parameters — storage-located params get `&mut Value` for pass-by-reference semantics
+    // Parameters — storage-located params get `&mut Value` for pass-by-reference semantics.
+    // In library functions, memory struct/array params also get `&mut Value` because
+    // Solidity passes them by reference (mutations visible to caller).
     let mut params = Vec::new();
     if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
         for &param_id in &pl.parameters {
@@ -665,7 +675,11 @@ fn codegen_library_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStrea
                 } else {
                     format_ident!("{}", names::to_rust_ident(&var.name))
                 };
-                if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                let is_mut_ref = var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                    || (ctx.in_library
+                        && var.storage_location == solc_ast_rs::ast::constants::DataLocation::Memory
+                        && is_memory_reference_type(&var.type_string));
+                if is_mut_ref {
                     params.push(quote! { #param_name: &mut Value });
                     ctx.storage_param_ids.insert(param_id);
                 } else {
@@ -898,7 +912,9 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
         format_ident!("{}", ctx.resolve_fn_name(node_id, &func.name))
     };
 
-    // Parameters — storage-located params get `&mut Value` for pass-by-reference semantics
+    // Parameters — storage-located params get `&mut Value` for pass-by-reference semantics.
+    // In library functions, memory struct/array params also get `&mut Value` because
+    // Solidity passes them by reference (mutations visible to caller).
     let mut params = Vec::new();
     if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(func.parameters) {
         for &param_id in &pl.parameters {
@@ -908,7 +924,11 @@ pub fn codegen_function(ctx: &mut CodegenCtx, node_id: NodeId) -> TokenStream {
                 } else {
                     format_ident!("{}", names::to_rust_ident(&var.name))
                 };
-                if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                let is_mut_ref = var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                    || (ctx.in_library
+                        && var.storage_location == solc_ast_rs::ast::constants::DataLocation::Memory
+                        && is_memory_reference_type(&var.type_string));
+                if is_mut_ref {
                     params.push(quote! { #param_name: &mut Value });
                     ctx.storage_param_ids.insert(param_id);
                 } else {

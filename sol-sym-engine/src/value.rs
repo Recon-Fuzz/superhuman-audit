@@ -380,10 +380,34 @@ impl Value {
     }
 
     /// Get struct field by name (cloned).
+    /// Returns `Value::Default` for missing fields (Solidity zero-init semantics).
     pub fn get_field(&self, name: &str) -> Value {
         match self {
             Value::Struct(map) => map.get(name).cloned().unwrap_or(Value::Default),
             _ => Value::Default,
+        }
+    }
+
+    /// Get struct field by name, panicking if the struct has fields but the
+    /// requested one doesn't exist. Use this in hand-written code (invariants,
+    /// tests) to catch typos / non-existent field accesses early.
+    pub fn expect_field(&self, name: &str) -> Value {
+        match self {
+            Value::Struct(map) => {
+                if !map.is_empty() && !map.contains_key(name) {
+                    panic!(
+                        "expect_field: field '{}' not found in struct with keys: {:?}",
+                        name,
+                        map.keys().collect::<Vec<_>>()
+                    );
+                }
+                map.get(name).cloned().unwrap_or(Value::Default)
+            }
+            Value::Default => Value::Default,
+            other => panic!(
+                "expect_field: called on non-struct value: {:?}",
+                std::mem::discriminant(other)
+            ),
         }
     }
 

@@ -10,8 +10,69 @@ use rand::rngs::SmallRng;
 use rand::Rng;
 use sol_sym_engine::value::Value;
 
-use crate::suite::RevertMatcher;
 use crate::world::World;
+
+// ─── RevertMatcher ──────────────────────────────────────────────
+
+/// Matcher for expected revert selectors/error strings.
+#[derive(Clone, Debug)]
+pub enum RevertMatcher {
+    /// Match by 4-byte selector only (e.g. custom errors).
+    Selector([u8; 4]),
+    /// Match `Error(string)` reverts.
+    /// `None` = match any Error(string), `Some(msg)` = match only if decoded string equals msg.
+    ErrorString(Option<String>),
+}
+
+impl From<[u8; 4]> for RevertMatcher {
+    fn from(sel: [u8; 4]) -> Self {
+        RevertMatcher::Selector(sel)
+    }
+}
+
+impl From<&[u8; 4]> for RevertMatcher {
+    fn from(sel: &[u8; 4]) -> Self {
+        RevertMatcher::Selector(*sel)
+    }
+}
+
+impl RevertMatcher {
+    /// The `Error(string)` selector: `0x08c379a0`.
+    pub const ERROR_STRING_SEL: [u8; 4] = [0x08, 0xc3, 0x79, 0xa0];
+
+    /// Check if this matcher matches the given revert data.
+    pub fn matches(&self, revert_data: &[u8]) -> bool {
+        match self {
+            RevertMatcher::Selector(sel) => {
+                revert_data.len() >= 4 && revert_data[..4] == sel[..]
+            }
+            RevertMatcher::ErrorString(expected_msg) => {
+                if revert_data.len() < 4 || revert_data[..4] != Self::ERROR_STRING_SEL {
+                    return false;
+                }
+                match expected_msg {
+                    None => true,
+                    Some(msg) => {
+                        // Decode Error(string): offset(32) + length(32) + data
+                        if revert_data.len() < 68 {
+                            return false;
+                        }
+                        let len_start = 36;
+                        let mut len_bytes = [0u8; 32];
+                        len_bytes.copy_from_slice(&revert_data[len_start..len_start + 32]);
+                        let len = U256::from_be_bytes(len_bytes).to::<usize>();
+                        let data_start = 68;
+                        if revert_data.len() < data_start + len {
+                            return false;
+                        }
+                        let decoded = String::from_utf8_lossy(&revert_data[data_start..data_start + len]);
+                        decoded == msg.as_str()
+                    }
+                }
+            }
+        }
+    }
+}
 
 // ─── CallResult ─────────────────────────────────────────────────
 
@@ -133,50 +194,6 @@ pub(crate) struct SigCtx {
 }
 
 impl<'a, S> Ctx<'a, S> {
-    /// Create a new Ctx for a sig-based action.
-    pub(crate) fn new_sig(
-        world: &'a mut World,
-        state: &'a mut S,
-        rng: SmallRng,
-        caller: Address,
-        msg_value: U256,
-        target: Address,
-        selector: [u8; 4],
-        args: Vec<Value>,
-    ) -> Self {
-        Ctx {
-            world,
-            state,
-            rng,
-            sig_ctx: Some(SigCtx { target, selector, args }),
-            caller,
-            msg_value,
-            call_results: Vec::new(),
-            dispatched_args: None,
-            resolved_args: Vec::new(),
-        }
-    }
-
-    /// Create a new Ctx for a non-sig (native-style) action.
-    pub(crate) fn new_native(
-        world: &'a mut World,
-        state: &'a mut S,
-        rng: SmallRng,
-        caller: Address,
-    ) -> Self {
-        Ctx {
-            world,
-            state,
-            rng,
-            sig_ctx: None,
-            caller,
-            msg_value: U256::ZERO,
-            call_results: Vec::new(),
-            dispatched_args: None,
-            resolved_args: Vec::new(),
-        }
-    }
-
     // ── Arg access (sig-based only) ──
 
     /// Get a reference to arg at index. Panics if non-sig action.

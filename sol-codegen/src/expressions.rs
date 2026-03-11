@@ -74,6 +74,14 @@ fn pre_eval_args_with_storage(
     (pre_stmts, call_args, write_backs)
 }
 
+/// Check if a Solidity type_string represents a memory struct type.
+/// Only structs need `&mut` pass-by-reference in library functions because
+/// struct field mutations must be visible to the caller.
+/// Arrays/bytes/string use Yul-level pointer operations and work correctly by value.
+fn is_memory_reference_type_str(type_string: &str) -> bool {
+    type_string.trim().starts_with("struct ")
+}
+
 /// Check if an argument expression is a storage param being forwarded.
 fn is_storage_param_ref(ctx: &CodegenCtx, node_id: NodeId) -> bool {
     if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(node_id) {
@@ -114,14 +122,18 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
             let ref_id = ident.referenced_declaration;
             // Check if it's a storage ref (aliased) — write back through StoragePath
             if let Some(path) = ctx.get_storage_ref(ref_id) {
+                // In view/pure functions, suppress storage write-backs (EVM staticcall semantics)
+                if ctx.in_view_or_pure { return None; }
                 return Some(path.write_tokens(temp));
             }
             // Check if it's a state var — write back to self.field
             if ctx.is_state_var(ref_id) {
+                // In view/pure functions, suppress storage write-backs (EVM staticcall semantics)
+                if ctx.in_view_or_pure { return None; }
                 let field_name = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &ident.name));
                 return Some(quote! { self.#field_name = #temp });
             }
-            // Regular local var — write back directly
+            // Regular local var — write back directly (safe in view/pure, it's local)
             let var_name = format_ident!("{}", names::to_rust_ident(&ident.name));
             Some(quote! { #var_name = #temp })
         }
@@ -132,10 +144,14 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
             if let Some(ASTNode::Identifier(base_ident)) = ctx.ast.locate(ma.expression) {
                 let ref_id = base_ident.referenced_declaration;
                 if ctx.is_storage_param(ref_id) {
+                    // In view/pure functions, suppress storage write-backs (EVM staticcall semantics)
+                    if ctx.in_view_or_pure { return None; }
                     let var_name = format_ident!("{}", names::to_rust_ident(&base_ident.name));
                     return Some(quote! { #var_name.set_field(#field_str, #temp) });
                 }
                 if ctx.is_state_var(ref_id) {
+                    // In view/pure functions, suppress storage write-backs (EVM staticcall semantics)
+                    if ctx.in_view_or_pure { return None; }
                     let state_field = format_ident!("{}", ctx.resolve_state_var_field_name(ref_id, &base_ident.name));
                     return Some(quote! { self.#state_field.set_field(#field_str, #temp) });
                 }
@@ -158,6 +174,12 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
         ASTNode::IndexAccess(ia) => {
             // Index access on a mapping/array — write back via set operation on the base.
             // Handles nested cases like map[k1][k2] with read-modify-write chains.
+            //
+            // In view/pure functions, suppress storage write-backs if the base resolves
+            // to a state variable (EVM staticcall semantics).
+            if ctx.in_view_or_pure && index_access_base_is_state_var(ctx, ia.base_expression) {
+                return None;
+            }
             let index_id = ia.index_expression?;
             let key_expr = codegen_expr(ctx, index_id);
             let base_id = ia.base_expression;
@@ -212,6 +234,22 @@ fn generate_writeback(ctx: &mut CodegenCtx, arg_node_id: NodeId, temp: TokenStre
             }
         }
         _ => None, // Complex expressions — no write-back target
+    }
+}
+
+/// Walk through IndexAccess/MemberAccess chains to check if the root resolves to a state variable.
+fn index_access_base_is_state_var(ctx: &CodegenCtx, base_id: NodeId) -> bool {
+    match ctx.ast.locate(base_id) {
+        Some(ASTNode::Identifier(ident)) => ctx.is_state_var(ident.referenced_declaration),
+        Some(ASTNode::MemberAccess(ma)) => {
+            if let Some(ASTNode::Identifier(ident)) = ctx.ast.locate(ma.expression) {
+                ctx.is_state_var(ident.referenced_declaration)
+            } else {
+                index_access_base_is_state_var(ctx, ma.expression)
+            }
+        }
+        Some(ASTNode::IndexAccess(ia)) => index_access_base_is_state_var(ctx, ia.base_expression),
+        _ => false,
     }
 }
 
@@ -3673,7 +3711,12 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         }
 
         // Type-level members: type(X).min, type(X).max, etc.
-        "min" | "max" | "interfaceId" | "name" | "creationCode" | "runtimeCode" => {
+        // Only intercept min/max when there are no call arguments (type member access).
+        // With arguments, e.g. x.min(y), it's a using-for library call — fall through.
+        "min" | "max" if args.is_empty() => {
+            return codegen_type_member(ctx, ma);
+        }
+        "interfaceId" | "name" | "creationCode" | "runtimeCode" => {
             return codegen_type_member(ctx, ma);
         }
 
@@ -3731,25 +3774,30 @@ fn codegen_member_call(ctx: &mut CodegenCtx, ma: &MemberAccess, args: &[TokenStr
         };
         let func_name = format_ident!("{}", func_name_str);
 
-        // Check if the library function's first param is a storage reference.
-        // If so, pass the object as `&mut` instead of by value.
+        // Check if the library function's first param is a storage reference
+        // or a memory reference type (struct/array). Both need `&mut` pass-by-reference.
         let first_param_is_storage = if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(resolved_fn_id) {
             if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
                 if let Some(&first_param_id) = pl.parameters.first() {
                     if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(first_param_id) {
                         var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                            || (var.storage_location == solc_ast_rs::ast::constants::DataLocation::Memory
+                                && is_memory_reference_type_str(&var.type_string))
                     } else { false }
                 } else { false }
             } else { false }
         } else { false };
 
-        // Compute storage param indices for remaining args (params after the first/receiver).
+        // Compute storage/memory-ref param indices for remaining args (params after the first/receiver).
         // In using-for calls, the first param is the receiver object; the rest map to _call.arguments.
         let remaining_storage_indices: std::collections::HashSet<usize> = if let Some(ASTNode::FunctionDefinition(fd)) = ctx.ast.locate(resolved_fn_id) {
             if let Some(ASTNode::ParameterList(pl)) = ctx.ast.locate(fd.parameters) {
                 pl.parameters.iter().enumerate().skip(1).filter_map(|(i, &param_id)| {
                     if let Some(ASTNode::VariableDeclaration(var)) = ctx.ast.locate(param_id) {
-                        if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage {
+                        if var.storage_location == solc_ast_rs::ast::constants::DataLocation::Storage
+                            || (var.storage_location == solc_ast_rs::ast::constants::DataLocation::Memory
+                                && is_memory_reference_type_str(&var.type_string))
+                        {
                             return Some(i - 1); // index into _call.arguments (0-based)
                         }
                     }
