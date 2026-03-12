@@ -180,6 +180,25 @@ interface FilterResult {
 }
 
 /**
+ * Remove all blank/whitespace-only lines from output, remapping line numbers.
+ */
+function stripBlankLines(
+  lines: string[],
+  originalToFiltered: Map<number, number>,
+): FilterResult {
+  const out: string[] = [];
+  const remap = new Map<number, number>();
+  for (let j = 0; j < lines.length; j++) {
+    if (lines[j].trim().length === 0) continue;
+    out.push(lines[j]);
+    for (const [orig, filt] of originalToFiltered) {
+      if (filt === j + 1) remap.set(orig, out.length);
+    }
+  }
+  return { code: out.join('\n'), originalToFiltered: remap };
+}
+
+/**
  * Filter source code to only lines referenced by the given nodeIds.
  * Always includes the function signature (first line) and closing brace (last line).
  * Preserves original indentation. Returns line mapping for annotation placement.
@@ -192,7 +211,7 @@ function filterSourceByNodes(
   if (nodeIds.size === 0 || sourceLines.length === 0) {
     const map = new Map<number, number>();
     for (let i = 1; i <= sourceLines.length; i++) map.set(i, i);
-    return { code: sourceLines.join('\n'), originalToFiltered: map };
+    return stripBlankLines(sourceLines, map);
   }
 
   // Collect all relevant 1-based line numbers
@@ -207,7 +226,7 @@ function filterSourceByNodes(
   if (relevantLines.size === 0) {
     const map = new Map<number, number>();
     for (let i = 1; i <= sourceLines.length; i++) map.set(i, i);
-    return { code: sourceLines.join('\n'), originalToFiltered: map };
+    return stripBlankLines(sourceLines, map);
   }
 
   // Always include first line (function signature) and last line (closing brace)
@@ -231,7 +250,7 @@ function filterSourceByNodes(
     }
   }
 
-  return { code: result.join('\n'), originalToFiltered };
+  return stripBlankLines(result, originalToFiltered);
 }
 
 // ── Internal helpers ──

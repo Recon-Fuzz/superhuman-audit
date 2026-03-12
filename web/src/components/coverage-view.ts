@@ -136,18 +136,17 @@ export class CoverageView extends LitElement {
 
     .code-block {
       font-family: var(--font-mono, monospace);
-      font-size: 12px; line-height: 1.5;
-      padding: 10px 12px;
+      font-size: 12px; line-height: 1.4;
+      padding: 6px 12px;
       background: var(--bg-tertiary);
       border-radius: 4px;
       overflow-x: auto;
-      white-space: pre-wrap;
       color: var(--text-secondary);
       max-height: 400px;
       overflow-y: auto;
       margin-bottom: 10px;
     }
-    .code-line { display: flex; min-height: 20px; }
+    .code-line { display: flex; min-height: 18px; }
     .code-text { flex: 1; white-space: pre; }
     .code-annotation {
       flex-shrink: 0; margin-left: 12px;
@@ -496,6 +495,7 @@ export class CoverageView extends LitElement {
     return html`
       <div class="code-block">
         ${lines.map((line, i) => {
+          if (line.trim() === '') return nothing;
           const anns = lineAnns.get(i + 1); // 1-based
           return html`
             <div class="code-line">

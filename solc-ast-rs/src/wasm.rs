@@ -178,12 +178,25 @@ impl WasmAST {
             Box::new(PrettyFormatter::default()),
             String::new(),
         );
-        let (source, mapping) = writer.write_with_mapping(id, &self.ctx);
+        let (raw_source, mapping) = writer.write_with_mapping(id, &self.ctx);
 
-        // Build line map: convert byte offsets to (line, col, nodeId)
-        // Pre-compute line start offsets
+        // Strip blank lines from source, building old_line → new_line remap
+        let raw_lines: Vec<&str> = raw_source.split('\n').collect();
+        let mut kept_lines: Vec<&str> = Vec::new();
+        let mut old_to_new: Vec<usize> = Vec::with_capacity(raw_lines.len()); // 0-indexed
+        for line in &raw_lines {
+            if line.trim().is_empty() {
+                old_to_new.push(0); // blank line — will be dropped
+            } else {
+                kept_lines.push(line);
+                old_to_new.push(kept_lines.len()); // 1-based new line number
+            }
+        }
+        let source = kept_lines.join("\n");
+
+        // Build line start offsets for the RAW source (to map byte offsets → old line numbers)
         let mut line_starts: Vec<usize> = vec![0];
-        for (i, b) in source.as_bytes().iter().enumerate() {
+        for (i, b) in raw_source.as_bytes().iter().enumerate() {
             if *b == b'\n' {
                 line_starts.push(i + 1);
             }
@@ -191,13 +204,19 @@ impl WasmAST {
 
         let mut line_map: Vec<(usize, usize, i64)> = Vec::new();
         for (offset, _length, node_id) in &mapping.entries {
-            // Binary search for the line containing this offset
-            let line_idx = match line_starts.binary_search(offset) {
+            // Find old line number (0-indexed)
+            let old_line_idx = match line_starts.binary_search(offset) {
                 Ok(i) => i,
                 Err(i) => i.saturating_sub(1),
             };
-            let col = offset - line_starts[line_idx];
-            line_map.push((line_idx + 1, col + 1, *node_id)); // 1-based
+            // Remap to new line number (skip if on a blank line)
+            if old_line_idx < old_to_new.len() {
+                let new_line = old_to_new[old_line_idx];
+                if new_line > 0 {
+                    let col = offset - line_starts[old_line_idx];
+                    line_map.push((new_line, col + 1, *node_id));
+                }
+            }
         }
 
         // Sort by line, then col for deterministic output
