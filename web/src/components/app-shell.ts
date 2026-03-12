@@ -14,6 +14,7 @@ import type { StoredBug } from './findings-view';
 import { loadAnnotations, saveAnnotations, emptyAnnotation } from '../lib/review-store';
 import type { Annotation, AnnotationStore } from '../lib/review-store';
 import { runAutoSetup } from '../lib/auto-setup';
+import { exportSetupConfigSpec } from '../lib/export-setup-config';
 
 @customElement('app-shell')
 export class AppShell extends LitElement {
@@ -786,10 +787,23 @@ export class AppShell extends LitElement {
     const pendingBugs: StoredBug[] = [];
     let bugUid = 0;
 
+    // Build setup config spec for deployment context
+    const setupConfigSpec = exportSetupConfigSpec(this.setupConfig, this.contracts);
+
+    // Build per-contract state var analysis map
+    const stateVarMap = new Map<string, StateVarAccess[]>();
+    for (const [contractName, analysis] of this.analysisMap) {
+      if (analysis.stateVarAnalysis && analysis.stateVarAnalysis.length > 0) {
+        stateVarMap.set(contractName, analysis.stateVarAnalysis);
+      }
+    }
+
     await reviewAllClasses(
       this.coverageMap,
       apiKey,
       getStoredModel(),
+      setupConfigSpec,
+      stateVarMap,
       (progress: ReviewProgress) => {
         this.autoReviewProgress = `Reviewing ${progress.current} (${progress.completed}/${progress.total})`;
       },

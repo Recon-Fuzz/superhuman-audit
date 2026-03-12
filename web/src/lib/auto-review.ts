@@ -6,14 +6,26 @@
  */
 import type { FunctionCoverage, SemanticClass } from './coverage-classes';
 import type { Annotation, ConcernAnnotation, ReviewStatus } from './review-store';
+import type { StateVarAccess } from '../types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
+
+export interface StorageInfo {
+  /** Mutable state variables for the contract */
+  vars: { name: string; typeString: string }[];
+  /** Storage var names this function reads */
+  reads: string[];
+  /** Storage var names this function writes */
+  writes: string[];
+}
 
 export interface ClassReviewInput {
   semanticClass: SemanticClass;
   functionName: string;
   contractName: string;
   gates: string[];
+  setupConfigSpec: object;
+  storageInfo: StorageInfo | null;
 }
 
 export interface ConcernResult {
@@ -47,12 +59,45 @@ export interface ReviewProgress {
 export function buildClassReviewPrompt(input: ClassReviewInput): string {
   const sc = input.semanticClass;
 
+  // Deployment context — compact, truncated
+  const MAX_SPEC = 4000;
+  let specStr = JSON.stringify(input.setupConfigSpec, null, 1);
+  if (specStr.length > MAX_SPEC) {
+    specStr = specStr.slice(0, MAX_SPEC) + "\n... (truncated)";
+  }
+
+  // Storage info
+  let storageSection = "(no storage data available)";
+  if (input.storageInfo) {
+    const varLines =
+      input.storageInfo.vars.length > 0
+        ? input.storageInfo.vars.map(v => `  - ${v.name}: ${v.typeString}`).join("\n")
+        : "  (none)";
+    const reads =
+      input.storageInfo.reads.length > 0
+        ? input.storageInfo.reads.join(", ")
+        : "(none)";
+    const writes =
+      input.storageInfo.writes.length > 0
+        ? input.storageInfo.writes.join(", ")
+        : "(none)";
+    storageSection = `**Mutable Storage Variables:**\n${varLines}\n\n**This function reads:** ${reads}\n**This function writes:** ${writes}`;
+  }
+
   const concernsList =
     sc.concerns.length > 0
       ? sc.concerns.map((c) => `  - ${c}`).join("\n")
       : "  (none)";
 
   return `You are reviewing a single semantic coverage class from a Solidity smart contract audit.
+
+## Deployment Context
+\`\`\`json
+${specStr}
+\`\`\`
+
+## Contract Storage
+${storageSection}
 
 ## Function
 **Name:** ${input.contractName}.${input.functionName}
@@ -280,10 +325,34 @@ export function isClassReviewed(ann: Annotation | undefined): boolean {
 
 // ─── Sequential orchestrator ────────────────────────────────────────────────────
 
+/** Build StorageInfo for a given function from the contract's StateVarAccess data. */
+export function buildStorageInfo(
+  stateVarAnalysis: StateVarAccess[],
+  functionName: string,
+): StorageInfo {
+  const vars: { name: string; typeString: string }[] = [];
+  const reads: string[] = [];
+  const writes: string[] = [];
+
+  for (const v of stateVarAnalysis) {
+    vars.push({ name: v.varName, typeString: v.typeString });
+    if (v.readers.some(r => r.funcName === functionName)) {
+      reads.push(v.varName);
+    }
+    if (v.writers.some(w => w.funcName === functionName)) {
+      writes.push(v.varName);
+    }
+  }
+
+  return { vars, reads, writes };
+}
+
 export async function reviewAllClasses(
   coverageMap: Map<string, FunctionCoverage[]>,
   apiKey: string,
   model: string,
+  setupConfigSpec: object,
+  stateVarMap: Map<string, StateVarAccess[]>,
   onProgress: (progress: ReviewProgress) => void,
   onClassResult: (contractKey: string, fc: FunctionCoverage, sc: SemanticClass, result: ClassReviewOutput) => void,
   signal?: AbortSignal,
@@ -298,7 +367,15 @@ export async function reviewAllClasses(
   let completed = 0;
 
   for (const [contractKey, funcs] of coverageMap) {
+    // Get state var analysis for this contract
+    const stateVars = stateVarMap.get(contractKey) || [];
+
     for (const fc of funcs) {
+      // Build storage info for this function
+      const storageInfo = stateVars.length > 0
+        ? buildStorageInfo(stateVars, fc.functionName)
+        : null;
+
       for (const sc of fc.semanticClasses) {
         if (signal?.aborted) return;
 
@@ -319,6 +396,8 @@ export async function reviewAllClasses(
           functionName: fc.functionName,
           contractName: fc.contractName || contractKey,
           gates: fc.gates,
+          setupConfigSpec,
+          storageInfo,
         };
 
         try {
