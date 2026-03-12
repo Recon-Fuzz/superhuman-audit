@@ -7,7 +7,7 @@
 import type { FunctionCoverage, SemanticClass } from './coverage-classes';
 import type { Annotation, ConcernAnnotation, ReviewStatus } from './review-store';
 import type { StateVarAccess } from '../types';
-import { addAuditEntry } from './audit-trail';
+import { addAuditEntry, extractUsage } from './audit-trail';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
