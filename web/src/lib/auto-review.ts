@@ -8,6 +8,7 @@ import type { FunctionCoverage, SemanticClass } from './coverage-classes';
 import type { Annotation, ConcernAnnotation, ReviewStatus } from './review-store';
 import type { StateVarAccess } from '../types';
 import { addAuditEntry, extractUsage } from './audit-trail';
+import { ALL_LABELS, formatLabelsForPrompt } from './master-bugs';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -85,10 +86,14 @@ export function buildClassReviewPrompt(input: ClassReviewInput): string {
     storageSection = `**Mutable Storage Variables:**\n${varLines}\n\n**This function reads:** ${reads}\n**This function writes:** ${writes}`;
   }
 
+  // Existing concerns — may be old free-form or new taxonomy labels
   const concernsList =
     sc.concerns.length > 0
       ? sc.concerns.map((c) => `  - ${c}`).join("\n")
       : "  (none)";
+
+  // Vulnerability taxonomy labels
+  const labelsSection = formatLabelsForPrompt(ALL_LABELS);
 
   return `You are reviewing a single semantic coverage class from a Solidity smart contract audit.
 
@@ -128,17 +133,23 @@ ${concernsList}
 ${sc.code}
 \`\`\`
 
+## Vulnerability Taxonomy
+
+Below are the 51 known vulnerability labels from real smart contract audits. Use ONLY these labels for your concerns. Each label maps to a well-documented vulnerability pattern.
+
+${labelsSection}
+
 ## Instructions
 
 1. **Assess each existing concern** listed above. For each, determine:
    - \`status\`: "safe" (this concern does not apply here), "issue" (this is a real edge case / problem), or "not-sure" (needs further investigation)
    - \`note\`: Brief reasoning (1-2 sentences max)
 
-2. **Identify additional edge-case concerns** not already listed. Use lowercase-hyphenated labels (e.g. "division-by-zero", "front-running", "stale-price"). Only add concerns that are genuinely relevant to THIS specific class and code path.
+2. **Flag additional vulnerability labels** from the taxonomy above that are relevant to THIS code path. Only add labels where the code genuinely exhibits the pattern or a plausible variant of it. Do NOT add labels speculatively.
 
 3. **Write a brief class-level note** summarizing the key observation about this class (1-2 sentences).
 
-4. **If you discover an actual vulnerability or bug** (not just an edge case concern), report it separately in the "bugs" array. Bugs are confirmed or highly-likely issues that could lead to loss of funds, broken invariants, DoS, or other exploitable behavior. Most classes will have no bugs — only report genuine vulnerabilities.
+4. **If you discover an actual vulnerability or bug** (not just a concern label), report it separately in the "bugs" array. Bugs are confirmed or highly-likely issues that could lead to loss of funds, broken invariants, DoS, or other exploitable behavior. Most classes will have no bugs — only report genuine vulnerabilities.
 
 5. **Classify each bug** as one of:
    - \`"valid-bug"\`: concrete, clear evidence of a vulnerability visible in THIS code
@@ -152,8 +163,8 @@ Return ONLY a raw JSON object (no markdown fences, no text outside JSON):
 
 {
   "concerns": [
-    { "label": "existing-concern-name", "status": "safe", "note": "reason" },
-    { "label": "new-concern-name", "status": "issue", "note": "reason" }
+    { "label": "math.precision-loss", "status": "issue", "note": "reason" },
+    { "label": "validation.missing-check", "status": "safe", "note": "reason" }
   ],
   "classNote": "Brief summary of this class",
   "bugs": [
@@ -169,7 +180,7 @@ Return ONLY a raw JSON object (no markdown fences, no text outside JSON):
 
 Rules:
 - Include ALL existing concerns in your response with their assessment.
-- New concerns you add should also have status + note.
+- New concerns MUST use labels from the taxonomy above. If a concern doesn't fit any label, use \`other.unlabeled\` with a clear note explaining why.
 - Be concise. Focus on what matters for THIS specific execution path.
 - Do not flag theoretical issues that cannot happen given the conditions shown.
 - The "bugs" array should be empty unless you find a genuine vulnerability.`;

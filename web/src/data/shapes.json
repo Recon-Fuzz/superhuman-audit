@@ -1,0 +1,837 @@
+{
+ "_meta": {
+  "version": "0.1.0",
+  "description": "Abstract vulnerability shapes \u2014 the mechanical patterns expert auditors match against when reading code. Each shape is domain-independent and maps to multiple master bug labels.",
+  "total_shapes": 12,
+  "master_bugs_covered": 51
+ },
+ "shapes": {
+  "manipulable-ratio": {
+   "id": "S01",
+   "name": "Manipulable Ratio",
+   "description": "A computation produces a quotient or exchange rate where an attacker can independently influence the numerator or denominator before or during the calculation.",
+   "intuition": "You see a division. One side of it can be moved by someone who benefits from the result changing.",
+   "signals": [
+    "division where the divisor is a storage variable modifiable by external action (e.g., totalSupply, totalAssets, reserve)",
+    "share/exchange-rate calculation using pool totals that can be donated to",
+    "price derived from on-chain spot state (slot0, getReserves, balanceOf)",
+    "multiplication-then-division with user-controlled input where truncation favors the user",
+    "LP token valuation from reserve / totalSupply"
+   ],
+   "maps_to": {
+    "always": [
+     "math.rounding-error",
+     "math.precision-loss"
+    ],
+    "with:first-deposit-or-empty-pool": [
+     "logic.edge-case"
+    ],
+    "with:spot-price-from-amm": [
+     "oracle.oracle-manipulation"
+    ],
+    "with:mempool-visible-swap": [
+     "timing.sandwich"
+    ],
+    "with:reward-distribution": [
+     "timing.mev"
+    ],
+    "with:callback-during-pool-operation": [
+     "reentrancy.read-only-reentrancy"
+    ],
+    "with:wrong-formula-for-ratio": [
+     "math.wrong-formula"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is the ratio computed from a pool's spot state (slot0, reserves)?",
+     "if_yes": "oracle.oracle-manipulation, timing.sandwich"
+    },
+    {
+     "question": "Can the denominator be made near-zero (empty pool, first deposit)?",
+     "if_yes": "logic.edge-case (donation/inflation attack)"
+    },
+    {
+     "question": "Is the division performed before multiplication?",
+     "if_yes": "math.precision-loss"
+    },
+    {
+     "question": "Does rounding favor the user over the protocol?",
+     "if_yes": "math.rounding-error"
+    },
+    {
+     "question": "Can the ratio be read during a callback while state is mid-update?",
+     "if_yes": "reentrancy.read-only-reentrancy"
+    }
+   ],
+   "examples": [
+    "shares = deposit * totalShares / totalAssets",
+    "price = sqrtPriceX96 from slot0()",
+    "lpValue = reserve0 * 2 / totalSupply",
+    "fee = amount * feeBps / BASIS (rounds to zero for small amounts)"
+   ]
+  },
+  "inconsistency-window": {
+   "id": "S02",
+   "name": "Inconsistency Window",
+   "description": "A temporal gap exists where internal state is partially updated, and during this gap an external entity can observe or act on the inconsistent state.",
+   "intuition": "There's a moment between 'started changing state' and 'finished changing state' where someone else gets to run code.",
+   "signals": [
+    "external call (transfer, callback, cross-chain message) occurs between two state updates",
+    "view function reads derived value from mix of updated and not-yet-updated storage",
+    "token transfer triggers callback (ERC-721 onReceived, ERC-777 hooks, ERC-1155 callbacks)",
+    "state is checked before an action that invalidates the check",
+    "two contracts share state but have independent reentrancy locks",
+    "public mempool exposes pending state changes"
+   ],
+   "maps_to": {
+    "with:external-call-before-state-finalization": [
+     "reentrancy.classic-reentrancy"
+    ],
+    "with:cross-contract-shared-state": [
+     "reentrancy.cross-contract-reentrancy"
+    ],
+    "with:sibling-function-access": [
+     "reentrancy.cross-function-reentrancy"
+    ],
+    "with:view-function-reads-mid-update": [
+     "reentrancy.read-only-reentrancy"
+    ],
+    "with:cached-value-not-refreshed": [
+     "state.stale-state"
+    ],
+    "with:two-step-process-interruptible": [
+     "timing.race-condition"
+    ],
+    "with:pending-tx-observable": [
+     "timing.front-running"
+    ],
+    "with:state-update-between-operations": [
+     "state.wrong-ordering"
+    ],
+    "with:allowance-change-observable": [
+     "token.approval-race"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Does execution control pass to external code during the window?",
+     "if_yes": "reentrancy.* family"
+    },
+    {
+     "question": "Is the window between two blocks (mempool exposure)?",
+     "if_yes": "timing.front-running, timing.race-condition"
+    },
+    {
+     "question": "Is the inconsistency between contracts that share state?",
+     "if_yes": "reentrancy.cross-contract-reentrancy"
+    },
+    {
+     "question": "Can only view functions be called during the window?",
+     "if_yes": "reentrancy.read-only-reentrancy"
+    },
+    {
+     "question": "Is the stale value a cached storage variable never refreshed?",
+     "if_yes": "state.stale-state"
+    }
+   ],
+   "examples": [
+    "ETH transfer via .call{value:} before balances[user] = 0",
+    "_safeMint triggers onERC721Received before totalMinted++",
+    "Balancer pool join updates balances but not BPT totalSupply during callback",
+    "Allowance changed from N to M \u2014 spender can spend N+M"
+   ]
+  },
+  "unchecked-trust": {
+   "id": "S03",
+   "name": "Unchecked Trust",
+   "description": "A value, caller identity, return result, or data source is used in a security-critical decision without verifying its authenticity, correctness, or freshness.",
+   "intuition": "The code uses something it received from outside without asking 'is this actually what I think it is?'",
+   "signals": [
+    "function callable by anyone that modifies state or moves funds",
+    "msg.sender not checked against expected caller/role",
+    "return value from external call not checked (bool success, error codes)",
+    "oracle price used without staleness check",
+    "cross-chain message processed without verifying source sender/chain",
+    "user-supplied data passed directly to critical calculation"
+   ],
+   "maps_to": {
+    "with:no-caller-restriction": [
+     "access-control.missing-auth"
+    ],
+    "with:stale-price-data": [
+     "oracle.stale-price"
+    ],
+    "with:ignored-return-value": [
+     "validation.return-value-unchecked"
+    ],
+    "with:missing-precondition": [
+     "validation.missing-check"
+    ],
+    "with:unbounded-input": [
+     "validation.input-validation"
+    ],
+    "with:cross-chain-source-unverified": [
+     "crosschain.bridge-validation"
+    ],
+    "with:token-interface-assumed": [
+     "token.non-standard-erc20"
+    ],
+    "with:overpowered-single-role": [
+     "access-control.privilege-escalation"
+    ],
+    "with:spot-price-as-oracle": [
+     "oracle.oracle-manipulation"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is it a missing caller/role check?",
+     "if_yes": "access-control.missing-auth"
+    },
+    {
+     "question": "Is it an unchecked return value from transfer/call?",
+     "if_yes": "validation.return-value-unchecked"
+    },
+    {
+     "question": "Is it a price/oracle value without freshness check?",
+     "if_yes": "oracle.stale-price"
+    },
+    {
+     "question": "Is it a cross-chain message without origin verification?",
+     "if_yes": "crosschain.bridge-validation"
+    },
+    {
+     "question": "Is it missing bounds/constraint on a function parameter?",
+     "if_yes": "validation.input-validation"
+    },
+    {
+     "question": "Is the check present but wrong?",
+     "if_yes": "validation.wrong-check (see implicit-assumption)"
+    }
+   ],
+   "examples": [
+    "function withdraw(uint amount) external { /* no onlyOwner */ }",
+    "IERC20(token).transfer(to, amount); // no return check",
+    "(, int256 price,,,) = feed.latestRoundData(); // no updatedAt check",
+    "function onTokenBridged(...) external { /* no source verification */ }"
+   ]
+  },
+  "phantom-credit": {
+   "id": "S04",
+   "name": "Phantom Credit",
+   "description": "The system's internal accounting records a larger credit (or smaller debit) than what actually occurred, creating a deficit between book value and real value.",
+   "intuition": "The contract thinks it has more than it actually does, or credits the user more than they deposited.",
+   "signals": [
+    "internal balance incremented by transfer input amount, not actual received amount",
+    "token transfer where sent != received (fee-on-transfer, rebasing, rounding)",
+    "accounting updated but corresponding token transfer missing",
+    "reward debt not set on mint/deposit \u2014 new holder claims historical rewards",
+    "cached balance diverges from balanceOf() over time"
+   ],
+   "maps_to": {
+    "with:fee-on-transfer-token": [
+     "token.fee-on-transfer"
+    ],
+    "with:rebasing-token": [
+     "token.rebasing"
+    ],
+    "with:missing-storage-write": [
+     "state.missing-state-update"
+    ],
+    "with:rounding-favoring-user": [
+     "math.rounding-error"
+    ],
+    "with:missing-reward-debt-sync": [
+     "state.missing-state-update"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is the token a fee-on-transfer token?",
+     "if_yes": "token.fee-on-transfer"
+    },
+    {
+     "question": "Does the token balance change without transfers (rebasing)?",
+     "if_yes": "token.rebasing"
+    },
+    {
+     "question": "Is the accounting update present but the token transfer missing?",
+     "if_yes": "state.missing-state-update (logic.missing-logic)"
+    },
+    {
+     "question": "Is the over-credit from rounding in the user's favor?",
+     "if_yes": "math.rounding-error"
+    },
+    {
+     "question": "Is reward debt unset allowing historical reward claims?",
+     "if_yes": "state.missing-state-update"
+    }
+   ],
+   "examples": [
+    "token.transferFrom(user, self, 100); balances[user] += 100; // but only 97 received",
+    "deposits[user] += amount; // amount becomes stale after stETH rebase",
+    "_mint(to, shares); // missing: rewardDebt[to] = accRewardPerShare * shares",
+    "shareBalances[op] -= shares; totalShares -= shares; // missing: token.transfer()"
+   ]
+  },
+  "unbounded-growth": {
+   "id": "S05",
+   "name": "Unbounded Growth",
+   "description": "A data structure, array, or queue grows proportionally to user actions with no upper bound, and a critical operation iterates over it.",
+   "intuition": "Anyone can make a list longer for cheap, and something important has to read the whole list.",
+   "signals": [
+    "array.push() in a function callable by external actors without a length cap",
+    "mapping used as a set with no maximum size and iterated in a loop",
+    "loop bound derived from .length of a user-expandable array",
+    "validator/staker set with no minimum stake requirement",
+    "reward recipient list that grows with each new deposit"
+   ],
+   "maps_to": {
+    "always": [
+     "dos.gas-limit"
+    ],
+    "with:wrong-loop-variable": [
+     "dos.unbounded-loop"
+    ],
+    "with:dust-entries-inflate-structure": [
+     "dos.block-stuffing"
+    ],
+    "with:permissionless-inflation": [
+     "dos.griefing"
+    ],
+    "with:no-minimum-stake": [
+     "dos.block-stuffing",
+     "dos.griefing"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is the loop control itself buggy (wrong variable, uint8 overflow)?",
+     "if_yes": "dos.unbounded-loop"
+    },
+    {
+     "question": "Can entries be added at near-zero cost (dust)?",
+     "if_yes": "dos.block-stuffing"
+    },
+    {
+     "question": "Is the growth weaponized to grief a specific user?",
+     "if_yes": "dos.griefing"
+    },
+    {
+     "question": "Does the iteration happen in a critical path (withdraw, liquidate)?",
+     "if_yes": "dos.gas-limit (high impact)"
+    }
+   ],
+   "examples": [
+    "for (uint i; i < feeReceivers.length; i++) { _send(feeReceivers[i]); }",
+    "genesisValidators.push(msg.sender); // no min stake",
+    "for (uint8 i; i < n;) { unchecked { ++i; } } // overflow at 255"
+   ]
+  },
+  "ordering-dependency": {
+   "id": "S06",
+   "name": "Ordering Dependency",
+   "description": "The correctness of an operation depends on a specific sequence of events, but nothing enforces that sequence.",
+   "intuition": "It matters what order things happen in, but there's no mechanism to guarantee the order.",
+   "signals": [
+    "external call before state update (CEI violation)",
+    "divide before multiply (operation order matters for precision)",
+    "transaction outcome depends on position in block (front-runnable)",
+    "two functions update a shared index at different points in their execution",
+    "message nonce not consumed, allowing replay",
+    "storage variable declaration order determines slot assignment (proxy upgrades)"
+   ],
+   "maps_to": {
+    "with:external-call-before-state-update": [
+     "reentrancy.classic-reentrancy"
+    ],
+    "with:divide-before-multiply": [
+     "math.precision-loss"
+    ],
+    "with:tx-order-exploitable-by-searcher": [
+     "timing.front-running",
+     "timing.sandwich",
+     "timing.mev"
+    ],
+    "with:message-replayable": [
+     "crosschain.message-replay"
+    ],
+    "with:inconsistent-index-update-point": [
+     "state.wrong-ordering"
+    ],
+    "with:allowance-change-order": [
+     "token.approval-race"
+    ],
+    "with:storage-declaration-order": [
+     "upgrade.storage-layout"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is it code-level operation ordering (CEI, divide-before-multiply)?",
+     "if_yes": "reentrancy or math.precision-loss"
+    },
+    {
+     "question": "Is it transaction-level ordering (block position)?",
+     "if_yes": "timing.* family"
+    },
+    {
+     "question": "Is it message-level ordering (replay, nonce)?",
+     "if_yes": "crosschain.message-replay"
+    },
+    {
+     "question": "Is it declaration-level ordering (storage slots)?",
+     "if_yes": "upgrade.storage-layout"
+    },
+    {
+     "question": "Are two functions updating the same index at different points?",
+     "if_yes": "state.wrong-ordering"
+    }
+   ],
+   "examples": [
+    "msg.sender.call{value: amt}(''); balances[msg.sender] = 0; // call before update",
+    "uint days = (elapsed / 86400); age = days * rate; // divide before multiply",
+    "attacker front-runs init() to become owner",
+    "DOMAIN_SEPARATOR uses block.chainid from constructor, not runtime"
+   ]
+  },
+  "implicit-assumption": {
+   "id": "S07",
+   "name": "Implicit Assumption",
+   "description": "The code hardcodes or implicitly assumes something about external state, token behavior, chain environment, or input values that does not always hold in practice.",
+   "intuition": "The developer 'just knew' something was true, but didn't write a check for it, and it turns out to be false in some cases.",
+   "signals": [
+    "hardcoded constant (1e18, 1:1 peg, fixed address) that varies across tokens/chains",
+    "comparison operator wrong by one (< vs <=, > vs >=)",
+    "type cast that silently truncates (uint256 -> uint160, uint128, uint32)",
+    "denominator assumed nonzero with no check",
+    "token assumed to return bool, have 18 decimals, not revert on zero transfer",
+    "all chains assumed to have same precompiles, opcodes, behavior",
+    "sequencer assumed always online"
+   ],
+   "maps_to": {
+    "with:token-decimals": [
+     "token.decimals-mismatch"
+    ],
+    "with:token-interface-behavior": [
+     "token.non-standard-erc20"
+    ],
+    "with:token-balance-stability": [
+     "token.rebasing"
+    ],
+    "with:price-peg-assumption": [
+     "oracle.wrong-feed"
+    ],
+    "with:chain-environment": [
+     "crosschain.chain-specific"
+    ],
+    "with:boundary-operator": [
+     "math.off-by-one"
+    ],
+    "with:value-fits-type": [
+     "math.overflow-underflow"
+    ],
+    "with:zero-denominator": [
+     "dos.revert-dos"
+    ],
+    "with:happy-path-only": [
+     "logic.edge-case"
+    ],
+    "with:wrong-formula": [
+     "math.wrong-formula"
+    ],
+    "with:check-logic-wrong": [
+     "validation.wrong-check"
+    ],
+    "with:key-uniqueness": [
+     "state.storage-collision"
+    ],
+    "with:initialization-happened": [
+     "state.initialization"
+    ],
+    "with:upgrade-compatibility": [
+     "upgrade.implementation-mismatch",
+     "upgrade.storage-layout"
+    ],
+    "with:sequencer-online": [
+     "oracle.missing-sequencer-check"
+    ],
+    "with:timely-execution": [
+     "timing.deadline-missing"
+    ],
+    "with:good-faith-callers": [
+     "dos.griefing"
+    ],
+    "with:cost-proportional-to-damage": [
+     "dos.block-stuffing"
+    ],
+    "with:unsigned-params-untouched": [
+     "access-control.signature-bypass"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is the assumption about a token's properties (decimals, fees, interface)?",
+     "if_yes": "token.* family"
+    },
+    {
+     "question": "Is the assumption about price/peg stability?",
+     "if_yes": "oracle.wrong-feed"
+    },
+    {
+     "question": "Is the assumption about chain/environment behavior?",
+     "if_yes": "crosschain.chain-specific"
+    },
+    {
+     "question": "Is the assumption about a boundary condition (<=, <, zero, empty)?",
+     "if_yes": "math.off-by-one, dos.revert-dos, logic.edge-case"
+    },
+    {
+     "question": "Is the assumption about type range (value fits in uint128)?",
+     "if_yes": "math.overflow-underflow"
+    },
+    {
+     "question": "Is the assumption embedded in a check that exists but is wrong?",
+     "if_yes": "validation.wrong-check"
+    },
+    {
+     "question": "Is the assumption about storage layout or key uniqueness?",
+     "if_yes": "state.storage-collision, upgrade.storage-layout"
+    }
+   ],
+   "examples": [
+    "return amount * oraclePrice / 1e18; // assumes 18 decimals",
+    "require(stETH/ETH == 1:1); // assumes no depeg",
+    "uint160(amountIn) // silently truncates values > type(uint160).max",
+    "if (roundTime <= sellInterval) // off-by-one at boundary",
+    "// deploys on Arbitrum but uses mainnet-only precompile"
+   ]
+  },
+  "irreversible-amplification": {
+   "id": "S08",
+   "name": "Irreversible Amplification",
+   "description": "A small input error, rounding loss, or manipulation gets magnified through accumulation, compounding, looping, or type overflow into a disproportionately large effect.",
+   "intuition": "A tiny mistake gets bigger over time or through repetition until it's catastrophic.",
+   "signals": [
+    "integer overflow/underflow wraps value to extreme (near-zero or near-max)",
+    "truncation loss compounds across repeated operations",
+    "off-by-one error in an accumulator grows linearly with usage",
+    "dust entries in a loop each add fixed gas cost, sum exceeds block limit",
+    "share inflation: 1 wei share + large donation = extreme exchange rate"
+   ],
+   "maps_to": {
+    "with:type-overflow-wrap": [
+     "math.overflow-underflow"
+    ],
+    "with:compounding-truncation": [
+     "math.precision-loss"
+    ],
+    "with:accumulator-boundary-drift": [
+     "math.off-by-one"
+    ],
+    "with:per-entry-gas-cost-sum": [
+     "dos.gas-limit",
+     "dos.unbounded-loop"
+    ],
+    "with:share-inflation": [
+     "math.rounding-error",
+     "logic.edge-case"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Does the value wrap around a type boundary?",
+     "if_yes": "math.overflow-underflow"
+    },
+    {
+     "question": "Does truncation loss compound over repeated operations?",
+     "if_yes": "math.precision-loss"
+    },
+    {
+     "question": "Is it a one-unit drift that accumulates linearly?",
+     "if_yes": "math.off-by-one"
+    },
+    {
+     "question": "Is it per-item gas cost summing past the block limit?",
+     "if_yes": "dos.gas-limit"
+    },
+    {
+     "question": "Is a near-zero pool state amplifying a donation?",
+     "if_yes": "math.rounding-error + logic.edge-case"
+    }
+   ],
+   "examples": [
+    "uint160(2**200) wraps to a tiny value \u2014 order recorded at full amount",
+    "daysOld = elapsed / 86400; age = daysOld * rate; // sub-day precision lost every calculation",
+    "forgingCounts checked before increment: allows limit+1 per entity, compounds across all entities",
+    "each dust validator adds ~30k gas per iteration: 1000 dust entries = 30M gas"
+   ]
+  },
+  "ghost-state": {
+   "id": "S09",
+   "name": "Ghost State",
+   "description": "State that should exist (a check, an initialization, an update, a deletion) is missing entirely from the code. The absence itself is the bug.",
+   "intuition": "Something should be here but isn't. A check that was never written. A variable that was never set. An update that was never made.",
+   "signals": [
+    "state variable used but never assigned in initializer or constructor",
+    "function validates some preconditions but misses a critical one",
+    "storage write expected after an operation but absent",
+    "mapping entry not deleted after the entity it represents is removed",
+    "return value from external call discarded (ghost check)",
+    "temporal bound (deadline, expiration) not enforced"
+   ],
+   "maps_to": {
+    "with:uninitialized-variable": [
+     "state.initialization"
+    ],
+    "with:missing-storage-write": [
+     "state.missing-state-update"
+    ],
+    "with:missing-implementation": [
+     "logic.missing-logic"
+    ],
+    "with:missing-precondition-check": [
+     "validation.missing-check"
+    ],
+    "with:missing-freshness-check": [
+     "oracle.stale-price"
+    ],
+    "with:missing-sequencer-check": [
+     "oracle.missing-sequencer-check"
+    ],
+    "with:missing-deadline": [
+     "timing.deadline-missing"
+    ],
+    "with:missing-zero-guard": [
+     "dos.revert-dos"
+    ],
+    "with:missing-edge-case-handling": [
+     "logic.edge-case"
+    ],
+    "with:missing-input-bounds": [
+     "validation.input-validation"
+    ],
+    "with:missing-nonce-tracking": [
+     "crosschain.message-replay"
+    ],
+    "with:missing-refresh-call": [
+     "state.stale-state"
+    ],
+    "with:missing-deletion-on-transition": [
+     "state.missing-state-update"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Was the variable never assigned at all (constructor/init)?",
+     "if_yes": "state.initialization"
+    },
+    {
+     "question": "Is a storage write present in logic but absent in code?",
+     "if_yes": "state.missing-state-update"
+    },
+    {
+     "question": "Is an entire code path or transfer missing?",
+     "if_yes": "logic.missing-logic"
+    },
+    {
+     "question": "Is a precondition/validation check absent?",
+     "if_yes": "validation.missing-check"
+    },
+    {
+     "question": "Is a freshness/staleness check absent?",
+     "if_yes": "oracle.stale-price"
+    },
+    {
+     "question": "Is a temporal bound (deadline/expiry) absent?",
+     "if_yes": "timing.deadline-missing"
+    },
+    {
+     "question": "Is a zero/empty guard missing before arithmetic?",
+     "if_yes": "dos.revert-dos"
+    }
+   ],
+   "examples": [
+    "self.priceFeedHeartbeatSeconds never set in update()",
+    "Order memory order = orders[id]; order.prevId = newId; // never written back to storage",
+    "_burn(shares); // but no token.transfer() to send assets",
+    "require(price > 0); // but no updatedAt check"
+   ]
+  },
+  "privilege-leak": {
+   "id": "S10",
+   "name": "Privilege Leak or Persistence",
+   "description": "Authority, permissions, or approvals that were granted in one context persist or leak into a context where they should not apply.",
+   "intuition": "Someone has power they shouldn't have \u2014 either they kept it after it should have been revoked, or the scope was never properly limited.",
+   "signals": [
+    "ownership transfer doesn't revoke auxiliary roles (operator, fee recipient)",
+    "single EOA holds all admin roles without timelock or multisig",
+    "token approvals persist across contract upgrades or role changes",
+    "initializer can be called on unprotected implementation contract",
+    "DEFAULT_ADMIN_ROLE controls all other roles and fund extraction"
+   ],
+   "maps_to": {
+    "with:retained-roles-after-transfer": [
+     "access-control.ownership-transfer"
+    ],
+    "with:overpowered-admin": [
+     "access-control.privilege-escalation"
+    ],
+    "with:persistent-approval": [
+     "access-control.privilege-escalation"
+    ],
+    "with:uninitialized-implementation": [
+     "upgrade.initializer"
+    ],
+    "with:eoa-single-point-of-failure": [
+     "access-control.ownership-transfer"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Were old privileges not revoked after an ownership transfer?",
+     "if_yes": "access-control.ownership-transfer"
+    },
+    {
+     "question": "Does a single role have unrestricted access?",
+     "if_yes": "access-control.privilege-escalation"
+    },
+    {
+     "question": "Do token approvals survive a context change (upgrade, role change)?",
+     "if_yes": "access-control.privilege-escalation"
+    },
+    {
+     "question": "Can the implementation contract behind a proxy be initialized by anyone?",
+     "if_yes": "upgrade.initializer"
+    }
+   ],
+   "examples": [
+    "transferOwnership(newOwner) but isOperator[oldOwner] remains true",
+    "DEFAULT_ADMIN_ROLE can grantRole, emergencyWithdraw, setCollateralFactor",
+    "user approved protocol for MAX_UINT \u2014 protocol upgraded, new implementation can drain",
+    "implementation.initialize() callable \u2014 attacker becomes owner, selfdestructs"
+   ]
+  },
+  "symmetry-break": {
+   "id": "S11",
+   "name": "Symmetry Break",
+   "description": "Two operations that should be inverses of each other (deposit/withdraw, mint/burn, encode/decode, add/remove) use different formulas, rounding directions, or code paths, creating an exploitable asymmetry.",
+   "intuition": "The way in and the way out don't mirror each other. If you deposit and immediately withdraw, you don't get back what you put in \u2014 and the difference is exploitable.",
+   "signals": [
+    "deposit calculates shares with roundDown, withdraw calculates assets with roundDown (should be roundUp)",
+    "add liquidity uses formula A, remove liquidity uses formula B",
+    "encode uses abi.encode, decode uses manual offset extraction",
+    "coupled state pair (shares/assets, debt/collateral) updated on one side but not the other",
+    "fee charged on entry but not on exit (or vice versa)"
+   ],
+   "maps_to": {
+    "with:inconsistent-rounding-direction": [
+     "math.rounding-error"
+    ],
+    "with:coupled-state-one-side-only": [
+     "logic.invariant-violation"
+    ],
+    "with:asymmetric-formula": [
+     "logic.wrong-business-logic"
+    ],
+    "with:different-fee-formula-per-function": [
+     "math.wrong-formula"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is it rounding direction inconsistency between paired operations?",
+     "if_yes": "math.rounding-error"
+    },
+    {
+     "question": "Is a documented invariant (supply == sum of balances) broken?",
+     "if_yes": "logic.invariant-violation"
+    },
+    {
+     "question": "Are two functions using different formulas for the same calculation?",
+     "if_yes": "math.wrong-formula"
+    },
+    {
+     "question": "Is the asymmetry in fee charging between entry and exit?",
+     "if_yes": "logic.wrong-business-logic"
+    }
+   ],
+   "examples": [
+    "deposit: shares = assets * supply / total (roundDown); withdraw: assets = shares * total / supply (roundDown) \u2014 should roundUp on withdraw",
+    "claimInterest reduces lendShares but doesn't burn wrappedVault shares",
+    "previewWithdraw: fee = assets * bps / (BASIS - bps); withdraw: fee = assets * bps / BASIS"
+   ]
+  },
+  "trust-boundary-crossing": {
+   "id": "S12",
+   "name": "Trust Boundary Crossing Without Transformation",
+   "description": "A value, message, or asset moves between contexts (chains, contracts, price feeds, token standards) and is used as-is when it should be validated, converted, normalized, or bounded.",
+   "intuition": "Something came from 'over there' and was used 'over here' without translating it into the local context.",
+   "signals": [
+    "cross-chain message processed without verifying source chain/sender",
+    "oracle price used without adjusting for token decimals, peg assumptions, or feed type",
+    "token amount transferred cross-chain without decimal normalization",
+    "proxy delegates to new implementation without ABI compatibility check",
+    "value denominated in token A compared to value denominated in token B without conversion",
+    "signature valid on chain A replayable on chain B (missing chainId binding)"
+   ],
+   "maps_to": {
+    "with:cross-chain-message": [
+     "crosschain.bridge-validation",
+     "crosschain.message-replay"
+    ],
+    "with:chain-behavior-difference": [
+     "crosschain.chain-specific"
+    ],
+    "with:wrong-price-source": [
+     "oracle.wrong-feed"
+    ],
+    "with:decimal-mismatch": [
+     "token.decimals-mismatch"
+    ],
+    "with:cross-token-comparison": [
+     "math.wrong-formula"
+    ],
+    "with:proxy-implementation-change": [
+     "upgrade.implementation-mismatch"
+    ],
+    "with:signature-cross-chain": [
+     "access-control.signature-bypass"
+    ]
+   },
+   "discriminators": [
+    {
+     "question": "Is the value crossing from one chain to another?",
+     "if_yes": "crosschain.* family"
+    },
+    {
+     "question": "Is it a price from the wrong oracle type or feed?",
+     "if_yes": "oracle.wrong-feed"
+    },
+    {
+     "question": "Is it a token amount used without decimal normalization?",
+     "if_yes": "token.decimals-mismatch"
+    },
+    {
+     "question": "Is it a comparison between differently-denominated values?",
+     "if_yes": "math.wrong-formula"
+    },
+    {
+     "question": "Is it a new implementation behind an existing proxy?",
+     "if_yes": "upgrade.implementation-mismatch"
+    },
+    {
+     "question": "Is it a signature that lacks chain/contract binding?",
+     "if_yes": "access-control.signature-bypass, crosschain.message-replay"
+    }
+   ],
+   "examples": [
+    "reward (18 dec MONT) compared to _totalAmount (6 dec USDT) without conversion",
+    "wstETH priced as stETH.getStETHByWstETH() without * stETH/ETH market price",
+    "onTokenBridged() does not verify msg originated from trusted L1 counterpart",
+    "implementation upgraded but new version missing critical function selectors"
+   ]
+  }
+ }
+}

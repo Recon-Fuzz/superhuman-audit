@@ -187,6 +187,9 @@ export class AppShell extends LitElement {
   private autoReviewAbort: AbortController | null = null;
   @state() private autoSetupConfig: SetupConfig | null = null;
 
+  // Investigation annotations — refreshed on annotation updates
+  @state() private _investigationAnnotations: import('../lib/review-store').AnnotationStore = {};
+
   // ─── Computed Properties ──────────────────────────────────────
 
   private get selectedContract(): ContractInfo | null {
@@ -392,6 +395,12 @@ export class AppShell extends LitElement {
                 style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
                 @navigate-to-classes=${this.onNavigateToClasses}
               ></findings-view>
+              <investigation-view
+                style="${this.activeTab === 'investigations' ? 'flex:1;min-height:0;' : 'display:none'}"
+                .coverageMap=${this.coverageMap}
+                .annotations=${this._investigationAnnotations}
+                @add-finding=${this.onAddFinding}
+              ></investigation-view>
             </div>
           </div>
         `}
@@ -406,6 +415,7 @@ export class AppShell extends LitElement {
       { key: 'concerns', label: 'Concerns', mode: 'both' },
       { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
       { key: 'findings', label: 'Findings', mode: 'both' },
+      { key: 'investigations', label: 'Investigations', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
       { key: 'graphs', label: 'Graphs', mode: 'experimental' },
     ];
@@ -445,6 +455,8 @@ export class AppShell extends LitElement {
         ></manual-concerns-view>`;
       case 'findings':
         return nothing; // findings-view is always rendered (hidden when not active)
+      case 'investigations':
+        return nothing; // investigation-view is always rendered (hidden when not active)
       case 'scope':
         return html`<scope-view
           .contracts=${this.contracts}
@@ -954,14 +966,21 @@ export class AppShell extends LitElement {
   private _popstateHandler = () => this.restoreFromUrl();
   private _suppressUrlSync = false;
 
+  private _annotationsHandler = () => {
+    this._investigationAnnotations = loadAnnotations();
+  };
+
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('popstate', this._popstateHandler);
+    window.addEventListener('annotations-updated', this._annotationsHandler);
+    this._investigationAnnotations = loadAnnotations();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('popstate', this._popstateHandler);
+    window.removeEventListener('annotations-updated', this._annotationsHandler);
   }
 
   /** Build URL hash from current navigation state */
