@@ -639,7 +639,7 @@ export class CoverageView extends LitElement {
     for (const f of funcs) {
       for (const sc of f.semanticClasses) {
         total++;
-        const key = `${name}.${f.functionName}.${sc.name}`;
+        const key = `${f.contractName}.${f.functionName}.${sc.name}`;
         const ann = this.annotations[key];
         const activeConcerns = getActiveConcerns(sc.concerns, ann);
         const status = aggregateStatus(ann, activeConcerns);
@@ -1235,10 +1235,10 @@ export class CoverageView extends LitElement {
     return count;
   }
 
-  private countFuncReviewed(contractName: string, f: FunctionCoverage): number {
+  private countFuncReviewed(_contractName: string, f: FunctionCoverage): number {
     let count = 0;
     for (const sc of f.semanticClasses) {
-      const key = `${contractName}.${f.functionName}.${sc.name}`;
+      const key = `${f.contractName}.${f.functionName}.${sc.name}`;
       const ann = this.annotations[key];
       const activeConcerns = getActiveConcerns(sc.concerns, ann);
       const status = aggregateStatus(ann, activeConcerns);
