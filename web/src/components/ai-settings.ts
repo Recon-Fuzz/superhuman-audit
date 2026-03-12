@@ -6,6 +6,8 @@ import {
   setStoredKey,
   getStoredModel,
   setStoredModel,
+  getStoredConcurrency,
+  setStoredConcurrency,
 } from '../lib/ai-config';
 import {
   getSimilarBugsConfig,
@@ -45,7 +47,7 @@ export class AISettings extends LitElement {
       color: var(--text-muted); margin-bottom: 4px;
     }
 
-    input[type="password"], input[type="text"] {
+    input[type="password"], input[type="text"], input[type="number"] {
       width: 100%; box-sizing: border-box;
       font-size: 12px; padding: 6px 8px;
       background: var(--bg-secondary); border: 1px solid var(--border);
@@ -94,6 +96,7 @@ export class AISettings extends LitElement {
   @state() private open = false;
   @state() private key = '';
   @state() private model = '';
+  @state() private concurrency = 4;
   @state() private bugsUrl = '';
   @state() private bugsUser = '';
   @state() private bugsPass = '';
@@ -102,6 +105,7 @@ export class AISettings extends LitElement {
     super.connectedCallback();
     this.key = getStoredKey();
     this.model = getStoredModel();
+    this.concurrency = getStoredConcurrency();
     const bugsConfig = getSimilarBugsConfig();
     this.bugsUrl = bugsConfig.url;
     this.bugsUser = bugsConfig.user;
@@ -154,6 +158,15 @@ export class AISettings extends LitElement {
             `)}
           </select>
 
+          <label>Concurrency (parallel LLM calls)</label>
+          <input type="number" min="1" max="16" style="font-family:var(--font-sans);"
+            .value=${String(this.concurrency)}
+            @input=${(e: Event) => {
+              const n = parseInt((e.target as HTMLInputElement).value, 10);
+              if (n >= 1 && n <= 16) this.concurrency = n;
+            }}
+          />
+
           <hr class="section-divider" />
           <div class="section-title">Similar Bugs API (optional)</div>
 
@@ -192,6 +205,7 @@ export class AISettings extends LitElement {
   private save() {
     setStoredKey(this.key.trim());
     setStoredModel(this.model);
+    setStoredConcurrency(this.concurrency);
     setSimilarBugsConfig(this.bugsUrl.trim(), this.bugsUser.trim(), this.bugsPass.trim());
     this.open = false;
     this.dispatchEvent(new CustomEvent('ai-config-changed', {

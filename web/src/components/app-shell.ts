@@ -7,7 +7,7 @@ import type {
 } from '../types';
 import * as api from '../api';
 import { resolveContractBounds } from '../lib/resolve-bounds';
-import { getStoredKey, getStoredModel } from '../lib/ai-config';
+import { getStoredKey, getStoredModel, getStoredConcurrency } from '../lib/ai-config';
 import { reviewAllClasses, mapResultToAnnotation } from '../lib/auto-review';
 import type { ClassReviewOutput, ReviewProgress, BugResult } from '../lib/auto-review';
 import type { StoredBug } from './findings-view';
@@ -859,6 +859,7 @@ export class AppShell extends LitElement {
       },
       this.autoReviewAbort.signal,
       annotations,
+      getStoredConcurrency(),
     );
 
     // Push bugs to findings view

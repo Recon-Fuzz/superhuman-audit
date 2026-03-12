@@ -379,61 +379,79 @@ export async function reviewAllClasses(
   onClassResult: (contractKey: string, fc: FunctionCoverage, sc: SemanticClass, result: ClassReviewOutput) => void,
   signal?: AbortSignal,
   existingAnnotations?: Record<string, Annotation>,
+  concurrency = 4,
 ): Promise<void> {
-  // Count total classes
-  let total = 0;
-  for (const funcs of coverageMap.values()) {
-    for (const fc of funcs) total += fc.semanticClasses.length;
+  // Build work items
+  interface WorkItem {
+    contractKey: string;
+    fc: FunctionCoverage;
+    sc: SemanticClass;
+    input: ClassReviewInput;
   }
 
-  let completed = 0;
+  const items: WorkItem[] = [];
+  let skipped = 0;
 
   for (const [contractKey, funcs] of coverageMap) {
-    // Get state var analysis for this contract
     const stateVars = stateVarMap.get(contractKey) || [];
-
     for (const fc of funcs) {
-      // Build storage info for this function
       const storageInfo = stateVars.length > 0
         ? buildStorageInfo(stateVars, fc.functionName)
         : null;
 
       for (const sc of fc.semanticClasses) {
-        if (signal?.aborted) return;
-
-        // Skip already reviewed
         if (existingAnnotations) {
           const key = `${fc.contractName}.${fc.functionName}.${sc.name}`;
           if (isClassReviewed(existingAnnotations[key])) {
-            completed++;
-            onProgress({ total, completed, current: `${fc.functionName}.${sc.name}` });
+            skipped++;
             continue;
           }
         }
-
-        onProgress({ total, completed, current: `${fc.functionName}.${sc.name}` });
-
-        const input: ClassReviewInput = {
-          semanticClass: sc,
-          functionName: fc.functionName,
-          contractName: fc.contractName || contractKey,
-          gates: fc.gates,
-          setupConfigSpec,
-          storageInfo,
-        };
-
-        try {
-          const result = await reviewSingleClass(input, apiKey, model, signal);
-          onClassResult(contractKey, fc, sc, result);
-        } catch (err: any) {
-          if (err.name === "AbortError") return;
-          console.warn(`Auto-review failed for ${sc.name}:`, err.message);
-        }
-
-        completed++;
+        items.push({
+          contractKey,
+          fc,
+          sc,
+          input: {
+            semanticClass: sc,
+            functionName: fc.functionName,
+            contractName: fc.contractName || contractKey,
+            gates: fc.gates,
+            setupConfigSpec,
+            storageInfo,
+          },
+        });
       }
     }
   }
 
-  onProgress({ total, completed: total, current: "" });
+  const total = items.length + skipped;
+  let completed = skipped;
+  onProgress({ total, completed, current: '' });
+
+  // Concurrent pool
+  let idx = 0;
+
+  async function worker() {
+    while (idx < items.length) {
+      if (signal?.aborted) return;
+      const i = idx++;
+      const item = items[i];
+      onProgress({ total, completed, current: `${item.fc.functionName}.${item.sc.name}` });
+
+      try {
+        const result = await reviewSingleClass(item.input, apiKey, model, signal);
+        onClassResult(item.contractKey, item.fc, item.sc, result);
+      } catch (err: any) {
+        if (err.name === 'AbortError') return;
+        console.warn(`Auto-review failed for ${item.sc.name}:`, err.message);
+      }
+
+      completed++;
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+  await Promise.all(workers);
+
+  onProgress({ total, completed: total, current: '' });
 }

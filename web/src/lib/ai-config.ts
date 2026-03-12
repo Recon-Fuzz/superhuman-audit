@@ -5,6 +5,8 @@
 
 export const AI_KEY_STORAGE = "recon-openrouter-key";
 export const AI_MODEL_STORAGE = "recon-ai-model";
+export const AI_CONCURRENCY_STORAGE = "recon-ai-concurrency";
+export const DEFAULT_CONCURRENCY = 4;
 
 export interface AIModel {
   label: string;
@@ -34,4 +36,16 @@ export function getStoredModel(): string {
 
 export function setStoredModel(model: string): void {
   try { localStorage.setItem(AI_MODEL_STORAGE, model); } catch {}
+}
+
+export function getStoredConcurrency(): number {
+  try {
+    const v = localStorage.getItem(AI_CONCURRENCY_STORAGE);
+    if (v) { const n = parseInt(v, 10); if (n >= 1 && n <= 16) return n; }
+  } catch {}
+  return DEFAULT_CONCURRENCY;
+}
+
+export function setStoredConcurrency(n: number): void {
+  try { localStorage.setItem(AI_CONCURRENCY_STORAGE, String(Math.max(1, Math.min(16, n)))); } catch {}
 }
