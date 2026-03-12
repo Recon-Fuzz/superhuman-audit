@@ -1,11 +1,12 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import type {
-  ContractInfo, AnalysisResult, ViewTab, GraphSubTab,
+  ContractInfo, AnalysisResult, ViewTab, GraphSubTab, SetupConfig,
   FunctionAnalysis, CFGData, CallGraphData, FunctionSummary, GlobalRange, StateVarAccess,
   SourceWithMapping, PathInfo, ContextMode,
 } from '../types';
 import * as api from '../api';
+import { resolveContractBounds } from '../lib/resolve-bounds';
 
 @customElement('app-shell')
 export class AppShell extends LitElement {
@@ -133,6 +134,7 @@ export class AppShell extends LitElement {
   @state() private sourceUnits: number[] = [];
   @state() private contracts: ContractInfo[] = [];
   @state() private analysisMap = new Map<string, AnalysisResult>();
+  @state() private setupConfig: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
   @state() private selectedContractId: number | null = null;
   @state() private selectedFunctionId: number | null = null;
   @state() private activeTab: ViewTab = 'code';
@@ -163,6 +165,19 @@ export class AppShell extends LitElement {
   private get selectedContract(): ContractInfo | null {
     if (!this.selectedContractId) return null;
     return this.contracts.find(c => c.id === this.selectedContractId) ?? null;
+  }
+
+  /** Analysis map filtered to only non-discard contracts (per scope config) */
+  private get scopedAnalysisMap(): Map<string, AnalysisResult> {
+    if (Object.keys(this.setupConfig.contracts).length === 0) return this.analysisMap;
+    const filtered = new Map<string, AnalysisResult>();
+    for (const [name, result] of this.analysisMap) {
+      const cls = this.setupConfig.contracts[name]?.classification;
+      if (cls !== 'discard') {
+        filtered.set(name, result);
+      }
+    }
+    return filtered;
   }
 
   private get currentAnalysis(): AnalysisResult | null {
@@ -347,14 +362,14 @@ export class AppShell extends LitElement {
       case 'classes':
         return html`<coverage-view
           .contracts=${this.contracts}
-          .analysisMap=${this.analysisMap}
+          .analysisMap=${this.scopedAnalysisMap}
           .navigateToContract=${this.classesNavContract}
           .navigateToFunction=${this.classesNavFunction}
           .navigateSeq=${this.classesNavSeq}
         ></coverage-view>`;
       case 'concerns':
         return html`<concerns-view
-          .analysisMap=${this.analysisMap}
+          .analysisMap=${this.scopedAnalysisMap}
           .contracts=${this.contracts}
           @navigate-to-classes=${this.onNavigateToClasses}
         ></concerns-view>`;
@@ -362,6 +377,7 @@ export class AppShell extends LitElement {
         return html`<scope-view
           .contracts=${this.contracts}
           .analysisMap=${this.analysisMap}
+          @scope-config-changed=${this.onScopeConfigChanged}
         ></scope-view>`;
       default:
         return html``;
@@ -449,6 +465,13 @@ export class AppShell extends LitElement {
 
   // ─── Event Handlers ───────────────────────────────────────────
 
+  private loadSetupConfig() {
+    try {
+      const saved = localStorage.getItem('scope-config');
+      if (saved) this.setupConfig = JSON.parse(saved);
+    } catch { /* ignore */ }
+  }
+
   private async onFileLoaded(e: CustomEvent) {
     const { jsonStr, fileName } = e.detail;
     try {
@@ -457,6 +480,7 @@ export class AppShell extends LitElement {
       this.fileName = fileName;
       this.sourceUnits = sourceUnits;
       this.contracts = await api.getContractList();
+      this.loadSetupConfig();
       this.loaded = true;
     } catch (err) {
       console.error('Failed to load file:', err);
@@ -469,7 +493,8 @@ export class AppShell extends LitElement {
 
     this.analyzing = true;
     try {
-      const result = await api.analyzeContract(contract.name, {});
+      const config = this.buildAnalysisConfig(contract);
+      const result = await api.analyzeContract(contract.name, config);
       const next = new Map(this.analysisMap);
       next.set(contract.name, result);
       this.analysisMap = next;
@@ -485,11 +510,8 @@ export class AppShell extends LitElement {
   private async runAnalyzeAll() {
     if (this.analyzingAll || this.analyzing) return;
 
-    // Get analyzable contracts (non-interface, non-library, non-abstract with functions)
-    const analyzable = this.contracts.filter(c => {
-      const k = c.kind.toLowerCase();
-      return k !== 'interface' && k !== 'library' && !c.isAbstract && c.functions.length > 0;
-    });
+    // Get analyzable contracts: respect kind filtering + scope classification
+    const analyzable = this.contracts.filter(c => this.isAnalyzable(c));
 
     if (analyzable.length === 0) return;
 
@@ -501,7 +523,8 @@ export class AppShell extends LitElement {
       if (next.has(contract.name)) { done++; continue; } // skip already analyzed
       this.analyzeAllProgress = `Analyzing ${contract.name} (${done + 1}/${analyzable.length})...`;
       try {
-        const result = await api.analyzeContract(contract.name, {});
+        const config = this.buildAnalysisConfig(contract);
+        const result = await api.analyzeContract(contract.name, config);
         next.set(contract.name, result);
         this.analysisMap = new Map(next);
       } catch (err) {
@@ -640,6 +663,27 @@ export class AppShell extends LitElement {
   private async onNavigateToFunction(e: CustomEvent) {
     const { functionId } = e.detail;
     this.onSelectFunction(new CustomEvent('select-function', { detail: { id: functionId } }));
+  }
+
+  private onScopeConfigChanged(e: CustomEvent) {
+    this.setupConfig = e.detail.config;
+  }
+
+  /** Build the analysis config object with resolved bounds from setup config */
+  private buildAnalysisConfig(contract: ContractInfo): Record<string, unknown> {
+    const bounds = resolveContractBounds(contract, this.setupConfig);
+    if (bounds.length === 0) return {};
+    return { initialBounds: bounds };
+  }
+
+  /** Check if a contract is enabled for analysis (not discard, not interface/abstract) */
+  private isAnalyzable(c: ContractInfo): boolean {
+    const k = c.kind.toLowerCase();
+    if (k === 'interface' || k === 'library' || c.isAbstract) return false;
+    if (c.functions.length === 0) return false;
+    const cls = this.setupConfig.contracts[c.name]?.classification;
+    if (cls === 'discard') return false;
+    return true;
   }
 
   private onNavigateToClasses(e: CustomEvent) {

@@ -8,9 +8,10 @@ use crate::cfg::{build_all_cfgs, CFG};
 use crate::constraints::detect_mul_after_div;
 use crate::constraints::reentrancy::{self, ReentrancyFinding, Severity};
 use crate::constraints::access_control::{self, AccessControlFinding};
+use crate::constraints::VarRef;
 use crate::paths::{
-    enumerate_paths, inline_paths, filter_infeasible_paths,
-    EnumeratorConfig, InlinerConfig, Path, PathExit,
+    enumerate_paths, inline_paths, filter_infeasible_paths, filter_infeasible_paths_with_env,
+    EnumeratorConfig, InlinerConfig, Path, PathExit, AbsValue,
 };
 
 /// A unified finding from the analysis pipeline.
@@ -75,6 +76,10 @@ pub struct AnalysisConfig {
     pub include_external: bool,
     /// Compiler version for type inference (used by external call resolution).
     pub compiler_version: String,
+    /// Initial environment for feasibility checking.
+    /// Maps variable references (state vars, params) to initial abstract values (ranges/points).
+    /// Variables not in this map default to Top (unconstrained).
+    pub initial_env: HashMap<VarRef, AbsValue>,
 }
 
 impl Default for AnalysisConfig {
@@ -86,6 +91,7 @@ impl Default for AnalysisConfig {
             check_feasibility: true,
             include_external: true,
             compiler_version: "0.8.20".to_string(),
+            initial_env: HashMap::new(),
         }
     }
 }
@@ -130,10 +136,14 @@ pub fn analyze_function(
         path.constraints.extend(mul_after_div);
     }
 
-    // Step 3: Check feasibility
+    // Step 3: Check feasibility (with initial bounds from setup config if provided)
     let infeasible_count;
     if config.check_feasibility {
-        infeasible_count = filter_infeasible_paths(&mut paths);
+        if config.initial_env.is_empty() {
+            infeasible_count = filter_infeasible_paths(&mut paths);
+        } else {
+            infeasible_count = filter_infeasible_paths_with_env(&mut paths, &config.initial_env);
+        }
     } else {
         infeasible_count = 0;
     }

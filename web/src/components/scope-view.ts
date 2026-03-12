@@ -254,6 +254,10 @@ export class ScopeView extends LitElement {
 
   private saveToStorage() {
     try { localStorage.setItem('scope-config', JSON.stringify(this.config)); } catch { /* ignore */ }
+    this.dispatchEvent(new CustomEvent('scope-config-changed', {
+      detail: { config: this.config },
+      bubbles: true, composed: true,
+    }));
   }
 
   private updateConfig(patch: Partial<SetupConfig>) {

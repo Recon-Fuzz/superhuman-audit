@@ -1190,6 +1190,9 @@ impl WasmAST {
 
 #[cfg(feature = "wasm")]
 fn parse_analysis_config(json_str: &str) -> Result<AnalysisConfig, JsError> {
+    use crate::constraints::VarRef;
+    use crate::paths::AbsValue;
+
     let v: serde_json::Value = serde_json::from_str(json_str)
         .map_err(|e| JsError::new(&format!("Invalid config JSON: {}", e)))?;
 
@@ -1217,7 +1220,55 @@ fn parse_analysis_config(json_str: &str) -> Result<AnalysisConfig, JsError> {
         config.include_external = b;
     }
 
+    // Parse initial bounds: [{ nodeId, min, max, kind }]
+    // kind: "stateVar" | "parameter" (with optional paramIndex)
+    if let Some(bounds) = v.get("initialBounds").and_then(|v| v.as_array()) {
+        for entry in bounds {
+            let node_id: NodeId = match entry.get("nodeId").and_then(|v| v.as_i64()) {
+                Some(id) => id,
+                None => continue,
+            };
+
+            // Parse min/max as string (to handle large numbers) or number
+            let min_val = parse_bound_value(entry.get("min")).unwrap_or(0);
+            let max_val = parse_bound_value(entry.get("max")).unwrap_or(i128::MAX);
+
+            let var_ref = match entry.get("kind").and_then(|v| v.as_str()) {
+                Some("stateVar") => VarRef::StateVar(node_id),
+                Some("parameter") => {
+                    let idx = entry.get("paramIndex").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                    VarRef::Parameter(node_id, idx)
+                }
+                _ => VarRef::StateVar(node_id), // default to state var
+            };
+
+            if min_val == max_val {
+                config.initial_env.insert(var_ref, AbsValue::int(min_val));
+            } else {
+                config.initial_env.insert(var_ref, AbsValue::int_range(min_val, max_val));
+            }
+        }
+    }
+
     Ok(config)
+}
+
+/// Parse a bound value from JSON — supports both numbers and strings (for large values).
+#[cfg(feature = "wasm")]
+fn parse_bound_value(val: Option<&serde_json::Value>) -> Option<i128> {
+    match val {
+        Some(serde_json::Value::Number(n)) => {
+            if let Some(i) = n.as_i64() {
+                Some(i as i128)
+            } else if let Some(f) = n.as_f64() {
+                Some(f as i128)
+            } else {
+                None
+            }
+        }
+        Some(serde_json::Value::String(s)) => s.parse::<i128>().ok(),
+        _ => None,
+    }
 }
 
 #[cfg(feature = "wasm")]

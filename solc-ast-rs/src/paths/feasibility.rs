@@ -408,12 +408,12 @@ impl AbsValue {
     }
 
     /// Create an IntDomain value from a single point.
-    fn int(v: i128) -> Self {
+    pub fn int(v: i128) -> Self {
         AbsValue::IntDomain(IntDomain::new_point(v))
     }
 
     /// Create an IntDomain value from a range.
-    fn int_range(lo: i128, hi: i128) -> Self {
+    pub fn int_range(lo: i128, hi: i128) -> Self {
         AbsValue::IntDomain(IntDomain::new_range(lo, hi))
     }
 
