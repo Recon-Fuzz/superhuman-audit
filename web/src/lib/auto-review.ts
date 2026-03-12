@@ -179,8 +179,9 @@ Return ONLY a raw JSON object (no markdown fences, no text outside JSON):
 }
 
 Rules:
-- Include ALL existing concerns in your response with their assessment.
-- New concerns MUST use labels from the taxonomy above. If a concern doesn't fit any label, use \`other.unlabeled\` with a clear note explaining why.
+- Include ALL existing concerns in your response, using their EXACT original label (e.g. "overflow", "truncation") with your assessment.
+- ALSO add new concerns using labels from the taxonomy above. These are ADDITIONAL entries, not replacements for existing ones.
+- Every concern entry needs a meaningful note explaining your reasoning.
 - Be concise. Focus on what matters for THIS specific execution path.
 - Do not flag theoretical issues that cannot happen given the conditions shown.
 - The "bugs" array should be empty unless you find a genuine vulnerability.`;

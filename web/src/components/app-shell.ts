@@ -447,6 +447,7 @@ export class AppShell extends LitElement {
           .analysisMap=${this.scopedAnalysisMap}
           .contracts=${this.contracts}
           @navigate-to-classes=${this.onNavigateToClasses}
+          @add-finding=${this.onAddFinding}
         ></concerns-view>`;
       case 'manual-concerns':
         return html`<manual-concerns-view

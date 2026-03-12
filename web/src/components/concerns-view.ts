@@ -6,6 +6,15 @@ import type {
 } from '../types';
 import { escalateConcern, type EscalationResult } from '../lib/escalate';
 import type { TruncationKind, HarnessInput } from '../lib/harness-gen';
+import {
+  reviewAllConcerns,
+  loadConcernReviewResults,
+  saveConcernReviewResults,
+  type ConcernForReview,
+  type ConcernReviewResult,
+  type ConcernReviewProgress,
+} from '../lib/auto-review-concerns';
+import { getStoredKey } from '../lib/ai-config';
 
 /** A deduplicated concern: same code fingerprint = same concern. */
 interface DedupConcern {
@@ -209,6 +218,79 @@ export class ConcernsView extends LitElement {
     }
     .escalate-all-btn:hover { opacity: 0.9; }
     .escalate-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* AI Review */
+    .ai-review-btn {
+      font-size: 12px; padding: 4px 14px; border-radius: 3px;
+      border: 1px solid var(--accent); background: transparent;
+      color: var(--accent); cursor: pointer; font-family: var(--font-sans);
+    }
+    .ai-review-btn:hover { background: rgba(122,162,247,0.1); }
+    .ai-review-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+    .ai-review-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .ai-progress {
+      font-size: 11px; color: var(--yellow); padding: 6px 16px;
+      border-bottom: 1px solid var(--border); background: var(--bg-primary);
+    }
+
+    .ai-verdict {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; padding: 1px 6px; border-radius: 3px;
+      font-weight: 600; flex-shrink: 0; margin-left: auto;
+    }
+    .ai-verdict.safe { background: rgba(158,206,106,0.15); color: var(--green); }
+    .ai-verdict.issue { background: rgba(248,81,73,0.15); color: #f85149; }
+    .ai-verdict.not-sure { background: rgba(210,153,34,0.15); color: #d29922; }
+
+    .ai-inline-note {
+      font-size: 11px; color: var(--text-muted); margin-top: 4px;
+      padding: 3px 0 0 28px; line-height: 1.4;
+      overflow: hidden; text-overflow: ellipsis;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .ai-inline-note .mapped-label {
+      font-family: var(--font-mono, monospace); font-size: 10px;
+      color: var(--accent); margin-left: 4px;
+    }
+    .ai-inline-bug {
+      font-size: 10px; color: #f85149; font-weight: 600; margin-left: 6px;
+    }
+    .ai-note {
+      font-size: 11px; color: var(--text-muted); margin-top: 6px;
+      padding: 4px 8px; background: var(--bg-tertiary); border-radius: 3px;
+      line-height: 1.4;
+    }
+    .ai-note .mapped-label {
+      font-family: var(--font-mono, monospace); font-size: 10px;
+      color: var(--accent); margin-left: 4px;
+    }
+    .ai-bug {
+      margin-top: 6px; padding: 6px 8px; border-radius: 3px;
+      border: 1px solid rgba(248,81,73,0.3); background: rgba(248,81,73,0.05);
+      font-size: 11px;
+    }
+    .ai-bug-title { font-weight: 600; color: #f85149; }
+    .ai-bug-desc { color: var(--text-muted); margin-top: 2px; white-space: pre-wrap; }
+    .ai-add-finding-btn {
+      font-size: 10px; padding: 2px 8px; border-radius: 3px; margin-top: 4px;
+      border: 1px solid #f85149; background: transparent;
+      color: #f85149; cursor: pointer; font-family: var(--font-sans);
+    }
+    .ai-add-finding-btn:hover { background: rgba(248,81,73,0.1); }
+
+    .ai-summary {
+      display: flex; gap: 12px; align-items: center;
+      padding: 6px 16px; font-size: 11px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+    .ai-summary-stat { color: var(--text-muted); }
+    .ai-summary-stat b { font-weight: 600; }
+    .ai-summary-stat b.issues { color: #f85149; }
+    .ai-summary-stat b.not-sure { color: #d29922; }
+    .ai-summary-stat b.safe { color: var(--green); }
+    .ai-summary-stat b.bugs { color: #f85149; }
   `;
 
   @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
@@ -220,6 +302,12 @@ export class ConcernsView extends LitElement {
   @state() private escalationResults = new Map<string, EscalationResult>();
   @state() private escalatingKey: string | null = null;
   @state() private escalationProgress: string = '';
+
+  // AI review state
+  @state() private aiReviewResults = loadConcernReviewResults();
+  @state() private aiReviewing = false;
+  @state() private aiReviewProgress = '';
+  private aiReviewAbort: AbortController | null = null;
 
   private get allConcerns(): DedupConcern[] {
     const concerns: DedupConcern[] = [];
@@ -372,8 +460,17 @@ export class ConcernsView extends LitElement {
               ${this.escalatingKey ? 'Escalating...' : `Escalate ${this.truncationConcerns.length} Truncation`}
             </button>
           ` : ''}
+          ${getStoredKey() ? html`
+            <button class="ai-review-btn ${this.aiReviewing ? 'running' : ''}"
+              ?disabled=${this.aiReviewing}
+              @click=${this.onAiReview}>
+              ${this.aiReviewing ? 'Reviewing...' : `AI Review ${all.length} Concerns`}
+            </button>
+          ` : ''}
         </div>
       </div>
+      ${this.aiReviewProgress ? html`<div class="ai-progress">${this.aiReviewProgress}</div>` : ''}
+      ${this.aiReviewResults.size > 0 ? this.renderAiSummary() : ''}
 
       <div class="filters">
         ${(['Critical', 'High', 'Medium', 'Low'] as FindingSeverity[]).map(s => {
@@ -403,6 +500,7 @@ export class ConcernsView extends LitElement {
 
   private renderConcern(c: DedupConcern) {
     const expanded = this.expandedKey === c.key;
+    const aiResult = this.aiReviewResults.get(c.key);
 
     return html`
       <div class="concern ${expanded ? 'expanded' : ''}"
@@ -414,13 +512,24 @@ export class ConcernsView extends LitElement {
           ${c.locations.length > 1 ? html`
             <span class="loc-count">${c.locations.length} locations</span>
           ` : ''}
+          ${aiResult ? html`
+            <span class="ai-verdict ${aiResult.status}">${aiResult.status}</span>
+          ` : ''}
         </div>
+        ${aiResult ? html`
+          <div class="ai-inline-note">
+            ${aiResult.note}
+            ${aiResult.mappedLabel ? html`<span class="mapped-label">${aiResult.mappedLabel}</span>` : ''}
+            ${aiResult.bug ? html`<span class="ai-inline-bug">${aiResult.bug.title}</span>` : ''}
+          </div>
+        ` : ''}
         ${expanded ? html`
           <div class="concern-detail">
             ${c.codeFingerprint ? html`
               <div class="fingerprint">${c.codeFingerprint}</div>
             ` : ''}
             ${this.renderExtraDetail(c)}
+            ${aiResult?.bug ? this.renderAiResult(c, aiResult) : ''}
             <div class="locations">
               ${c.locations.map(loc => html`
                 <div class="loc-item">
@@ -434,6 +543,44 @@ export class ConcernsView extends LitElement {
             </div>
           </div>
         ` : ''}
+      </div>
+    `;
+  }
+
+  private renderAiResult(c: DedupConcern, r: ConcernReviewResult) {
+    return html`
+      <div class="ai-note">
+        ${r.note}
+        ${r.mappedLabel ? html`<span class="mapped-label">${r.mappedLabel}</span>` : ''}
+      </div>
+      ${r.bug ? html`
+        <div class="ai-bug">
+          <div class="ai-bug-title">${r.bug.title} [${r.bug.severity}]</div>
+          <div class="ai-bug-desc">${r.bug.description}</div>
+          <button class="ai-add-finding-btn" @click=${(e: Event) => {
+            e.stopPropagation();
+            this.addConcernFinding(c, r);
+          }}>Add to Findings</button>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  private renderAiSummary() {
+    let safe = 0, issues = 0, notSure = 0, bugs = 0;
+    for (const r of this.aiReviewResults.values()) {
+      if (r.status === 'safe') safe++;
+      else if (r.status === 'issue') issues++;
+      else notSure++;
+      if (r.bug) bugs++;
+    }
+    return html`
+      <div class="ai-summary">
+        <span class="ai-summary-stat">AI reviewed: <b>${this.aiReviewResults.size}</b></span>
+        <span class="ai-summary-stat"><b class="safe">${safe}</b> safe</span>
+        <span class="ai-summary-stat"><b class="issues">${issues}</b> issues</span>
+        <span class="ai-summary-stat"><b class="not-sure">${notSure}</b> not-sure</span>
+        ${bugs > 0 ? html`<span class="ai-summary-stat"><b class="bugs">${bugs}</b> bugs found</span>` : ''}
       </div>
     `;
   }
@@ -652,6 +799,86 @@ export class ConcernsView extends LitElement {
     this.dispatchEvent(new CustomEvent('navigate-to-classes', {
       detail: { contractName: loc.contractName, functionName: loc.functionName },
       bubbles: true, composed: true,
+    }));
+  }
+
+  // ─── AI Review ──────────────────────────────────────────────
+
+  private async onAiReview() {
+    if (this.aiReviewing) return;
+
+    const all = this.allConcerns;
+    // Convert DedupConcern to ConcernForReview (skip already reviewed)
+    const toReview: ConcernForReview[] = all
+      .filter(c => !this.aiReviewResults.has(c.key))
+      .map(c => ({
+        key: c.key,
+        category: c.category,
+        severity: c.severity,
+        label: c.label,
+        codeFingerprint: c.codeFingerprint,
+        locations: c.locations.map(l => ({ contractName: l.contractName, functionName: l.functionName })),
+        callKind: c.callKind,
+        stateWritesAfter: c.stateWritesAfter,
+        stateReadsBefore: c.stateReadsBefore,
+        stateMutations: c.stateMutations,
+        visibility: c.visibility,
+        check: c.check,
+        opText: c.opText,
+        bound: c.bound,
+      }));
+
+    if (toReview.length === 0) return;
+
+    this.aiReviewing = true;
+    this.aiReviewAbort = new AbortController();
+
+    try {
+      await reviewAllConcerns(
+        toReview,
+        (progress: ConcernReviewProgress) => {
+          this.aiReviewProgress = progress.current
+            ? `AI Review: ${progress.current} (${progress.completed}/${progress.total})`
+            : '';
+        },
+        (results: ConcernReviewResult[]) => {
+          const next = new Map(this.aiReviewResults);
+          const allKeys = new Set(this.allConcerns.map(c => c.key));
+          for (const r of results) {
+            next.set(r.concernKey, r);
+            if (!allKeys.has(r.concernKey)) {
+              console.warn('[ConcernReview] Key mismatch — AI returned:', JSON.stringify(r.concernKey), 'Available keys:', [...allKeys].slice(0, 5));
+            }
+          }
+          this.aiReviewResults = next;
+          saveConcernReviewResults(next);
+        },
+        this.aiReviewAbort.signal,
+      );
+    } finally {
+      this.aiReviewing = false;
+      this.aiReviewProgress = '';
+    }
+  }
+
+  private addConcernFinding(c: DedupConcern, r: ConcernReviewResult) {
+    if (!r.bug) return;
+    const finding = {
+      id: `concern_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: r.bug.title,
+      severity: r.bug.severity,
+      description: r.bug.description,
+      contractName: c.locations[0]?.contractName || '',
+      functionName: c.locations[0]?.functionName || '',
+      className: '',
+      dismissed: false,
+      kind: 'valid-bug' as const,
+      userNote: `From automated concern: ${c.label}${r.mappedLabel ? ` (${r.mappedLabel})` : ''}`,
+    };
+
+    this.dispatchEvent(new CustomEvent('add-finding', {
+      bubbles: true, composed: true,
+      detail: finding,
     }));
   }
 }

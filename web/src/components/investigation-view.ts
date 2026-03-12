@@ -13,6 +13,8 @@ import {
   buildInvestigationTargets,
   investigateLabel,
   runAllInvestigations,
+  loadInvestigationResults,
+  saveInvestigationResults,
   type InvestigationTarget,
   type InvestigationResult,
   type InvestigationProgress,
@@ -184,7 +186,7 @@ export class InvestigationView extends LitElement {
   @property({ type: Object }) annotations: AnnotationStore = {};
 
   @state() private targets: InvestigationTarget[] = [];
-  @state() private results = new Map<string, InvestigationResult>();
+  @state() private results = loadInvestigationResults();
   @state() private selectedIdx: number | null = null;
   @state() private runningAll = false;
   @state() private runningOne = new Set<string>();
@@ -371,6 +373,7 @@ export class InvestigationView extends LitElement {
     try {
       const result = await investigateLabel(target);
       this.results = new Map([...this.results, [key, result]]);
+      saveInvestigationResults(this.results);
     } catch (err: any) {
       console.warn('Investigation failed:', err.message);
     } finally {
@@ -405,6 +408,7 @@ export class InvestigationView extends LitElement {
         (result: InvestigationResult) => {
           const key = `${result.contractName}.${result.functionName}.${result.label}`;
           this.results = new Map([...this.results, [key, result]]);
+          saveInvestigationResults(this.results);
         },
         this.abortController.signal,
       );

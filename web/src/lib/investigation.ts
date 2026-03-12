@@ -50,6 +50,29 @@ export interface InvestigationProgress {
   current: string;
 }
 
+// ─── Persistence ─────────────────────────────────────────────────────────────────
+
+const INVESTIGATION_RESULTS_KEY = 'solc-investigation-results';
+
+export function loadInvestigationResults(): Map<string, InvestigationResult> {
+  try {
+    const raw = localStorage.getItem(INVESTIGATION_RESULTS_KEY);
+    if (!raw) return new Map();
+    const arr: [string, InvestigationResult][] = JSON.parse(raw);
+    return new Map(arr);
+  } catch {
+    return new Map();
+  }
+}
+
+export function saveInvestigationResults(results: Map<string, InvestigationResult>): void {
+  try {
+    localStorage.setItem(INVESTIGATION_RESULTS_KEY, JSON.stringify([...results.entries()]));
+  } catch (e) {
+    console.warn('Failed to save investigation results:', e);
+  }
+}
+
 // ─── Prompt builder ─────────────────────────────────────────────────────────────
 
 function buildInvestigationPrompt(target: InvestigationTarget, masterBug: MasterBug): string {
