@@ -508,6 +508,9 @@ export class AppShell extends LitElement {
       this.contracts = await api.getContractList();
       this.loadSetupConfig();
       this.loaded = true;
+      // Auto-analyze all contracts after loading
+      this.activeTab = 'classes';
+      this.runAnalyzeAll();
     } catch (err) {
       console.error('Failed to load file:', err);
     }
