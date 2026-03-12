@@ -296,6 +296,8 @@ export class CoverageView extends LitElement {
     .note-input:focus { border-color: var(--accent); }
     .note-input::placeholder { color: var(--text-muted); }
 
+    .func-section { margin-bottom: 24px; }
+
     /* ── Similar Bugs ── */
     .similar-btn {
       font-size: 11px; padding: 3px 10px; border-radius: 4px;
@@ -743,25 +745,27 @@ export class CoverageView extends LitElement {
     const bugs = this.similarBugsMap.get(funcKey);
 
     return html`
-      <div class="main-header">
-        <h2>${func.contractName}.${func.functionName}</h2>
-        <span class="main-stat"><b>${func.totalPaths}</b> paths</span>
-        <span class="main-stat"><b>${func.uniqueClasses}</b> classes</span>
-        ${hasBugsConfig ? html`
-          <button class="similar-btn ${isLoadingBugs ? 'loading' : ''}"
-            @click=${() => this.fetchBugsForFunction(func)}>
-            ${isLoadingBugs ? 'Searching...' : 'Similar Bugs'}
-          </button>
-        ` : nothing}
-      </div>
-      ${func.gates.length > 0 ? html`
-        <div class="gates">
-          <div class="gates-label">Gates (preconditions)</div>
-          ${func.gates.map(g => html`<div class="gate">${g}</div>`)}
+      <div class="func-section">
+        <div class="main-header">
+          <h2>${func.contractName}.${func.functionName}</h2>
+          <span class="main-stat"><b>${func.totalPaths}</b> paths</span>
+          <span class="main-stat"><b>${func.uniqueClasses}</b> classes</span>
+          ${hasBugsConfig ? html`
+            <button class="similar-btn ${isLoadingBugs ? 'loading' : ''}"
+              @click=${() => this.fetchBugsForFunction(func)}>
+              ${isLoadingBugs ? 'Searching...' : bugs ? `Similar Bugs (${bugs.length})` : 'Similar Bugs'}
+            </button>
+          ` : nothing}
         </div>
-      ` : nothing}
-      ${func.semanticClasses.map(sc => this.renderClassCard(func, sc))}
-      ${bugs && bugs.length > 0 ? this.renderSimilarBugsList(funcKey, func, bugs) : nothing}
+        ${func.gates.length > 0 ? html`
+          <div class="gates">
+            <div class="gates-label">Gates (preconditions)</div>
+            ${func.gates.map(g => html`<div class="gate">${g}</div>`)}
+          </div>
+        ` : nothing}
+        ${func.semanticClasses.map(sc => this.renderClassCard(func, sc))}
+        ${bugs && bugs.length > 0 ? this.renderSimilarBugsList(funcKey, func, bugs) : nothing}
+      </div>
     `;
   }
 
@@ -1085,7 +1089,11 @@ export class CoverageView extends LitElement {
       const query = buildFunctionQuery(func);
       console.log('[Similar Bugs] query for', funcKey, ':', query);
       const results = await fetchSimilarBugs(query, 15);
-      this.similarBugsMap = new Map([...this.similarBugsMap, [funcKey, results]]);
+      console.log('[Similar Bugs] got', results.length, 'results for', funcKey, results);
+      const next = new Map(this.similarBugsMap);
+      next.set(funcKey, results);
+      this.similarBugsMap = next;
+      this.requestUpdate();
     } catch (err: any) {
       console.warn('Similar bugs fetch failed:', err.message);
     } finally {
@@ -1127,7 +1135,7 @@ export class CoverageView extends LitElement {
           this.expandedBugs = next;
         }}>
           <span class="bug-expand">${expanded ? '\u25BC' : '\u25B6'}</span>
-          <span class="bug-sev bug-sev-${bug.severity}">${bug.severity}</span>
+          <span class="bug-sev bug-sev-${bug.severity.toLowerCase()}">${bug.severity}</span>
           <span class="bug-title">${bug.title}</span>
           <span class="bug-score">${(bug.similarity_score * 100).toFixed(0)}%</span>
         </div>
