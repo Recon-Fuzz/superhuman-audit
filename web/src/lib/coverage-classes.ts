@@ -6,7 +6,7 @@
  * classes is which conditions (branches) are taken.
  */
 
-import type { FunctionAnalysis, PathInfo, StatementInfo, ArithCheck, SourceWithMapping } from '../types';
+import type { FunctionAnalysis, PathInfo, StatementInfo, ArithCheck, SecurityFinding, SourceWithMapping } from '../types';
 import * as api from '../api';
 import type { FunctionRef } from '../api';
 
@@ -91,7 +91,7 @@ export function buildCoverageClasses(
       name: `${func.functionName}_${i}`,
       pathCount: g.paths.length,
       conditions: diffConditions.join(' \u2227 '),  // ∧
-      concerns: deriveConcerns(g.paths),
+      concerns: deriveConcerns(g.paths, func.findings),
       result: g.exit === 'return' ? 'success' : 'failure',
       code: g.filteredSource,
       inlineAnnotations,
@@ -462,17 +462,52 @@ function buildInlineAnnotations(
 }
 
 /**
- * Derive concern labels from arith checks across all paths in a group.
+ * Derive concern labels from arith checks + security findings.
+ * SecurityFindings are function-level and apply to all classes.
  */
-function deriveConcerns(paths: PathInfo[]): string[] {
+function deriveConcerns(paths: PathInfo[], findings: SecurityFinding[] = []): string[] {
   const concerns = new Set<string>();
+
+  // ArithCheck-derived concerns (per-path)
   for (const p of paths) {
     for (const ac of p.arithChecks) {
       const label = arithCheckToConcern(ac);
       if (label) concerns.add(label);
     }
   }
+
+  // SecurityFinding-derived concerns (function-level)
+  for (const f of findings) {
+    const label = securityFindingToConcern(f);
+    if (label) concerns.add(label);
+  }
+
   return [...concerns];
+}
+
+function securityFindingToConcern(f: SecurityFinding): string | null {
+  switch (f.category) {
+    case 'reentrancy': {
+      const writes = (f.stateWritesAfter ?? []).map(w => w.varName);
+      const reads = (f.stateReadsBefore ?? []).map(r => r.varName);
+      const parts: string[] = [];
+      if (writes.length) parts.push(`writes ${writes.join(', ')} after ${f.callKind ?? 'external call'}`);
+      if (reads.length) parts.push(`stale read of ${reads.join(', ')}`);
+      return `reentrancy: ${parts.join('; ') || f.callKind || 'external call'}`;
+    }
+    case 'access-control': {
+      const muts = (f.stateMutations ?? []).join(', ');
+      return `access-control: ${f.visibility ?? 'public'} mutates ${muts || 'state'} without sender check`;
+    }
+    case 'unchecked-return':
+      return 'unchecked-return';
+    case 'arithmetic':
+    case 'precision':
+      // These overlap with ArithCheck-derived concerns; skip to avoid duplicates
+      return null;
+    default:
+      return null;
+  }
 }
 
 function arithCheckToConcern(ac: ArithCheck): string | null {

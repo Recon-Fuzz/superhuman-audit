@@ -33,6 +33,11 @@ export const DEFAULT_CONCERN_COLORS: Record<string, ConcernColor> = {
   truncation: 'amber',
   reentrancy: 'rose',
   precision: 'amber',
+  'access-control': 'orange',
+  'unchecked-return': 'violet',
+  underflow: 'red',
+  'division-by-zero': 'red',
+  downcast: 'amber',
 };
 
 // --- Per-concern annotation ---
@@ -92,6 +97,9 @@ export function getConcernColor(
   const override = ann?.concernAnnotations?.[label]?.color;
   if (override) return override;
   if (DEFAULT_CONCERN_COLORS[label]) return DEFAULT_CONCERN_COLORS[label];
+  // Prefix match for labels like "reentrancy: writes X after call"
+  const prefix = label.split(':')[0].trim();
+  if (prefix !== label && DEFAULT_CONCERN_COLORS[prefix]) return DEFAULT_CONCERN_COLORS[prefix];
   return isCustom ? 'sky' : 'zinc';
 }
 
