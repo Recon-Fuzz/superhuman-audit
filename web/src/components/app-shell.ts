@@ -817,8 +817,8 @@ export class AppShell extends LitElement {
     this.autoReviewing = true;
     this.autoReviewAbort = new AbortController();
     const annotations = loadAnnotations();
-    const pendingBugs: StoredBug[] = [];
     let bugUid = 0;
+    const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
 
     // Build setup config spec for deployment context
     const setupConfigSpec = exportSetupConfigSpec(this.setupConfig, this.contracts);
@@ -855,16 +855,19 @@ export class AppShell extends LitElement {
         // Notify coverage-view to refresh
         window.dispatchEvent(new Event('annotations-updated'));
 
-        // Collect bugs
-        for (const bug of result.bugs) {
-          pendingBugs.push({
+        // Push bugs to findings in real-time
+        if (result.bugs.length > 0) {
+          const newBugs: StoredBug[] = result.bugs.map(bug => ({
             ...bug,
             id: `bug_${Date.now()}_${bugUid++}`,
             contractName: fc.contractName || _contractKey,
             functionName: fc.functionName,
             className: sc.name,
             dismissed: false,
-          });
+          }));
+          if (findingsEl?.addBugs) {
+            findingsEl.addBugs(newBugs);
+          }
         }
       },
       this.autoReviewAbort.signal,
