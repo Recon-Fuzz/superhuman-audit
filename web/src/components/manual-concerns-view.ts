@@ -178,7 +178,7 @@ export class ManualConcernsView extends LitElement {
 
     if (entries.length === 0) {
       return html`
-        <h2>Manual Concerns</h2>
+        <h2>Concerns</h2>
         <div class="empty">
           No manual concerns yet. Add concerns from the Coverage Classes tab using "+ Add concern" on any class.
         </div>
@@ -186,7 +186,7 @@ export class ManualConcernsView extends LitElement {
     }
 
     return html`
-      <h2>Manual Concerns</h2>
+      <h2>Concerns</h2>
       ${entries.map(e => this.renderConcernGroup(e))}
     `;
   }
