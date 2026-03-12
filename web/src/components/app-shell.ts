@@ -40,6 +40,7 @@ export class AppShell extends LitElement {
     }
     .mode-toggle:hover { border-color: var(--accent); color: var(--text-secondary); }
     .mode-toggle.audit { border-color: var(--accent); color: var(--accent); }
+    .mode-toggle.audit-trail { border-color: var(--yellow); color: var(--yellow); }
     .analyze-btn.analyzing {
       color: var(--yellow);
       animation: pulse 1.5s infinite;
@@ -155,7 +156,7 @@ export class AppShell extends LitElement {
   @state() private selectedFunctionId: number | null = null;
   @state() private activeTab: ViewTab = 'scope';
   @state() private graphSubTab: GraphSubTab = 'cfg';
-  @state() private viewMode: 'audit' | 'experimental' = 'audit';
+  @state() private viewMode: 'audit' | 'experimental' | 'audit-trail' = 'audit';
 
   // Source + mapping
   @state() private sourceCode = '';
@@ -349,45 +350,50 @@ export class AppShell extends LitElement {
         <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
         <button class="mode-toggle ${this.viewMode}"
           @click=${() => this.toggleViewMode()}
-        >${this.viewMode === 'audit' ? 'Audit Mode' : 'Experimental'}</button>
+        >${this.viewMode === 'audit' ? 'Audit Mode' : this.viewMode === 'experimental' ? 'Experimental' : 'Audit Trail'}</button>
       </div>
       <div class="main">
-        ${this.viewMode === 'experimental' ? html`<audit-sidebar
-          .contracts=${this.contracts}
-          .selectedContractId=${this.selectedContractId}
-          .selectedFunctionId=${this.selectedFunctionId}
-          .analysisMap=${this.analysisMap}
-          @select-contract=${this.onSelectContract}
-          @select-function=${this.onSelectFunction}
-        ></audit-sidebar>` : nothing}
-        <div class="content">
-          ${this.renderTabStrip()}
-          ${this.viewMode === 'experimental' && this.sourceLabel ? html`
-            <div class="context-bar">
-              <span class="context-label">${this.sourceLabel}</span>
+        ${this.viewMode === 'audit-trail' ? html`
+          <div class="content">
+            <div class="view">
+              <audit-trail-view style="flex:1;min-height:0;"></audit-trail-view>
             </div>
-          ` : ''}
-          <div class="view">
-            ${this.renderView()}
-            <coverage-view
-              style="${this.activeTab === 'classes' ? 'flex:1;min-height:0;' : 'display:none'}"
-              .contracts=${this.contracts}
-              .analysisMap=${this.scopedAnalysisMap}
-              .navigateToContract=${this.classesNavContract}
-              .navigateToFunction=${this.classesNavFunction}
-              .navigateSeq=${this.classesNavSeq}
-              @coverage-navigate=${this.onCoverageNavigate}
-              @coverage-map-changed=${this.onCoverageMapChanged}
-            ></coverage-view>
-            <findings-view
-              style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
-              @navigate-to-classes=${this.onNavigateToClasses}
-            ></findings-view>
-            <audit-trail-view
-              style="${this.activeTab === 'audit-trail' ? 'flex:1;min-height:0;' : 'display:none'}"
-            ></audit-trail-view>
           </div>
-        </div>
+        ` : html`
+          ${this.viewMode === 'experimental' ? html`<audit-sidebar
+            .contracts=${this.contracts}
+            .selectedContractId=${this.selectedContractId}
+            .selectedFunctionId=${this.selectedFunctionId}
+            .analysisMap=${this.analysisMap}
+            @select-contract=${this.onSelectContract}
+            @select-function=${this.onSelectFunction}
+          ></audit-sidebar>` : nothing}
+          <div class="content">
+            ${this.renderTabStrip()}
+            ${this.viewMode === 'experimental' && this.sourceLabel ? html`
+              <div class="context-bar">
+                <span class="context-label">${this.sourceLabel}</span>
+              </div>
+            ` : ''}
+            <div class="view">
+              ${this.renderView()}
+              <coverage-view
+                style="${this.activeTab === 'classes' ? 'flex:1;min-height:0;' : 'display:none'}"
+                .contracts=${this.contracts}
+                .analysisMap=${this.scopedAnalysisMap}
+                .navigateToContract=${this.classesNavContract}
+                .navigateToFunction=${this.classesNavFunction}
+                .navigateSeq=${this.classesNavSeq}
+                @coverage-navigate=${this.onCoverageNavigate}
+                @coverage-map-changed=${this.onCoverageMapChanged}
+              ></coverage-view>
+              <findings-view
+                style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
+                @navigate-to-classes=${this.onNavigateToClasses}
+              ></findings-view>
+            </div>
+          </div>
+        `}
       </div>
     `;
   }
@@ -399,7 +405,6 @@ export class AppShell extends LitElement {
       { key: 'concerns', label: 'Concerns', mode: 'both' },
       { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
       { key: 'findings', label: 'Findings', mode: 'both' },
-      { key: 'audit-trail', label: 'Audit Trail', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
       { key: 'graphs', label: 'Graphs', mode: 'experimental' },
     ];
@@ -439,8 +444,6 @@ export class AppShell extends LitElement {
         ></manual-concerns-view>`;
       case 'findings':
         return nothing; // findings-view is always rendered (hidden when not active)
-      case 'audit-trail':
-        return nothing; // audit-trail-view is always rendered (hidden when not active)
       case 'scope':
         return html`<scope-view
           .contracts=${this.contracts}
@@ -918,9 +921,11 @@ export class AppShell extends LitElement {
   }
 
   private toggleViewMode() {
-    this.viewMode = this.viewMode === 'audit' ? 'experimental' : 'audit';
+    const modes = ['audit', 'experimental', 'audit-trail'] as const;
+    const idx = modes.indexOf(this.viewMode);
+    this.viewMode = modes[(idx + 1) % modes.length];
     // If current tab isn't available in new mode, switch to scope
-    if (this.viewMode === 'audit' && (this.activeTab === 'code' || this.activeTab === 'graphs')) {
+    if (this.viewMode !== 'experimental' && (this.activeTab === 'code' || this.activeTab === 'graphs')) {
       this.activeTab = 'scope';
     }
   }
