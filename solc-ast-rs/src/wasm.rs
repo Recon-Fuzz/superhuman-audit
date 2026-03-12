@@ -180,16 +180,31 @@ impl WasmAST {
         );
         let (raw_source, mapping) = writer.write_with_mapping(id, &self.ctx);
 
-        // Strip blank lines from source, building old_line → new_line remap
+        // Strip blank lines and re-indent based on brace nesting
         let raw_lines: Vec<&str> = raw_source.split('\n').collect();
-        let mut kept_lines: Vec<&str> = Vec::new();
-        let mut old_to_new: Vec<usize> = Vec::with_capacity(raw_lines.len()); // 0-indexed
+        let mut kept_lines: Vec<String> = Vec::new();
+        let mut old_to_new: Vec<usize> = Vec::with_capacity(raw_lines.len());
+        let mut depth: usize = 0;
         for line in &raw_lines {
-            if line.trim().is_empty() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
                 old_to_new.push(0); // blank line — will be dropped
+                continue;
+            }
+            // Decrease depth before lines that start with closing brace
+            if trimmed.starts_with('}') && depth > 0 {
+                depth -= 1;
+            }
+            let indented = if depth > 0 {
+                format!("{}{}", "    ".repeat(depth), trimmed)
             } else {
-                kept_lines.push(line);
-                old_to_new.push(kept_lines.len()); // 1-based new line number
+                trimmed.to_string()
+            };
+            kept_lines.push(indented);
+            old_to_new.push(kept_lines.len()); // 1-based new line number
+            // Increase depth after lines that end with opening brace
+            if trimmed.ends_with('{') {
+                depth += 1;
             }
         }
         let source = kept_lines.join("\n");
