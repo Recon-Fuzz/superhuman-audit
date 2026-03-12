@@ -404,7 +404,8 @@ export class ConcernsView extends LitElement {
       return a.category.localeCompare(b.category);
     });
 
-    return concerns;
+    // Only show escalatable (fuzzable) concerns
+    return concerns.filter(c => this.isEscalatable(c));
   }
 
   private get filteredConcerns(): DedupConcern[] {
@@ -440,15 +441,15 @@ export class ConcernsView extends LitElement {
     const totalLocs = all.reduce((s, c) => s + c.locations.length, 0);
 
     if (this.analysisMap.size === 0) {
-      return html`<div class="empty">Analyze contracts first to see concerns</div>`;
+      return html`<div class="empty">Analyze contracts first to see escalatable concerns</div>`;
     }
     if (all.length === 0) {
-      return html`<div class="empty">No concerns found across analyzed contracts</div>`;
+      return html`<div class="empty">No escalatable (fuzzable) concerns found</div>`;
     }
 
     return html`
       <div class="header">
-        <h2>Automated Concerns</h2>
+        <h2>Escalation (Fuzz)</h2>
         <div class="summary-bar">
           <span class="stat"><b>${all.length}</b> unique</span>
           <span class="stat"><b>${totalLocs}</b> total locations</span>
@@ -460,17 +461,8 @@ export class ConcernsView extends LitElement {
               ${this.escalatingKey ? 'Escalating...' : `Escalate ${this.truncationConcerns.length} Truncation`}
             </button>
           ` : ''}
-          ${getStoredKey() ? html`
-            <button class="ai-review-btn ${this.aiReviewing ? 'running' : ''}"
-              ?disabled=${this.aiReviewing}
-              @click=${this.onAiReview}>
-              ${this.aiReviewing ? 'Reviewing...' : `AI Review ${all.length} Concerns`}
-            </button>
-          ` : ''}
         </div>
       </div>
-      ${this.aiReviewProgress ? html`<div class="ai-progress">${this.aiReviewProgress}</div>` : ''}
-      ${this.aiReviewResults.size > 0 ? this.renderAiSummary() : ''}
 
       <div class="filters">
         ${(['Critical', 'High', 'Medium', 'Low'] as FindingSeverity[]).map(s => {

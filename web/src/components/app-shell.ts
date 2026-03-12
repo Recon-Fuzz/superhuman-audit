@@ -409,8 +409,8 @@ export class AppShell extends LitElement {
     const allTabs: { key: ViewTab; label: string; mode: 'audit' | 'experimental' | 'both' }[] = [
       { key: 'scope', label: 'Scope', mode: 'both' },
       { key: 'classes', label: 'Coverage Classes', mode: 'both' },
-      { key: 'concerns', label: 'Concerns', mode: 'both' },
-      { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
+      { key: 'manual-concerns', label: 'Concerns', mode: 'both' },
+      { key: 'concerns', label: 'Escalation', mode: 'both' },
       { key: 'findings', label: 'Findings', mode: 'both' },
       { key: 'investigations', label: 'Investigations', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
