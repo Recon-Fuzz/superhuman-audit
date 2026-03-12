@@ -72,7 +72,5 @@ export async function getInlinedCFG(funcId: number): Promise<InlinedCFGData | nu
 
 export async function writeNodeWithMapping(id: number): Promise<SourceWithMapping> {
   const json = await getWorker().writeNodeWithMapping(id);
-  const result = JSON.parse(json);
-  console.log('[DEBUG writeNodeWithMapping] source:', JSON.stringify(result.source));
-  return result;
+  return JSON.parse(json);
 }
