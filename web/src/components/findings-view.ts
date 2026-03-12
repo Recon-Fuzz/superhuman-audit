@@ -1,6 +1,8 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { BugResult } from '../lib/auto-review';
+import { deduplicateBugs, type DedupProgress } from '../lib/dedup-bugs';
+import { getStoredKey } from '../lib/ai-config';
 
 export interface StoredBug extends BugResult {
   id: string;
@@ -21,6 +23,11 @@ function loadFindings(): StoredBug[] {
 
 function saveFindings(bugs: StoredBug[]): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bugs)); } catch {}
+}
+
+/** Content-based fingerprint for dedup (same title + location = same finding). */
+function findingFingerprint(f: { title: string; contractName: string; functionName: string }): string {
+  return `${f.title.toLowerCase().trim()}::${f.contractName}::${f.functionName}`;
 }
 
 const SEV_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -119,17 +126,57 @@ export class FindingsView extends LitElement {
     .action-btn.dismiss:hover { background: rgba(248,81,73,0.1); }
     .action-btn.navigate { color: var(--accent); }
     .action-btn.navigate:hover { background: rgba(122,162,247,0.1); }
+
+    .dedup-btn {
+      font-size: 11px; padding: 4px 12px; border-radius: 4px;
+      border: 1px solid #a78bfa; background: transparent;
+      color: #a78bfa; cursor: pointer; font-family: var(--font-sans);
+      font-weight: 500;
+    }
+    .dedup-btn:hover { background: rgba(167,139,250,0.1); }
+    .dedup-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+    .dedup-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .dedup-progress {
+      font-size: 11px; color: var(--yellow); margin-bottom: 12px;
+      padding: 6px 10px; background: var(--bg-secondary); border-radius: 4px;
+    }
+    .dedup-result {
+      font-size: 11px; margin-bottom: 12px;
+      padding: 6px 10px; border-radius: 4px;
+      background: rgba(158,206,106,0.08); color: var(--green);
+      border: 1px solid rgba(158,206,106,0.2);
+    }
+
+    .merged-locations {
+      display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;
+    }
+    .merged-loc {
+      font-size: 10px; padding: 1px 6px; border-radius: 3px;
+      background: rgba(167,139,250,0.1); color: #a78bfa;
+      font-family: var(--font-mono, monospace); cursor: pointer;
+    }
+    .merged-loc:hover { background: rgba(167,139,250,0.2); }
+    .merged-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px;
+      background: rgba(167,139,250,0.12); color: #a78bfa;
+      font-weight: 600;
+    }
   `;
 
   @state() private findings: StoredBug[] = [];
   @state() private expanded = new Set<string>();
   @state() private filter: string | null = null;
   @state() private showDismissed = false;
+  @state() private deduping = false;
+  @state() private dedupProgress = '';
+  @state() private dedupResult = '';
+  private dedupAbort: AbortController | null = null;
 
   connectedCallback() {
     super.connectedCallback();
-    this.findings = loadFindings();
-    this._storageHandler = () => { this.findings = loadFindings(); };
+    this.findings = this.deduplicateFindings(loadFindings());
+    this._storageHandler = () => { this.findings = this.deduplicateFindings(loadFindings()); };
     window.addEventListener('storage', this._storageHandler);
   }
 
@@ -139,10 +186,15 @@ export class FindingsView extends LitElement {
   }
   private _storageHandler: (() => void) | null = null;
 
-  /** Called externally to add new bugs from auto-review */
+  /** Called externally to add new bugs from auto-review (content-deduped). */
   addBugs(bugs: StoredBug[]) {
-    const existing = new Set(this.findings.map(f => f.id));
-    const newBugs = bugs.filter(b => !existing.has(b.id));
+    const existingFps = new Set(this.findings.map(f => findingFingerprint(f)));
+    const newBugs = bugs.filter(b => {
+      const fp = findingFingerprint(b);
+      if (existingFps.has(fp)) return false;
+      existingFps.add(fp); // also dedup within the incoming batch
+      return true;
+    });
     if (newBugs.length === 0) return;
     this.findings = [...this.findings, ...newBugs];
     saveFindings(this.findings);
@@ -196,7 +248,16 @@ export class FindingsView extends LitElement {
             @click=${() => this.showDismissed = !this.showDismissed}>
             ${this.showDismissed ? 'Hide' : 'Show'} dismissed
           </button>
+          ${getStoredKey() && total >= 2 ? html`
+            <button class="dedup-btn ${this.deduping ? 'running' : ''}"
+              ?disabled=${this.deduping}
+              @click=${this.onDedup}>
+              ${this.deduping ? 'Merging...' : 'Merge Duplicates'}
+            </button>
+          ` : nothing}
         </div>
+        ${this.dedupProgress ? html`<div class="dedup-progress">${this.dedupProgress}</div>` : nothing}
+        ${this.dedupResult ? html`<div class="dedup-result">${this.dedupResult}</div>` : nothing}
       ` : nothing}
 
       ${filtered.length === 0 ? html`
@@ -223,11 +284,27 @@ export class FindingsView extends LitElement {
           ${f.kind === 'verify-via-traversal' ? html`
             <span class="kind-badge">needs verification</span>
           ` : nothing}
+          ${(f as any).mergedLocations ? html`
+            <span class="merged-badge">${(f as any).mergedLocations.length} locations</span>
+          ` : nothing}
           <span class="finding-location">${f.contractName}.${f.functionName}</span>
         </div>
         ${isExpanded ? html`
           <div class="finding-body">
             <div class="finding-desc">${f.description}</div>
+            ${(f as any).mergedLocations ? html`
+              <div class="merged-locations">
+                ${((f as any).mergedLocations as string[]).map(loc => html`
+                  <span class="merged-loc" @click=${() => {
+                    const [cn, fn] = loc.split('.');
+                    this.dispatchEvent(new CustomEvent('navigate-to-classes', {
+                      bubbles: true, composed: true,
+                      detail: { contractName: cn, functionName: fn },
+                    }));
+                  }}>${loc}</span>
+                `)}
+              </div>
+            ` : nothing}
             ${f.invariant ? html`
               <div class="finding-invariant-label">Invariant to verify:</div>
               <div class="finding-invariant">
@@ -260,6 +337,56 @@ export class FindingsView extends LitElement {
       b.id === f.id ? { ...b, dismissed: !b.dismissed } : b
     );
     saveFindings(this.findings);
+  }
+
+  /** Remove duplicates, keeping the first occurrence (by content fingerprint). */
+  private deduplicateFindings(findings: StoredBug[]): StoredBug[] {
+    const seen = new Set<string>();
+    const deduped: StoredBug[] = [];
+    for (const f of findings) {
+      const fp = findingFingerprint(f);
+      if (seen.has(fp)) continue;
+      seen.add(fp);
+      deduped.push(f);
+    }
+    if (deduped.length < findings.length) {
+      console.log(`[Findings] Deduped ${findings.length - deduped.length} duplicate finding(s)`);
+      saveFindings(deduped);
+    }
+    return deduped;
+  }
+
+  private async onDedup() {
+    if (this.deduping) return;
+    const active = this.findings.filter(f => !f.dismissed);
+    if (active.length < 2) return;
+
+    this.deduping = true;
+    this.dedupResult = '';
+    this.dedupAbort = new AbortController();
+
+    try {
+      const merged = await deduplicateBugs(
+        this.findings,
+        (progress: DedupProgress) => {
+          this.dedupProgress = progress.detail || progress.phase;
+        },
+        this.dedupAbort.signal,
+      );
+      const removed = this.findings.length - merged.length;
+      this.findings = merged;
+      saveFindings(merged);
+      this.dedupResult = removed > 0
+        ? `Merged ${removed} duplicate finding${removed !== 1 ? 's' : ''}`
+        : 'No duplicates found';
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        this.dedupResult = `Dedup failed: ${err.message}`;
+      }
+    } finally {
+      this.deduping = false;
+      this.dedupProgress = '';
+    }
   }
 
   private navigateToClass(f: StoredBug) {
