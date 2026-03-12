@@ -8,7 +8,7 @@ import type {
   ContractInfo, SetupConfig, ContractSetup, ContractRelation,
   ParamValueSource, AssetEntry, ActorEntry,
 } from '../types';
-import { addAuditEntry } from './audit-trail';
+import { addAuditEntry, extractUsage } from './audit-trail';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -262,14 +262,15 @@ export async function runAutoSetup(
     }
 
     const data = await res.json();
+    const usage = extractUsage(data);
     responseText = data.choices?.[0]?.message?.content || '';
     if (!responseText) {
       const err = 'AI returned an empty response.';
-      addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: '', durationMs: performance.now() - t0, error: err });
+      addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: '', durationMs: performance.now() - t0, error: err, usage });
       throw new Error(err);
     }
 
-    addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: responseText, durationMs: performance.now() - t0 });
+    addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: responseText, durationMs: performance.now() - t0, usage });
 
     const ai = extractJSON(responseText);
     const config = convertToSetupConfig(ai);

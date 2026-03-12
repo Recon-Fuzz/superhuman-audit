@@ -757,6 +757,7 @@ export class CoverageView extends LitElement {
             </button>
           ` : nothing}
         </div>
+        ${bugs && bugs.length > 0 ? this.renderSimilarBugsList(funcKey, func, bugs) : nothing}
         ${func.gates.length > 0 ? html`
           <div class="gates">
             <div class="gates-label">Gates (preconditions)</div>
@@ -764,7 +765,6 @@ export class CoverageView extends LitElement {
           </div>
         ` : nothing}
         ${func.semanticClasses.map(sc => this.renderClassCard(func, sc))}
-        ${bugs && bugs.length > 0 ? this.renderSimilarBugsList(funcKey, func, bugs) : nothing}
       </div>
     `;
   }

@@ -8,7 +8,7 @@ import type { FunctionCoverage } from './coverage-classes';
 import type { AnnotationStore } from './review-store';
 import type { SimilarBugResult } from './similar-bugs';
 import { getStoredKey, getStoredModel } from './ai-config';
-import { addAuditEntry } from './audit-trail';
+import { addAuditEntry, extractUsage } from './audit-trail';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -160,9 +160,10 @@ export async function generateFindingForFunction(
   }
 
   const data = await res.json();
+  const usage = extractUsage(data);
   const content = data.choices?.[0]?.message?.content || '';
 
-  addAuditEntry({ timestamp: Date.now(), label: 'Validate Bug', model, prompt, response: content, durationMs: performance.now() - t0, context });
+  addAuditEntry({ timestamp: Date.now(), label: 'Validate Bug', model, prompt, response: content, durationMs: performance.now() - t0, context, usage });
 
   if (!content) throw new Error('AI returned an empty response.');
   return parseFindingReport(extractJSON(content));

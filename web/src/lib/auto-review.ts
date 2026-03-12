@@ -270,14 +270,15 @@ export async function reviewSingleClass(
     }
 
     const data = await res.json();
+    const usage = extractUsage(data);
     responseText = data.choices?.[0]?.message?.content || '';
     if (!responseText) {
       const err = 'AI returned an empty response.';
-      addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: '', durationMs: performance.now() - t0, error: err, context });
+      addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: '', durationMs: performance.now() - t0, error: err, context, usage });
       throw new Error(err);
     }
 
-    addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: responseText, durationMs: performance.now() - t0, context });
+    addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: responseText, durationMs: performance.now() - t0, context, usage });
 
     const parsed = extractJSON(responseText);
     return parseClassReviewOutput(parsed);

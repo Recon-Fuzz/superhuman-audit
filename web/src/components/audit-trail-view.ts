@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { getAuditEntries, clearAuditTrail } from '../lib/audit-trail';
+import { getAuditEntries, clearAuditTrail, getAuditTotals } from '../lib/audit-trail';
 import type { AuditEntry } from '../lib/audit-trail';
 
 @customElement('audit-trail-view')
