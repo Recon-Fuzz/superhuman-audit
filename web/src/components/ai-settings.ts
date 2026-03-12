@@ -7,6 +7,10 @@ import {
   getStoredModel,
   setStoredModel,
 } from '../lib/ai-config';
+import {
+  getSimilarBugsConfig,
+  setSimilarBugsConfig,
+} from '../lib/similar-bugs';
 
 @customElement('ai-settings')
 export class AISettings extends LitElement {
@@ -76,16 +80,32 @@ export class AISettings extends LitElement {
       line-height: 1.4;
     }
     .hint a { color: var(--accent); }
+
+    .section-divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      margin-bottom: 8px;
+    }
   `;
 
   @state() private open = false;
   @state() private key = '';
   @state() private model = '';
+  @state() private bugsUrl = '';
+  @state() private bugsUser = '';
+  @state() private bugsPass = '';
 
   connectedCallback() {
     super.connectedCallback();
     this.key = getStoredKey();
     this.model = getStoredModel();
+    const bugsConfig = getSimilarBugsConfig();
+    this.bugsUrl = bugsConfig.url;
+    this.bugsUser = bugsConfig.user;
+    this.bugsPass = bugsConfig.pass;
     this._clickOutside = (e: MouseEvent) => {
       if (this.open) {
         const path = e.composedPath();
@@ -134,6 +154,27 @@ export class AISettings extends LitElement {
             `)}
           </select>
 
+          <hr class="section-divider" />
+          <div class="section-title">Similar Bugs API (optional)</div>
+
+          <label>Endpoint URL</label>
+          <input type="text" placeholder="https://..."
+            .value=${this.bugsUrl}
+            @input=${(e: Event) => this.bugsUrl = (e.target as HTMLInputElement).value}
+          />
+
+          <label>Username</label>
+          <input type="text" placeholder="username"
+            .value=${this.bugsUser}
+            @input=${(e: Event) => this.bugsUser = (e.target as HTMLInputElement).value}
+          />
+
+          <label>Password</label>
+          <input type="password" placeholder="password"
+            .value=${this.bugsPass}
+            @input=${(e: Event) => this.bugsPass = (e.target as HTMLInputElement).value}
+          />
+
           <button class="save-btn" @click=${this.save}
             ?disabled=${!this.key.trim()}>
             Save
@@ -151,6 +192,7 @@ export class AISettings extends LitElement {
   private save() {
     setStoredKey(this.key.trim());
     setStoredModel(this.model);
+    setSimilarBugsConfig(this.bugsUrl.trim(), this.bugsUser.trim(), this.bugsPass.trim());
     this.open = false;
     this.dispatchEvent(new CustomEvent('ai-config-changed', {
       bubbles: true, composed: true,

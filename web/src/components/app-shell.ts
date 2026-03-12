@@ -386,6 +386,7 @@ export class AppShell extends LitElement {
                 .navigateSeq=${this.classesNavSeq}
                 @coverage-navigate=${this.onCoverageNavigate}
                 @coverage-map-changed=${this.onCoverageMapChanged}
+                @add-finding=${this.onAddFinding}
               ></coverage-view>
               <findings-view
                 style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
@@ -781,6 +782,19 @@ export class AppShell extends LitElement {
     this.classesNavFunction = functionName ?? null;
     this.classesNavSeq++;
     this.activeTab = 'classes';
+  }
+
+  private onAddFinding(e: CustomEvent) {
+    const finding = e.detail;
+    const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
+    if (findingsEl?.addBugs) {
+      findingsEl.addBugs([finding]);
+    } else {
+      try {
+        const existing = JSON.parse(localStorage.getItem('solc-audit-findings') || '[]');
+        localStorage.setItem('solc-audit-findings', JSON.stringify([...existing, finding]));
+      } catch {}
+    }
   }
 
   // ─── AI Auto-Review ─────────────────────────────────────────

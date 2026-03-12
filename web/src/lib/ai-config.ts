@@ -21,7 +21,7 @@ export const AI_MODELS: AIModel[] = [
 export const DEFAULT_MODEL = AI_MODELS[0].value;
 
 export function getStoredKey(): string {
-  try { return localStorage.getItem(AI_KEY_STORAGE) || ""; } catch { return ""; }
+  try { return localStorage.getItem(AI_KEY_STORAGE) || (import.meta.env.VITE_OPENROUTER_KEY ?? ''); } catch { return ''; }
 }
 
 export function setStoredKey(key: string): void {

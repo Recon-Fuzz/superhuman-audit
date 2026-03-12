@@ -21,6 +21,13 @@ import {
   CONCERN_PALETTE,
   CONCERN_COLOR_KEYS,
 } from '../lib/review-store';
+import {
+  type SimilarBugResult,
+  hasSimilarBugsConfig,
+  buildFunctionQuery,
+  fetchSimilarBugs,
+} from '../lib/similar-bugs';
+import { generateFindingForFunction, type FindingReport } from '../lib/finding-from-bug';
 
 @customElement('coverage-view')
 export class CoverageView extends LitElement {
@@ -288,6 +295,88 @@ export class CoverageView extends LitElement {
     }
     .note-input:focus { border-color: var(--accent); }
     .note-input::placeholder { color: var(--text-muted); }
+
+    /* ── Similar Bugs ── */
+    .similar-btn {
+      font-size: 11px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-muted); cursor: pointer; font-family: var(--font-sans);
+      transition: all 0.15s;
+    }
+    .similar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .similar-btn.loading { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+    .similar-bugs-list {
+      margin-top: 12px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+    }
+    .similar-bugs-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; background: var(--bg-secondary);
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+    }
+    .similar-bugs-header .count { font-weight: 400; color: var(--text-muted); font-size: 11px; }
+    .similar-bugs-header .spacer { flex: 1; }
+    .similar-bugs-close {
+      font-size: 10px; padding: 2px 6px; border-radius: 3px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-muted); cursor: pointer; font-family: var(--font-sans);
+    }
+    .similar-bugs-close:hover { border-color: #f85149; color: #f85149; }
+    .bug-card {
+      border-top: 1px solid var(--border); padding: 8px 12px;
+      font-size: 12px;
+    }
+    .bug-card-header {
+      display: flex; align-items: center; gap: 8px; cursor: pointer;
+    }
+    .bug-card-header:hover { color: var(--text-primary); }
+    .bug-sev {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 700;
+      text-transform: uppercase;
+    }
+    .bug-sev-critical { background: rgba(248,81,73,0.2); color: #f85149; }
+    .bug-sev-high { background: rgba(248,81,73,0.15); color: #f85149; }
+    .bug-sev-medium { background: rgba(210,153,34,0.15); color: #d29922; }
+    .bug-sev-low { background: rgba(158,206,106,0.15); color: #9ece6a; }
+    .bug-title { flex: 1; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bug-score { font-size: 10px; color: #e0af68; font-weight: 600; }
+    .bug-expand { font-size: 10px; color: var(--text-muted); width: 12px; }
+    .bug-detail {
+      padding: 8px 0 4px 20px; font-size: 11px; line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .bug-meta { font-size: 10px; color: var(--text-muted); margin-bottom: 6px; }
+    .bug-desc { white-space: pre-wrap; word-break: break-word; }
+    .bug-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .validate-btn {
+      font-size: 10px; padding: 2px 8px; border-radius: 3px;
+      border: 1px solid var(--accent); background: transparent;
+      color: var(--accent); cursor: pointer; font-family: var(--font-sans);
+    }
+    .validate-btn:hover { background: rgba(122,162,247,0.1); }
+    .validate-btn.loading { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+
+    .finding-result {
+      margin-top: 8px; padding: 8px; border-radius: 4px;
+      border: 1px solid var(--border); background: var(--bg-secondary);
+      font-size: 11px; line-height: 1.5;
+    }
+    .finding-applicable { border-color: rgba(248,81,73,0.4); }
+    .finding-not-applicable { border-color: rgba(158,206,106,0.3); }
+    .finding-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 700;
+      text-transform: uppercase; margin-right: 6px;
+    }
+    .finding-badge.applicable { background: rgba(248,81,73,0.2); color: #f85149; }
+    .finding-badge.not-applicable { background: rgba(158,206,106,0.15); color: #9ece6a; }
+    .finding-title { font-weight: 600; color: var(--text-primary); }
+    .finding-summary { margin-top: 4px; color: var(--text-secondary); }
+    .finding-analysis { margin-top: 4px; color: var(--text-muted); white-space: pre-wrap; word-break: break-word; }
+    .add-finding-btn {
+      font-size: 10px; padding: 2px 8px; border-radius: 3px; margin-top: 6px;
+      border: 1px solid #f85149; background: transparent;
+      color: #f85149; cursor: pointer; font-family: var(--font-sans);
+    }
+    .add-finding-btn:hover { background: rgba(248,81,73,0.1); }
   `;
 
   @property({ type: Array }) contracts: ContractInfo[] = [];
@@ -305,6 +394,15 @@ export class CoverageView extends LitElement {
   @state() private newConcernText = '';
   @state() private loading = false;
   @state() private loadingMsg = '';
+
+  // Similar bugs state
+  /** funcKey → results */
+  @state() private similarBugsMap = new Map<string, SimilarBugResult[]>();
+  @state() private similarBugsLoading = new Set<string>();
+  @state() private expandedBugs = new Set<string>(); // "funcKey:bugId"
+  /** "funcKey:bugId" → FindingReport */
+  @state() private findingReports = new Map<string, FindingReport>();
+  @state() private validatingBugs = new Set<string>(); // "funcKey:bugId"
 
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private loadedContracts = new Set<string>();
@@ -639,11 +737,22 @@ export class CoverageView extends LitElement {
   }
 
   private renderFunction(func: FunctionCoverage) {
+    const funcKey = `${func.contractName}.${func.functionName}`;
+    const hasBugsConfig = hasSimilarBugsConfig();
+    const isLoadingBugs = this.similarBugsLoading.has(funcKey);
+    const bugs = this.similarBugsMap.get(funcKey);
+
     return html`
       <div class="main-header">
         <h2>${func.contractName}.${func.functionName}</h2>
         <span class="main-stat"><b>${func.totalPaths}</b> paths</span>
         <span class="main-stat"><b>${func.uniqueClasses}</b> classes</span>
+        ${hasBugsConfig ? html`
+          <button class="similar-btn ${isLoadingBugs ? 'loading' : ''}"
+            @click=${() => this.fetchBugsForFunction(func)}>
+            ${isLoadingBugs ? 'Searching...' : 'Similar Bugs'}
+          </button>
+        ` : nothing}
       </div>
       ${func.gates.length > 0 ? html`
         <div class="gates">
@@ -652,6 +761,7 @@ export class CoverageView extends LitElement {
         </div>
       ` : nothing}
       ${func.semanticClasses.map(sc => this.renderClassCard(func, sc))}
+      ${bugs && bugs.length > 0 ? this.renderSimilarBugsList(funcKey, func, bugs) : nothing}
     `;
   }
 
@@ -962,6 +1072,149 @@ export class CoverageView extends LitElement {
       window.dispatchEvent(new Event('annotations-updated'));
       this._selfUpdate = false;
     }, 1000);
+  }
+
+  // ─── Similar Bugs ──────────────────────────────────────────
+
+  private async fetchBugsForFunction(func: FunctionCoverage) {
+    const funcKey = `${func.contractName}.${func.functionName}`;
+    if (this.similarBugsLoading.has(funcKey)) return;
+
+    this.similarBugsLoading = new Set([...this.similarBugsLoading, funcKey]);
+    try {
+      const query = buildFunctionQuery(func);
+      console.log('[Similar Bugs] query for', funcKey, ':', query);
+      const results = await fetchSimilarBugs(query, 15);
+      this.similarBugsMap = new Map([...this.similarBugsMap, [funcKey, results]]);
+    } catch (err: any) {
+      console.warn('Similar bugs fetch failed:', err.message);
+    } finally {
+      const next = new Set(this.similarBugsLoading);
+      next.delete(funcKey);
+      this.similarBugsLoading = next;
+    }
+  }
+
+  private renderSimilarBugsList(funcKey: string, func: FunctionCoverage, bugs: SimilarBugResult[]) {
+    return html`
+      <div class="similar-bugs-list">
+        <div class="similar-bugs-header">
+          Similar Bugs
+          <span class="count">${bugs.length} matches</span>
+          <span class="spacer"></span>
+          <button class="similar-bugs-close" @click=${() => {
+            const next = new Map(this.similarBugsMap);
+            next.delete(funcKey);
+            this.similarBugsMap = next;
+          }}>Close</button>
+        </div>
+        ${bugs.map(bug => this.renderBugCard(funcKey, func, bug))}
+      </div>
+    `;
+  }
+
+  private renderBugCard(funcKey: string, func: FunctionCoverage, bug: SimilarBugResult) {
+    const bugKey = `${funcKey}:${bug.id}`;
+    const expanded = this.expandedBugs.has(bugKey);
+    const report = this.findingReports.get(bugKey);
+    const isValidating = this.validatingBugs.has(bugKey);
+
+    return html`
+      <div class="bug-card">
+        <div class="bug-card-header" @click=${() => {
+          const next = new Set(this.expandedBugs);
+          if (next.has(bugKey)) next.delete(bugKey); else next.add(bugKey);
+          this.expandedBugs = next;
+        }}>
+          <span class="bug-expand">${expanded ? '\u25BC' : '\u25B6'}</span>
+          <span class="bug-sev bug-sev-${bug.severity}">${bug.severity}</span>
+          <span class="bug-title">${bug.title}</span>
+          <span class="bug-score">${(bug.similarity_score * 100).toFixed(0)}%</span>
+        </div>
+        ${expanded ? html`
+          <div class="bug-detail">
+            ${bug.metadata?.category || bug.metadata?.protocol ? html`
+              <div class="bug-meta">
+                ${bug.metadata.category ? `Category: ${bug.metadata.category}${bug.metadata.subcategory ? ` / ${bug.metadata.subcategory}` : ''}` : ''}
+                ${bug.metadata.protocol ? ` | Protocol: ${bug.metadata.protocol}` : ''}
+                ${bug.metadata.firm ? ` | Firm: ${bug.metadata.firm}` : ''}
+              </div>
+            ` : nothing}
+            <div class="bug-desc">${bug.description}</div>
+            <div class="bug-actions">
+              ${!report ? html`
+                <button class="validate-btn ${isValidating ? 'loading' : ''}"
+                  @click=${() => this.validateBug(funcKey, func, bug)}>
+                  ${isValidating ? 'Validating...' : 'Validate with AI'}
+                </button>
+              ` : nothing}
+            </div>
+            ${report ? this.renderFindingReport(funcKey, func, bug, report) : nothing}
+          </div>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  private renderFindingReport(funcKey: string, func: FunctionCoverage, bug: SimilarBugResult, report: FindingReport) {
+    return html`
+      <div class="finding-result ${report.applicable ? 'finding-applicable' : 'finding-not-applicable'}">
+        <div>
+          <span class="finding-badge ${report.applicable ? 'applicable' : 'not-applicable'}">
+            ${report.applicable ? 'APPLICABLE' : 'NOT APPLICABLE'}
+          </span>
+          <span class="bug-sev bug-sev-${report.severity}">${report.severity}</span>
+          ${report.confidence ? html`<span style="font-size:10px;color:var(--text-muted);margin-left:4px;">confidence: ${report.confidence}</span>` : nothing}
+        </div>
+        <div class="finding-title">${report.title}</div>
+        <div class="finding-summary">${report.summary}</div>
+        ${report.analysis ? html`<div class="finding-analysis">${report.analysis}</div>` : nothing}
+        ${report.recommendation ? html`<div class="finding-analysis" style="margin-top:4px;color:var(--green);">${report.recommendation}</div>` : nothing}
+        ${report.applicable ? html`
+          <button class="add-finding-btn" @click=${() => this.addBugToFindings(func, bug, report)}>
+            Add to Findings
+          </button>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  private async validateBug(funcKey: string, func: FunctionCoverage, bug: SimilarBugResult) {
+    const bugKey = `${funcKey}:${bug.id}`;
+    if (this.validatingBugs.has(bugKey)) return;
+
+    this.validatingBugs = new Set([...this.validatingBugs, bugKey]);
+    try {
+      const report = await generateFindingForFunction(bug, func, this.annotations);
+      this.findingReports = new Map([...this.findingReports, [bugKey, report]]);
+    } catch (err: any) {
+      console.warn('Bug validation failed:', err.message);
+    } finally {
+      const next = new Set(this.validatingBugs);
+      next.delete(bugKey);
+      this.validatingBugs = next;
+    }
+  }
+
+  private addBugToFindings(func: FunctionCoverage, bug: SimilarBugResult, report: FindingReport) {
+    const finding = {
+      id: `bug_${Date.now()}_sim_${Math.random().toString(36).slice(2, 6)}`,
+      title: report.title,
+      severity: report.severity,
+      description: `**Confidence:** ${report.confidence}\n\n${report.summary}\n\n**Analysis:**\n${report.analysis}\n\n**Recommendation:**\n${report.recommendation}`,
+      contractName: func.contractName,
+      functionName: func.functionName,
+      className: func.semanticClasses[0]?.name || 'general',
+      dismissed: false,
+      kind: 'valid-bug' as const,
+      userNote: `Generated from similar bug: ${bug.title} (${(bug.similarity_score * 100).toFixed(1)}% match)`,
+    };
+
+    // Dispatch event for app-shell / findings-view to pick up
+    this.dispatchEvent(new CustomEvent('add-finding', {
+      bubbles: true, composed: true,
+      detail: finding,
+    }));
   }
 
   // ─── Helpers ────────────────────────────────────────────────
