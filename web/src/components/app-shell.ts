@@ -805,6 +805,8 @@ export class AppShell extends LitElement {
         } as Annotation;
         annotations[key] = merged;
         saveAnnotations(annotations);
+        // Notify coverage-view to refresh
+        window.dispatchEvent(new Event('annotations-updated'));
 
         // Collect bugs
         for (const bug of result.bugs) {

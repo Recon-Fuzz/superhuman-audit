@@ -96,11 +96,15 @@ export class ManualConcernsView extends LitElement {
     // Refresh when storage changes (e.g. from coverage-view)
     this._storageHandler = () => { this.annotations = loadAnnotations(); };
     window.addEventListener('storage', this._storageHandler);
+    window.addEventListener('annotations-updated', this._storageHandler);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    if (this._storageHandler) window.removeEventListener('storage', this._storageHandler);
+    if (this._storageHandler) {
+      window.removeEventListener('storage', this._storageHandler);
+      window.removeEventListener('annotations-updated', this._storageHandler);
+    }
   }
   private _storageHandler: (() => void) | null = null;
 

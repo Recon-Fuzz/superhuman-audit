@@ -312,6 +312,23 @@ export class CoverageView extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.annotations = loadAnnotations();
+    // Listen for annotation updates from auto-review
+    this._annotationHandler = () => {
+      if (!this._selfUpdate) this.annotations = loadAnnotations();
+    };
+    window.addEventListener('annotations-updated', this._annotationHandler);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this._annotationHandler) window.removeEventListener('annotations-updated', this._annotationHandler);
+  }
+  private _annotationHandler: (() => void) | null = null;
+  private _selfUpdate = false;
+
+  /** Refresh annotations from localStorage (called externally or via event) */
+  refreshAnnotations() {
+    this.annotations = loadAnnotations();
   }
 
   /** Check if a contract should be excluded from coverage classes */
@@ -939,7 +956,12 @@ export class CoverageView extends LitElement {
 
   private debounceSave() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => saveAnnotations(this.annotations), 1000);
+    this.saveTimer = setTimeout(() => {
+      this._selfUpdate = true;
+      saveAnnotations(this.annotations);
+      window.dispatchEvent(new Event('annotations-updated'));
+      this._selfUpdate = false;
+    }, 1000);
   }
 
   // ─── Helpers ────────────────────────────────────────────────
