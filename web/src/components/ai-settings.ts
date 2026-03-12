@@ -87,16 +87,19 @@ export class AISettings extends LitElement {
     this.key = getStoredKey();
     this.model = getStoredModel();
     this._clickOutside = (e: MouseEvent) => {
-      if (this.open && !this.contains(e.target as Node)) {
-        this.open = false;
+      if (this.open) {
+        const path = e.composedPath();
+        if (!path.includes(this)) {
+          this.open = false;
+        }
       }
     };
-    document.addEventListener('click', this._clickOutside, true);
+    document.addEventListener('click', this._clickOutside);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    if (this._clickOutside) document.removeEventListener('click', this._clickOutside, true);
+    if (this._clickOutside) document.removeEventListener('click', this._clickOutside);
   }
   private _clickOutside: ((e: MouseEvent) => void) | null = null;
 
@@ -108,11 +111,11 @@ export class AISettings extends LitElement {
 
     return html`
       <button class="trigger ${configured ? 'configured' : ''}"
-        @click=${(e: Event) => { e.stopPropagation(); this.open = !this.open; }}>
+        @click=${() => { this.open = !this.open; }}>
         ${configured ? `AI: ${modelLabel}` : 'Configure AI'}
       </button>
       ${this.open ? html`
-        <div class="dropdown" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="dropdown">
           <div class="dropdown-title">AI Configuration</div>
 
           <label>OpenRouter API Key</label>

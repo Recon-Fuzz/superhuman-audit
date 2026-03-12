@@ -305,7 +305,7 @@ export class AppShell extends LitElement {
     if (!this.loaded) {
       return html`
         <div style="position:absolute;top:12px;right:16px;z-index:10">
-          <ai-settings></ai-settings>
+          <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
         </div>
         <file-loader @file-loaded=${this.onFileLoaded}></file-loader>
       `;
@@ -345,7 +345,7 @@ export class AppShell extends LitElement {
         ` : this.coverageMap.size > 0 && getStoredKey() ? html`
           <button class="analyze-btn" @click=${this.runAutoReview}>AI Review</button>
         ` : nothing}
-        <ai-settings></ai-settings>
+        <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
         <button class="mode-toggle ${this.viewMode}"
           @click=${() => this.toggleViewMode()}
         >${this.viewMode === 'audit' ? 'Audit Mode' : 'Experimental'}</button>
