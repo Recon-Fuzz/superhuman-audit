@@ -56,6 +56,15 @@ export class CoverageView extends LitElement {
     }
     .func-item:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
     .func-item.active { color: var(--accent); }
+    .dep-header {
+      padding: 6px 14px 2px 18px; font-size: 10px; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+      border-top: 1px solid var(--border); margin-top: 4px;
+    }
+    .dep-group-header {
+      padding: 2px 14px 2px 22px; font-size: 11px; font-weight: 600;
+      color: var(--text-secondary); font-style: italic;
+    }
     .progress-bar {
       width: 40px; height: 3px; background: var(--bg-tertiary);
       border-radius: 2px; overflow: hidden; flex-shrink: 0;
@@ -148,6 +157,12 @@ export class CoverageView extends LitElement {
     }
     .code-line { display: flex; min-height: 18px; }
     .code-text { flex: 1; white-space: pre; }
+    .func-link {
+      color: var(--accent); cursor: pointer;
+      text-decoration: underline; text-decoration-style: dotted;
+      text-underline-offset: 2px;
+    }
+    .func-link:hover { text-decoration-style: solid; }
     .code-annotation {
       flex-shrink: 0; margin-left: 12px;
       font-size: 10px; padding: 1px 6px; border-radius: 3px;
@@ -288,6 +303,79 @@ export class CoverageView extends LitElement {
     }
   }
 
+  /** Get the display name for a function — qualified if from a different contract */
+  private funcDisplayName(fc: FunctionCoverage, parentContract: string): string {
+    if (fc.contractName && fc.contractName !== parentContract) {
+      return `${fc.contractName}.${fc.functionName}`;
+    }
+    return fc.functionName;
+  }
+
+  /** Get the selectable name — use qualified name for deps so navigation works */
+  private funcSelectName(fc: FunctionCoverage, parentContract: string): string {
+    if (fc.contractName && fc.contractName !== parentContract) {
+      return `${fc.contractName}.${fc.functionName}`;
+    }
+    return fc.functionName;
+  }
+
+  private renderFuncList(contractKey: string, funcs: FunctionCoverage[]) {
+    // Split into own functions and dependencies (from parent/library contracts)
+    const own: FunctionCoverage[] = [];
+    const deps: FunctionCoverage[] = [];
+    for (const f of funcs) {
+      if (f.contractName && f.contractName !== contractKey) {
+        deps.push(f);
+      } else {
+        own.push(f);
+      }
+    }
+
+    // Group deps by their original contract
+    const depGroups = new Map<string, FunctionCoverage[]>();
+    for (const f of deps) {
+      const key = f.contractName || 'Unknown';
+      if (!depGroups.has(key)) depGroups.set(key, []);
+      depGroups.get(key)!.push(f);
+    }
+
+    return html`
+      ${own.map(f => this.renderFuncItem(contractKey, f))}
+      ${depGroups.size > 0 ? html`
+        <div class="dep-header">Dependencies</div>
+        ${[...depGroups.entries()].map(([depContract, depFuncs]) => html`
+          <div class="dep-group-header">${depContract}</div>
+          ${depFuncs.map(f => this.renderFuncItem(contractKey, f))}
+        `)}
+      ` : nothing}
+    `;
+  }
+
+  private renderFuncItem(contractKey: string, f: FunctionCoverage) {
+    const selectName = this.funcSelectName(f, contractKey);
+    const displayName = this.funcDisplayName(f, contractKey);
+    const fActive = this.selectedFunction === selectName;
+    const fReviewed = this.countFuncReviewed(contractKey, f);
+    const pct = f.semanticClasses.length > 0 ? (fReviewed / f.semanticClasses.length) * 100 : 0;
+    return html`
+      <div class="func-item ${fActive ? 'active' : ''}"
+        @click=${(e: Event) => { e.stopPropagation(); this.selectCoverage(contractKey, fActive ? null : selectName); }}>
+        <span>${displayName}</span>
+        <span style="color:var(--text-muted);font-size:10px;">${f.semanticClasses.length}</span>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }
+
+  private selectCoverage(contract: string, func: string | null) {
+    this.selectedContract = contract;
+    this.selectedFunction = func;
+    this.dispatchEvent(new CustomEvent('coverage-navigate', {
+      bubbles: true, composed: true,
+      detail: { contract, func },
+    }));
+  }
+
   private async loadContract(name: string, functions: import('../types').FunctionAnalysis[]) {
     this.loading = true;
     this.loadingMsg = `Building classes for ${name}...`;
@@ -338,7 +426,7 @@ export class CoverageView extends LitElement {
 
           return html`
             <div class="contract-item ${isActive ? 'active' : ''}"
-              @click=${() => { this.selectedContract = name; this.selectedFunction = null; }}>
+              @click=${() => { this.selectCoverage(name, null); }}>
               <div class="contract-name">${name}</div>
               <div class="contract-stats">
                 ${funcs.length} functions, ${totalClasses} classes
@@ -347,19 +435,7 @@ export class CoverageView extends LitElement {
             </div>
             ${isActive ? html`
               <div class="func-list">
-                ${funcs.map(f => {
-                  const fActive = this.selectedFunction === f.functionName;
-                  const fReviewed = this.countFuncReviewed(name, f);
-                  const pct = f.semanticClasses.length > 0 ? (fReviewed / f.semanticClasses.length) * 100 : 0;
-                  return html`
-                    <div class="func-item ${fActive ? 'active' : ''}"
-                      @click=${(e: Event) => { e.stopPropagation(); this.selectedFunction = fActive ? null : f.functionName; }}>
-                      <span>${f.functionName}</span>
-                      <span style="color:var(--text-muted);font-size:10px;">${f.semanticClasses.length}</span>
-                      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-                    </div>
-                  `;
-                })}
+                ${this.renderFuncList(name, funcs)}
               </div>
             ` : nothing}
           `;
@@ -379,7 +455,9 @@ export class CoverageView extends LitElement {
     }
 
     const filtered = this.selectedFunction
-      ? funcs.filter(f => f.functionName === this.selectedFunction)
+      ? funcs.filter(f =>
+          f.functionName === this.selectedFunction ||
+          `${f.contractName}.${f.functionName}` === this.selectedFunction)
       : funcs;
 
     return html`
@@ -443,7 +521,7 @@ export class CoverageView extends LitElement {
     return html`
       <div class="card-body">
         ${sc.conditions ? html`<div class="conditions">${sc.conditions}</div>` : nothing}
-        ${this.renderAnnotatedCode(sc)}
+        ${this.renderAnnotatedCode(sc, func.functionRefs)}
 
         <!-- Concerns -->
         <div class="concerns-section">
@@ -481,7 +559,67 @@ export class CoverageView extends LitElement {
     `;
   }
 
-  private renderAnnotatedCode(sc: SemanticClass) {
+  /**
+   * Build map of function name → {contract (coverageMap key), func (selectName)} from coverage map.
+   * Only linkable if the function has been analyzed and has coverage classes.
+   */
+  private get knownFunctions(): Map<string, { contract: string; func: string }> {
+    const map = new Map<string, { contract: string; func: string }>();
+    for (const [mapKey, coverages] of this.coverageMap) {
+      for (const fc of coverages) {
+        // Use qualified name for deps, bare name for own
+        const selectName = fc.contractName && fc.contractName !== mapKey
+          ? `${fc.contractName}.${fc.functionName}`
+          : fc.functionName;
+        // Map by bare name — if multiple contracts have same func, last one wins
+        // (same behavior as cc-web)
+        map.set(fc.functionName, { contract: mapKey, func: selectName });
+      }
+    }
+    return map;
+  }
+
+  /** Linkify known function references in a code line */
+  private linkifyLine(line: string, refs: import('../api').FunctionRef[]) {
+    if (!refs || refs.length === 0) return line;
+    const known = this.knownFunctions;
+
+    // Sort refs by name length desc so longer names match first
+    const sorted = [...refs].sort((a, b) => b.name.length - a.name.length);
+
+    // Find all matches with positions, only for functions that have coverage
+    const matches: { start: number; end: number; name: string; target: { contract: string; func: string } }[] = [];
+    for (const ref of sorted) {
+      const target = known.get(ref.name);
+      if (!target) continue; // not analyzed — don't link
+      const pattern = new RegExp(`\\b${ref.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\(`, 'g');
+      let m: RegExpExecArray | null;
+      while ((m = pattern.exec(line)) !== null) {
+        const overlap = matches.some(x => m!.index < x.end && m!.index + ref.name.length > x.start);
+        if (!overlap) {
+          matches.push({ start: m.index, end: m.index + ref.name.length, name: ref.name, target });
+        }
+      }
+    }
+
+    if (matches.length === 0) return line;
+
+    matches.sort((a, b) => a.start - b.start);
+    const parts: (string | ReturnType<typeof html>)[] = [];
+    let pos = 0;
+    for (const m of matches) {
+      if (m.start > pos) parts.push(line.slice(pos, m.start));
+      parts.push(html`<a class="func-link" @click=${(e: Event) => {
+        e.preventDefault();
+        this.selectCoverage(m.target.contract, m.target.func);
+      }}>${m.name}</a>`);
+      pos = m.end;
+    }
+    if (pos < line.length) parts.push(line.slice(pos));
+    return parts;
+  }
+
+  private renderAnnotatedCode(sc: SemanticClass, refs?: import('../api').FunctionRef[]) {
     if (!sc.code) return html`<div class="code-block">(no code)</div>`;
 
     const lines = sc.code.split('\n');
@@ -497,9 +635,10 @@ export class CoverageView extends LitElement {
         ${lines.map((line, i) => {
           if (line.trim() === '') return nothing;
           const anns = lineAnns.get(i + 1); // 1-based
+          const content = this.linkifyLine(line, refs ?? []);
           return html`
             <div class="code-line">
-              <span class="code-text">${line}</span>
+              <span class="code-text">${content}</span>
               ${anns ? anns.map(a => html`
                 <span class="code-annotation ann-${a.severity}">${a.check}${a.opText ? `: ${a.opText}` : ''}</span>
               `) : nothing}

@@ -346,7 +346,7 @@ export class AppShell extends LitElement {
       <div class="tab-strip">
         ${tabs.map(t => html`
           <button class="tab-btn ${this.activeTab === t.key ? 'active' : ''}"
-            @click=${() => { this.activeTab = t.key; }}
+            @click=${() => { this.activeTab = t.key as ViewTab; }}
           >${t.label}</button>
         `)}
       </div>
@@ -366,6 +366,7 @@ export class AppShell extends LitElement {
           .navigateToContract=${this.classesNavContract}
           .navigateToFunction=${this.classesNavFunction}
           .navigateSeq=${this.classesNavSeq}
+          @coverage-navigate=${this.onCoverageNavigate}
         ></coverage-view>`;
       case 'concerns':
         return html`<concerns-view
@@ -686,6 +687,13 @@ export class AppShell extends LitElement {
     return true;
   }
 
+  private onCoverageNavigate(e: CustomEvent) {
+    const { contract, func } = e.detail;
+    this.classesNavContract = contract ?? null;
+    this.classesNavFunction = func ?? null;
+    // Don't increment classesNavSeq — this is the coverage-view telling us its state, not a request
+  }
+
   private onNavigateToClasses(e: CustomEvent) {
     const { contractName, functionName } = e.detail;
     this.classesNavContract = contractName;
@@ -697,4 +705,128 @@ export class AppShell extends LitElement {
   private onSelectLine(e: CustomEvent) {
     // Could navigate to variable inspector if a variable is on this line
   }
+
+  // ─── URL Routing (hash-based) ──────────────────────────────────
+
+  private _popstateHandler = () => this.restoreFromUrl();
+  private _suppressUrlSync = false;
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener('popstate', this._popstateHandler);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener('popstate', this._popstateHandler);
+  }
+
+  /** Build URL hash from current navigation state */
+  private buildHash(): string {
+    const tab = this.activeTab;
+    switch (tab) {
+      case 'classes': {
+        const parts = ['classes'];
+        if (this.classesNavContract) parts.push(encodeURIComponent(this.classesNavContract));
+        if (this.classesNavFunction) parts.push(encodeURIComponent(this.classesNavFunction));
+        return '#/' + parts.join('/');
+      }
+      case 'concerns':
+        return '#/concerns';
+      case 'scope':
+        return '#/scope';
+      case 'graphs':
+        return `#/graphs/${this.graphSubTab}`;
+      case 'code':
+      default: {
+        const parts = ['code'];
+        if (this.selectedContractId != null) parts.push(String(this.selectedContractId));
+        if (this.selectedFunctionId != null) parts.push(String(this.selectedFunctionId));
+        return '#/' + parts.join('/');
+      }
+    }
+  }
+
+  /** Push current state to URL */
+  private syncToUrl() {
+    if (this._suppressUrlSync) return;
+    const hash = this.buildHash();
+    if (window.location.hash !== hash) {
+      history.pushState(null, '', hash);
+    }
+  }
+
+  /** Restore navigation state from URL hash */
+  private restoreFromUrl() {
+    const hash = window.location.hash.replace(/^#\/?/, '');
+    if (!hash) return;
+    const parts = hash.split('/').map(decodeURIComponent);
+    const tab = parts[0];
+
+    this._suppressUrlSync = true;
+    try {
+      switch (tab) {
+        case 'classes':
+          this.activeTab = 'classes';
+          if (parts[1]) {
+            this.classesNavContract = parts[1];
+            this.classesNavFunction = parts[2] ?? null;
+            this.classesNavSeq++;
+          }
+          break;
+        case 'concerns':
+          this.activeTab = 'concerns';
+          break;
+        case 'scope':
+          this.activeTab = 'scope';
+          break;
+        case 'graphs':
+          this.activeTab = 'graphs';
+          if (parts[1] && ['cfg', 'call-graph', 'state-flow'].includes(parts[1])) {
+            this.graphSubTab = parts[1] as GraphSubTab;
+          }
+          break;
+        case 'code':
+        default:
+          this.activeTab = 'code';
+          if (parts[1]) {
+            const cid = Number(parts[1]);
+            if (!isNaN(cid) && cid !== this.selectedContractId) {
+              this.onSelectContract(new CustomEvent('select-contract', { detail: { id: cid } }));
+            }
+            if (parts[2]) {
+              const fid = Number(parts[2]);
+              if (!isNaN(fid) && fid !== this.selectedFunctionId) {
+                this.onSelectFunction(new CustomEvent('select-function', { detail: { id: fid } }));
+              }
+            }
+          }
+          break;
+      }
+    } finally {
+      this._suppressUrlSync = false;
+    }
+  }
+
+  /** Called after Lit updates — sync URL when navigation state changes */
+  updated(changed: Map<string, unknown>) {
+    // Restore URL state once data is loaded
+    if (this._pendingUrlRestore && this.loaded) {
+      this._pendingUrlRestore = false;
+      this.restoreFromUrl();
+      return;
+    }
+    const navKeys = ['activeTab', 'graphSubTab', 'selectedContractId', 'selectedFunctionId',
+      'classesNavContract', 'classesNavFunction', 'classesNavSeq'];
+    if (navKeys.some(k => changed.has(k)) && this.loaded) {
+      this.syncToUrl();
+    }
+  }
+
+  firstUpdated() {
+    if (window.location.hash) {
+      this._pendingUrlRestore = true;
+    }
+  }
+  private _pendingUrlRestore = false;
 }

@@ -8,6 +8,7 @@
 
 import type { FunctionAnalysis, PathInfo, StatementInfo, ArithCheck, SourceWithMapping } from '../types';
 import * as api from '../api';
+import type { FunctionRef } from '../api';
 
 export interface InlineAnnotation {
   line: number;
@@ -46,6 +47,8 @@ export interface FunctionCoverage {
   uniqueClasses: number;
   /** Conditions shared across ALL classes (preconditions/gates) */
   gates: string[];
+  /** Internal/library function references found in the code */
+  functionRefs: FunctionRef[];
   semanticClasses: SemanticClass[];
 }
 
@@ -104,6 +107,7 @@ export function buildCoverageClasses(
     totalPaths: feasiblePaths.length,
     uniqueClasses: classes.length,
     gates,
+    functionRefs: [], // populated async in buildContractCoverageClasses
     semanticClasses: classes,
   };
 }
@@ -123,12 +127,15 @@ export async function buildContractCoverageClasses(
     if (func.paths.length === 0) continue;
     onProgress?.(`Loading ${func.functionName}...`);
 
-    const [detailedPaths, mapping] = await Promise.all([
+    const [detailedPaths, mapping, functionRefs] = await Promise.all([
       api.getPathDetail(func.functionId),
       api.writeNodeWithMapping(func.functionId),
+      api.getFunctionRefs(func.functionId),
     ]);
 
-    coverages.push(buildCoverageClasses(func, detailedPaths, mapping));
+    const coverage = buildCoverageClasses(func, detailedPaths, mapping);
+    coverage.functionRefs = functionRefs;
+    coverages.push(coverage);
   }
 
   return coverages;

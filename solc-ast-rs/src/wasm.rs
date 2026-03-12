@@ -243,6 +243,35 @@ impl WasmAST {
         }).to_string()
     }
 
+    /// Get all function call references within a subtree.
+    /// Returns JSON: [{name, targetId}] for Identifier/MemberAccess nodes
+    /// that reference FunctionDefinitions.
+    #[wasm_bindgen(js_name = "getFunctionRefs")]
+    pub fn get_function_refs(&self, root_id: i64) -> String {
+        let mut refs: Vec<serde_json::Value> = Vec::new();
+        let mut seen = HashSet::new();
+
+        self.ctx.walk(root_id, &mut |node| {
+            let (name, ref_decl) = match node {
+                ASTNode::Identifier(id) => (id.name.clone(), id.referenced_declaration),
+                ASTNode::MemberAccess(ma) => (ma.member_name.clone(), ma.referenced_declaration),
+                _ => return,
+            };
+            if ref_decl < 0 { return; } // builtin
+            if let Some(ASTNode::FunctionDefinition(_)) = self.ctx.locate(ref_decl) {
+                let key = (name.clone(), ref_decl);
+                if seen.insert(key) {
+                    refs.push(serde_json::json!({
+                        "name": name,
+                        "targetId": ref_decl,
+                    }));
+                }
+            }
+        });
+
+        serde_json::to_string(&refs).unwrap_or_else(|_| "[]".to_string())
+    }
+
     /// Get total number of nodes in the context.
     #[wasm_bindgen(js_name = "nodeCount")]
     pub fn node_count(&self) -> usize {
