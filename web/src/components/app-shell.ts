@@ -875,20 +875,6 @@ export class AppShell extends LitElement {
       getStoredConcurrency(),
     );
 
-    // Push bugs to findings view
-    if (pendingBugs.length > 0) {
-      const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
-      if (findingsEl?.addBugs) {
-        findingsEl.addBugs(pendingBugs);
-      } else {
-        // Fallback: save directly
-        try {
-          const existing = JSON.parse(localStorage.getItem('solc-audit-findings') || '[]');
-          localStorage.setItem('solc-audit-findings', JSON.stringify([...existing, ...pendingBugs]));
-        } catch {}
-      }
-    }
-
     this.autoReviewing = false;
     this.autoReviewProgress = '';
     this.autoReviewAbort = null;
