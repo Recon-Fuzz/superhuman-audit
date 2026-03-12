@@ -321,7 +321,7 @@ export class AppShell extends LitElement {
 
     return html`
       <div class="toolbar">
-        <span class="logo">solc-audit</span>
+        <span class="logo">Recon Magic</span>
         <span class="file-name">${this.fileName}</span>
         <span class="node-count">${this.nodeCount.toLocaleString()} nodes</span>
         <span class="spacer"></span>
