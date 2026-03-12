@@ -6,8 +6,16 @@
  * classes is which conditions (branches) are taken.
  */
 
-import type { FunctionAnalysis, PathInfo, StatementInfo, ArithCheck } from '../types';
+import type { FunctionAnalysis, PathInfo, StatementInfo, ArithCheck, SourceWithMapping } from '../types';
 import * as api from '../api';
+
+export interface InlineAnnotation {
+  line: number;
+  check: string;
+  severity: string;
+  opText?: string;
+  bound: string;
+}
 
 export interface SemanticClass {
   /** Unique name: functionName_N */
@@ -20,8 +28,10 @@ export interface SemanticClass {
   concerns: string[];
   /** Whether the class returns or reverts */
   result: 'success' | 'failure';
-  /** The code statements (non-condition) */
+  /** Filtered Solidity source for this class (only lines touched by this path group) */
   code: string;
+  /** Inline annotations (arith checks mapped to filtered source line numbers) */
+  inlineAnnotations: InlineAnnotation[];
   /** Path indices in the original array */
   pathIndices: number[];
 }
@@ -30,7 +40,7 @@ export interface FunctionCoverage {
   contractName: string;
   functionName: string;
   functionId: number;
-  /** Function source code */
+  /** Full function source code */
   sourceCode: string;
   totalPaths: number;
   uniqueClasses: number;
@@ -41,21 +51,38 @@ export interface FunctionCoverage {
 
 /**
  * Build coverage classes for a single function from its detailed path data.
+ *
+ * Algorithm (matches cc-web/expander):
+ * 1. For each feasible path, compute its filtered Solidity source using sourceNodeIds
+ * 2. Use the filtered source as the fingerprint — same code = same class
+ * 3. Group paths by fingerprint, extract differentiating conditions
  */
 export function buildCoverageClasses(
   func: FunctionAnalysis,
   detailedPaths: PathInfo[],
-  sourceCode: string,
+  mapping: SourceWithMapping,
 ): FunctionCoverage {
-  const feasiblePaths = detailedPaths.filter(p => p.feasible);
-  const groups = groupPathsByCode(feasiblePaths);
+  const sourceCode = mapping.source;
+  const sourceLines = sourceCode.split('\n');
+  const nodeToLines = buildNodeToLinesMap(mapping.lineMap);
 
+  const feasiblePaths = detailedPaths.filter(p => p.feasible);
+
+  // Step 1: Compute filtered source per path, then group by filtered source
+  const groups = groupPathsByFilteredSource(feasiblePaths, sourceLines, nodeToLines);
+
+  // Step 2: Find gates (conditions shared across ALL classes)
   const allConditionSets = groups.map(g => g.conditions);
   const gates = findGates(allConditionSets);
   const gateSet = new Set(gates);
 
+  // Step 3: Build semantic classes
   const classes: SemanticClass[] = groups.map((g, i) => {
     const diffConditions = g.conditions.filter(c => !gateSet.has(c));
+
+    // Compute inline annotations: map arithCheck opNodes → filtered source lines
+    const filteredCodeLines = g.filteredSource.split('\n');
+    const inlineAnnotations = buildInlineAnnotations(g.paths, nodeToLines, g.originalToFiltered, filteredCodeLines);
 
     return {
       name: `${func.functionName}_${i}`,
@@ -63,7 +90,8 @@ export function buildCoverageClasses(
       conditions: diffConditions.join(' \u2227 '),  // ∧
       concerns: deriveConcerns(g.paths),
       result: g.exit === 'return' ? 'success' : 'failure',
-      code: g.codeText,
+      code: g.filteredSource,
+      inlineAnnotations,
       pathIndices: g.paths.map(p => p.index),
     };
   });
@@ -95,45 +123,162 @@ export async function buildContractCoverageClasses(
     if (func.paths.length === 0) continue;
     onProgress?.(`Loading ${func.functionName}...`);
 
-    // Fetch detailed paths + source in parallel
     const [detailedPaths, mapping] = await Promise.all([
       api.getPathDetail(func.functionId),
       api.writeNodeWithMapping(func.functionId),
     ]);
 
-    coverages.push(buildCoverageClasses(func, detailedPaths, mapping.source));
+    coverages.push(buildCoverageClasses(func, detailedPaths, mapping));
   }
 
   return coverages;
 }
 
+// ── Source filtering ──
+
+/**
+ * Build a map from AST nodeId → set of 1-based source line numbers.
+ * lineMap entries are [line, col, nodeId].
+ */
+function buildNodeToLinesMap(lineMap: [number, number, number][]): Map<number, Set<number>> {
+  const map = new Map<number, Set<number>>();
+  for (const [line, _col, nodeId] of lineMap) {
+    if (!map.has(nodeId)) map.set(nodeId, new Set());
+    map.get(nodeId)!.add(line);
+  }
+  return map;
+}
+
+/**
+ * Collect all sourceNodeIds from statements across all paths in a group.
+ */
+function collectNodeIds(paths: PathInfo[]): Set<number> {
+  const ids = new Set<number>();
+  for (const path of paths) {
+    for (const stmt of path.statements) {
+      if (typeof stmt !== 'string') {
+        const si = stmt as StatementInfo;
+        if (si.sourceNodeId != null) {
+          ids.add(si.sourceNodeId);
+        }
+      }
+    }
+    // Also include arithCheck opNodes — they reference source nodes too
+    for (const ac of path.arithChecks) {
+      if (ac.opNode != null) {
+        ids.add(ac.opNode);
+      }
+    }
+  }
+  return ids;
+}
+
+interface FilterResult {
+  code: string;
+  /** Maps original 1-based line number → filtered 1-based line number */
+  originalToFiltered: Map<number, number>;
+}
+
+/**
+ * Filter source code to only lines referenced by the given nodeIds.
+ * Always includes the function signature (first line) and closing brace (last line).
+ * Preserves original indentation. Returns line mapping for annotation placement.
+ */
+function filterSourceByNodes(
+  sourceLines: string[],
+  nodeToLines: Map<number, Set<number>>,
+  nodeIds: Set<number>,
+): FilterResult {
+  if (nodeIds.size === 0 || sourceLines.length === 0) {
+    const map = new Map<number, number>();
+    for (let i = 1; i <= sourceLines.length; i++) map.set(i, i);
+    return { code: sourceLines.join('\n'), originalToFiltered: map };
+  }
+
+  // Collect all relevant 1-based line numbers
+  const relevantLines = new Set<number>();
+  for (const nodeId of nodeIds) {
+    const lines = nodeToLines.get(nodeId);
+    if (lines) {
+      for (const l of lines) relevantLines.add(l);
+    }
+  }
+
+  if (relevantLines.size === 0) {
+    const map = new Map<number, number>();
+    for (let i = 1; i <= sourceLines.length; i++) map.set(i, i);
+    return { code: sourceLines.join('\n'), originalToFiltered: map };
+  }
+
+  // Always include first line (function signature) and last line (closing brace)
+  relevantLines.add(1);
+  relevantLines.add(sourceLines.length);
+
+  // Build filtered output, inserting "..." for skipped sections
+  const result: string[] = [];
+  const originalToFiltered = new Map<number, number>();
+  let lastIncluded = 0;
+
+  for (let i = 1; i <= sourceLines.length; i++) {
+    if (relevantLines.has(i)) {
+      if (lastIncluded > 0 && i - lastIncluded > 1) {
+        const indent = sourceLines[i - 1].match(/^(\s*)/)?.[1] ?? '    ';
+        result.push(`${indent}// ...`);
+      }
+      result.push(sourceLines[i - 1]);
+      originalToFiltered.set(i, result.length); // 1-based filtered line number
+      lastIncluded = i;
+    }
+  }
+
+  return { code: result.join('\n'), originalToFiltered };
+}
+
 // ── Internal helpers ──
 
-interface PathGroup {
-  codeFingerprint: string;
-  codeText: string;
+interface SourceGroup {
+  /** The filtered Solidity source (= the fingerprint) */
+  filteredSource: string;
+  /** Maps original line → filtered line for annotation placement */
+  originalToFiltered: Map<number, number>;
+  /** Conditions shared across all paths in this group */
   conditions: string[];
   exit: 'return' | 'revert' | 'truncated';
   paths: PathInfo[];
 }
 
-function groupPathsByCode(paths: PathInfo[]): PathGroup[] {
-  const groups = new Map<string, PathGroup>();
+/**
+ * Group paths by their filtered Solidity source code.
+ * Same filtered source = same semantic class, regardless of branch conditions.
+ */
+function groupPathsByFilteredSource(
+  paths: PathInfo[],
+  sourceLines: string[],
+  nodeToLines: Map<number, Set<number>>,
+): SourceGroup[] {
+  const groups = new Map<string, SourceGroup>();
 
   for (const path of paths) {
-    const { codeStatements, conditionStatements } = separateStatements(path.statements);
-    const fingerprint = codeStatements.join('\n') + '||' + path.exit;
+    // Compute filtered source for this single path
+    const nodeIds = collectNodeIds([path]);
+    const { code: filteredSource, originalToFiltered } = filterSourceByNodes(sourceLines, nodeToLines, nodeIds);
+
+    // Use filtered source + exit as the fingerprint
+    const fingerprint = filteredSource + '\n||' + path.exit;
+
+    // Extract conditions from this path
+    const { conditionStatements } = separateStatements(path.statements);
 
     const existing = groups.get(fingerprint);
     if (existing) {
       existing.paths.push(path);
-      // Merge conditions: keep intersection (conditions common to all paths in group)
+      // Keep only conditions common to all paths in the group (intersection)
       const condSet = new Set(conditionStatements);
       existing.conditions = existing.conditions.filter(c => condSet.has(c));
     } else {
       groups.set(fingerprint, {
-        codeFingerprint: fingerprint,
-        codeText: codeStatements.join('\n'),
+        filteredSource,
+        originalToFiltered,
         conditions: [...conditionStatements],
         exit: path.exit,
         paths: [path],
@@ -141,7 +286,7 @@ function groupPathsByCode(paths: PathInfo[]): PathGroup[] {
     }
   }
 
-  // Sort: success classes first, then by path count desc
+  // Sort: success first, then by path count desc
   return [...groups.values()].sort((a, b) => {
     if (a.exit === 'return' && b.exit !== 'return') return -1;
     if (a.exit !== 'return' && b.exit === 'return') return 1;
@@ -199,6 +344,95 @@ function findGates(allConditionSets: string[][]): string[] {
     }
   }
   return gates;
+}
+
+/**
+ * Map arithChecks to filtered source line numbers for inline display.
+ *
+ * Two strategies:
+ * 1. Try nodeToLines mapping (opNode → original line → filtered line)
+ * 2. Fallback: text-match opText/bound against filtered code lines
+ */
+function buildInlineAnnotations(
+  paths: PathInfo[],
+  nodeToLines: Map<number, Set<number>>,
+  originalToFiltered: Map<number, number>,
+  filteredCodeLines?: string[],
+): InlineAnnotation[] {
+  const seen = new Set<string>();
+  const annotations: InlineAnnotation[] = [];
+
+  // Collect unique arith checks across all paths
+  const checks: ArithCheck[] = [];
+  const checkKeys = new Set<string>();
+  for (const path of paths) {
+    for (const ac of path.arithChecks) {
+      const k = `${ac.opNode}:${ac.check}:${ac.bound}`;
+      if (!checkKeys.has(k)) {
+        checkKeys.add(k);
+        checks.push(ac);
+      }
+    }
+  }
+
+  for (const ac of checks) {
+    let placed = false;
+
+    // Strategy 1: nodeToLines mapping
+    const origLines = nodeToLines.get(ac.opNode);
+    if (origLines) {
+      for (const origLine of origLines) {
+        const filteredLine = originalToFiltered.get(origLine);
+        if (filteredLine != null) {
+          const dedupKey = `${filteredLine}:${ac.check}`;
+          if (!seen.has(dedupKey)) {
+            seen.add(dedupKey);
+            annotations.push({
+              line: filteredLine,
+              check: ac.check,
+              severity: ac.severity,
+              opText: ac.opText,
+              bound: ac.bound,
+            });
+          }
+          placed = true;
+        }
+      }
+    }
+
+    // Strategy 2: text match against filtered code lines
+    if (!placed && filteredCodeLines) {
+      // Try to find a line containing the opText or key parts of bound
+      const searchTerms = [ac.opText, ac.bound].filter(Boolean) as string[];
+      for (const term of searchTerms) {
+        // Extract the core expression (strip type annotations like "uint256")
+        const core = term.replace(/\b(u?int\d*|bool|address|bytes\d*)\b\s*/g, '').trim();
+        if (core.length < 3) continue;
+
+        for (let i = 0; i < filteredCodeLines.length; i++) {
+          if (filteredCodeLines[i].includes(core) || filteredCodeLines[i].includes(term)) {
+            const line = i + 1;
+            const dedupKey = `${line}:${ac.check}`;
+            if (!seen.has(dedupKey)) {
+              seen.add(dedupKey);
+              annotations.push({
+                line,
+                check: ac.check,
+                severity: ac.severity,
+                opText: ac.opText,
+                bound: ac.bound,
+              });
+            }
+            placed = true;
+            break;
+          }
+        }
+        if (placed) break;
+      }
+    }
+  }
+
+  return annotations.sort((a, b) => a.line - b.line);
 }
 
 /**

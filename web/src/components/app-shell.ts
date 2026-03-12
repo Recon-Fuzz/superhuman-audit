@@ -153,6 +153,11 @@ export class AppShell extends LitElement {
   @state() private selectedPathIndex: number | null = null;
   @state() private selectedStepIndex: number | null = null;
 
+  // Classes tab navigation
+  @state() private classesNavContract: string | null = null;
+  @state() private classesNavFunction: string | null = null;
+  @state() private classesNavSeq = 0;
+
   // ─── Computed Properties ──────────────────────────────────────
 
   private get selectedContract(): ContractInfo | null {
@@ -318,7 +323,7 @@ export class AppShell extends LitElement {
       { key: 'code', label: 'Code' },
       { key: 'graphs', label: 'Graphs' },
       { key: 'classes', label: 'Classes' },
-      { key: 'concerns', label: 'Concerns' },
+      { key: 'concerns', label: 'Automated Concerns' },
     ];
 
     return html`
@@ -341,12 +346,15 @@ export class AppShell extends LitElement {
       case 'classes':
         return html`<coverage-view
           .analysisMap=${this.analysisMap}
+          .navigateToContract=${this.classesNavContract}
+          .navigateToFunction=${this.classesNavFunction}
+          .navigateSeq=${this.classesNavSeq}
         ></coverage-view>`;
       case 'concerns':
         return html`<concerns-view
           .analysisMap=${this.analysisMap}
           .contracts=${this.contracts}
-          @navigate-to-function=${this.onNavigateToFunction}
+          @navigate-to-classes=${this.onNavigateToClasses}
         ></concerns-view>`;
       default:
         return html``;
@@ -526,6 +534,19 @@ export class AppShell extends LitElement {
   private async onSelectFunction(e: CustomEvent) {
     const funcId = e.detail.id;
     this.selectedFunctionId = funcId;
+
+    // If on Classes tab, navigate the coverage view to this function
+    if (this.activeTab === 'classes') {
+      for (const c of this.contracts) {
+        const f = c.functions.find(fn => fn.id === funcId);
+        if (f) {
+          this.classesNavContract = c.name;
+          this.classesNavFunction = f.name || (f.isConstructor ? 'constructor' : '');
+          this.classesNavSeq++;
+          return;
+        }
+      }
+    }
     this.contextMode = 'overview';
     this.selectedPathIndex = null;
     this.selectedStepIndex = null;
@@ -612,6 +633,14 @@ export class AppShell extends LitElement {
   private async onNavigateToFunction(e: CustomEvent) {
     const { functionId } = e.detail;
     this.onSelectFunction(new CustomEvent('select-function', { detail: { id: functionId } }));
+  }
+
+  private onNavigateToClasses(e: CustomEvent) {
+    const { contractName, functionName } = e.detail;
+    this.classesNavContract = contractName;
+    this.classesNavFunction = functionName ?? null;
+    this.classesNavSeq++;
+    this.activeTab = 'classes';
   }
 
   private onSelectLine(e: CustomEvent) {

@@ -5,6 +5,7 @@ import {
   buildContractCoverageClasses,
   type FunctionCoverage,
   type SemanticClass,
+  type InlineAnnotation,
 } from '../lib/coverage-classes';
 import {
   type Annotation,
@@ -142,10 +143,20 @@ export class CoverageView extends LitElement {
       overflow-x: auto;
       white-space: pre-wrap;
       color: var(--text-secondary);
-      max-height: 300px;
+      max-height: 400px;
       overflow-y: auto;
       margin-bottom: 10px;
     }
+    .code-line { display: flex; min-height: 20px; }
+    .code-text { flex: 1; white-space: pre; }
+    .code-annotation {
+      flex-shrink: 0; margin-left: 12px;
+      font-size: 10px; padding: 1px 6px; border-radius: 3px;
+      white-space: nowrap; align-self: center;
+    }
+    .ann-high { background: rgba(248,81,73,0.15); color: #f85149; }
+    .ann-medium { background: rgba(210,153,34,0.15); color: #d29922; }
+    .ann-low { background: rgba(56,189,248,0.15); color: #38bdf8; }
 
     /* ── Concerns section ── */
     .concerns-section { margin-bottom: 10px; }
@@ -228,6 +239,9 @@ export class CoverageView extends LitElement {
   `;
 
   @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
+  @property({ type: String }) navigateToContract: string | null = null;
+  @property({ type: String }) navigateToFunction: string | null = null;
+  @property({ type: Number }) navigateSeq = 0;
 
   @state() private annotations: AnnotationStore = {};
   @state() private coverageMap = new Map<string, FunctionCoverage[]>();
@@ -249,17 +263,20 @@ export class CoverageView extends LitElement {
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('analysisMap')) {
-      // Check for new contracts that need coverage class generation
       for (const [name, analysis] of this.analysisMap) {
         if (!this.loadedContracts.has(name)) {
           this.loadedContracts.add(name);
           this.loadContract(name, analysis.functions);
         }
       }
-      // Auto-select first contract
       if (!this.selectedContract && this.coverageMap.size > 0) {
         this.selectedContract = [...this.coverageMap.keys()][0];
       }
+    }
+    // Handle external navigation requests
+    if (changed.has('navigateSeq') && this.navigateToContract) {
+      this.selectedContract = this.navigateToContract;
+      this.selectedFunction = this.navigateToFunction;
     }
   }
 
@@ -418,7 +435,7 @@ export class CoverageView extends LitElement {
     return html`
       <div class="card-body">
         ${sc.conditions ? html`<div class="conditions">${sc.conditions}</div>` : nothing}
-        <div class="code-block">${sc.code || func.sourceCode || '(no code)'}</div>
+        ${this.renderAnnotatedCode(sc)}
 
         <!-- Concerns -->
         <div class="concerns-section">
@@ -456,6 +473,34 @@ export class CoverageView extends LitElement {
     `;
   }
 
+  private renderAnnotatedCode(sc: SemanticClass) {
+    if (!sc.code) return html`<div class="code-block">(no code)</div>`;
+
+    const lines = sc.code.split('\n');
+    // Build line → annotations lookup
+    const lineAnns = new Map<number, InlineAnnotation[]>();
+    for (const a of sc.inlineAnnotations) {
+      if (!lineAnns.has(a.line)) lineAnns.set(a.line, []);
+      lineAnns.get(a.line)!.push(a);
+    }
+
+    return html`
+      <div class="code-block">
+        ${lines.map((line, i) => {
+          const anns = lineAnns.get(i + 1); // 1-based
+          return html`
+            <div class="code-line">
+              <span class="code-text">${line}</span>
+              ${anns ? anns.map(a => html`
+                <span class="code-annotation ann-${a.severity}">${a.check}${a.opText ? `: ${a.opText}` : ''}</span>
+              `) : nothing}
+            </div>
+          `;
+        })}
+      </div>
+    `;
+  }
+
   private renderConcernRow(key: string, label: string, ann: Annotation | undefined, isCustom: boolean) {
     const ca = ann?.concernAnnotations?.[label];
     const color = getConcernColor(label, ann, isCustom);
@@ -472,13 +517,11 @@ export class CoverageView extends LitElement {
         </div>
         <button class="dismiss-btn" @click=${(e: Event) => { e.stopPropagation(); this.dismissConcern(key, label, isCustom); }}>\u2715</button>
       </div>
-      ${ca?.note || (ca?.status != null) ? html`
-        <input class="concern-note" placeholder="Note..."
-          .value=${ca?.note ?? ''}
-          @input=${(e: Event) => this.updateConcernNote(key, label, (e.target as HTMLInputElement).value)}
-          @click=${(e: Event) => e.stopPropagation()}
-        />
-      ` : nothing}
+      <input class="concern-note" placeholder="Add note on this concern..."
+        .value=${ca?.note ?? ''}
+        @input=${(e: Event) => this.updateConcernNote(key, label, (e.target as HTMLInputElement).value)}
+        @click=${(e: Event) => e.stopPropagation()}
+      />
     `;
   }
 

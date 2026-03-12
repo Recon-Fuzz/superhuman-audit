@@ -360,7 +360,7 @@ export class ConcernsView extends LitElement {
 
     return html`
       <div class="header">
-        <h2>Concerns</h2>
+        <h2>Automated Concerns</h2>
         <div class="summary-bar">
           <span class="stat"><b>${all.length}</b> unique</span>
           <span class="stat"><b>${totalLocs}</b> total locations</span>
@@ -649,8 +649,8 @@ export class ConcernsView extends LitElement {
   }
 
   private navigateToFunction(loc: ConcernLocation) {
-    this.dispatchEvent(new CustomEvent('navigate-to-function', {
-      detail: { functionId: loc.functionId },
+    this.dispatchEvent(new CustomEvent('navigate-to-classes', {
+      detail: { contractName: loc.contractName, functionName: loc.functionName },
       bubbles: true, composed: true,
     }));
   }
