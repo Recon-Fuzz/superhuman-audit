@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { AnalysisResult, FunctionAnalysis } from '../types';
+import type { AnalysisResult, FunctionAnalysis, ContractInfo } from '../types';
 import {
   buildContractCoverageClasses,
   type FunctionCoverage,
@@ -238,6 +238,7 @@ export class CoverageView extends LitElement {
     .note-input::placeholder { color: var(--text-muted); }
   `;
 
+  @property({ type: Array }) contracts: ContractInfo[] = [];
   @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
   @property({ type: String }) navigateToContract: string | null = null;
   @property({ type: String }) navigateToFunction: string | null = null;
@@ -261,10 +262,18 @@ export class CoverageView extends LitElement {
     this.annotations = loadAnnotations();
   }
 
+  /** Check if a contract should be excluded from coverage classes */
+  private isExcludedContract(name: string): boolean {
+    const c = this.contracts.find(ct => ct.name === name);
+    if (!c) return false;
+    const kind = c.kind.toLowerCase();
+    return kind === 'interface' || c.isAbstract;
+  }
+
   updated(changed: Map<string, unknown>) {
-    if (changed.has('analysisMap')) {
+    if (changed.has('analysisMap') || changed.has('contracts')) {
       for (const [name, analysis] of this.analysisMap) {
-        if (!this.loadedContracts.has(name)) {
+        if (!this.loadedContracts.has(name) && !this.isExcludedContract(name)) {
           this.loadedContracts.add(name);
           this.loadContract(name, analysis.functions);
         }

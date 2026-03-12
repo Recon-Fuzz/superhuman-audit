@@ -324,6 +324,7 @@ export class AppShell extends LitElement {
       { key: 'graphs', label: 'Graphs' },
       { key: 'classes', label: 'Classes' },
       { key: 'concerns', label: 'Automated Concerns' },
+      { key: 'scope', label: 'Scope' },
     ];
 
     return html`
@@ -345,6 +346,7 @@ export class AppShell extends LitElement {
         return this.renderGraphsView();
       case 'classes':
         return html`<coverage-view
+          .contracts=${this.contracts}
           .analysisMap=${this.analysisMap}
           .navigateToContract=${this.classesNavContract}
           .navigateToFunction=${this.classesNavFunction}
@@ -356,6 +358,11 @@ export class AppShell extends LitElement {
           .contracts=${this.contracts}
           @navigate-to-classes=${this.onNavigateToClasses}
         ></concerns-view>`;
+      case 'scope':
+        return html`<scope-view
+          .contracts=${this.contracts}
+          .analysisMap=${this.analysisMap}
+        ></scope-view>`;
       default:
         return html``;
     }
@@ -481,7 +488,7 @@ export class AppShell extends LitElement {
     // Get analyzable contracts (non-interface, non-library, non-abstract with functions)
     const analyzable = this.contracts.filter(c => {
       const k = c.kind.toLowerCase();
-      return k !== 'interface' && k !== 'library' && c.functions.length > 0;
+      return k !== 'interface' && k !== 'library' && !c.isAbstract && c.functions.length > 0;
     });
 
     if (analyzable.length === 0) return;

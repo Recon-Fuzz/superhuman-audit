@@ -275,7 +275,46 @@ export interface CFGEdge {
 
 // ─── App State ───────────────────────────────────────────────────────────────
 
-export type ViewTab = 'code' | 'graphs' | 'concerns' | 'classes';
+export type ViewTab = 'code' | 'graphs' | 'classes' | 'concerns' | 'scope';
+
+// ─── Scope / Setup Config ───────────────────────────────────────────────────
+
+export type ContractClassification = 'full' | 'mock' | 'absorb' | 'discard';
+
+export type ParamValueSource =
+  | { kind: 'asset'; assetId: string }
+  | { kind: 'actor'; actorId: string }
+  | { kind: 'constant'; contractName: string; varName: string }
+  | { kind: 'viewFunction'; contractName: string; functionName: string }
+  | { kind: 'contractAddress'; contractName: string }
+  | { kind: 'relatedContract' }
+  | { kind: 'concrete'; value: string; minValue?: string; maxValue?: string };
+
+export interface ContractSetup {
+  classification: ContractClassification;
+  constructorArgs: Record<string, ParamValueSource | null>;
+  storageSlots: Record<string, ParamValueSource | null>;
+  mockInterface?: string;
+}
+
+export interface ContractRelation {
+  id: string;
+  source: string;
+  target: string;
+  cardinality: '1:1' | '1:N' | 'N:M';
+  relationType: 'calls' | 'reads' | 'writes' | 'inherits' | 'creates';
+  label?: string;
+}
+
+export interface AssetEntry { id: string; name: string; decimals: number; role: string; }
+export interface ActorEntry { id: string; name: string; }
+
+export interface SetupConfig {
+  contracts: Record<string, ContractSetup>;
+  relations: ContractRelation[];
+  assets: AssetEntry[];
+  actors: ActorEntry[];
+}
 export type GraphSubTab = 'cfg' | 'call-graph' | 'state-flow';
 export type ContextMode = 'overview' | 'path' | 'variable' | 'raw-data';
 
