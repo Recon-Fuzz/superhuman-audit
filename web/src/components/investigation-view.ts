@@ -191,6 +191,7 @@ export class InvestigationView extends LitElement {
   @state() private runningAll = false;
   @state() private runningOne = new Set<string>();
   @state() private progressMsg = '';
+  @state() private errors: string[] = [];
   private abortController: AbortController | null = null;
 
   updated(changed: Map<string, unknown>) {
@@ -224,6 +225,11 @@ export class InvestigationView extends LitElement {
         </div>
         ${this.runningAll && this.progressMsg ? html`
           <div class="progress-bar">${this.progressMsg}</div>
+        ` : nothing}
+        ${this.errors.length > 0 ? html`
+          <div style="padding:8px 14px;font-size:11px;color:#f85149;background:rgba(248,81,73,0.05);border-bottom:1px solid var(--border);">
+            ${this.errors.map(e => html`<div>${e}</div>`)}
+          </div>
         ` : nothing}
         ${this.targets.length === 0 ? html`
           <div style="padding:14px;font-size:12px;color:var(--text-muted);line-height:1.5;">
@@ -375,7 +381,10 @@ export class InvestigationView extends LitElement {
       this.results = new Map([...this.results, [key, result]]);
       saveInvestigationResults(this.results);
     } catch (err: any) {
-      console.warn('Investigation failed:', err.message);
+      if (err.name !== 'AbortError') {
+        this.errors = [...this.errors, `${target.label}: ${err.message}`];
+        console.warn('Investigation failed:', err.message);
+      }
     } finally {
       const next = new Set(this.runningOne);
       next.delete(key);
@@ -395,6 +404,7 @@ export class InvestigationView extends LitElement {
     if (remaining.length === 0) return;
 
     this.runningAll = true;
+    this.errors = [];
     this.abortController = new AbortController();
 
     try {
@@ -409,8 +419,14 @@ export class InvestigationView extends LitElement {
           const key = `${result.contractName}.${result.functionName}.${result.label}`;
           this.results = new Map([...this.results, [key, result]]);
           saveInvestigationResults(this.results);
+          // Auto-select the latest completed target
+          const idx = this.targets.findIndex(t => this.targetKey(t) === key);
+          if (idx >= 0) this.selectedIdx = idx;
         },
         this.abortController.signal,
+        (target, error) => {
+          this.errors = [...this.errors, `${target.label}: ${error}`];
+        },
       );
     } finally {
       this.runningAll = false;

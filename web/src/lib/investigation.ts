@@ -314,6 +314,7 @@ export async function runAllInvestigations(
   onProgress: (progress: InvestigationProgress) => void,
   onResult: (result: InvestigationResult) => void,
   signal?: AbortSignal,
+  onError?: (target: InvestigationTarget, error: string) => void,
 ): Promise<void> {
   const concurrency = getStoredConcurrency();
   let completed = 0;
@@ -335,6 +336,7 @@ export async function runAllInvestigations(
       } catch (err: any) {
         if (err.name === 'AbortError') return;
         console.warn(`Investigation failed for ${current}:`, err.message);
+        onError?.(target, err.message);
       }
 
       completed++;
