@@ -175,8 +175,11 @@ pub fn analyze_function(
     }
 
     // Access control: check if this function needs a msg.sender guard
-    if let Some(ac_finding) = access_control::check_access_control(func_id, &paths, ctx) {
-        findings.push(Finding::AccessControl(ac_finding));
+    // Skip constructors — they run once at deploy time, access control is irrelevant
+    if !func.is_constructor {
+        if let Some(ac_finding) = access_control::check_access_control(func_id, &paths, ctx) {
+            findings.push(Finding::AccessControl(ac_finding));
+        }
     }
 
     // Use "constructor" for unnamed constructors
