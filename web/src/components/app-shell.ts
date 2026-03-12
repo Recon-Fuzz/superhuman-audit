@@ -383,6 +383,9 @@ export class AppShell extends LitElement {
               style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
               @navigate-to-classes=${this.onNavigateToClasses}
             ></findings-view>
+            <audit-trail-view
+              style="${this.activeTab === 'audit-trail' ? 'flex:1;min-height:0;' : 'display:none'}"
+            ></audit-trail-view>
           </div>
         </div>
       </div>
@@ -396,6 +399,7 @@ export class AppShell extends LitElement {
       { key: 'concerns', label: 'Concerns', mode: 'both' },
       { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
       { key: 'findings', label: 'Findings', mode: 'both' },
+      { key: 'audit-trail', label: 'Audit Trail', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
       { key: 'graphs', label: 'Graphs', mode: 'experimental' },
     ];
@@ -435,6 +439,8 @@ export class AppShell extends LitElement {
         ></manual-concerns-view>`;
       case 'findings':
         return nothing; // findings-view is always rendered (hidden when not active)
+      case 'audit-trail':
+        return nothing; // audit-trail-view is always rendered (hidden when not active)
       case 'scope':
         return html`<scope-view
           .contracts=${this.contracts}

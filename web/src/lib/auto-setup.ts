@@ -8,6 +8,7 @@ import type {
   ContractInfo, SetupConfig, ContractSetup, ContractRelation,
   ParamValueSource, AssetEntry, ActorEntry,
 } from '../types';
+import { addAuditEntry } from './audit-trail';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -233,33 +234,51 @@ export async function runAutoSetup(
   signal?: AbortSignal,
 ): Promise<{ config: SetupConfig; reasoning: string }> {
   const prompt = buildPrompt(params.scopingMessage, params.contracts, params.sources);
+  const t0 = performance.now();
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${params.apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://recon.tools",
-      "X-Title": "RECON Setup Assistant",
-    },
-    body: JSON.stringify({
-      model: params.model,
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.1,
-    }),
-    signal,
-  });
+  let responseText = '';
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://recon.tools",
+        "X-Title": "RECON Setup Assistant",
+      },
+      body: JSON.stringify({
+        model: params.model,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.1,
+      }),
+      signal,
+    });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`OpenRouter ${res.status}: ${body.slice(0, 400)}`);
+    if (!res.ok) {
+      const body = await res.text();
+      const err = `OpenRouter ${res.status}: ${body.slice(0, 400)}`;
+      addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: '', durationMs: performance.now() - t0, error: err });
+      throw new Error(err);
+    }
+
+    const data = await res.json();
+    responseText = data.choices?.[0]?.message?.content || '';
+    if (!responseText) {
+      const err = 'AI returned an empty response.';
+      addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: '', durationMs: performance.now() - t0, error: err });
+      throw new Error(err);
+    }
+
+    addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: responseText, durationMs: performance.now() - t0 });
+
+    const ai = extractJSON(responseText);
+    const config = convertToSetupConfig(ai);
+    return { config, reasoning: ai.reasoning || "" };
+  } catch (err: any) {
+    if (err.name === 'AbortError') throw err;
+    if (!responseText && !err.message.startsWith('OpenRouter')) {
+      addAuditEntry({ timestamp: Date.now(), label: 'Scope Setup', model: params.model, prompt, response: '', durationMs: performance.now() - t0, error: err.message });
+    }
+    throw err;
   }
-
-  const data = await res.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("AI returned an empty response.");
-
-  const ai = extractJSON(content);
-  const config = convertToSetupConfig(ai);
-  return { config, reasoning: ai.reasoning || "" };
 }

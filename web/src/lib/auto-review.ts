@@ -7,6 +7,7 @@
 import type { FunctionCoverage, SemanticClass } from './coverage-classes';
 import type { Annotation, ConcernAnnotation, ReviewStatus } from './review-store';
 import type { StateVarAccess } from '../types';
+import { addAuditEntry } from './audit-trail';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -240,34 +241,54 @@ export async function reviewSingleClass(
   signal?: AbortSignal
 ): Promise<ClassReviewOutput> {
   const prompt = buildClassReviewPrompt(input);
+  const context = `${input.contractName}.${input.functionName}.${input.semanticClass.name}`;
+  const t0 = performance.now();
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://recon.tools",
-      "X-Title": "RECON Auto-Review",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.1,
-    }),
-    signal,
-  });
+  let responseText = '';
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://recon.tools",
+        "X-Title": "RECON Auto-Review",
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.1,
+      }),
+      signal,
+    });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`OpenRouter ${res.status}: ${body.slice(0, 400)}`);
+    if (!res.ok) {
+      const body = await res.text();
+      const err = `OpenRouter ${res.status}: ${body.slice(0, 400)}`;
+      addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: '', durationMs: performance.now() - t0, error: err, context });
+      throw new Error(err);
+    }
+
+    const data = await res.json();
+    responseText = data.choices?.[0]?.message?.content || '';
+    if (!responseText) {
+      const err = 'AI returned an empty response.';
+      addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: '', durationMs: performance.now() - t0, error: err, context });
+      throw new Error(err);
+    }
+
+    addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: responseText, durationMs: performance.now() - t0, context });
+
+    const parsed = extractJSON(responseText);
+    return parseClassReviewOutput(parsed);
+  } catch (err: any) {
+    if (err.name === 'AbortError') throw err;
+    // If not already logged (re-thrown from above), log now
+    if (!responseText && !err.message.startsWith('OpenRouter')) {
+      addAuditEntry({ timestamp: Date.now(), label: 'AI Review', model, prompt, response: '', durationMs: performance.now() - t0, error: err.message, context });
+    }
+    throw err;
   }
-
-  const data = await res.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("AI returned an empty response.");
-
-  const parsed = extractJSON(content);
-  return parseClassReviewOutput(parsed);
 }
 
 // ─── Annotation mapper ──────────────────────────────────────────────────────────
