@@ -1,0 +1,617 @@
+import { LitElement, html, css, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import type { AnalysisResult, FunctionAnalysis } from '../types';
+import {
+  buildContractCoverageClasses,
+  type FunctionCoverage,
+  type SemanticClass,
+} from '../lib/coverage-classes';
+import {
+  type Annotation,
+  type AnnotationStore,
+  type ReviewStatus,
+  type ConcernColor,
+  emptyAnnotation,
+  getActiveConcerns,
+  getConcernColor,
+  aggregateStatus,
+  loadAnnotations,
+  saveAnnotations,
+  CONCERN_PALETTE,
+  CONCERN_COLOR_KEYS,
+} from '../lib/review-store';
+
+@customElement('coverage-view')
+export class CoverageView extends LitElement {
+  static styles = css`
+    :host { display: flex; height: 100%; overflow: hidden; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 260px; flex-shrink: 0; overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+    .sidebar-header {
+      padding: 12px 14px; font-size: 12px; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .contract-item {
+      padding: 8px 14px; cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    .contract-item:hover { background: var(--bg-tertiary); }
+    .contract-item.active { background: var(--bg-tertiary); border-left: 3px solid var(--accent); }
+    .contract-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .contract-stats { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .func-list { padding: 0; }
+    .func-item {
+      padding: 4px 14px 4px 24px; cursor: pointer;
+      font-size: 12px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.1s;
+    }
+    .func-item:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .func-item.active { color: var(--accent); }
+    .progress-bar {
+      width: 40px; height: 3px; background: var(--bg-tertiary);
+      border-radius: 2px; overflow: hidden; flex-shrink: 0;
+    }
+    .progress-fill { height: 100%; background: var(--green); border-radius: 2px; }
+
+    /* ── Main panel ── */
+    .main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .main-header {
+      display: flex; align-items: center; gap: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .main-header h2 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin: 0; }
+    .main-stat { font-size: 12px; color: var(--text-muted); }
+    .main-stat b { color: var(--text-secondary); }
+
+    .gates {
+      font-size: 12px; color: var(--text-muted);
+      padding: 8px 12px; background: var(--bg-secondary);
+      border-radius: 4px; border: 1px solid var(--border);
+    }
+    .gates-label { font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    .gate { font-family: var(--font-mono, monospace); font-size: 11px; padding: 1px 0; }
+
+    .empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 48px 0; }
+
+    /* ── Class card ── */
+    .class-card {
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--bg-primary);
+      transition: border-color 0.15s;
+    }
+    .class-card:hover { border-color: var(--text-muted); }
+    .class-card.status-safe { border-left: 3px solid var(--green); }
+    .class-card.status-issue { border-left: 3px solid #f85149; }
+    .class-card.status-not-sure { border-left: 3px solid #d29922; }
+
+    .card-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+    }
+    .class-name {
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+      font-family: var(--font-mono, monospace);
+    }
+    .path-count {
+      font-size: 11px; color: var(--text-muted);
+      background: var(--bg-tertiary); padding: 1px 6px; border-radius: 8px;
+    }
+    .result-badge {
+      font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 3px;
+    }
+    .result-success { background: rgba(158,206,106,0.15); color: var(--green); }
+    .result-failure { background: rgba(248,81,73,0.15); color: #f85149; }
+
+    .concern-badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 3px;
+      font-weight: 500;
+    }
+    .spacer { flex: 1; }
+    .status-indicator {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .si-safe { background: var(--green); }
+    .si-issue { background: #f85149; }
+    .si-not-sure { background: #d29922; }
+
+    /* ── Expanded card body ── */
+    .card-body { padding: 0 14px 14px; }
+
+    .conditions {
+      font-size: 12px; color: var(--text-muted);
+      font-family: var(--font-mono, monospace);
+      padding: 6px 10px; background: var(--bg-secondary);
+      border-radius: 4px; margin-bottom: 10px;
+      line-height: 1.6; white-space: pre-wrap;
+    }
+
+    .code-block {
+      font-family: var(--font-mono, monospace);
+      font-size: 12px; line-height: 1.5;
+      padding: 10px 12px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: var(--text-secondary);
+      max-height: 300px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    /* ── Concerns section ── */
+    .concerns-section { margin-bottom: 10px; }
+    .concern-row {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 3px; margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .concern-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      flex-shrink: 0; cursor: pointer;
+    }
+    .concern-label { font-weight: 500; }
+    .concern-status-btns { display: flex; gap: 2px; margin-left: auto; }
+    .concern-status-btn {
+      width: 20px; height: 20px; border-radius: 3px;
+      border: 1px solid var(--border); background: none;
+      cursor: pointer; font-size: 10px; display: flex;
+      align-items: center; justify-content: center;
+      color: var(--text-muted); transition: all 0.1s;
+    }
+    .concern-status-btn:hover { border-color: var(--text-secondary); }
+    .concern-status-btn.active-safe { background: var(--green); color: #fff; border-color: var(--green); }
+    .concern-status-btn.active-issue { background: #f85149; color: #fff; border-color: #f85149; }
+    .concern-status-btn.active-not-sure { background: #d29922; color: #fff; border-color: #d29922; }
+    .concern-note {
+      width: 100%; font-size: 11px; padding: 3px 6px; margin-top: 2px;
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: 3px; color: var(--text-secondary);
+      font-family: var(--font-sans); outline: none;
+    }
+    .concern-note:focus { border-color: var(--accent); }
+    .dismiss-btn {
+      font-size: 10px; color: var(--text-muted); cursor: pointer;
+      border: none; background: none; padding: 2px;
+    }
+    .dismiss-btn:hover { color: #f85149; }
+    .add-concern-btn {
+      font-size: 11px; color: var(--accent); cursor: pointer;
+      border: none; background: none; padding: 4px 0;
+      font-family: var(--font-sans);
+    }
+    .add-concern-btn:hover { text-decoration: underline; }
+
+    /* ── Annotation controls ── */
+    .annotation-row {
+      display: flex; align-items: center; gap: 8px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .status-btns { display: flex; gap: 4px; }
+    .status-btn {
+      padding: 3px 10px; border-radius: 3px; font-size: 11px;
+      border: 1px solid var(--border); background: none;
+      cursor: pointer; color: var(--text-muted); font-family: var(--font-sans);
+      transition: all 0.15s;
+    }
+    .status-btn:hover { border-color: var(--text-secondary); }
+    .status-btn.active-safe { background: var(--green); color: #fff; border-color: var(--green); }
+    .status-btn.active-issue { background: #f85149; color: #fff; border-color: #f85149; }
+    .status-btn.active-not-sure { background: #d29922; color: #fff; border-color: #d29922; }
+
+    .flags { display: flex; gap: 4px; }
+    .flag-btn {
+      padding: 3px 8px; border-radius: 3px; font-size: 10px;
+      border: 1px solid var(--border); background: none;
+      cursor: pointer; color: var(--text-muted); font-family: var(--font-mono, monospace);
+      transition: all 0.15s;
+    }
+    .flag-btn:hover { border-color: var(--text-secondary); }
+    .flag-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .note-input {
+      flex: 1; font-size: 12px; padding: 4px 8px;
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: 3px; color: var(--text-secondary);
+      font-family: var(--font-sans); outline: none;
+    }
+    .note-input:focus { border-color: var(--accent); }
+    .note-input::placeholder { color: var(--text-muted); }
+  `;
+
+  @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
+
+  @state() private annotations: AnnotationStore = {};
+  @state() private coverageMap = new Map<string, FunctionCoverage[]>();
+  @state() private selectedContract: string | null = null;
+  @state() private selectedFunction: string | null = null;
+  // All classes are always expanded — no toggle state needed
+  @state() private addingConcernFor: string | null = null;
+  @state() private newConcernText = '';
+  @state() private loading = false;
+  @state() private loadingMsg = '';
+
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadedContracts = new Set<string>();
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.annotations = loadAnnotations();
+  }
+
+  updated(changed: Map<string, unknown>) {
+    if (changed.has('analysisMap')) {
+      // Check for new contracts that need coverage class generation
+      for (const [name, analysis] of this.analysisMap) {
+        if (!this.loadedContracts.has(name)) {
+          this.loadedContracts.add(name);
+          this.loadContract(name, analysis.functions);
+        }
+      }
+      // Auto-select first contract
+      if (!this.selectedContract && this.coverageMap.size > 0) {
+        this.selectedContract = [...this.coverageMap.keys()][0];
+      }
+    }
+  }
+
+  private async loadContract(name: string, functions: import('../types').FunctionAnalysis[]) {
+    this.loading = true;
+    this.loadingMsg = `Building classes for ${name}...`;
+    try {
+      const coverages = await buildContractCoverageClasses(name, functions, msg => {
+        this.loadingMsg = `${name}: ${msg}`;
+      });
+      if (coverages.length > 0) {
+        const next = new Map(this.coverageMap);
+        next.set(name, coverages);
+        this.coverageMap = next;
+        if (!this.selectedContract) this.selectedContract = name;
+      }
+    } catch (err) {
+      console.error(`Failed to build coverage for ${name}:`, err);
+    } finally {
+      this.loading = false;
+      this.loadingMsg = '';
+    }
+  }
+
+  // ─── Render ──────────────────────────────────────────────────
+
+  render() {
+    if (this.coverageMap.size === 0 && !this.loading) {
+      return html`<div class="empty" style="width:100%;padding-top:120px;">Analyze contracts first to see coverage classes</div>`;
+    }
+    if (this.coverageMap.size === 0 && this.loading) {
+      return html`<div class="empty" style="width:100%;padding-top:120px;">${this.loadingMsg || 'Loading...'}</div>`;
+    }
+
+    return html`
+      ${this.renderSidebar()}
+      <div class="main">
+        ${this.renderMainPanel()}
+      </div>
+    `;
+  }
+
+  private renderSidebar() {
+    return html`
+      <div class="sidebar">
+        <div class="sidebar-header">Contracts</div>
+        ${[...this.coverageMap.entries()].map(([name, funcs]) => {
+          const isActive = this.selectedContract === name;
+          const totalClasses = funcs.reduce((s, f) => s + f.semanticClasses.length, 0);
+          const reviewed = this.countReviewed(name, funcs);
+
+          return html`
+            <div class="contract-item ${isActive ? 'active' : ''}"
+              @click=${() => { this.selectedContract = name; this.selectedFunction = null; }}>
+              <div class="contract-name">${name}</div>
+              <div class="contract-stats">
+                ${funcs.length} functions, ${totalClasses} classes
+                ${reviewed > 0 ? html` — <b style="color:var(--green)">${reviewed}/${totalClasses}</b> reviewed` : ''}
+              </div>
+            </div>
+            ${isActive ? html`
+              <div class="func-list">
+                ${funcs.map(f => {
+                  const fActive = this.selectedFunction === f.functionName;
+                  const fReviewed = this.countFuncReviewed(name, f);
+                  const pct = f.semanticClasses.length > 0 ? (fReviewed / f.semanticClasses.length) * 100 : 0;
+                  return html`
+                    <div class="func-item ${fActive ? 'active' : ''}"
+                      @click=${(e: Event) => { e.stopPropagation(); this.selectedFunction = fActive ? null : f.functionName; }}>
+                      <span>${f.functionName}</span>
+                      <span style="color:var(--text-muted);font-size:10px;">${f.semanticClasses.length}</span>
+                      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                    </div>
+                  `;
+                })}
+              </div>
+            ` : nothing}
+          `;
+        })}
+      </div>
+    `;
+  }
+
+  private renderMainPanel() {
+    if (!this.selectedContract) {
+      return html`<div class="empty">Select a contract</div>`;
+    }
+
+    const funcs = this.coverageMap.get(this.selectedContract);
+    if (!funcs || funcs.length === 0) {
+      return html`<div class="empty">No coverage classes for ${this.selectedContract}</div>`;
+    }
+
+    const filtered = this.selectedFunction
+      ? funcs.filter(f => f.functionName === this.selectedFunction)
+      : funcs;
+
+    return html`
+      ${filtered.map(f => this.renderFunction(f))}
+    `;
+  }
+
+  private renderFunction(func: FunctionCoverage) {
+    return html`
+      <div class="main-header">
+        <h2>${func.contractName}.${func.functionName}</h2>
+        <span class="main-stat"><b>${func.totalPaths}</b> paths</span>
+        <span class="main-stat"><b>${func.uniqueClasses}</b> classes</span>
+      </div>
+      ${func.gates.length > 0 ? html`
+        <div class="gates">
+          <div class="gates-label">Gates (preconditions)</div>
+          ${func.gates.map(g => html`<div class="gate">${g}</div>`)}
+        </div>
+      ` : nothing}
+      ${func.semanticClasses.map(sc => this.renderClassCard(func, sc))}
+    `;
+  }
+
+  private renderClassCard(func: FunctionCoverage, sc: SemanticClass) {
+    const key = `${func.contractName}.${func.functionName}.${sc.name}`;
+    const ann = this.annotations[key];
+    const activeConcerns = getActiveConcerns(sc.concerns, ann);
+    const status = aggregateStatus(ann, activeConcerns);
+
+    return html`
+      <div class="class-card ${status ? `status-${status}` : ''}">
+        <div class="card-header">
+          <span class="class-name">${sc.name}</span>
+          <span class="path-count">${sc.pathCount} ${sc.pathCount === 1 ? 'path' : 'paths'}</span>
+          <span class="result-badge ${sc.result === 'success' ? 'result-success' : 'result-failure'}">
+            ${sc.result}
+          </span>
+          ${activeConcerns.map(c => {
+            const color = getConcernColor(c, ann, !!(ann?.addedConcerns?.includes(c)));
+            const p = CONCERN_PALETTE[color];
+            return html`<span class="concern-badge" style="background:${p.bg};color:${p.text};border:1px solid ${p.border}">${c}</span>`;
+          })}
+          <span class="spacer"></span>
+          ${status ? html`<span class="status-indicator si-${status}"></span>` : nothing}
+        </div>
+        ${this.renderCardBody(func, sc, key, ann, activeConcerns)}
+      </div>
+    `;
+  }
+
+  private renderCardBody(
+    func: FunctionCoverage,
+    sc: SemanticClass,
+    key: string,
+    ann: Annotation | undefined,
+    activeConcerns: string[],
+  ) {
+    const addedSet = new Set(ann?.addedConcerns || []);
+
+    return html`
+      <div class="card-body">
+        ${sc.conditions ? html`<div class="conditions">${sc.conditions}</div>` : nothing}
+        <div class="code-block">${sc.code || func.sourceCode || '(no code)'}</div>
+
+        <!-- Concerns -->
+        <div class="concerns-section">
+          ${activeConcerns.map(c => this.renderConcernRow(key, c, ann, addedSet.has(c)))}
+          ${this.addingConcernFor === key ? html`
+            <div style="display:flex;gap:4px;align-items:center;margin-top:4px;">
+              <input class="note-input" style="flex:1;font-size:11px;"
+                placeholder="Concern label..."
+                .value=${this.newConcernText}
+                @input=${(e: Event) => this.newConcernText = (e.target as HTMLInputElement).value}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter' && this.newConcernText.trim()) {
+                    this.addConcern(key, this.newConcernText.trim());
+                  } else if (e.key === 'Escape') {
+                    this.addingConcernFor = null;
+                  }
+                }}
+              />
+              <button class="status-btn" @click=${() => {
+                if (this.newConcernText.trim()) this.addConcern(key, this.newConcernText.trim());
+              }}>Add</button>
+            </div>
+          ` : html`
+            <button class="add-concern-btn" @click=${(e: Event) => {
+              e.stopPropagation();
+              this.addingConcernFor = key;
+              this.newConcernText = '';
+            }}>+ Add concern</button>
+          `}
+        </div>
+
+        <!-- Annotation controls -->
+        ${this.renderAnnotationControls(key, ann)}
+      </div>
+    `;
+  }
+
+  private renderConcernRow(key: string, label: string, ann: Annotation | undefined, isCustom: boolean) {
+    const ca = ann?.concernAnnotations?.[label];
+    const color = getConcernColor(label, ann, isCustom);
+    const p = CONCERN_PALETTE[color];
+
+    return html`
+      <div class="concern-row" style="background:${p.bg}">
+        <span class="concern-dot" style="background:${p.text}"></span>
+        <span class="concern-label" style="color:${p.text}">${label}</span>
+        <div class="concern-status-btns">
+          ${this.renderConcernStatusBtn(key, label, ca?.status, 'safe', '\u2713')}
+          ${this.renderConcernStatusBtn(key, label, ca?.status, 'issue', '!')}
+          ${this.renderConcernStatusBtn(key, label, ca?.status, 'not-sure', '?')}
+        </div>
+        <button class="dismiss-btn" @click=${(e: Event) => { e.stopPropagation(); this.dismissConcern(key, label, isCustom); }}>\u2715</button>
+      </div>
+      ${ca?.note || (ca?.status != null) ? html`
+        <input class="concern-note" placeholder="Note..."
+          .value=${ca?.note ?? ''}
+          @input=${(e: Event) => this.updateConcernNote(key, label, (e.target as HTMLInputElement).value)}
+          @click=${(e: Event) => e.stopPropagation()}
+        />
+      ` : nothing}
+    `;
+  }
+
+  private renderConcernStatusBtn(key: string, label: string, current: ReviewStatus | undefined, target: ReviewStatus, icon: string) {
+    const isActive = current === target;
+    return html`
+      <button class="concern-status-btn ${isActive ? `active-${target}` : ''}"
+        @click=${(e: Event) => { e.stopPropagation(); this.setConcernStatus(key, label, isActive ? null : target); }}>
+        ${icon}
+      </button>
+    `;
+  }
+
+  private renderAnnotationControls(key: string, ann: Annotation | undefined) {
+    const a = ann ?? emptyAnnotation();
+
+    return html`
+      <div class="annotation-row">
+        <div class="status-btns">
+          ${this.renderStatusBtn(key, a.status, 'safe', '\u2713 Safe')}
+          ${this.renderStatusBtn(key, a.status, 'issue', '! Issue')}
+          ${this.renderStatusBtn(key, a.status, 'not-sure', '? Unsure')}
+        </div>
+        <div class="flags">
+          ${this.renderFlagBtn(key, a, 'fv', 'FV')}
+          ${this.renderFlagBtn(key, a, 'fuzz', 'Fuzz')}
+          ${this.renderFlagBtn(key, a, 'ut', 'UT')}
+        </div>
+        <input class="note-input" placeholder="Class note..."
+          .value=${a.note}
+          @input=${(e: Event) => this.updateNote(key, (e.target as HTMLInputElement).value)}
+          @click=${(e: Event) => e.stopPropagation()}
+        />
+      </div>
+    `;
+  }
+
+  private renderStatusBtn(key: string, current: ReviewStatus, target: ReviewStatus, label: string) {
+    const isActive = current === target;
+    return html`
+      <button class="status-btn ${isActive ? `active-${target}` : ''}"
+        @click=${(e: Event) => { e.stopPropagation(); this.setClassStatus(key, isActive ? null : target); }}>
+        ${label}
+      </button>
+    `;
+  }
+
+  private renderFlagBtn(key: string, a: Annotation, flag: 'fv' | 'fuzz' | 'ut', label: string) {
+    return html`
+      <button class="flag-btn ${a.flags[flag] ? 'active' : ''}"
+        @click=${(e: Event) => { e.stopPropagation(); this.toggleFlag(key, flag); }}>
+        ${label}
+      </button>
+    `;
+  }
+
+  // ─── State mutations ────────────────────────────────────────
+
+  private mutateAnnotation(key: string, updater: (a: Annotation) => void) {
+    const a = this.annotations[key] ? { ...this.annotations[key] } : emptyAnnotation();
+    updater(a);
+    this.annotations = { ...this.annotations, [key]: a };
+    this.debounceSave();
+  }
+
+  private setClassStatus(key: string, status: ReviewStatus) {
+    this.mutateAnnotation(key, a => { a.status = status; a.statusOverride = true; });
+  }
+
+  private toggleFlag(key: string, flag: 'fv' | 'fuzz' | 'ut') {
+    this.mutateAnnotation(key, a => { a.flags = { ...a.flags, [flag]: !a.flags[flag] }; });
+  }
+
+  private updateNote(key: string, note: string) {
+    this.mutateAnnotation(key, a => { a.note = note; });
+  }
+
+  private setConcernStatus(key: string, label: string, status: ReviewStatus) {
+    this.mutateAnnotation(key, a => {
+      a.concernAnnotations = { ...a.concernAnnotations };
+      const existing = a.concernAnnotations[label] ?? { status: null, note: '' };
+      a.concernAnnotations[label] = { ...existing, status };
+    });
+  }
+
+  private updateConcernNote(key: string, label: string, note: string) {
+    this.mutateAnnotation(key, a => {
+      a.concernAnnotations = { ...a.concernAnnotations };
+      const existing = a.concernAnnotations[label] ?? { status: null, note: '' };
+      a.concernAnnotations[label] = { ...existing, note };
+    });
+  }
+
+  private dismissConcern(key: string, label: string, isCustom: boolean) {
+    this.mutateAnnotation(key, a => {
+      if (isCustom) {
+        a.addedConcerns = (a.addedConcerns ?? []).filter(c => c !== label);
+      } else {
+        a.dismissedConcerns = [...(a.dismissedConcerns ?? []), label];
+      }
+    });
+  }
+
+  private addConcern(key: string, label: string) {
+    this.mutateAnnotation(key, a => {
+      a.addedConcerns = [...(a.addedConcerns ?? []), label];
+    });
+    this.addingConcernFor = null;
+    this.newConcernText = '';
+  }
+
+  private debounceSave() {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => saveAnnotations(this.annotations), 1000);
+  }
+
+  // ─── Helpers ────────────────────────────────────────────────
+
+  private countReviewed(contractName: string, funcs: FunctionCoverage[]): number {
+    let count = 0;
+    for (const f of funcs) {
+      count += this.countFuncReviewed(contractName, f);
+    }
+    return count;
+  }
+
+  private countFuncReviewed(contractName: string, f: FunctionCoverage): number {
+    let count = 0;
+    for (const sc of f.semanticClasses) {
+      const key = `${contractName}.${f.functionName}.${sc.name}`;
+      const ann = this.annotations[key];
+      if (ann?.status) count++;
+    }
+    return count;
+  }
+}

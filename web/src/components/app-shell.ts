@@ -317,6 +317,8 @@ export class AppShell extends LitElement {
     const tabs: { key: ViewTab; label: string }[] = [
       { key: 'code', label: 'Code' },
       { key: 'graphs', label: 'Graphs' },
+      { key: 'classes', label: 'Classes' },
+      { key: 'concerns', label: 'Concerns' },
     ];
 
     return html`
@@ -336,6 +338,16 @@ export class AppShell extends LitElement {
         return this.renderCodeView();
       case 'graphs':
         return this.renderGraphsView();
+      case 'classes':
+        return html`<coverage-view
+          .analysisMap=${this.analysisMap}
+        ></coverage-view>`;
+      case 'concerns':
+        return html`<concerns-view
+          .analysisMap=${this.analysisMap}
+          .contracts=${this.contracts}
+          @navigate-to-function=${this.onNavigateToFunction}
+        ></concerns-view>`;
       default:
         return html``;
     }

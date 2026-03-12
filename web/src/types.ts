@@ -275,7 +275,7 @@ export interface CFGEdge {
 
 // ─── App State ───────────────────────────────────────────────────────────────
 
-export type ViewTab = 'code' | 'graphs';
+export type ViewTab = 'code' | 'graphs' | 'concerns' | 'classes';
 export type GraphSubTab = 'cfg' | 'call-graph' | 'state-flow';
 export type ContextMode = 'overview' | 'path' | 'variable' | 'raw-data';
 
