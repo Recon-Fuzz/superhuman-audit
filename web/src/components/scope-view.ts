@@ -94,6 +94,32 @@ export class ScopeView extends LitElement {
       background: none; color: var(--text-muted); border-radius: 4px;
       cursor: pointer; font-family: var(--font-sans);
     }
+    .ai-progress {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(122,162,247,0.06);
+    }
+    .ai-spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ai-progress-text {
+      font-size: 12px; color: var(--accent); font-weight: 500;
+    }
+    .ai-setup-btn.running {
+      border-color: var(--accent); color: var(--accent);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .ai-error {
+      padding: 8px 16px; font-size: 12px;
+      background: rgba(248,81,73,0.08); color: #f85149;
+      border-bottom: 1px solid rgba(248,81,73,0.2);
+    }
 
     /* Content area */
     .content { flex: 1; overflow-y: auto; padding: 12px 16px; }
@@ -259,6 +285,8 @@ export class ScopeView extends LitElement {
   @property({ type: Array }) contracts: ContractInfo[] = [];
   @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
   @property({ type: Object }) externalConfig: SetupConfig | null = null;
+  @property({ type: Boolean }) aiSetupRunning = false;
+  @property({ type: String }) aiSetupStatus = '';
 
   @state() private step: ScopeStep = 'classify';
   @state() private config: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
@@ -382,12 +410,21 @@ export class ScopeView extends LitElement {
             @click=${() => { this.step = s.key; }}>${s.label}</button>
         `)}
         <span class="step-spacer"></span>
-        <button class="ai-setup-btn" @click=${() => this.showAutoSetup = !this.showAutoSetup}>
-          ${this.showAutoSetup ? 'Close AI Setup' : 'AI Auto-Setup'}
+        <button class="ai-setup-btn ${this.aiSetupRunning ? 'running' : ''}"
+          @click=${() => { if (!this.aiSetupRunning) this.showAutoSetup = !this.showAutoSetup; }}>
+          ${this.aiSetupRunning ? 'AI Running...' : this.showAutoSetup ? 'Close AI Setup' : 'AI Auto-Setup'}
         </button>
         <span class="step-summary">${this.classifiedCount}/${this.scopeContracts.length} classified</span>
       </div>
-      ${this.showAutoSetup ? html`
+      ${this.aiSetupRunning ? html`
+        <div class="ai-progress">
+          <div class="ai-spinner"></div>
+          <span class="ai-progress-text">${this.aiSetupStatus || 'AI is analyzing contracts...'}</span>
+        </div>
+      ` : this.aiSetupStatus && this.aiSetupStatus.startsWith('Error') ? html`
+        <div class="ai-error">${this.aiSetupStatus}</div>
+      ` : nothing}
+      ${this.showAutoSetup && !this.aiSetupRunning ? html`
         <div class="ai-setup-panel">
           <label>Describe the audit scope (which contracts to focus on, what to test):</label>
           <textarea placeholder="e.g. Focus on BorrowStrategy and LendingPool. Mock all oracle dependencies. Discard test files."

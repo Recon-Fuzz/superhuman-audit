@@ -439,6 +439,8 @@ export class AppShell extends LitElement {
           .contracts=${this.contracts}
           .analysisMap=${this.analysisMap}
           .externalConfig=${this.autoSetupConfig}
+          .aiSetupRunning=${this.autoSetupRunning}
+          .aiSetupStatus=${this.autoSetupStatus}
           @scope-config-changed=${this.onScopeConfigChanged}
           @run-auto-setup=${this.onRunAutoSetup}
         ></scope-view>`;
@@ -858,13 +860,17 @@ export class AppShell extends LitElement {
     try {
       // Get source for each contract
       const sources: Record<string, string> = {};
-      for (const c of this.contracts) {
+      for (let i = 0; i < this.contracts.length; i++) {
+        const c = this.contracts[i];
+        this.autoSetupStatus = `Reading source ${i + 1}/${this.contracts.length}: ${c.name}`;
         try {
           sources[c.name] = await api.writeNode(c.id);
         } catch {
           sources[c.name] = '(source unavailable)';
         }
       }
+
+      this.autoSetupStatus = `Calling AI model — analyzing ${this.contracts.length} contracts...`;
 
       const { config, reasoning } = await runAutoSetup({
         contracts: this.contracts,
@@ -880,13 +886,13 @@ export class AppShell extends LitElement {
       this.autoSetupConfig = config;
     } catch (err: any) {
       console.error('Auto-setup failed:', err);
+      this.autoSetupRunning = false;
       this.autoSetupStatus = `Error: ${err.message}`;
       setTimeout(() => { this.autoSetupStatus = ''; }, 5000);
       return;
-    } finally {
-      this.autoSetupRunning = false;
-      this.autoSetupStatus = '';
     }
+    this.autoSetupRunning = false;
+    this.autoSetupStatus = '';
   }
 
   private toggleViewMode() {
