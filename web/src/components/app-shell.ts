@@ -339,10 +339,7 @@ export class AppShell extends LitElement {
           ` : html`
             <button class="analyze-btn" @click=${this.runContractAnalysis}>Analyze ${contract.name}</button>
           `}
-          <button class="analyze-btn" @click=${this.runAnalyzeAll} style="margin-left: 8px;">Analyze All</button>
-        ` : html`
-          <button class="analyze-btn" @click=${this.runAnalyzeAll}>Analyze All</button>
-        `}
+        ` : nothing}
         ${this.autoReviewing ? html`
           <span class="status-dot status-analyzing"></span>
           <button class="analyze-btn analyzing" disabled>${this.autoReviewProgress}</button>
