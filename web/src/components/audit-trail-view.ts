@@ -71,6 +71,18 @@ export class AuditTrailView extends LitElement {
       background: var(--bg-primary);
     }
     .section-content.error-text { color: #f85149; }
+
+    .totals-bar {
+      display: flex; gap: 16px; padding: 8px 14px; margin-bottom: 12px;
+      background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .totals-bar .total-label { color: var(--text-secondary); font-weight: 600; }
+    .totals-bar .total-cost { color: #e0af68; font-weight: 600; }
+
+    .entry-tokens { font-size: 10px; color: var(--text-muted); }
+    .entry-cost { font-size: 10px; color: #e0af68; font-weight: 600; }
+
     .section-toggle {
       display: flex; gap: 4px; padding: 4px 14px 8px;
     }
@@ -115,6 +127,7 @@ export class AuditTrailView extends LitElement {
 
     // Show newest first
     const reversed = [...this.entries].reverse();
+    const totals = getAuditTotals();
 
     return html`
       <div class="header">
@@ -122,6 +135,11 @@ export class AuditTrailView extends LitElement {
         <span class="count">${this.entries.length} calls</span>
         <div class="spacer"></div>
         <button class="clear-btn" @click=${this._clear}>Clear</button>
+      </div>
+      <div class="totals-bar">
+        <span><span class="total-label">Tokens:</span> ${totals.totalTokens.toLocaleString()}</span>
+        ${totals.totalCost > 0 ? html`<span><span class="total-label">Cost:</span> <span class="total-cost">$${totals.totalCost.toFixed(4)}</span></span>` : nothing}
+        <span><span class="total-label">Time:</span> ${(totals.totalDurationMs / 1000).toFixed(1)}s</span>
       </div>
       ${reversed.map(e => this._renderEntry(e))}
     `;
@@ -145,6 +163,8 @@ export class AuditTrailView extends LitElement {
           <span class="entry-context">${e.context || ''}</span>
           <div class="entry-meta">
             ${e.error ? html`<span class="entry-error">error</span>` : nothing}
+            ${e.usage ? html`<span class="entry-tokens">${e.usage.totalTokens.toLocaleString()} tok</span>` : nothing}
+            ${e.usage?.cost ? html`<span class="entry-cost">$${e.usage.cost.toFixed(4)}</span>` : nothing}
             <span class="entry-duration">${duration}</span>
             <span class="entry-model">${e.model.split('/').pop()}</span>
             <span>${time}</span>
