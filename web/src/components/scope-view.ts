@@ -60,6 +60,40 @@ export class ScopeView extends LitElement {
     .step-btn.active { color: var(--accent); background: var(--bg-tertiary); }
     .step-spacer { flex: 1; }
     .step-summary { font-size: 10px; color: var(--text-muted); }
+    .ai-setup-btn {
+      font-size: 11px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid var(--accent); background: transparent;
+      color: var(--accent); cursor: pointer; font-family: var(--font-sans);
+    }
+    .ai-setup-btn:hover { background: rgba(122,162,247,0.1); }
+    .ai-setup-panel {
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      background: var(--bg-tertiary);
+    }
+    .ai-setup-panel label {
+      font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;
+    }
+    .ai-setup-panel textarea {
+      width: 100%; box-sizing: border-box; min-height: 60px;
+      font-size: 12px; padding: 6px 8px;
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text-secondary);
+      font-family: var(--font-sans); outline: none; resize: vertical;
+    }
+    .ai-setup-panel textarea:focus { border-color: var(--accent); }
+    .ai-setup-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .ai-run-btn {
+      font-size: 12px; padding: 5px 16px; border: none;
+      background: var(--accent); color: #fff; border-radius: 4px;
+      cursor: pointer; font-family: var(--font-sans);
+    }
+    .ai-run-btn:hover { opacity: 0.9; }
+    .ai-run-btn:disabled { opacity: 0.5; cursor: default; }
+    .ai-cancel-btn {
+      font-size: 12px; padding: 5px 12px; border: 1px solid var(--border);
+      background: none; color: var(--text-muted); border-radius: 4px;
+      cursor: pointer; font-family: var(--font-sans);
+    }
 
     /* Content area */
     .content { flex: 1; overflow-y: auto; padding: 12px 16px; }
@@ -224,6 +258,7 @@ export class ScopeView extends LitElement {
 
   @property({ type: Array }) contracts: ContractInfo[] = [];
   @property({ type: Object }) analysisMap: Map<string, AnalysisResult> = new Map();
+  @property({ type: Object }) externalConfig: SetupConfig | null = null;
 
   @state() private step: ScopeStep = 'classify';
   @state() private config: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
@@ -239,6 +274,8 @@ export class ScopeView extends LitElement {
 
   // Configure state
   @state() private selectedConfigContract: string | null = null;
+  @state() private scopingMessage = '';
+  @state() private showAutoSetup = false;
 
   connectedCallback() {
     super.connectedCallback();
@@ -250,6 +287,21 @@ export class ScopeView extends LitElement {
       const saved = localStorage.getItem('scope-config');
       if (saved) this.config = JSON.parse(saved);
     } catch { /* ignore */ }
+  }
+
+  updated(changed: Map<string, unknown>) {
+    if (changed.has('externalConfig') && this.externalConfig) {
+      this.config = this.externalConfig;
+      this.saveToStorage();
+    }
+  }
+
+  private dispatchAutoSetup() {
+    this.dispatchEvent(new CustomEvent('run-auto-setup', {
+      bubbles: true, composed: true,
+      detail: { scopingMessage: this.scopingMessage },
+    }));
+    this.showAutoSetup = false;
   }
 
   private saveToStorage() {
@@ -330,9 +382,27 @@ export class ScopeView extends LitElement {
             @click=${() => { this.step = s.key; }}>${s.label}</button>
         `)}
         <span class="step-spacer"></span>
+        <button class="ai-setup-btn" @click=${() => this.showAutoSetup = !this.showAutoSetup}>
+          ${this.showAutoSetup ? 'Close AI Setup' : 'AI Auto-Setup'}
+        </button>
         <span class="step-summary">${this.classifiedCount}/${this.scopeContracts.length} classified</span>
       </div>
-      <div class="content" style="${this.step === 'configure' ? 'padding:0;overflow:hidden;' : ''}">
+      ${this.showAutoSetup ? html`
+        <div class="ai-setup-panel">
+          <label>Describe the audit scope (which contracts to focus on, what to test):</label>
+          <textarea placeholder="e.g. Focus on BorrowStrategy and LendingPool. Mock all oracle dependencies. Discard test files."
+            .value=${this.scopingMessage}
+            @input=${(e: Event) => this.scopingMessage = (e.target as HTMLTextAreaElement).value}
+          ></textarea>
+          <div class="ai-setup-actions">
+            <button class="ai-run-btn"
+              ?disabled=${!this.scopingMessage.trim()}
+              @click=${this.dispatchAutoSetup}>Run AI Setup</button>
+            <button class="ai-cancel-btn" @click=${() => this.showAutoSetup = false}>Cancel</button>
+          </div>
+        </div>
+      ` : nothing}
+      <div class="content" style="${this.step === 'configure' ? 'padding:0;overflow:hidden;' : ''}">${''}
         ${this.step === 'classify' ? this.renderClassify()
         : this.step === 'relate' ? this.renderRelate()
         : this.step === 'configure' ? this.renderConfigure()

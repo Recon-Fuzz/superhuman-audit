@@ -1,0 +1,338 @@
+/**
+ * AI auto-review: visits each coverage class individually, assesses concern labels,
+ * and provides reasoning. Calls OpenRouter directly from the client.
+ *
+ * Ported from cc-web/lib/auto-review.ts.
+ */
+import type { FunctionCoverage, SemanticClass } from './coverage-classes';
+import type { Annotation, ConcernAnnotation, ReviewStatus } from './review-store';
+
+// ─── Types ──────────────────────────────────────────────────────────────────────
+
+export interface ClassReviewInput {
+  semanticClass: SemanticClass;
+  functionName: string;
+  contractName: string;
+  gates: string[];
+}
+
+export interface ConcernResult {
+  label: string;
+  status: "safe" | "issue" | "not-sure";
+  note: string;
+}
+
+export interface BugResult {
+  title: string;
+  severity: "critical" | "high" | "medium" | "low";
+  description: string;
+  kind?: "valid-bug" | "verify-via-traversal";
+  invariant?: { description: string; assert: string };
+}
+
+export interface ClassReviewOutput {
+  concerns: ConcernResult[];
+  classNote: string;
+  bugs: BugResult[];
+}
+
+export interface ReviewProgress {
+  total: number;
+  completed: number;
+  current: string;
+}
+
+// ─── Prompt builder ─────────────────────────────────────────────────────────────
+
+export function buildClassReviewPrompt(input: ClassReviewInput): string {
+  const sc = input.semanticClass;
+
+  const concernsList =
+    sc.concerns.length > 0
+      ? sc.concerns.map((c) => `  - ${c}`).join("\n")
+      : "  (none)";
+
+  return `You are reviewing a single semantic coverage class from a Solidity smart contract audit.
+
+## Function
+**Name:** ${input.contractName}.${input.functionName}
+**Gates:** ${input.gates.length > 0 ? input.gates.join(", ") : "(none)"}
+
+## Semantic Class: ${sc.name}
+**Paths:** ${sc.pathCount}
+**Result:** ${sc.result}
+**Conditions:** ${sc.conditions}
+
+**Important context:** The code below is a FLATTENED view of a single execution path.
+All branch decisions (if/else) have already been resolved — only the taken branch's
+code appears. If you see a variable assigned multiple times, each assignment comes
+from a DIFFERENT branch of an if/else chain (the untaken branch was removed).
+Do NOT flag sequential assignments to the same variable as "shadowing" or "overwrite"
+bugs — they represent mutually exclusive branches that were linearized.
+
+**Note:** Condition labels use raw variable names from the source code. A struct field
+may temporarily hold intermediate values (e.g., an address nonce) before being assigned
+its final value. Interpret conditions in context of the code flow.
+
+**Existing Concerns:**
+${concernsList}
+
+**Code:**
+\`\`\`solidity
+${sc.code}
+\`\`\`
+
+## Instructions
+
+1. **Assess each existing concern** listed above. For each, determine:
+   - \`status\`: "safe" (this concern does not apply here), "issue" (this is a real edge case / problem), or "not-sure" (needs further investigation)
+   - \`note\`: Brief reasoning (1-2 sentences max)
+
+2. **Identify additional edge-case concerns** not already listed. Use lowercase-hyphenated labels (e.g. "division-by-zero", "front-running", "stale-price"). Only add concerns that are genuinely relevant to THIS specific class and code path.
+
+3. **Write a brief class-level note** summarizing the key observation about this class (1-2 sentences).
+
+4. **If you discover an actual vulnerability or bug** (not just an edge case concern), report it separately in the "bugs" array. Bugs are confirmed or highly-likely issues that could lead to loss of funds, broken invariants, DoS, or other exploitable behavior. Most classes will have no bugs — only report genuine vulnerabilities.
+
+5. **Classify each bug** as one of:
+   - \`"valid-bug"\`: concrete, clear evidence of a vulnerability visible in THIS code
+   - \`"verify-via-traversal"\`: an omission (missing check/guard/validation) that might be enforced by a caller upstream. Use this when the function itself lacks a check but a caller could be performing it.
+
+6. **For \`verify-via-traversal\` bugs**, include an \`invariant\` object:
+   - \`description\`: human-readable statement of what must hold (e.g., "Caller must verify that amount > 0 before calling withdraw")
+   - \`assert\`: a Solidity-style assertion that, when broken, confirms the bug (e.g., "assert(amount > 0)")
+
+Return ONLY a raw JSON object (no markdown fences, no text outside JSON):
+
+{
+  "concerns": [
+    { "label": "existing-concern-name", "status": "safe", "note": "reason" },
+    { "label": "new-concern-name", "status": "issue", "note": "reason" }
+  ],
+  "classNote": "Brief summary of this class",
+  "bugs": [
+    {
+      "title": "Short descriptive title",
+      "severity": "critical | high | medium | low",
+      "description": "Detailed description of the vulnerability.",
+      "kind": "valid-bug | verify-via-traversal",
+      "invariant": { "description": "Human-readable invariant", "assert": "assert(...)" }
+    }
+  ]
+}
+
+Rules:
+- Include ALL existing concerns in your response with their assessment.
+- New concerns you add should also have status + note.
+- Be concise. Focus on what matters for THIS specific execution path.
+- Do not flag theoretical issues that cannot happen given the conditions shown.
+- The "bugs" array should be empty unless you find a genuine vulnerability.`;
+}
+
+// ─── Response parsing ───────────────────────────────────────────────────────────
+
+function extractJSON(text: string): any {
+  const cleaned = text.trim();
+  try { return JSON.parse(cleaned); } catch {}
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenceMatch) {
+    try { return JSON.parse(fenceMatch[1].trim()); } catch {}
+  }
+  const objMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (objMatch) {
+    try { return JSON.parse(objMatch[0]); } catch {}
+  }
+  throw new Error(`Could not parse AI response as JSON. Response starts: ${text.slice(0, 300)}`);
+}
+
+function parseClassReviewOutput(raw: any): ClassReviewOutput {
+  const concerns: ConcernResult[] = [];
+  for (const c of raw.concerns || []) {
+    if (!c.label || typeof c.label !== "string") continue;
+    const status =
+      c.status === "safe" || c.status === "issue" || c.status === "not-sure"
+        ? c.status : "not-sure";
+    concerns.push({
+      label: c.label.toLowerCase().trim(),
+      status,
+      note: typeof c.note === "string" ? c.note : "",
+    });
+  }
+
+  const bugs: BugResult[] = [];
+  for (const b of raw.bugs || []) {
+    if (!b.title || typeof b.title !== "string") continue;
+    const severity =
+      b.severity === "critical" || b.severity === "high" || b.severity === "medium" || b.severity === "low"
+        ? b.severity : "medium";
+    const kind = b.kind === "verify-via-traversal" ? "verify-via-traversal" as const : "valid-bug" as const;
+    const invariant = kind === "verify-via-traversal" && b.invariant &&
+      typeof b.invariant.description === "string" && typeof b.invariant.assert === "string"
+        ? { description: b.invariant.description, assert: b.invariant.assert }
+        : undefined;
+    bugs.push({
+      title: b.title,
+      severity,
+      description: typeof b.description === "string" ? b.description : "",
+      kind,
+      ...(invariant ? { invariant } : {}),
+    });
+  }
+
+  return {
+    concerns,
+    classNote: typeof raw.classNote === "string" ? raw.classNote : "",
+    bugs,
+  };
+}
+
+// ─── OpenRouter caller ──────────────────────────────────────────────────────────
+
+export async function reviewSingleClass(
+  input: ClassReviewInput,
+  apiKey: string,
+  model: string,
+  signal?: AbortSignal
+): Promise<ClassReviewOutput> {
+  const prompt = buildClassReviewPrompt(input);
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://recon.tools",
+      "X-Title": "RECON Auto-Review",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.1,
+    }),
+    signal,
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`OpenRouter ${res.status}: ${body.slice(0, 400)}`);
+  }
+
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error("AI returned an empty response.");
+
+  const parsed = extractJSON(content);
+  return parseClassReviewOutput(parsed);
+}
+
+// ─── Annotation mapper ──────────────────────────────────────────────────────────
+
+export function mapResultToAnnotation(
+  result: ClassReviewOutput,
+  existingConcerns: string[],
+  existingAnnotation: Annotation | undefined
+): Partial<Annotation> {
+  const existingSet = new Set(existingConcerns);
+  const prevAdded = new Set(existingAnnotation?.addedConcerns || []);
+
+  const concernAnnotations: Record<string, ConcernAnnotation> = {
+    ...(existingAnnotation?.concernAnnotations || {}),
+  };
+
+  const newAddedConcerns: string[] = [...(existingAnnotation?.addedConcerns || [])];
+
+  for (const c of result.concerns) {
+    const existing = concernAnnotations[c.label] || { status: null, note: "" };
+    concernAnnotations[c.label] = {
+      ...existing,
+      status: c.status as ReviewStatus,
+      note: c.note,
+    };
+
+    if (!existingSet.has(c.label) && !prevAdded.has(c.label)) {
+      newAddedConcerns.push(c.label);
+    }
+  }
+
+  const allSafe =
+    result.concerns.length === 0 ||
+    result.concerns.every((c) => c.status === "safe");
+
+  return {
+    note: result.classNote || existingAnnotation?.note || "",
+    addedConcerns: newAddedConcerns,
+    concernAnnotations,
+    ...(allSafe ? { status: "safe" as ReviewStatus } : {}),
+  };
+}
+
+// ─── Skip check ─────────────────────────────────────────────────────────────────
+
+export function isClassReviewed(ann: Annotation | undefined): boolean {
+  if (!ann) return false;
+  if (ann.note && ann.note.length > 0) return true;
+  const ca = ann.concernAnnotations;
+  if (ca && Object.keys(ca).length > 0) {
+    return Object.values(ca).some((c) => c.status !== null);
+  }
+  return false;
+}
+
+// ─── Sequential orchestrator ────────────────────────────────────────────────────
+
+export async function reviewAllClasses(
+  coverageMap: Map<string, FunctionCoverage[]>,
+  apiKey: string,
+  model: string,
+  onProgress: (progress: ReviewProgress) => void,
+  onClassResult: (contractKey: string, fc: FunctionCoverage, sc: SemanticClass, result: ClassReviewOutput) => void,
+  signal?: AbortSignal,
+  existingAnnotations?: Record<string, Annotation>,
+): Promise<void> {
+  // Count total classes
+  let total = 0;
+  for (const funcs of coverageMap.values()) {
+    for (const fc of funcs) total += fc.semanticClasses.length;
+  }
+
+  let completed = 0;
+
+  for (const [contractKey, funcs] of coverageMap) {
+    for (const fc of funcs) {
+      for (const sc of fc.semanticClasses) {
+        if (signal?.aborted) return;
+
+        // Skip already reviewed
+        if (existingAnnotations) {
+          const key = `${fc.contractName}.${fc.functionName}.${sc.name}`;
+          if (isClassReviewed(existingAnnotations[key])) {
+            completed++;
+            onProgress({ total, completed, current: `${fc.functionName}.${sc.name}` });
+            continue;
+          }
+        }
+
+        onProgress({ total, completed, current: `${fc.functionName}.${sc.name}` });
+
+        const input: ClassReviewInput = {
+          semanticClass: sc,
+          functionName: fc.functionName,
+          contractName: fc.contractName || contractKey,
+          gates: fc.gates,
+        };
+
+        try {
+          const result = await reviewSingleClass(input, apiKey, model, signal);
+          onClassResult(contractKey, fc, sc, result);
+        } catch (err: any) {
+          if (err.name === "AbortError") return;
+          console.warn(`Auto-review failed for ${sc.name}:`, err.message);
+        }
+
+        completed++;
+      }
+    }
+  }
+
+  onProgress({ total, completed: total, current: "" });
+}

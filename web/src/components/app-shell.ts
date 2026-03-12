@@ -7,6 +7,13 @@ import type {
 } from '../types';
 import * as api from '../api';
 import { resolveContractBounds } from '../lib/resolve-bounds';
+import { getStoredKey, getStoredModel } from '../lib/ai-config';
+import { reviewAllClasses, mapResultToAnnotation } from '../lib/auto-review';
+import type { ClassReviewOutput, ReviewProgress, BugResult } from '../lib/auto-review';
+import type { StoredBug } from './findings-view';
+import { loadAnnotations, saveAnnotations, emptyAnnotation } from '../lib/review-store';
+import type { Annotation, AnnotationStore } from '../lib/review-store';
+import { runAutoSetup } from '../lib/auto-setup';
 
 @customElement('app-shell')
 export class AppShell extends LitElement {
@@ -170,6 +177,14 @@ export class AppShell extends LitElement {
   @state() private classesNavSeq = 0;
   @state() private coverageMap = new Map<string, import('../lib/coverage-classes').FunctionCoverage[]>();
 
+  // AI auto-review
+  @state() private autoReviewing = false;
+  @state() private autoReviewProgress = '';
+  @state() private autoSetupRunning = false;
+  @state() private autoSetupStatus = '';
+  private autoReviewAbort: AbortController | null = null;
+  @state() private autoSetupConfig: SetupConfig | null = null;
+
   // ─── Computed Properties ──────────────────────────────────────
 
   private get selectedContract(): ContractInfo | null {
@@ -288,7 +303,12 @@ export class AppShell extends LitElement {
 
   render() {
     if (!this.loaded) {
-      return html`<file-loader @file-loaded=${this.onFileLoaded}></file-loader>`;
+      return html`
+        <div style="position:absolute;top:12px;right:16px;z-index:10">
+          <ai-settings></ai-settings>
+        </div>
+        <file-loader @file-loaded=${this.onFileLoaded}></file-loader>
+      `;
     }
 
     const contract = this.selectedContract;
@@ -318,6 +338,14 @@ export class AppShell extends LitElement {
         ` : html`
           <button class="analyze-btn" @click=${this.runAnalyzeAll}>Analyze All</button>
         `}
+        ${this.autoReviewing ? html`
+          <span class="status-dot status-analyzing"></span>
+          <button class="analyze-btn analyzing" disabled>${this.autoReviewProgress}</button>
+          <button class="analyze-btn" style="color:#f85149" @click=${this.stopAutoReview}>Stop</button>
+        ` : this.coverageMap.size > 0 && getStoredKey() ? html`
+          <button class="analyze-btn" @click=${this.runAutoReview}>AI Review</button>
+        ` : nothing}
+        <ai-settings></ai-settings>
         <button class="mode-toggle ${this.viewMode}"
           @click=${() => this.toggleViewMode()}
         >${this.viewMode === 'audit' ? 'Audit Mode' : 'Experimental'}</button>
@@ -350,6 +378,10 @@ export class AppShell extends LitElement {
               @coverage-navigate=${this.onCoverageNavigate}
               @coverage-map-changed=${this.onCoverageMapChanged}
             ></coverage-view>
+            <findings-view
+              style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
+              @navigate-to-classes=${this.onNavigateToClasses}
+            ></findings-view>
           </div>
         </div>
       </div>
@@ -362,6 +394,7 @@ export class AppShell extends LitElement {
       { key: 'classes', label: 'Coverage Classes', mode: 'both' },
       { key: 'concerns', label: 'Concerns', mode: 'both' },
       { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
+      { key: 'findings', label: 'Findings', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
       { key: 'graphs', label: 'Graphs', mode: 'experimental' },
     ];
@@ -399,11 +432,15 @@ export class AppShell extends LitElement {
           .coverageMap=${this.coverageMap}
           @navigate-to-classes=${this.onNavigateToClasses}
         ></manual-concerns-view>`;
+      case 'findings':
+        return nothing; // findings-view is always rendered (hidden when not active)
       case 'scope':
         return html`<scope-view
           .contracts=${this.contracts}
           .analysisMap=${this.analysisMap}
+          .externalConfig=${this.autoSetupConfig}
           @scope-config-changed=${this.onScopeConfigChanged}
+          @run-auto-setup=${this.onRunAutoSetup}
         ></scope-view>`;
       default:
         return html``;
@@ -732,6 +769,124 @@ export class AppShell extends LitElement {
     this.classesNavFunction = functionName ?? null;
     this.classesNavSeq++;
     this.activeTab = 'classes';
+  }
+
+  // ─── AI Auto-Review ─────────────────────────────────────────
+
+  private async runAutoReview() {
+    const apiKey = getStoredKey();
+    if (!apiKey) return;
+    if (this.coverageMap.size === 0) return;
+
+    this.autoReviewing = true;
+    this.autoReviewAbort = new AbortController();
+    const annotations = loadAnnotations();
+    const pendingBugs: StoredBug[] = [];
+    let bugUid = 0;
+
+    await reviewAllClasses(
+      this.coverageMap,
+      apiKey,
+      getStoredModel(),
+      (progress: ReviewProgress) => {
+        this.autoReviewProgress = `Reviewing ${progress.current} (${progress.completed}/${progress.total})`;
+      },
+      (_contractKey, fc, sc, result) => {
+        // Apply annotation
+        const key = `${fc.contractName}.${fc.functionName}.${sc.name}`;
+        const existing = annotations[key];
+        const patch = mapResultToAnnotation(result, sc.concerns, existing);
+        const merged: Annotation = {
+          ...(existing || emptyAnnotation()),
+          ...patch,
+          concernAnnotations: { ...(existing?.concernAnnotations || {}), ...patch.concernAnnotations },
+        } as Annotation;
+        annotations[key] = merged;
+        saveAnnotations(annotations);
+
+        // Collect bugs
+        for (const bug of result.bugs) {
+          pendingBugs.push({
+            ...bug,
+            id: `bug_${Date.now()}_${bugUid++}`,
+            contractName: fc.contractName || _contractKey,
+            functionName: fc.functionName,
+            className: sc.name,
+            dismissed: false,
+          });
+        }
+      },
+      this.autoReviewAbort.signal,
+      annotations,
+    );
+
+    // Push bugs to findings view
+    if (pendingBugs.length > 0) {
+      const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
+      if (findingsEl?.addBugs) {
+        findingsEl.addBugs(pendingBugs);
+      } else {
+        // Fallback: save directly
+        try {
+          const existing = JSON.parse(localStorage.getItem('solc-audit-findings') || '[]');
+          localStorage.setItem('solc-audit-findings', JSON.stringify([...existing, ...pendingBugs]));
+        } catch {}
+      }
+    }
+
+    this.autoReviewing = false;
+    this.autoReviewProgress = '';
+    this.autoReviewAbort = null;
+  }
+
+  private stopAutoReview() {
+    this.autoReviewAbort?.abort();
+    this.autoReviewing = false;
+    this.autoReviewProgress = '';
+  }
+
+  // ─── AI Auto-Setup ─────────────────────────────────────────
+
+  private async onRunAutoSetup(e: CustomEvent) {
+    const { scopingMessage } = e.detail;
+    const apiKey = getStoredKey();
+    if (!apiKey) return;
+
+    this.autoSetupRunning = true;
+    this.autoSetupStatus = 'Generating setup...';
+
+    try {
+      // Get source for each contract
+      const sources: Record<string, string> = {};
+      for (const c of this.contracts) {
+        try {
+          sources[c.name] = await api.writeNode(c.id);
+        } catch {
+          sources[c.name] = '(source unavailable)';
+        }
+      }
+
+      const { config, reasoning } = await runAutoSetup({
+        contracts: this.contracts,
+        sources,
+        scopingMessage,
+        apiKey,
+        model: getStoredModel(),
+      });
+
+      console.log('AI Setup reasoning:', reasoning);
+
+      this.setupConfig = config;
+      this.autoSetupConfig = config;
+    } catch (err: any) {
+      console.error('Auto-setup failed:', err);
+      this.autoSetupStatus = `Error: ${err.message}`;
+      setTimeout(() => { this.autoSetupStatus = ''; }, 5000);
+      return;
+    } finally {
+      this.autoSetupRunning = false;
+      this.autoSetupStatus = '';
+    }
   }
 
   private toggleViewMode() {

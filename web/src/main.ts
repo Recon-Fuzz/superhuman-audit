@@ -13,3 +13,5 @@ import './components/concerns-view';
 import './components/coverage-view';
 import './components/scope-view';
 import './components/manual-concerns-view';
+import './components/findings-view';
+import './components/ai-settings';
