@@ -12,3 +12,4 @@ import './components/path-inspector';
 import './components/concerns-view';
 import './components/coverage-view';
 import './components/scope-view';
+import './components/manual-concerns-view';

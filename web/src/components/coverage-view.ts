@@ -38,6 +38,27 @@ export class CoverageView extends LitElement {
       color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
       border-bottom: 1px solid var(--border);
     }
+    .global-progress {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      background: var(--bg-primary);
+    }
+    .global-progress-text {
+      font-size: 11px; color: var(--text-muted); margin-bottom: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .global-progress-text b { color: var(--text-secondary); }
+    .global-progress-bar {
+      height: 4px; background: var(--bg-tertiary);
+      border-radius: 2px; overflow: hidden;
+    }
+    .global-progress-fill {
+      height: 100%; border-radius: 2px; transition: width 0.3s;
+    }
+    .gp-green { background: var(--green); }
+    .gp-mixed { background: linear-gradient(90deg, #f85149 0%, #d29922 50%, var(--green) 100%); }
+    .reviewed-check {
+      font-size: 11px; color: var(--green); font-weight: 600;
+    }
     .contract-item {
       padding: 8px 14px; cursor: pointer;
       border-bottom: 1px solid var(--border);
@@ -47,6 +68,23 @@ export class CoverageView extends LitElement {
     .contract-item.active { background: var(--bg-tertiary); border-left: 3px solid var(--accent); }
     .contract-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
     .contract-stats { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .contract-progress-bar {
+      height: 3px; background: var(--bg-tertiary);
+      border-radius: 2px; overflow: hidden; margin-top: 4px;
+    }
+    .contract-progress-fill {
+      height: 100%; border-radius: 2px; transition: width 0.3s;
+    }
+    .cp-green { background: var(--green); }
+    .cp-red { background: #f85149; }
+    .cp-amber { background: #d29922; }
+    .contract-reviewed-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px;
+      margin-left: 6px;
+    }
+    .crb-done { background: rgba(158,206,106,0.15); color: var(--green); }
+    .crb-issues { background: rgba(248,81,73,0.15); color: #f85149; }
     .func-list { padding: 0; }
     .func-item {
       padding: 4px 14px 4px 24px; cursor: pointer;
@@ -298,9 +336,67 @@ export class CoverageView extends LitElement {
     }
     // Handle external navigation requests
     if (changed.has('navigateSeq') && this.navigateToContract) {
-      this.selectedContract = this.navigateToContract;
-      this.selectedFunction = this.navigateToFunction;
+      const target = this.navigateToContract;
+      const func = this.navigateToFunction;
+      if (this.coverageMap.has(target)) {
+        // Direct match — contract exists in coverage map
+        this.selectedContract = target;
+        this.selectedFunction = func;
+      } else {
+        // Contract not in coverage map (abstract/library) — find concrete contracts that have it as a dep
+        const resolved = this.resolveDepContract(target, func);
+        if (resolved) {
+          this.selectedContract = resolved.contract;
+          this.selectedFunction = resolved.func;
+        }
+      }
     }
+  }
+
+  /**
+   * Resolve a dependency contract+function to the concrete contract that contains it.
+   * Returns the first concrete contract that has a dep function matching the target.
+   */
+  private resolveDepContract(depContract: string, funcName: string | null): { contract: string; func: string } | null {
+    for (const [mapKey, coverages] of this.coverageMap) {
+      for (const fc of coverages) {
+        if (fc.contractName === depContract && fc.contractName !== mapKey) {
+          if (!funcName || fc.functionName === funcName) {
+            return {
+              contract: mapKey,
+              func: `${fc.contractName}.${fc.functionName}`,
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Find all concrete contracts that have a given abstract/library contract as a dependency.
+   * Returns array of { concreteContract, funcSelectName } entries.
+   */
+  resolveAllDepUsages(depContract: string, funcName?: string): { contract: string; func: string }[] {
+    const results: { contract: string; func: string }[] = [];
+    const seen = new Set<string>();
+    for (const [mapKey, coverages] of this.coverageMap) {
+      for (const fc of coverages) {
+        if (fc.contractName === depContract && fc.contractName !== mapKey) {
+          if (!funcName || fc.functionName === funcName) {
+            const key = `${mapKey}:${fc.functionName}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                contract: mapKey,
+                func: `${fc.contractName}.${fc.functionName}`,
+              });
+            }
+          }
+        }
+      }
+    }
+    return results;
   }
 
   /** Get the display name for a function — qualified if from a different contract */
@@ -356,13 +452,15 @@ export class CoverageView extends LitElement {
     const displayName = this.funcDisplayName(f, contractKey);
     const fActive = this.selectedFunction === selectName;
     const fReviewed = this.countFuncReviewed(contractKey, f);
-    const pct = f.semanticClasses.length > 0 ? (fReviewed / f.semanticClasses.length) * 100 : 0;
+    const total = f.semanticClasses.length;
+    const pct = total > 0 ? (fReviewed / total) * 100 : 0;
+    const allDone = total > 0 && fReviewed === total;
     return html`
       <div class="func-item ${fActive ? 'active' : ''}"
         @click=${(e: Event) => { e.stopPropagation(); this.selectCoverage(contractKey, fActive ? null : selectName); }}>
         <span>${displayName}</span>
-        <span style="color:var(--text-muted);font-size:10px;">${f.semanticClasses.length}</span>
-        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span style="color:${allDone ? 'var(--green)' : 'var(--text-muted)'};font-size:10px;">${fReviewed}/${total}</span>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;${allDone ? 'background:var(--green)' : ''}"></div></div>
       </div>
     `;
   }
@@ -388,6 +486,10 @@ export class CoverageView extends LitElement {
         next.set(name, coverages);
         this.coverageMap = next;
         if (!this.selectedContract) this.selectedContract = name;
+        this.dispatchEvent(new CustomEvent('coverage-map-changed', {
+          bubbles: true, composed: true,
+          detail: { coverageMap: this.coverageMap },
+        }));
       }
     } catch (err) {
       console.error(`Failed to build coverage for ${name}:`, err);
@@ -415,23 +517,77 @@ export class CoverageView extends LitElement {
     `;
   }
 
+  private getContractStatus(name: string, funcs: FunctionCoverage[]): { total: number; reviewed: number; issues: number; safe: number } {
+    let total = 0, reviewed = 0, issues = 0, safe = 0;
+    for (const f of funcs) {
+      for (const sc of f.semanticClasses) {
+        total++;
+        const key = `${name}.${f.functionName}.${sc.name}`;
+        const ann = this.annotations[key];
+        const activeConcerns = getActiveConcerns(sc.concerns, ann);
+        const status = aggregateStatus(ann, activeConcerns);
+        if (status) {
+          reviewed++;
+          if (status === 'issue') issues++;
+          else if (status === 'safe') safe++;
+        }
+      }
+    }
+    return { total, reviewed, issues, safe };
+  }
+
   private renderSidebar() {
+    // Global progress
+    let globalTotal = 0, globalReviewed = 0, globalIssues = 0;
+    for (const [name, funcs] of this.coverageMap) {
+      const s = this.getContractStatus(name, funcs);
+      globalTotal += s.total;
+      globalReviewed += s.reviewed;
+      globalIssues += s.issues;
+    }
+    const globalPct = globalTotal > 0 ? (globalReviewed / globalTotal) * 100 : 0;
+    const globalDone = globalTotal > 0 && globalReviewed === globalTotal;
+    const globalBarClass = globalIssues > 0 ? 'gp-mixed' : 'gp-green';
+
     return html`
       <div class="sidebar">
         <div class="sidebar-header">Contracts</div>
+        ${globalTotal > 0 ? html`
+          <div class="global-progress">
+            <div class="global-progress-text">
+              ${globalDone
+                ? html`<span class="reviewed-check">\u2713 All reviewed</span>`
+                : html`<b>${globalReviewed}</b>/<b>${globalTotal}</b> classes reviewed`}
+              ${globalIssues > 0 ? html`<span style="color:#f85149;font-size:10px;">${globalIssues} issues</span>` : nothing}
+            </div>
+            <div class="global-progress-bar">
+              <div class="global-progress-fill ${globalBarClass}" style="width:${globalPct}%"></div>
+            </div>
+          </div>
+        ` : nothing}
         ${[...this.coverageMap.entries()].map(([name, funcs]) => {
           const isActive = this.selectedContract === name;
-          const totalClasses = funcs.reduce((s, f) => s + f.semanticClasses.length, 0);
-          const reviewed = this.countReviewed(name, funcs);
+          const s = this.getContractStatus(name, funcs);
+          const pct = s.total > 0 ? (s.reviewed / s.total) * 100 : 0;
+          const allDone = s.total > 0 && s.reviewed === s.total;
+          const barClass = s.issues > 0 ? 'cp-red' : s.reviewed > 0 ? 'cp-green' : 'cp-amber';
 
           return html`
             <div class="contract-item ${isActive ? 'active' : ''}"
               @click=${() => { this.selectCoverage(name, null); }}>
-              <div class="contract-name">${name}</div>
-              <div class="contract-stats">
-                ${funcs.length} functions, ${totalClasses} classes
-                ${reviewed > 0 ? html` — <b style="color:var(--green)">${reviewed}/${totalClasses}</b> reviewed` : ''}
+              <div class="contract-name">
+                ${name}
+                ${allDone ? html`<span class="contract-reviewed-badge ${s.issues > 0 ? 'crb-issues' : 'crb-done'}">${s.issues > 0 ? `${s.issues} issues` : '\u2713 done'}</span>` : nothing}
               </div>
+              <div class="contract-stats">
+                ${funcs.length} functions, ${s.total} classes
+                — <b style="color:${s.issues > 0 ? '#f85149' : 'var(--green)'}">${s.reviewed}/${s.total}</b> reviewed
+              </div>
+              ${s.total > 0 ? html`
+                <div class="contract-progress-bar">
+                  <div class="contract-progress-fill ${barClass}" style="width:${pct}%"></div>
+                </div>
+              ` : nothing}
             </div>
             ${isActive ? html`
               <div class="func-list">
@@ -801,7 +957,9 @@ export class CoverageView extends LitElement {
     for (const sc of f.semanticClasses) {
       const key = `${contractName}.${f.functionName}.${sc.name}`;
       const ann = this.annotations[key];
-      if (ann?.status) count++;
+      const activeConcerns = getActiveConcerns(sc.concerns, ann);
+      const status = aggregateStatus(ann, activeConcerns);
+      if (status) count++;
     }
     return count;
   }

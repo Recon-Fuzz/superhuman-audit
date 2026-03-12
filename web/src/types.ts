@@ -275,7 +275,7 @@ export interface CFGEdge {
 
 // ─── App State ───────────────────────────────────────────────────────────────
 
-export type ViewTab = 'code' | 'graphs' | 'classes' | 'concerns' | 'scope';
+export type ViewTab = 'code' | 'graphs' | 'classes' | 'concerns' | 'manual-concerns' | 'scope';
 
 // ─── Scope / Setup Config ───────────────────────────────────────────────────
 

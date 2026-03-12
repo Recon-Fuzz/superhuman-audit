@@ -1,4 +1,4 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import type {
   ContractInfo, AnalysisResult, ViewTab, GraphSubTab, SetupConfig,
@@ -24,6 +24,14 @@ export class AppShell extends LitElement {
     .node-count { color: var(--text-muted); font-size: 12px; }
     .spacer { flex: 1; }
     .analyze-btn { font-size: 12px; padding: 4px 14px; }
+    .mode-toggle {
+      font-size: 11px; padding: 3px 10px;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text-muted); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-toggle:hover { border-color: var(--accent); color: var(--text-secondary); }
+    .mode-toggle.audit { border-color: var(--accent); color: var(--accent); }
     .analyze-btn.analyzing {
       color: var(--yellow);
       animation: pulse 1.5s infinite;
@@ -137,8 +145,9 @@ export class AppShell extends LitElement {
   @state() private setupConfig: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
   @state() private selectedContractId: number | null = null;
   @state() private selectedFunctionId: number | null = null;
-  @state() private activeTab: ViewTab = 'code';
+  @state() private activeTab: ViewTab = 'scope';
   @state() private graphSubTab: GraphSubTab = 'cfg';
+  @state() private viewMode: 'audit' | 'experimental' = 'audit';
 
   // Source + mapping
   @state() private sourceCode = '';
@@ -159,6 +168,7 @@ export class AppShell extends LitElement {
   @state() private classesNavContract: string | null = null;
   @state() private classesNavFunction: string | null = null;
   @state() private classesNavSeq = 0;
+  @state() private coverageMap = new Map<string, import('../lib/coverage-classes').FunctionCoverage[]>();
 
   // ─── Computed Properties ──────────────────────────────────────
 
@@ -308,25 +318,38 @@ export class AppShell extends LitElement {
         ` : html`
           <button class="analyze-btn" @click=${this.runAnalyzeAll}>Analyze All</button>
         `}
+        <button class="mode-toggle ${this.viewMode}"
+          @click=${() => this.toggleViewMode()}
+        >${this.viewMode === 'audit' ? 'Audit Mode' : 'Experimental'}</button>
       </div>
       <div class="main">
-        <audit-sidebar
+        ${this.viewMode === 'experimental' ? html`<audit-sidebar
           .contracts=${this.contracts}
           .selectedContractId=${this.selectedContractId}
           .selectedFunctionId=${this.selectedFunctionId}
           .analysisMap=${this.analysisMap}
           @select-contract=${this.onSelectContract}
           @select-function=${this.onSelectFunction}
-        ></audit-sidebar>
+        ></audit-sidebar>` : nothing}
         <div class="content">
           ${this.renderTabStrip()}
-          ${this.sourceLabel ? html`
+          ${this.viewMode === 'experimental' && this.sourceLabel ? html`
             <div class="context-bar">
               <span class="context-label">${this.sourceLabel}</span>
             </div>
           ` : ''}
           <div class="view">
             ${this.renderView()}
+            <coverage-view
+              style="${this.activeTab === 'classes' ? 'flex:1;min-height:0;' : 'display:none'}"
+              .contracts=${this.contracts}
+              .analysisMap=${this.scopedAnalysisMap}
+              .navigateToContract=${this.classesNavContract}
+              .navigateToFunction=${this.classesNavFunction}
+              .navigateSeq=${this.classesNavSeq}
+              @coverage-navigate=${this.onCoverageNavigate}
+              @coverage-map-changed=${this.onCoverageMapChanged}
+            ></coverage-view>
           </div>
         </div>
       </div>
@@ -334,13 +357,17 @@ export class AppShell extends LitElement {
   }
 
   private renderTabStrip() {
-    const tabs: { key: ViewTab; label: string }[] = [
-      { key: 'code', label: 'Code' },
-      { key: 'graphs', label: 'Graphs' },
-      { key: 'classes', label: 'Classes' },
-      { key: 'concerns', label: 'Automated Concerns' },
-      { key: 'scope', label: 'Scope' },
+    const allTabs: { key: ViewTab; label: string; mode: 'audit' | 'experimental' | 'both' }[] = [
+      { key: 'scope', label: 'Scope', mode: 'both' },
+      { key: 'classes', label: 'Coverage Classes', mode: 'both' },
+      { key: 'concerns', label: 'Concerns', mode: 'both' },
+      { key: 'manual-concerns', label: 'Manual Concerns', mode: 'both' },
+      { key: 'code', label: 'Code', mode: 'experimental' },
+      { key: 'graphs', label: 'Graphs', mode: 'experimental' },
     ];
+    const tabs = allTabs.filter(t =>
+      t.mode === 'both' || t.mode === this.viewMode
+    );
 
     return html`
       <div class="tab-strip">
@@ -360,20 +387,18 @@ export class AppShell extends LitElement {
       case 'graphs':
         return this.renderGraphsView();
       case 'classes':
-        return html`<coverage-view
-          .contracts=${this.contracts}
-          .analysisMap=${this.scopedAnalysisMap}
-          .navigateToContract=${this.classesNavContract}
-          .navigateToFunction=${this.classesNavFunction}
-          .navigateSeq=${this.classesNavSeq}
-          @coverage-navigate=${this.onCoverageNavigate}
-        ></coverage-view>`;
+        return nothing; // coverage-view is always rendered (hidden when not active) for map persistence
       case 'concerns':
         return html`<concerns-view
           .analysisMap=${this.scopedAnalysisMap}
           .contracts=${this.contracts}
           @navigate-to-classes=${this.onNavigateToClasses}
         ></concerns-view>`;
+      case 'manual-concerns':
+        return html`<manual-concerns-view
+          .coverageMap=${this.coverageMap}
+          @navigate-to-classes=${this.onNavigateToClasses}
+        ></manual-concerns-view>`;
       case 'scope':
         return html`<scope-view
           .contracts=${this.contracts}
@@ -694,12 +719,24 @@ export class AppShell extends LitElement {
     // Don't increment classesNavSeq — this is the coverage-view telling us its state, not a request
   }
 
+  private onCoverageMapChanged(e: CustomEvent) {
+    this.coverageMap = e.detail.coverageMap;
+  }
+
   private onNavigateToClasses(e: CustomEvent) {
     const { contractName, functionName } = e.detail;
     this.classesNavContract = contractName;
     this.classesNavFunction = functionName ?? null;
     this.classesNavSeq++;
     this.activeTab = 'classes';
+  }
+
+  private toggleViewMode() {
+    this.viewMode = this.viewMode === 'audit' ? 'experimental' : 'audit';
+    // If current tab isn't available in new mode, switch to scope
+    if (this.viewMode === 'audit' && (this.activeTab === 'code' || this.activeTab === 'graphs')) {
+      this.activeTab = 'scope';
+    }
   }
 
   private onSelectLine(e: CustomEvent) {
@@ -733,6 +770,8 @@ export class AppShell extends LitElement {
       }
       case 'concerns':
         return '#/concerns';
+      case 'manual-concerns':
+        return '#/manual-concerns';
       case 'scope':
         return '#/scope';
       case 'graphs':
@@ -776,6 +815,9 @@ export class AppShell extends LitElement {
           break;
         case 'concerns':
           this.activeTab = 'concerns';
+          break;
+        case 'manual-concerns':
+          this.activeTab = 'manual-concerns';
           break;
         case 'scope':
           this.activeTab = 'scope';
