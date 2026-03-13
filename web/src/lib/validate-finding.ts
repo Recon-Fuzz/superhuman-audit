@@ -429,6 +429,44 @@ ${relatedFindings}` : ''}
 Begin your investigation. Start by reading the function code, then check callees, callers, and storage as needed.`;
 }
 
+/** Format the full conversation as a readable transcript for the audit trail. */
+function formatConversationForAudit(messages: any[]): { prompt: string; response: string } {
+  const promptParts: string[] = [];
+  const responseParts: string[] = [];
+
+  for (const msg of messages) {
+    if (msg.role === 'system') {
+      promptParts.push(`[System]\n${msg.content}`);
+    } else if (msg.role === 'user') {
+      promptParts.push(`[User]\n${msg.content}`);
+    } else if (msg.role === 'assistant') {
+      const parts: string[] = [];
+      if (msg.content) parts.push(msg.content);
+      if (msg.tool_calls) {
+        for (const tc of msg.tool_calls) {
+          let argsStr: string;
+          try {
+            const parsed = typeof tc.function.arguments === 'string' ? JSON.parse(tc.function.arguments) : tc.function.arguments;
+            argsStr = JSON.stringify(parsed, null, 2);
+          } catch {
+            argsStr = tc.function.arguments;
+          }
+          parts.push(`[Tool Call] ${tc.function.name}\n${argsStr}`);
+        }
+      }
+      responseParts.push(`[Assistant]\n${parts.join('\n')}`);
+    } else if (msg.role === 'tool') {
+      // Tool results are context the AI received — show in prompt side
+      promptParts.push(`[Tool Result: ${msg.tool_call_id}]\n${msg.content}`);
+    }
+  }
+
+  return {
+    prompt: promptParts.join('\n\n---\n\n'),
+    response: responseParts.join('\n\n---\n\n'),
+  };
+}
+
 export async function runValidationAgent(
   finding: StoredBug,
   ctx: ToolContext,
@@ -445,11 +483,28 @@ export async function runValidationAgent(
 
   const auditContext = `Validate Agent: ${finding.contractName}.${finding.functionName} — ${finding.title}`;
   let stepCount = 0;
+  const agentStart = performance.now();
+  // Accumulate usage across all LLM calls
+  let totalUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+
+  function emitAudit(decision: string, error?: string) {
+    const { prompt, response } = formatConversationForAudit(messages);
+    addAuditEntry({
+      timestamp: Date.now(),
+      label: 'Validate Agent',
+      model,
+      prompt,
+      response: `[${decision}] (${stepCount} steps)\n\n${response}`,
+      durationMs: performance.now() - agentStart,
+      context: auditContext,
+      error,
+      usage: totalUsage.totalTokens > 0 ? totalUsage : undefined,
+    });
+  }
 
   while (stepCount < MAX_STEPS) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
-    const t0 = performance.now();
     let data: any;
     try {
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -472,7 +527,7 @@ export async function runValidationAgent(
       if (!res.ok) {
         const body = await res.text();
         const err = `OpenRouter ${res.status}: ${body.slice(0, 400)}`;
-        addAuditEntry({ timestamp: Date.now(), label: 'Validate Agent', model, prompt: JSON.stringify(messages.slice(-2)), response: '', durationMs: performance.now() - t0, error: err, context: auditContext });
+        emitAudit('ERROR', err);
         throw new Error(err);
       }
 
@@ -483,13 +538,18 @@ export async function runValidationAgent(
     }
 
     const usage = extractUsage(data);
+    if (usage) {
+      totalUsage.promptTokens += usage.promptTokens;
+      totalUsage.completionTokens += usage.completionTokens;
+      totalUsage.totalTokens += usage.totalTokens;
+    }
+
     const choice = data.choices?.[0];
     const msg = choice?.message;
     if (!msg) throw new Error('No message in response');
 
     // Add assistant message to conversation
     messages.push(msg);
-    const durationMs = performance.now() - t0;
 
     // If there's text content (thinking/reasoning), emit it
     if (msg.content) {
@@ -501,10 +561,10 @@ export async function runValidationAgent(
     // Check for tool calls
     const toolCalls = msg.tool_calls;
     if (!toolCalls || toolCalls.length === 0) {
-      // No tool calls and no decision tool — try to parse as final answer (fallback)
-      addAuditEntry({ timestamp: Date.now(), label: 'Validate Agent', model, prompt: JSON.stringify(messages.slice(-3)), response: msg.content || '', durationMs, context: auditContext, usage });
       // Text-only response fallback: try to extract a decision
-      return parseFallbackTextResponse(msg.content || '', steps);
+      const result = parseFallbackTextResponse(msg.content || '', steps);
+      emitAudit(result.validated === true ? 'CONFIRMED (fallback)' : result.validated === false ? 'REJECTED (fallback)' : 'UNDECIDED (fallback)');
+      return result;
     }
 
     // Process each tool call
@@ -528,9 +588,8 @@ export async function runValidationAgent(
         const decisionStep: ValidationStep = { type: 'decision', toolName: 'confirm_issue', result: fnArgs.analysis, timestamp: Date.now() };
         steps.push(decisionStep);
         onStep(decisionStep);
-        // Send tool result back (required by some models)
         messages.push({ role: 'tool', tool_call_id: tc.id, content: 'Decision recorded: issue confirmed.' });
-        addAuditEntry({ timestamp: Date.now(), label: 'Validate Agent Decision', model, prompt: `Confirmed: ${finding.title}`, response: fnArgs.analysis, durationMs, context: auditContext, usage });
+        emitAudit('CONFIRMED');
         return {
           validated: true,
           confidence: (['high', 'medium', 'low'].includes(fnArgs.confidence) ? fnArgs.confidence : 'medium') as 'high' | 'medium' | 'low',
@@ -547,7 +606,7 @@ export async function runValidationAgent(
         steps.push(decisionStep);
         onStep(decisionStep);
         messages.push({ role: 'tool', tool_call_id: tc.id, content: 'Decision recorded: issue rejected.' });
-        addAuditEntry({ timestamp: Date.now(), label: 'Validate Agent Decision', model, prompt: `Rejected: ${finding.title}`, response: fnArgs.analysis, durationMs, context: auditContext, usage });
+        emitAudit('REJECTED');
         return {
           validated: false,
           confidence: (['high', 'medium', 'low'].includes(fnArgs.confidence) ? fnArgs.confidence : 'medium') as 'high' | 'medium' | 'low',
@@ -570,14 +629,13 @@ export async function runValidationAgent(
       // Add tool result to messages
       messages.push({ role: 'tool', tool_call_id: tc.id, content: result });
     }
-
-    addAuditEntry({ timestamp: Date.now(), label: 'Validate Agent Step', model, prompt: `Step ${stepCount}`, response: toolCalls.map((tc: any) => tc.function.name).join(', '), durationMs, context: auditContext, usage });
   }
 
   // Budget exhausted — undecided
   const undecidedStep: ValidationStep = { type: 'decision', toolName: 'undecided', result: 'Step budget exhausted without decision', timestamp: Date.now() };
   steps.push(undecidedStep);
   onStep(undecidedStep);
+  emitAudit('UNDECIDED (budget exhausted)');
 
   return {
     validated: null,
