@@ -441,6 +441,25 @@ export class CoverageView extends LitElement {
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('analysisMap') || changed.has('contracts')) {
+      // Remove contracts no longer in analysisMap (e.g., marked as discard in scope)
+      const currentNames = new Set(this.analysisMap.keys());
+      const toRemove = [...this.coverageMap.keys()].filter(name => !currentNames.has(name));
+      if (toRemove.length > 0) {
+        const next = new Map(this.coverageMap);
+        for (const name of toRemove) {
+          next.delete(name);
+          this.loadedContracts.delete(name);
+        }
+        this.coverageMap = next;
+        if (this.selectedContract && !next.has(this.selectedContract)) {
+          this.selectedContract = next.size > 0 ? [...next.keys()][0] : null;
+        }
+        this.dispatchEvent(new CustomEvent('coverage-map-changed', {
+          bubbles: true, composed: true,
+          detail: { coverageMap: this.coverageMap },
+        }));
+      }
+
       for (const [name, analysis] of this.analysisMap) {
         if (!this.loadedContracts.has(name) && !this.isExcludedContract(name)) {
           this.loadedContracts.add(name);

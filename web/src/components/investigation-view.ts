@@ -593,6 +593,7 @@ export class InvestigationView extends LitElement {
       const result = await investigateLabel(target);
       this.results = new Map([...this.results, [key, result]]);
       saveInvestigationResults(this.results);
+      if (result.applicable) this.addToFindings(result);
     } catch (err: any) {
       if (err.name !== 'AbortError') {
         this.errors = [...this.errors, `${target.label}: ${err.message}`];
@@ -638,6 +639,7 @@ export class InvestigationView extends LitElement {
           const key = `${result.contractName}.${result.functionName}.${result.label}`;
           this.results = new Map([...this.results, [key, result]]);
           saveInvestigationResults(this.results);
+          if (result.applicable) this.addToFindings(result);
           const idx = this.targets.findIndex(t => this.targetKey(t) === key);
           if (idx >= 0) this.selectedIdx = idx;
         },
@@ -700,6 +702,12 @@ export class InvestigationView extends LitElement {
 
       this.layer2Results = new Map([...this.layer2Results, [key, l2Result]]);
       saveLayer2Results(this.layer2Results);
+      // Auto-add applicable similar bug findings
+      for (const cr of l2Result.classes) {
+        for (const match of cr.bugs) {
+          if (match.report.applicable) this.addSimilarBugToFindings(match, target);
+        }
+      }
     } catch (err: any) {
       if (err.name !== 'AbortError') {
         this.errors = [...this.errors, `Layer2 ${target.label}: ${err.message}`];
