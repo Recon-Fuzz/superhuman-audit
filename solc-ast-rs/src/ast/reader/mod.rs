@@ -114,6 +114,10 @@ impl ASTReader {
             // Try lowercase "ast" first (standard-json, build-info), then uppercase "AST" (combined-json)
             let ast = source_val.get("ast").or_else(|| source_val.get("AST"));
             if let Some(ast) = ast {
+                // Skip empty AST objects (e.g., interface-only sources in build-info)
+                if ast.as_object().map_or(false, |o| o.is_empty()) {
+                    continue;
+                }
                 let su_id = modern::convert_modern_node(ast, source_key, ctx)?;
                 source_units.push(su_id);
             }
