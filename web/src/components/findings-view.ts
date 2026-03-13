@@ -3,9 +3,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { BugResult } from '../lib/auto-review';
 import { deduplicateBugs, type DedupProgress } from '../lib/dedup-bugs';
 import { getStoredKey } from '../lib/ai-config';
-import { validateAllFindings, type ValidationResult, type ValidationProgress } from '../lib/validate-finding';
-import type { ContractInfo } from '../types';
-import * as api from '../api';
+import { validateAllFindings, runValidationAgent, type ValidationResult, type ValidationStep, type ValidationProgress, type ToolContext } from '../lib/validate-finding';
+import type { ContractInfo, SetupConfig } from '../types';
+import type { FunctionCoverage } from '../lib/coverage-classes';
 
 export interface StoredBug extends BugResult {
   id: string;
@@ -225,9 +225,49 @@ export class FindingsView extends LitElement {
       font-size: 10px; font-weight: 600; color: var(--text-muted);
       margin-bottom: 3px;
     }
+
+    /* ── Investigation trail ── */
+    .validation-section.undecided {
+      background: rgba(210,153,34,0.05);
+      border: 1px solid rgba(210,153,34,0.2);
+    }
+    .validation-label.undecided { color: #d29922; }
+    .val-badge.undecided { background: rgba(210,153,34,0.15); color: #d29922; }
+
+    .validation-steps { margin-top: 8px; }
+    .validation-steps summary {
+      font-size: 11px; color: var(--text-muted); cursor: pointer;
+      padding: 4px 0; user-select: none;
+    }
+    .validation-steps summary:hover { color: var(--text-secondary); }
+    .step-item { padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+    .step-item:last-child { border-bottom: none; }
+    .step-tool-call { color: #7aa2f7; font-family: var(--font-mono, monospace); }
+    .step-tool-result {
+      margin-top: 2px;
+    }
+    .step-tool-result details { margin: 0; }
+    .step-tool-result summary {
+      font-size: 10px; color: var(--text-muted); cursor: pointer; padding: 2px 0;
+    }
+    .step-tool-result pre {
+      font-size: 10px; line-height: 1.4; margin: 4px 0 0;
+      padding: 6px 8px; background: var(--bg-tertiary); border-radius: 3px;
+      overflow-x: auto; max-height: 200px; overflow-y: auto;
+      color: var(--text-secondary); white-space: pre-wrap; word-break: break-word;
+    }
+    .step-thinking { color: var(--text-muted); font-style: italic; white-space: pre-wrap; }
+    .step-decision { font-weight: 600; }
+    .step-decision.confirm_issue { color: #f85149; }
+    .step-decision.reject_issue { color: #9ece6a; }
+    .step-decision.undecided { color: #d29922; }
+
+    .step-live { padding: 4px 8px; font-size: 11px; color: #d29922; font-family: var(--font-mono, monospace); animation: pulse 1.5s infinite; }
   `;
 
   @property({ type: Array }) contracts: ContractInfo[] = [];
+  @property({ attribute: false }) coverageMap = new Map<string, FunctionCoverage[]>();
+  @property({ attribute: false }) setupConfig: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
   @state() private findings: StoredBug[] = [];
   @state() private expanded = new Set<string>();
   @state() private filter: string | null = null;
@@ -239,6 +279,7 @@ export class FindingsView extends LitElement {
   @state() private validating = false;
   @state() private validateProgress = '';
   @state() private validatingIds = new Set<string>();
+  @state() private liveSteps = new Map<string, ValidationStep[]>();
   private validateAbort: AbortController | null = null;
 
   connectedCallback() {
@@ -360,7 +401,7 @@ export class FindingsView extends LitElement {
     const v = f.validation;
     const isValidating = this.validatingIds.has(f.id);
 
-    const cardClass = f.dismissed ? 'dismissed' : v ? (v.validated ? 'validated' : 'rejected') : '';
+    const cardClass = f.dismissed ? 'dismissed' : v ? (v.validated === true ? 'validated' : v.validated === false ? 'rejected' : '') : '';
 
     return html`
       <div class="finding-card ${cardClass}">
@@ -373,8 +414,8 @@ export class FindingsView extends LitElement {
           ${isValidating ? html`
             <span class="val-badge validating">validating...</span>
           ` : v ? html`
-            <span class="val-badge ${v.validated ? 'confirmed' : 'rejected'}">
-              ${v.validated ? 'confirmed' : 'rejected'}
+            <span class="val-badge ${v.validated === true ? 'confirmed' : v.validated === false ? 'rejected' : 'undecided'}">
+              ${v.validated === true ? 'confirmed' : v.validated === false ? 'rejected' : 'undecided'}
             </span>
           ` : nothing}
           ${(f as any).mergedLocations ? html`
@@ -405,6 +446,13 @@ export class FindingsView extends LitElement {
                 <br/><code>${f.invariant.assert}</code>
               </div>
             ` : nothing}
+            ${isValidating && this.liveSteps.has(f.id) ? html`
+              <div style="margin-top:8px">
+                ${(this.liveSteps.get(f.id) || []).slice(-5).map(step => html`
+                  <div class="step-live">${step.type === 'tool_call' ? `${step.toolName}(${Object.values(step.toolArgs || {}).map(v => JSON.stringify(v)).join(', ')})` : step.type === 'decision' ? `Decision: ${step.toolName}` : step.type === 'thinking' ? (step.result || '').slice(0, 100) : `${step.toolName} result`}</div>
+                `)}
+              </div>
+            ` : nothing}
             ${v ? this.renderValidation(v) : nothing}
             <div class="finding-actions">
               <button class="action-btn navigate"
@@ -428,13 +476,12 @@ export class FindingsView extends LitElement {
   }
 
   private renderValidation(v: ValidationResult) {
-    const cls = v.validated ? 'confirmed' : 'rejected';
+    const cls = v.validated === true ? 'confirmed' : v.validated === false ? 'rejected' : 'undecided';
+    const label = v.validated === true ? 'Vulnerability Confirmed' : v.validated === false ? 'Not Applicable' : 'Undecided';
     return html`
       <div class="validation-section ${cls}">
         <div class="validation-header">
-          <span class="validation-label ${cls}">
-            ${v.validated ? 'Vulnerability Confirmed' : 'Not Applicable'}
-          </span>
+          <span class="validation-label ${cls}">${label}</span>
           <span class="validation-confidence">${v.confidence} confidence</span>
         </div>
         <div class="validation-text">${v.analysis}</div>
@@ -447,8 +494,40 @@ export class FindingsView extends LitElement {
             <strong>Recommendation:</strong> ${v.recommendation}
           </div>
         ` : nothing}
+        ${v.steps && v.steps.length > 0 ? html`
+          <details class="validation-steps">
+            <summary>Investigation Trail (${v.steps.length} steps)</summary>
+            ${v.steps.map(step => this.renderStep(step))}
+          </details>
+        ` : nothing}
       </div>
     `;
+  }
+
+  private renderStep(step: ValidationStep) {
+    switch (step.type) {
+      case 'tool_call': {
+        const argsStr = step.toolArgs ? Object.entries(step.toolArgs).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ') : '';
+        return html`<div class="step-item"><span class="step-tool-call">${step.toolName}(${argsStr})</span></div>`;
+      }
+      case 'tool_result': {
+        const preview = (step.result || '').slice(0, 80);
+        const full = step.result || '';
+        return html`
+          <div class="step-item step-tool-result">
+            <details>
+              <summary>${step.toolName} result (${full.length} chars): ${preview}${full.length > 80 ? '...' : ''}</summary>
+              <pre>${full}</pre>
+            </details>
+          </div>`;
+      }
+      case 'thinking':
+        return html`<div class="step-item step-thinking">${step.result}</div>`;
+      case 'decision':
+        return html`<div class="step-item step-decision ${step.toolName || ''}">${step.toolName === 'confirm_issue' ? 'CONFIRMED' : step.toolName === 'reject_issue' ? 'REJECTED' : 'UNDECIDED'}: ${step.result || ''}</div>`;
+      default:
+        return nothing;
+    }
   }
 
   // ─── Download Report ─────────────────────────────────────────
@@ -551,29 +630,16 @@ export class FindingsView extends LitElement {
     return deduped;
   }
 
-  // ─── Code Context Resolution ─────────────────────────────────
-
-  /** Resolve contract source code for a finding by looking up the contract ID */
-  private async getCodeContext(f: StoredBug): Promise<string> {
-    const contract = this.contracts.find(c => c.name === f.contractName);
-    if (!contract) return `// Source not available for ${f.contractName}`;
-
-    // Try to find the specific function
-    const func = contract.functions.find(fn =>
-      fn.name === f.functionName || (fn.isConstructor && f.functionName === 'constructor')
-    );
-
-    try {
-      if (func) {
-        return await api.writeNode(func.id);
-      }
-      return await api.writeNode(contract.id);
-    } catch {
-      return `// Could not load source for ${f.contractName}.${f.functionName}`;
-    }
-  }
-
   // ─── Validation ──────────────────────────────────────────────
+
+  private buildToolContext(): ToolContext {
+    return {
+      contracts: this.contracts,
+      coverageMap: this.coverageMap,
+      setupConfig: this.setupConfig,
+      allFindings: this.findings,
+    };
+  }
 
   private async validateOne(f: StoredBug) {
     if (!getStoredKey() || this.validatingIds.has(f.id)) return;
@@ -582,11 +648,24 @@ export class FindingsView extends LitElement {
     next.add(f.id);
     this.validatingIds = next;
 
+    // Clear live steps for this finding
+    const nextLive = new Map(this.liveSteps);
+    nextLive.set(f.id, []);
+    this.liveSteps = nextLive;
+
     try {
-      const code = await this.getCodeContext(f);
-      const { validateSingleFinding } = await import('../lib/validate-finding');
       const { getStoredModel } = await import('../lib/ai-config');
-      const result = await validateSingleFinding(f, this.findings, code, getStoredKey(), getStoredModel());
+      const ctx = this.buildToolContext();
+      const result = await runValidationAgent(
+        f, ctx,
+        (step) => {
+          const updated = new Map(this.liveSteps);
+          const steps = [...(updated.get(f.id) || []), step];
+          updated.set(f.id, steps);
+          this.liveSteps = updated;
+        },
+        getStoredKey(), getStoredModel(),
+      );
       this.applyValidation(f.id, result);
     } catch (err: any) {
       console.warn(`Validation failed for "${f.title}":`, err.message);
@@ -594,6 +673,10 @@ export class FindingsView extends LitElement {
       const next2 = new Set(this.validatingIds);
       next2.delete(f.id);
       this.validatingIds = next2;
+      // Clear live steps
+      const nextLive2 = new Map(this.liveSteps);
+      nextLive2.delete(f.id);
+      this.liveSteps = nextLive2;
     }
   }
 
@@ -621,16 +704,23 @@ export class FindingsView extends LitElement {
       : this.findings.filter(f => !f.dismissed);
 
     try {
+      const ctx = this.buildToolContext();
       await validateAllFindings(
         toValidate,
-        (f) => this.getCodeContext(f),
+        ctx,
         (progress: ValidationProgress) => {
           this.validateProgress = progress.current
             ? `Validating: ${progress.current} (${progress.completed}/${progress.total})`
             : '';
         },
         (finding, result) => {
-          this.applyValidation(finding.id, result);
+          this.applyValidation(finding.id, result, true);
+        },
+        (findingId, step) => {
+          const updated = new Map(this.liveSteps);
+          const steps = [...(updated.get(findingId) || []), step];
+          updated.set(findingId, steps);
+          this.liveSteps = updated;
         },
         this.validateAbort.signal,
       );
@@ -644,14 +734,14 @@ export class FindingsView extends LitElement {
     }
   }
 
-  private applyValidation(findingId: string, result: ValidationResult) {
+  private applyValidation(findingId: string, result: ValidationResult, autoDismiss = false) {
     this.findings = this.findings.map(b =>
       b.id === findingId ? { ...b, validation: result } : b
     );
     saveFindings(this.findings);
 
-    // Auto-dismiss rejected findings
-    if (!result.validated) {
+    // Auto-dismiss rejected findings only during batch validation
+    if (autoDismiss && result.validated === false) {
       this.findings = this.findings.map(b =>
         b.id === findingId ? { ...b, dismissed: true } : b
       );

@@ -469,6 +469,8 @@ export class AppShell extends LitElement {
               <findings-view
                 style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
                 .contracts=${this.contracts}
+                .coverageMap=${this.coverageMap}
+                .setupConfig=${this.setupConfig}
                 @navigate-to-classes=${this.onNavigateToClasses}
               ></findings-view>
               <investigation-view
