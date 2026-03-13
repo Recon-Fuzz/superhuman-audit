@@ -3,6 +3,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { BugResult } from '../lib/auto-review';
 import { deduplicateBugs, type DedupProgress } from '../lib/dedup-bugs';
 import { getStoredKey } from '../lib/ai-config';
+import { validateAllFindings, type ValidationResult, type ValidationProgress } from '../lib/validate-finding';
+import type { ContractInfo } from '../types';
+import * as api from '../api';
 
 export interface StoredBug extends BugResult {
   id: string;
@@ -10,6 +13,7 @@ export interface StoredBug extends BugResult {
   functionName: string;
   className: string;
   dismissed: boolean;
+  validation?: ValidationResult;
 }
 
 const STORAGE_KEY = 'solc-audit-findings';
@@ -73,6 +77,8 @@ export class FindingsView extends LitElement {
     }
     .finding-card:hover { border-color: var(--text-muted); }
     .finding-card.dismissed { opacity: 0.5; }
+    .finding-card.validated { border-left: 3px solid #f85149; }
+    .finding-card.rejected { border-left: 3px solid #9ece6a; }
 
     .finding-header {
       display: flex; align-items: center; gap: 8px;
@@ -91,6 +97,14 @@ export class FindingsView extends LitElement {
       background: rgba(167,139,250,0.12); color: #a78bfa;
       font-weight: 500;
     }
+    .val-badge {
+      font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .val-badge.confirmed { background: rgba(248,81,73,0.15); color: #f85149; }
+    .val-badge.rejected { background: rgba(158,206,106,0.15); color: #9ece6a; }
+    .val-badge.validating { background: rgba(210,153,34,0.15); color: #d29922; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
     .finding-location {
       font-size: 11px; color: var(--text-muted);
       font-family: var(--font-mono, monospace);
@@ -126,18 +140,30 @@ export class FindingsView extends LitElement {
     .action-btn.dismiss:hover { background: rgba(248,81,73,0.1); }
     .action-btn.navigate { color: var(--accent); }
     .action-btn.navigate:hover { background: rgba(122,162,247,0.1); }
+    .action-btn.validate { color: #d29922; }
+    .action-btn.validate:hover { background: rgba(210,153,34,0.1); }
 
-    .dedup-btn {
+    .dedup-btn, .validate-all-btn {
       font-size: 11px; padding: 4px 12px; border-radius: 4px;
       border: 1px solid #a78bfa; background: transparent;
       color: #a78bfa; cursor: pointer; font-family: var(--font-sans);
       font-weight: 500;
     }
-    .dedup-btn:hover { background: rgba(167,139,250,0.1); }
-    .dedup-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
-    .dedup-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .dedup-btn:hover, .validate-all-btn:hover { background: rgba(167,139,250,0.1); }
+    .dedup-btn.running, .validate-all-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+    .dedup-btn:disabled, .validate-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .validate-all-btn { border-color: #d29922; color: #d29922; }
+    .validate-all-btn:hover { background: rgba(210,153,34,0.1); }
 
-    .dedup-progress {
+    .download-btn {
+      font-size: 11px; padding: 4px 12px; border-radius: 4px;
+      border: 1px solid var(--green, #9ece6a); background: transparent;
+      color: var(--green, #9ece6a); cursor: pointer; font-family: var(--font-sans);
+      font-weight: 500;
+    }
+    .download-btn:hover { background: rgba(158,206,106,0.1); }
+
+    .dedup-progress, .validate-progress {
       font-size: 11px; color: var(--yellow); margin-bottom: 12px;
       padding: 6px 10px; background: var(--bg-secondary); border-radius: 4px;
     }
@@ -162,8 +188,46 @@ export class FindingsView extends LitElement {
       background: rgba(167,139,250,0.12); color: #a78bfa;
       font-weight: 600;
     }
+
+    /* ── Validation result section ── */
+    .validation-section {
+      margin-top: 10px; padding: 10px 12px;
+      border-radius: 4px; font-size: 12px; line-height: 1.5;
+    }
+    .validation-section.confirmed {
+      background: rgba(248,81,73,0.05);
+      border: 1px solid rgba(248,81,73,0.2);
+    }
+    .validation-section.rejected {
+      background: rgba(158,206,106,0.05);
+      border: 1px solid rgba(158,206,106,0.2);
+    }
+    .validation-header {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    }
+    .validation-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+    }
+    .validation-label.confirmed { color: #f85149; }
+    .validation-label.rejected { color: #9ece6a; }
+    .validation-confidence {
+      font-size: 10px; color: var(--text-muted); font-weight: 500;
+    }
+    .validation-text {
+      color: var(--text-secondary); white-space: pre-wrap;
+    }
+    .validation-scenario {
+      margin-top: 6px; padding: 6px 8px;
+      background: rgba(248,81,73,0.05); border-radius: 3px;
+      font-size: 11px; color: var(--text-secondary); white-space: pre-wrap;
+    }
+    .validation-scenario-label {
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      margin-bottom: 3px;
+    }
   `;
 
+  @property({ type: Array }) contracts: ContractInfo[] = [];
   @state() private findings: StoredBug[] = [];
   @state() private expanded = new Set<string>();
   @state() private filter: string | null = null;
@@ -172,6 +236,10 @@ export class FindingsView extends LitElement {
   @state() private dedupProgress = '';
   @state() private dedupResult = '';
   private dedupAbort: AbortController | null = null;
+  @state() private validating = false;
+  @state() private validateProgress = '';
+  @state() private validatingIds = new Set<string>();
+  private validateAbort: AbortController | null = null;
 
   connectedCallback() {
     super.connectedCallback();
@@ -219,6 +287,9 @@ export class FindingsView extends LitElement {
     const counts = this.sevCounts;
     const total = Object.values(counts).reduce((s, n) => s + n, 0);
     const filtered = this.filtered;
+    const validateScope = this.showDismissed ? this.findings : this.findings.filter(f => !f.dismissed);
+    const unvalidated = validateScope.filter(f => !f.validation).length;
+    const validateCount = validateScope.length;
 
     return html`
       <h2>Findings</h2>
@@ -248,6 +319,13 @@ export class FindingsView extends LitElement {
             @click=${() => this.showDismissed = !this.showDismissed}>
             ${this.showDismissed ? 'Hide' : 'Show'} dismissed
           </button>
+          ${getStoredKey() && validateCount > 0 ? html`
+            <button class="validate-all-btn ${this.validating ? 'running' : ''}"
+              ?disabled=${this.validating}
+              @click=${this.onValidateAll}>
+              ${this.validating ? 'Validating...' : unvalidated < validateCount ? `Re-Validate All (${validateCount})` : `Validate All (${validateCount})`}
+            </button>
+          ` : nothing}
           ${getStoredKey() && total >= 2 ? html`
             <button class="dedup-btn ${this.deduping ? 'running' : ''}"
               ?disabled=${this.deduping}
@@ -255,7 +333,11 @@ export class FindingsView extends LitElement {
               ${this.deduping ? 'Merging...' : 'Merge Duplicates'}
             </button>
           ` : nothing}
+          ${total > 0 ? html`
+            <button class="download-btn" @click=${this.downloadReport}>Download Report</button>
+          ` : nothing}
         </div>
+        ${this.validateProgress ? html`<div class="validate-progress">${this.validateProgress}</div>` : nothing}
         ${this.dedupProgress ? html`<div class="dedup-progress">${this.dedupProgress}</div>` : nothing}
         ${this.dedupResult ? html`<div class="dedup-result">${this.dedupResult}</div>` : nothing}
       ` : nothing}
@@ -275,14 +357,25 @@ export class FindingsView extends LitElement {
   private renderFinding(f: StoredBug) {
     const isExpanded = this.expanded.has(f.id);
     const c = SEV_COLORS[f.severity] || SEV_COLORS.medium;
+    const v = f.validation;
+    const isValidating = this.validatingIds.has(f.id);
+
+    const cardClass = f.dismissed ? 'dismissed' : v ? (v.validated ? 'validated' : 'rejected') : '';
 
     return html`
-      <div class="finding-card ${f.dismissed ? 'dismissed' : ''}">
+      <div class="finding-card ${cardClass}">
         <div class="finding-header" @click=${() => this.toggleExpand(f.id)}>
           <span class="sev-badge" style="background:${c.bg};color:${c.text}">${f.severity}</span>
           <span class="finding-title">${f.title}</span>
           ${f.kind === 'verify-via-traversal' ? html`
             <span class="kind-badge">needs verification</span>
+          ` : nothing}
+          ${isValidating ? html`
+            <span class="val-badge validating">validating...</span>
+          ` : v ? html`
+            <span class="val-badge ${v.validated ? 'confirmed' : 'rejected'}">
+              ${v.validated ? 'confirmed' : 'rejected'}
+            </span>
           ` : nothing}
           ${(f as any).mergedLocations ? html`
             <span class="merged-badge">${(f as any).mergedLocations.length} locations</span>
@@ -312,9 +405,17 @@ export class FindingsView extends LitElement {
                 <br/><code>${f.invariant.assert}</code>
               </div>
             ` : nothing}
+            ${v ? this.renderValidation(v) : nothing}
             <div class="finding-actions">
               <button class="action-btn navigate"
                 @click=${() => this.navigateToClass(f)}>Go to class</button>
+              ${getStoredKey() ? html`
+                <button class="action-btn validate"
+                  ?disabled=${isValidating}
+                  @click=${() => this.validateOne(f)}>
+                  ${isValidating ? 'Validating...' : v ? 'Re-Validate' : 'Validate'}
+                </button>
+              ` : nothing}
               <button class="action-btn dismiss"
                 @click=${() => this.toggleDismiss(f)}>
                 ${f.dismissed ? 'Restore' : 'Dismiss'}
@@ -325,6 +426,100 @@ export class FindingsView extends LitElement {
       </div>
     `;
   }
+
+  private renderValidation(v: ValidationResult) {
+    const cls = v.validated ? 'confirmed' : 'rejected';
+    return html`
+      <div class="validation-section ${cls}">
+        <div class="validation-header">
+          <span class="validation-label ${cls}">
+            ${v.validated ? 'Vulnerability Confirmed' : 'Not Applicable'}
+          </span>
+          <span class="validation-confidence">${v.confidence} confidence</span>
+        </div>
+        <div class="validation-text">${v.analysis}</div>
+        ${v.validated && v.scenario ? html`
+          <div class="validation-scenario-label">Attack / Failure Scenario:</div>
+          <div class="validation-scenario">${v.scenario}</div>
+        ` : nothing}
+        ${v.recommendation ? html`
+          <div style="margin-top:6px;font-size:11px;color:var(--text-muted);">
+            <strong>Recommendation:</strong> ${v.recommendation}
+          </div>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  // ─── Download Report ─────────────────────────────────────────
+
+  private downloadReport() {
+    const active = this.findings.filter(f => !f.dismissed);
+    const counts = this.sevCounts;
+    const total = Object.values(counts).reduce((s, n) => s + n, 0);
+
+    const lines: string[] = [
+      '# Findings Report',
+      '',
+      `**${total} active findings** from AI auto-review`,
+      '',
+    ];
+
+    // Summary
+    const summary = (['critical', 'high', 'medium', 'low'] as const)
+      .filter(s => counts[s] > 0)
+      .map(s => `- **${counts[s]}** ${s}`)
+      .join('\n');
+    if (summary) {
+      lines.push('## Summary', '', summary, '');
+    }
+
+    // Findings grouped by severity
+    const sorted = [...active].sort((a, b) => (SEV_ORDER[a.severity] ?? 9) - (SEV_ORDER[b.severity] ?? 9));
+    let lastSev = '';
+    for (const f of sorted) {
+      if (f.severity !== lastSev) {
+        lastSev = f.severity;
+        lines.push(`## ${f.severity.charAt(0).toUpperCase() + f.severity.slice(1)}`, '');
+      }
+      lines.push(`### ${f.title}`, '');
+      lines.push(`- **Severity:** ${f.severity}`);
+      lines.push(`- **Location:** \`${f.contractName}.${f.functionName}\``);
+      if ((f as any).mergedLocations) {
+        const locs = ((f as any).mergedLocations as string[]).map(l => `\`${l}\``).join(', ');
+        lines.push(`- **Additional locations:** ${locs}`);
+      }
+      if (f.kind) lines.push(`- **Kind:** ${f.kind}`);
+      if (f.validation) {
+        lines.push(`- **Validation:** ${f.validation.validated ? 'Confirmed' : 'Rejected'} (${f.validation.confidence} confidence)`);
+      }
+      lines.push('', f.description, '');
+      if (f.invariant) {
+        lines.push('**Invariant to verify:**', '', f.invariant.description, '', '```', f.invariant.assert, '```', '');
+      }
+      if (f.validation) {
+        lines.push('**Validation Analysis:**', '', f.validation.analysis, '');
+        if (f.validation.validated && f.validation.scenario) {
+          lines.push('**Attack / Failure Scenario:**', '', f.validation.scenario, '');
+        }
+        if (f.validation.recommendation) {
+          lines.push('**Recommendation:**', '', f.validation.recommendation, '');
+        }
+      }
+      lines.push('---', '');
+    }
+
+    const md = lines.join('\n');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'findings-report.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ─── Actions ─────────────────────────────────────────────────
 
   private toggleExpand(id: string) {
     const next = new Set(this.expanded);
@@ -355,6 +550,116 @@ export class FindingsView extends LitElement {
     }
     return deduped;
   }
+
+  // ─── Code Context Resolution ─────────────────────────────────
+
+  /** Resolve contract source code for a finding by looking up the contract ID */
+  private async getCodeContext(f: StoredBug): Promise<string> {
+    const contract = this.contracts.find(c => c.name === f.contractName);
+    if (!contract) return `// Source not available for ${f.contractName}`;
+
+    // Try to find the specific function
+    const func = contract.functions.find(fn =>
+      fn.name === f.functionName || (fn.isConstructor && f.functionName === 'constructor')
+    );
+
+    try {
+      if (func) {
+        return await api.writeNode(func.id);
+      }
+      return await api.writeNode(contract.id);
+    } catch {
+      return `// Could not load source for ${f.contractName}.${f.functionName}`;
+    }
+  }
+
+  // ─── Validation ──────────────────────────────────────────────
+
+  private async validateOne(f: StoredBug) {
+    if (!getStoredKey() || this.validatingIds.has(f.id)) return;
+
+    const next = new Set(this.validatingIds);
+    next.add(f.id);
+    this.validatingIds = next;
+
+    try {
+      const code = await this.getCodeContext(f);
+      const { validateSingleFinding } = await import('../lib/validate-finding');
+      const { getStoredModel } = await import('../lib/ai-config');
+      const result = await validateSingleFinding(f, this.findings, code, getStoredKey(), getStoredModel());
+      this.applyValidation(f.id, result);
+    } catch (err: any) {
+      console.warn(`Validation failed for "${f.title}":`, err.message);
+    } finally {
+      const next2 = new Set(this.validatingIds);
+      next2.delete(f.id);
+      this.validatingIds = next2;
+    }
+  }
+
+  private async onValidateAll() {
+    if (this.validating) {
+      this.validateAbort?.abort();
+      this.validating = false;
+      this.validateProgress = '';
+      return;
+    }
+
+    this.validating = true;
+    this.validateAbort = new AbortController();
+
+    // When showing dismissed, re-validate everything; otherwise only non-dismissed
+    // Clear all validation results and restore auto-dismissed findings
+    this.findings = this.findings.map(f =>
+      f.dismissed && f.validation && !f.validation.validated
+        ? { ...f, validation: undefined, dismissed: false }
+        : { ...f, validation: undefined }
+    );
+    saveFindings(this.findings);
+    const toValidate = this.showDismissed
+      ? [...this.findings]
+      : this.findings.filter(f => !f.dismissed);
+
+    try {
+      await validateAllFindings(
+        toValidate,
+        (f) => this.getCodeContext(f),
+        (progress: ValidationProgress) => {
+          this.validateProgress = progress.current
+            ? `Validating: ${progress.current} (${progress.completed}/${progress.total})`
+            : '';
+        },
+        (finding, result) => {
+          this.applyValidation(finding.id, result);
+        },
+        this.validateAbort.signal,
+      );
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        console.warn('Validate all failed:', err.message);
+      }
+    } finally {
+      this.validating = false;
+      this.validateProgress = '';
+    }
+  }
+
+  private applyValidation(findingId: string, result: ValidationResult) {
+    this.findings = this.findings.map(b =>
+      b.id === findingId ? { ...b, validation: result } : b
+    );
+    saveFindings(this.findings);
+
+    // Auto-dismiss rejected findings
+    if (!result.validated) {
+      this.findings = this.findings.map(b =>
+        b.id === findingId ? { ...b, dismissed: true } : b
+      );
+      saveFindings(this.findings);
+    }
+  }
+
+  // ─── Dedup ───────────────────────────────────────────────────
 
   private async onDedup() {
     if (this.deduping) return;

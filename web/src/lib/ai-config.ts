@@ -17,6 +17,7 @@ export interface AIModel {
 export const AI_MODELS: AIModel[] = [
   { label: "Gemini 3 Flash",    value: "google/gemini-3-flash-preview",     provider: "Google" },
   { label: "Claude Sonnet 4.6", value: "anthropic/claude-sonnet-4.6",       provider: "Anthropic" },
+  { label: "Claude Opus 4.6",   value: "anthropic/claude-opus-4.6",         provider: "Anthropic" },
 ];
 
 export const DEFAULT_MODEL = AI_MODELS[0].value;
