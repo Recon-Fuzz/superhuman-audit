@@ -1,11 +1,20 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import type {
-  ContractInfo, AnalysisResult, ViewTab, GraphSubTab,
+  ContractInfo, AnalysisResult, ViewTab, GraphSubTab, SetupConfig,
   FunctionAnalysis, CFGData, CallGraphData, FunctionSummary, GlobalRange, StateVarAccess,
   SourceWithMapping, PathInfo, ContextMode,
 } from '../types';
 import * as api from '../api';
+import { resolveContractBounds } from '../lib/resolve-bounds';
+import { getStoredKey, getStoredModel, getStoredConcurrency } from '../lib/ai-config';
+import { reviewAllClasses, mapResultToAnnotation } from '../lib/auto-review';
+import type { ClassReviewOutput, ReviewProgress, BugResult } from '../lib/auto-review';
+import type { StoredBug } from './findings-view';
+import { loadAnnotations, saveAnnotations, emptyAnnotation } from '../lib/review-store';
+import type { Annotation, AnnotationStore } from '../lib/review-store';
+import { runAutoSetup } from '../lib/auto-setup';
+import { exportSetupConfigSpec } from '../lib/export-setup-config';
 
 @customElement('app-shell')
 export class AppShell extends LitElement {
@@ -15,23 +24,38 @@ export class AppShell extends LitElement {
     /* ── Toolbar ── */
     .toolbar {
       display: flex; align-items: center; gap: 12px;
-      padding: 8px 16px; background: var(--bg-secondary);
+      padding: 10px 20px; background: var(--bg-secondary);
       border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
-    .logo { font-weight: 700; font-size: 15px; color: var(--accent); }
-    .file-name { color: var(--text-muted); font-size: 13px; }
-    .node-count { color: var(--text-muted); font-size: 12px; }
+    .logo { height: 20px; flex-shrink: 0; }
+    .file-name { color: var(--text-muted); font-size: 12px; }
+    .node-count { color: var(--text-muted); font-size: 11px; opacity: 0.7; }
     .spacer { flex: 1; }
-    .analyze-btn { font-size: 12px; padding: 4px 14px; }
+    .analyze-btn {
+      font-size: 12px; padding: 5px 16px; border-radius: 5px;
+      background: var(--accent); color: #fff; border: none;
+      font-weight: 500;
+    }
+    .analyze-btn:hover { background: var(--accent-hover); }
+    .mode-toggle {
+      font-size: 11px; padding: 4px 12px;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text-muted); cursor: pointer;
+      transition: all 0.15s; font-weight: 500;
+    }
+    .mode-toggle:hover { border-color: var(--accent); color: var(--text-secondary); }
+    .mode-toggle.audit { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .mode-toggle.audit-trail { border-color: var(--yellow); color: var(--yellow); }
     .analyze-btn.analyzing {
+      background: transparent; border: 1px solid var(--yellow);
       color: var(--yellow);
       animation: pulse 1.5s infinite;
       pointer-events: none;
     }
     .analyzed-badge {
       font-size: 11px; color: var(--green);
-      padding: 2px 8px; border-radius: 3px;
-      background: rgba(158, 206, 106, 0.1);
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(74, 222, 128, 0.1);
     }
     .status-dot {
       width: 6px; height: 6px; border-radius: 50%;
@@ -49,9 +73,9 @@ export class AppShell extends LitElement {
     /* ── Tab Bar ── */
     .tab-strip {
       display: flex; gap: 0; flex-shrink: 0;
-      background: var(--bg-secondary);
-      border-bottom: 2px solid var(--border);
-      padding: 0 8px;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
     }
     .tab-btn {
       padding: 10px 18px;
@@ -60,13 +84,12 @@ export class AppShell extends LitElement {
       user-select: none; white-space: nowrap;
       border: none; background: none;
       border-bottom: 2px solid transparent;
-      margin-bottom: -2px;
-      transition: color 0.15s, border-color 0.15s, background 0.15s;
+      margin-bottom: -1px;
+      transition: color 0.15s, border-color 0.15s;
       font-family: var(--font-sans);
     }
     .tab-btn:hover {
       color: var(--text-secondary);
-      background: var(--bg-tertiary);
     }
     .tab-btn.active {
       color: var(--accent);
@@ -133,10 +156,12 @@ export class AppShell extends LitElement {
   @state() private sourceUnits: number[] = [];
   @state() private contracts: ContractInfo[] = [];
   @state() private analysisMap = new Map<string, AnalysisResult>();
+  @state() private setupConfig: SetupConfig = { contracts: {}, relations: [], assets: [], actors: [] };
   @state() private selectedContractId: number | null = null;
   @state() private selectedFunctionId: number | null = null;
-  @state() private activeTab: ViewTab = 'code';
+  @state() private activeTab: ViewTab = 'scope';
   @state() private graphSubTab: GraphSubTab = 'cfg';
+  @state() private viewMode: 'audit' | 'experimental' | 'audit-trail' = 'audit';
 
   // Source + mapping
   @state() private sourceCode = '';
@@ -153,11 +178,41 @@ export class AppShell extends LitElement {
   @state() private selectedPathIndex: number | null = null;
   @state() private selectedStepIndex: number | null = null;
 
+  // Classes tab navigation
+  @state() private classesNavContract: string | null = null;
+  @state() private classesNavFunction: string | null = null;
+  @state() private classesNavSeq = 0;
+  @state() private coverageMap = new Map<string, import('../lib/coverage-classes').FunctionCoverage[]>();
+
+  // AI auto-review
+  @state() private autoReviewing = false;
+  @state() private autoReviewProgress = '';
+  @state() private autoSetupRunning = false;
+  @state() private autoSetupStatus = '';
+  private autoReviewAbort: AbortController | null = null;
+  @state() private autoSetupConfig: SetupConfig | null = null;
+
+  // Investigation annotations — refreshed on annotation updates
+  @state() private _investigationAnnotations: import('../lib/review-store').AnnotationStore = {};
+
   // ─── Computed Properties ──────────────────────────────────────
 
   private get selectedContract(): ContractInfo | null {
     if (!this.selectedContractId) return null;
     return this.contracts.find(c => c.id === this.selectedContractId) ?? null;
+  }
+
+  /** Analysis map filtered to only non-discard contracts (per scope config) */
+  private get scopedAnalysisMap(): Map<string, AnalysisResult> {
+    if (Object.keys(this.setupConfig.contracts).length === 0) return this.analysisMap;
+    const filtered = new Map<string, AnalysisResult>();
+    for (const [name, result] of this.analysisMap) {
+      const cls = this.setupConfig.contracts[name]?.classification;
+      if (cls !== 'discard') {
+        filtered.set(name, result);
+      }
+    }
+    return filtered;
   }
 
   private get currentAnalysis(): AnalysisResult | null {
@@ -258,7 +313,12 @@ export class AppShell extends LitElement {
 
   render() {
     if (!this.loaded) {
-      return html`<file-loader @file-loaded=${this.onFileLoaded}></file-loader>`;
+      return html`
+        <div style="position:absolute;top:12px;right:16px;z-index:10">
+          <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
+        </div>
+        <file-loader @file-loaded=${this.onFileLoaded}></file-loader>
+      `;
     }
 
     const contract = this.selectedContract;
@@ -266,7 +326,7 @@ export class AppShell extends LitElement {
 
     return html`
       <div class="toolbar">
-        <span class="logo">solc-audit</span>
+        <img class="logo" src="/logo.png" alt="VRECON" />
         <span class="file-name">${this.fileName}</span>
         <span class="node-count">${this.nodeCount.toLocaleString()} nodes</span>
         <span class="spacer"></span>
@@ -284,46 +344,92 @@ export class AppShell extends LitElement {
           ` : html`
             <button class="analyze-btn" @click=${this.runContractAnalysis}>Analyze ${contract.name}</button>
           `}
-          <button class="analyze-btn" @click=${this.runAnalyzeAll} style="margin-left: 8px;">Analyze All</button>
-        ` : html`
-          <button class="analyze-btn" @click=${this.runAnalyzeAll}>Analyze All</button>
-        `}
+        ` : nothing}
+        ${this.autoReviewing ? html`
+          <span class="status-dot status-analyzing"></span>
+          <button class="analyze-btn analyzing" disabled>${this.autoReviewProgress}</button>
+          <button class="analyze-btn" style="color:#f85149" @click=${this.stopAutoReview}>Stop</button>
+        ` : this.coverageMap.size > 0 && getStoredKey() ? html`
+          <button class="analyze-btn" @click=${this.runAutoReview}>AI Review</button>
+        ` : nothing}
+        <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
+        <button class="mode-toggle ${this.viewMode}"
+          @click=${() => this.toggleViewMode()}
+        >${this.viewMode === 'audit' ? 'Audit Mode' : this.viewMode === 'experimental' ? 'Experimental' : 'Audit Trail'}</button>
       </div>
       <div class="main">
-        <audit-sidebar
-          .contracts=${this.contracts}
-          .selectedContractId=${this.selectedContractId}
-          .selectedFunctionId=${this.selectedFunctionId}
-          .analysisMap=${this.analysisMap}
-          @select-contract=${this.onSelectContract}
-          @select-function=${this.onSelectFunction}
-        ></audit-sidebar>
-        <div class="content">
-          ${this.renderTabStrip()}
-          ${this.sourceLabel ? html`
-            <div class="context-bar">
-              <span class="context-label">${this.sourceLabel}</span>
+        ${this.viewMode === 'audit-trail' ? html`
+          <div class="content">
+            <div class="view">
+              <audit-trail-view style="flex:1;min-height:0;"></audit-trail-view>
             </div>
-          ` : ''}
-          <div class="view">
-            ${this.renderView()}
           </div>
-        </div>
+        ` : html`
+          ${this.viewMode === 'experimental' ? html`<audit-sidebar
+            .contracts=${this.contracts}
+            .selectedContractId=${this.selectedContractId}
+            .selectedFunctionId=${this.selectedFunctionId}
+            .analysisMap=${this.analysisMap}
+            @select-contract=${this.onSelectContract}
+            @select-function=${this.onSelectFunction}
+          ></audit-sidebar>` : nothing}
+          <div class="content">
+            ${this.renderTabStrip()}
+            ${this.viewMode === 'experimental' && this.sourceLabel ? html`
+              <div class="context-bar">
+                <span class="context-label">${this.sourceLabel}</span>
+              </div>
+            ` : ''}
+            <div class="view">
+              ${this.renderView()}
+              <coverage-view
+                style="${this.activeTab === 'classes' ? 'flex:1;min-height:0;' : 'display:none'}"
+                .contracts=${this.contracts}
+                .analysisMap=${this.scopedAnalysisMap}
+                .navigateToContract=${this.classesNavContract}
+                .navigateToFunction=${this.classesNavFunction}
+                .navigateSeq=${this.classesNavSeq}
+                @coverage-navigate=${this.onCoverageNavigate}
+                @coverage-map-changed=${this.onCoverageMapChanged}
+                @add-finding=${this.onAddFinding}
+              ></coverage-view>
+              <findings-view
+                style="${this.activeTab === 'findings' ? 'flex:1;min-height:0;' : 'display:none'}"
+                @navigate-to-classes=${this.onNavigateToClasses}
+              ></findings-view>
+              <investigation-view
+                style="${this.activeTab === 'investigations' ? 'flex:1;min-height:0;' : 'display:none'}"
+                .coverageMap=${this.coverageMap}
+                .annotations=${this._investigationAnnotations}
+                @add-finding=${this.onAddFinding}
+              ></investigation-view>
+            </div>
+          </div>
+        `}
       </div>
     `;
   }
 
   private renderTabStrip() {
-    const tabs: { key: ViewTab; label: string }[] = [
-      { key: 'code', label: 'Code' },
-      { key: 'graphs', label: 'Graphs' },
+    const allTabs: { key: ViewTab; label: string; mode: 'audit' | 'experimental' | 'both' }[] = [
+      { key: 'scope', label: 'Scope', mode: 'both' },
+      { key: 'classes', label: 'Coverage Classes', mode: 'both' },
+      { key: 'manual-concerns', label: 'Concerns', mode: 'both' },
+      { key: 'concerns', label: 'Escalation', mode: 'both' },
+      { key: 'investigations', label: 'Investigations', mode: 'both' },
+      { key: 'code', label: 'Code', mode: 'experimental' },
+      { key: 'graphs', label: 'Graphs', mode: 'experimental' },
+      { key: 'findings', label: 'Findings', mode: 'both' },
     ];
+    const tabs = allTabs.filter(t =>
+      t.mode === 'both' || t.mode === this.viewMode
+    );
 
     return html`
       <div class="tab-strip">
         ${tabs.map(t => html`
           <button class="tab-btn ${this.activeTab === t.key ? 'active' : ''}"
-            @click=${() => { this.activeTab = t.key; }}
+            @click=${() => { this.activeTab = t.key as ViewTab; }}
           >${t.label}</button>
         `)}
       </div>
@@ -336,6 +442,34 @@ export class AppShell extends LitElement {
         return this.renderCodeView();
       case 'graphs':
         return this.renderGraphsView();
+      case 'classes':
+        return nothing; // coverage-view is always rendered (hidden when not active) for map persistence
+      case 'concerns':
+        return html`<concerns-view
+          .analysisMap=${this.scopedAnalysisMap}
+          .contracts=${this.contracts}
+          @navigate-to-classes=${this.onNavigateToClasses}
+          @add-finding=${this.onAddFinding}
+        ></concerns-view>`;
+      case 'manual-concerns':
+        return html`<manual-concerns-view
+          .coverageMap=${this.coverageMap}
+          @navigate-to-classes=${this.onNavigateToClasses}
+        ></manual-concerns-view>`;
+      case 'findings':
+        return nothing; // findings-view is always rendered (hidden when not active)
+      case 'investigations':
+        return nothing; // investigation-view is always rendered (hidden when not active)
+      case 'scope':
+        return html`<scope-view
+          .contracts=${this.contracts}
+          .analysisMap=${this.analysisMap}
+          .externalConfig=${this.autoSetupConfig}
+          .aiSetupRunning=${this.autoSetupRunning}
+          .aiSetupStatus=${this.autoSetupStatus}
+          @scope-config-changed=${this.onScopeConfigChanged}
+          @run-auto-setup=${this.onRunAutoSetup}
+        ></scope-view>`;
       default:
         return html``;
     }
@@ -422,6 +556,13 @@ export class AppShell extends LitElement {
 
   // ─── Event Handlers ───────────────────────────────────────────
 
+  private loadSetupConfig() {
+    try {
+      const saved = localStorage.getItem('scope-config');
+      if (saved) this.setupConfig = JSON.parse(saved);
+    } catch { /* ignore */ }
+  }
+
   private async onFileLoaded(e: CustomEvent) {
     const { jsonStr, fileName } = e.detail;
     try {
@@ -430,7 +571,11 @@ export class AppShell extends LitElement {
       this.fileName = fileName;
       this.sourceUnits = sourceUnits;
       this.contracts = await api.getContractList();
+      this.loadSetupConfig();
       this.loaded = true;
+      // Auto-analyze all contracts after loading
+      this.activeTab = 'classes';
+      this.runAnalyzeAll();
     } catch (err) {
       console.error('Failed to load file:', err);
     }
@@ -442,7 +587,8 @@ export class AppShell extends LitElement {
 
     this.analyzing = true;
     try {
-      const result = await api.analyzeContract(contract.name, {});
+      const config = this.buildAnalysisConfig(contract);
+      const result = await api.analyzeContract(contract.name, config);
       const next = new Map(this.analysisMap);
       next.set(contract.name, result);
       this.analysisMap = next;
@@ -458,11 +604,8 @@ export class AppShell extends LitElement {
   private async runAnalyzeAll() {
     if (this.analyzingAll || this.analyzing) return;
 
-    // Get analyzable contracts (non-interface, non-library, non-abstract with functions)
-    const analyzable = this.contracts.filter(c => {
-      const k = c.kind.toLowerCase();
-      return k !== 'interface' && k !== 'library' && c.functions.length > 0;
-    });
+    // Get analyzable contracts: respect kind filtering + scope classification
+    const analyzable = this.contracts.filter(c => this.isAnalyzable(c));
 
     if (analyzable.length === 0) return;
 
@@ -474,7 +617,8 @@ export class AppShell extends LitElement {
       if (next.has(contract.name)) { done++; continue; } // skip already analyzed
       this.analyzeAllProgress = `Analyzing ${contract.name} (${done + 1}/${analyzable.length})...`;
       try {
-        const result = await api.analyzeContract(contract.name, {});
+        const config = this.buildAnalysisConfig(contract);
+        const result = await api.analyzeContract(contract.name, config);
         next.set(contract.name, result);
         this.analysisMap = new Map(next);
       } catch (err) {
@@ -514,6 +658,19 @@ export class AppShell extends LitElement {
   private async onSelectFunction(e: CustomEvent) {
     const funcId = e.detail.id;
     this.selectedFunctionId = funcId;
+
+    // If on Classes tab, navigate the coverage view to this function
+    if (this.activeTab === 'classes') {
+      for (const c of this.contracts) {
+        const f = c.functions.find(fn => fn.id === funcId);
+        if (f) {
+          this.classesNavContract = c.name;
+          this.classesNavFunction = f.name || (f.isConstructor ? 'constructor' : '');
+          this.classesNavSeq++;
+          return;
+        }
+      }
+    }
     this.contextMode = 'overview';
     this.selectedPathIndex = null;
     this.selectedStepIndex = null;
@@ -602,7 +759,333 @@ export class AppShell extends LitElement {
     this.onSelectFunction(new CustomEvent('select-function', { detail: { id: functionId } }));
   }
 
+  private onScopeConfigChanged(e: CustomEvent) {
+    this.setupConfig = e.detail.config;
+  }
+
+  /** Build the analysis config object with resolved bounds from setup config */
+  private buildAnalysisConfig(contract: ContractInfo): Record<string, unknown> {
+    const bounds = resolveContractBounds(contract, this.setupConfig);
+    if (bounds.length === 0) return {};
+    return { initialBounds: bounds };
+  }
+
+  /** Check if a contract is enabled for analysis (not discard, not interface/abstract) */
+  private isAnalyzable(c: ContractInfo): boolean {
+    const k = c.kind.toLowerCase();
+    if (k === 'interface' || k === 'library' || c.isAbstract) return false;
+    if (c.functions.length === 0) return false;
+    const cls = this.setupConfig.contracts[c.name]?.classification;
+    if (cls === 'discard') return false;
+    return true;
+  }
+
+  private onCoverageNavigate(e: CustomEvent) {
+    const { contract, func } = e.detail;
+    this.classesNavContract = contract ?? null;
+    this.classesNavFunction = func ?? null;
+    // Don't increment classesNavSeq — this is the coverage-view telling us its state, not a request
+  }
+
+  private onCoverageMapChanged(e: CustomEvent) {
+    this.coverageMap = e.detail.coverageMap;
+  }
+
+  private onNavigateToClasses(e: CustomEvent) {
+    const { contractName, functionName } = e.detail;
+    this.classesNavContract = contractName;
+    this.classesNavFunction = functionName ?? null;
+    this.classesNavSeq++;
+    this.activeTab = 'classes';
+  }
+
+  private onAddFinding(e: CustomEvent) {
+    const finding = e.detail;
+    const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
+    if (findingsEl?.addBugs) {
+      findingsEl.addBugs([finding]);
+    } else {
+      try {
+        const existing = JSON.parse(localStorage.getItem('solc-audit-findings') || '[]');
+        localStorage.setItem('solc-audit-findings', JSON.stringify([...existing, finding]));
+      } catch {}
+    }
+  }
+
+  // ─── AI Auto-Review ─────────────────────────────────────────
+
+  private async runAutoReview() {
+    const apiKey = getStoredKey();
+    if (!apiKey) return;
+    if (this.coverageMap.size === 0) return;
+
+    this.autoReviewing = true;
+    this.autoReviewAbort = new AbortController();
+    const annotations = loadAnnotations();
+    let bugUid = 0;
+    const findingsEl = this.shadowRoot?.querySelector('findings-view') as any;
+
+    // Build setup config spec for deployment context
+    const setupConfigSpec = exportSetupConfigSpec(this.setupConfig, this.contracts);
+
+    // Build per-contract state var analysis map
+    const stateVarMap = new Map<string, StateVarAccess[]>();
+    for (const [contractName, analysis] of this.analysisMap) {
+      if (analysis.stateVarAnalysis && analysis.stateVarAnalysis.length > 0) {
+        stateVarMap.set(contractName, analysis.stateVarAnalysis);
+      }
+    }
+
+    await reviewAllClasses(
+      this.coverageMap,
+      apiKey,
+      getStoredModel(),
+      setupConfigSpec,
+      stateVarMap,
+      (progress: ReviewProgress) => {
+        this.autoReviewProgress = `Reviewing ${progress.current} (${progress.completed}/${progress.total})`;
+      },
+      (_contractKey, fc, sc, result) => {
+        // Apply annotation
+        const key = `${fc.contractName}.${fc.functionName}.${sc.name}`;
+        const existing = annotations[key];
+        const patch = mapResultToAnnotation(result, sc.concerns, existing);
+        const merged: Annotation = {
+          ...(existing || emptyAnnotation()),
+          ...patch,
+          concernAnnotations: { ...(existing?.concernAnnotations || {}), ...patch.concernAnnotations },
+        } as Annotation;
+        annotations[key] = merged;
+        saveAnnotations(annotations);
+        // Notify coverage-view to refresh
+        window.dispatchEvent(new Event('annotations-updated'));
+
+        // Push bugs to findings in real-time
+        if (result.bugs.length > 0) {
+          const newBugs: StoredBug[] = result.bugs.map(bug => ({
+            ...bug,
+            id: `bug_${Date.now()}_${bugUid++}`,
+            contractName: fc.contractName || _contractKey,
+            functionName: fc.functionName,
+            className: sc.name,
+            dismissed: false,
+          }));
+          if (findingsEl?.addBugs) {
+            findingsEl.addBugs(newBugs);
+          }
+        }
+      },
+      this.autoReviewAbort.signal,
+      annotations,
+      getStoredConcurrency(),
+    );
+
+    this.autoReviewing = false;
+    this.autoReviewProgress = '';
+    this.autoReviewAbort = null;
+  }
+
+  private stopAutoReview() {
+    this.autoReviewAbort?.abort();
+    this.autoReviewing = false;
+    this.autoReviewProgress = '';
+  }
+
+  // ─── AI Auto-Setup ─────────────────────────────────────────
+
+  private async onRunAutoSetup(e: CustomEvent) {
+    const { scopingMessage } = e.detail;
+    const apiKey = getStoredKey();
+    if (!apiKey) return;
+
+    this.autoSetupRunning = true;
+    this.autoSetupStatus = 'Generating setup...';
+
+    try {
+      // Get source for each contract
+      const sources: Record<string, string> = {};
+      for (let i = 0; i < this.contracts.length; i++) {
+        const c = this.contracts[i];
+        this.autoSetupStatus = `Reading source ${i + 1}/${this.contracts.length}: ${c.name}`;
+        try {
+          sources[c.name] = await api.writeNode(c.id);
+        } catch {
+          sources[c.name] = '(source unavailable)';
+        }
+      }
+
+      this.autoSetupStatus = `Calling AI model — analyzing ${this.contracts.length} contracts...`;
+
+      const { config, reasoning } = await runAutoSetup({
+        contracts: this.contracts,
+        sources,
+        scopingMessage,
+        apiKey,
+        model: getStoredModel(),
+      });
+
+      console.log('AI Setup reasoning:', reasoning);
+
+      this.setupConfig = config;
+      this.autoSetupConfig = config;
+    } catch (err: any) {
+      console.error('Auto-setup failed:', err);
+      this.autoSetupRunning = false;
+      this.autoSetupStatus = `Error: ${err.message}`;
+      setTimeout(() => { this.autoSetupStatus = ''; }, 5000);
+      return;
+    }
+    this.autoSetupRunning = false;
+    this.autoSetupStatus = '';
+  }
+
+  private toggleViewMode() {
+    const modes = ['audit', 'experimental', 'audit-trail'] as const;
+    const idx = modes.indexOf(this.viewMode);
+    this.viewMode = modes[(idx + 1) % modes.length];
+    // If current tab isn't available in new mode, switch to scope
+    if (this.viewMode !== 'experimental' && (this.activeTab === 'code' || this.activeTab === 'graphs')) {
+      this.activeTab = 'scope';
+    }
+  }
+
   private onSelectLine(e: CustomEvent) {
     // Could navigate to variable inspector if a variable is on this line
   }
+
+  // ─── URL Routing (hash-based) ──────────────────────────────────
+
+  private _popstateHandler = () => this.restoreFromUrl();
+  private _suppressUrlSync = false;
+
+  private _annotationsHandler = () => {
+    this._investigationAnnotations = loadAnnotations();
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener('popstate', this._popstateHandler);
+    window.addEventListener('annotations-updated', this._annotationsHandler);
+    this._investigationAnnotations = loadAnnotations();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener('popstate', this._popstateHandler);
+    window.removeEventListener('annotations-updated', this._annotationsHandler);
+  }
+
+  /** Build URL hash from current navigation state */
+  private buildHash(): string {
+    const tab = this.activeTab;
+    switch (tab) {
+      case 'classes': {
+        const parts = ['classes'];
+        if (this.classesNavContract) parts.push(encodeURIComponent(this.classesNavContract));
+        if (this.classesNavFunction) parts.push(encodeURIComponent(this.classesNavFunction));
+        return '#/' + parts.join('/');
+      }
+      case 'concerns':
+        return '#/concerns';
+      case 'manual-concerns':
+        return '#/manual-concerns';
+      case 'scope':
+        return '#/scope';
+      case 'graphs':
+        return `#/graphs/${this.graphSubTab}`;
+      case 'code':
+      default: {
+        const parts = ['code'];
+        if (this.selectedContractId != null) parts.push(String(this.selectedContractId));
+        if (this.selectedFunctionId != null) parts.push(String(this.selectedFunctionId));
+        return '#/' + parts.join('/');
+      }
+    }
+  }
+
+  /** Push current state to URL */
+  private syncToUrl() {
+    if (this._suppressUrlSync) return;
+    const hash = this.buildHash();
+    if (window.location.hash !== hash) {
+      history.pushState(null, '', hash);
+    }
+  }
+
+  /** Restore navigation state from URL hash */
+  private restoreFromUrl() {
+    const hash = window.location.hash.replace(/^#\/?/, '');
+    if (!hash) return;
+    const parts = hash.split('/').map(decodeURIComponent);
+    const tab = parts[0];
+
+    this._suppressUrlSync = true;
+    try {
+      switch (tab) {
+        case 'classes':
+          this.activeTab = 'classes';
+          if (parts[1]) {
+            this.classesNavContract = parts[1];
+            this.classesNavFunction = parts[2] ?? null;
+            this.classesNavSeq++;
+          }
+          break;
+        case 'concerns':
+          this.activeTab = 'concerns';
+          break;
+        case 'manual-concerns':
+          this.activeTab = 'manual-concerns';
+          break;
+        case 'scope':
+          this.activeTab = 'scope';
+          break;
+        case 'graphs':
+          this.activeTab = 'graphs';
+          if (parts[1] && ['cfg', 'call-graph', 'state-flow'].includes(parts[1])) {
+            this.graphSubTab = parts[1] as GraphSubTab;
+          }
+          break;
+        case 'code':
+        default:
+          this.activeTab = 'code';
+          if (parts[1]) {
+            const cid = Number(parts[1]);
+            if (!isNaN(cid) && cid !== this.selectedContractId) {
+              this.onSelectContract(new CustomEvent('select-contract', { detail: { id: cid } }));
+            }
+            if (parts[2]) {
+              const fid = Number(parts[2]);
+              if (!isNaN(fid) && fid !== this.selectedFunctionId) {
+                this.onSelectFunction(new CustomEvent('select-function', { detail: { id: fid } }));
+              }
+            }
+          }
+          break;
+      }
+    } finally {
+      this._suppressUrlSync = false;
+    }
+  }
+
+  /** Called after Lit updates — sync URL when navigation state changes */
+  updated(changed: Map<string, unknown>) {
+    // Restore URL state once data is loaded
+    if (this._pendingUrlRestore && this.loaded) {
+      this._pendingUrlRestore = false;
+      this.restoreFromUrl();
+      return;
+    }
+    const navKeys = ['activeTab', 'graphSubTab', 'selectedContractId', 'selectedFunctionId',
+      'classesNavContract', 'classesNavFunction', 'classesNavSeq'];
+    if (navKeys.some(k => changed.has(k)) && this.loaded) {
+      this.syncToUrl();
+    }
+  }
+
+  firstUpdated() {
+    if (window.location.hash) {
+      this._pendingUrlRestore = true;
+    }
+  }
+  private _pendingUrlRestore = false;
 }

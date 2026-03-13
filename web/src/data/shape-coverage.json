@@ -1,0 +1,510 @@
+{
+ "_meta": {
+  "version": "0.1.0",
+  "description": "Reverse mapping: each of the 51 master bugs to its primary and secondary shapes. Primary shape = the dominant mechanical pattern. Secondary shape = contributing/enabling pattern.",
+  "completeness": "51/51 master bugs mapped",
+  "total_shapes_used": 12
+ },
+ "coverage": {
+  "access-control.missing-auth": {
+   "primary": "unchecked-trust",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "The caller's authority is never verified (unchecked trust). The authorization check itself is missing from the code (ghost state)."
+  },
+  "access-control.ownership-transfer": {
+   "primary": "privilege-leak",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Old owner retains auxiliary privileges after transfer (privilege leak). Revocation of old permissions missing (ghost state)."
+  },
+  "access-control.privilege-escalation": {
+   "primary": "privilege-leak",
+   "secondary": [
+    "unchecked-trust"
+   ],
+   "shape_rationale": "Single role holds disproportionate power (privilege leak). Persistent approvals survive context changes (unchecked trust)."
+  },
+  "access-control.signature-bypass": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "unchecked-trust",
+    "trust-boundary-crossing"
+   ],
+   "shape_rationale": "Assumes unsigned parameters won't be modified (implicit assumption). Signature used without full intent binding (unchecked trust). Signature replayable across chains/contracts (trust boundary crossing)."
+  },
+  "crosschain.bridge-validation": {
+   "primary": "trust-boundary-crossing",
+   "secondary": [
+    "unchecked-trust"
+   ],
+   "shape_rationale": "Cross-chain messages used without validating origin (trust boundary crossing). Source sender/chain not verified (unchecked trust)."
+  },
+  "crosschain.chain-specific": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "trust-boundary-crossing"
+   ],
+   "shape_rationale": "Assumes all EVMs behave identically (implicit assumption). Values/operations moved cross-chain without adaptation (trust boundary crossing)."
+  },
+  "crosschain.message-replay": {
+   "primary": "ordering-dependency",
+   "secondary": [
+    "ghost-state",
+    "trust-boundary-crossing"
+   ],
+   "shape_rationale": "Message lacks unique binding to execution context (ordering dependency \u2014 replay is an ordering attack). Nonce consumption tracking missing (ghost state). Signature valid across chains (trust boundary crossing)."
+  },
+  "dos.block-stuffing": {
+   "primary": "unbounded-growth",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Data structures inflatable with dust entries (unbounded growth). Assumes attack cost proportional to damage (implicit assumption)."
+  },
+  "dos.gas-limit": {
+   "primary": "unbounded-growth",
+   "secondary": [
+    "irreversible-amplification"
+   ],
+   "shape_rationale": "User-expandable arrays with O(n) iteration (unbounded growth). Each entry adds fixed gas cost, sum exceeds block limit (irreversible amplification)."
+  },
+  "dos.griefing": {
+   "primary": "unbounded-growth",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Permissionless inflation of shared state (unbounded growth). Assumes callers act in good faith (implicit assumption)."
+  },
+  "dos.revert-dos": {
+   "primary": "ghost-state",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Missing defensive check for zero/empty states (ghost state). Assumes denominators non-zero, arrays non-empty (implicit assumption)."
+  },
+  "dos.unbounded-loop": {
+   "primary": "unbounded-growth",
+   "secondary": [
+    "irreversible-amplification"
+   ],
+   "shape_rationale": "Wrong loop control allows infinite growth (unbounded growth). Wrong counter increment means unbounded gas (irreversible amplification)."
+  },
+  "logic.edge-case": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Assumes happy-path states always hold (implicit assumption). Missing handling for boundary conditions (ghost state)."
+  },
+  "logic.invariant-violation": {
+   "primary": "symmetry-break",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Coupled state pairs updated asymmetrically (symmetry break). Missing invariant enforcement (ghost state)."
+  },
+  "logic.missing-logic": {
+   "primary": "ghost-state",
+   "secondary": [],
+   "shape_rationale": "Pure ghost state \u2014 the code that should exist doesn't. An entire code path, transfer, or validation is missing."
+  },
+  "logic.wrong-business-logic": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "symmetry-break",
+    "manipulable-ratio"
+   ],
+   "shape_rationale": "Developer had wrong mental model of the formula/logic (implicit assumption). Often manifests as asymmetric formulas (symmetry break) or exploitable ratios (manipulable ratio). This is the broadest label and may involve multiple shapes."
+  },
+  "math.off-by-one": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "irreversible-amplification"
+   ],
+   "shape_rationale": "Wrong boundary operator < vs <= (implicit assumption). One-unit error compounds across entities/time (irreversible amplification)."
+  },
+  "math.overflow-underflow": {
+   "primary": "irreversible-amplification",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Value wraps around type boundary, producing extreme result (irreversible amplification). Assumes values fit in target type (implicit assumption)."
+  },
+  "math.precision-loss": {
+   "primary": "manipulable-ratio",
+   "secondary": [
+    "ordering-dependency",
+    "irreversible-amplification"
+   ],
+   "shape_rationale": "Division truncates, attacker exploits the truncation (manipulable ratio). Divide-before-multiply vs multiply-before-divide (ordering dependency). Precision loss compounds (irreversible amplification)."
+  },
+  "math.rounding-error": {
+   "primary": "manipulable-ratio",
+   "secondary": [
+    "symmetry-break"
+   ],
+   "shape_rationale": "Share/price calculations where rounding direction can be exploited (manipulable ratio). Inconsistent rounding between deposit/withdraw (symmetry break)."
+  },
+  "math.wrong-formula": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "trust-boundary-crossing",
+    "symmetry-break"
+   ],
+   "shape_rationale": "Developer used timestamp instead of duration, or inverted a formula (implicit assumption). Cross-token comparisons without conversion (trust boundary crossing). Different formulas for same calculation (symmetry break)."
+  },
+  "oracle.missing-sequencer-check": {
+   "primary": "ghost-state",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Missing check for sequencer uptime (ghost state). Assumes sequencer is always online (implicit assumption)."
+  },
+  "oracle.oracle-manipulation": {
+   "primary": "manipulable-ratio",
+   "secondary": [
+    "unchecked-trust"
+   ],
+   "shape_rationale": "Spot price or reserve ratio is directly manipulable via flash loan (manipulable ratio). Trusts instantaneous on-chain state as ground truth (unchecked trust)."
+  },
+  "oracle.stale-price": {
+   "primary": "unchecked-trust",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Trusts price data without freshness check (unchecked trust). Freshness validation is missing (ghost state)."
+  },
+  "oracle.wrong-feed": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "trust-boundary-crossing"
+   ],
+   "shape_rationale": "Assumes stablecoin pegs, LST equivalence, or specific oracle infrastructure (implicit assumption). Wrong price source for the value needed (trust boundary crossing)."
+  },
+  "reentrancy.classic-reentrancy": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "State inconsistent during external call, callback exploits stale state (inconsistency window). External call placed before state update \u2014 CEI violation (ordering dependency)."
+  },
+  "reentrancy.cross-contract-reentrancy": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Cross-contract state inconsistent during callback, per-contract mutex doesn't protect shared state (inconsistency window)."
+  },
+  "reentrancy.cross-function-reentrancy": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Shared state inconsistent, accessible via different function entry point during callback (inconsistency window)."
+  },
+  "reentrancy.read-only-reentrancy": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "manipulable-ratio"
+   ],
+   "shape_rationale": "View functions return stale values during callback (inconsistency window). Derived values (LP price, exchange rate) computed from temporarily inconsistent state (manipulable ratio)."
+  },
+  "state.initialization": {
+   "primary": "ghost-state",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Variable never initialized in constructor/initializer (ghost state). Developer assumed initialization happened or that zero default is safe (implicit assumption)."
+  },
+  "state.missing-state-update": {
+   "primary": "ghost-state",
+   "secondary": [
+    "phantom-credit"
+   ],
+   "shape_rationale": "Storage write expected but absent (ghost state). When it's a balance, accounting diverges from reality (phantom credit)."
+  },
+  "state.stale-state": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Cached value no longer matches reality \u2014 temporal inconsistency (inconsistency window). Missing refresh-before-read (ghost state)."
+  },
+  "state.storage-collision": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Assumes key derivation produces unique keys (implicit assumption). In proxy context, declaration order determines slot assignment (ordering dependency)."
+  },
+  "state.wrong-ordering": {
+   "primary": "ordering-dependency",
+   "secondary": [
+    "inconsistency-window"
+   ],
+   "shape_rationale": "Correct operations in wrong sequence (ordering dependency). Intermediate state observable during multi-step operation (inconsistency window)."
+  },
+  "timing.deadline-missing": {
+   "primary": "ghost-state",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Missing temporal bound on transaction validity (ghost state). Assumes timely execution (implicit assumption)."
+  },
+  "timing.front-running": {
+   "primary": "ordering-dependency",
+   "secondary": [
+    "inconsistency-window"
+   ],
+   "shape_rationale": "Outcome depends on execution order, order determined by block builder (ordering dependency). Public mempool creates information asymmetry window (inconsistency window)."
+  },
+  "timing.mev": {
+   "primary": "ordering-dependency",
+   "secondary": [
+    "manipulable-ratio"
+   ],
+   "shape_rationale": "Transaction ordering exploitable by block builders (ordering dependency). Slippage parameters computed from manipulable spot state (manipulable ratio)."
+  },
+  "timing.race-condition": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Two-step process assumes state stability between steps, but state can change (inconsistency window). Step ordering not enforced (ordering dependency)."
+  },
+  "timing.sandwich": {
+   "primary": "manipulable-ratio",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "AMM price moved by attacker before victim's swap (manipulable ratio). Attack requires specific transaction ordering (ordering dependency)."
+  },
+  "token.approval-race": {
+   "primary": "inconsistency-window",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Window between old and new approval values where both are spendable (inconsistency window). Allowance change order creates exploit (ordering dependency)."
+  },
+  "token.decimals-mismatch": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "trust-boundary-crossing"
+   ],
+   "shape_rationale": "Hardcodes 18 decimals or assumes uniform decimals (implicit assumption). Token amounts mixed without normalization across decimal standards (trust boundary crossing)."
+  },
+  "token.fee-on-transfer": {
+   "primary": "phantom-credit",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Internal accounting records more than actually received (phantom credit). Assumes transfer amount equals received amount (implicit assumption)."
+  },
+  "token.non-standard-erc20": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "unchecked-trust"
+   ],
+   "shape_rationale": "Assumes standard ERC20 behavior (return values, no reverts on zero) (implicit assumption). Trusts that token conforms to expected interface (unchecked trust)."
+  },
+  "token.rebasing": {
+   "primary": "phantom-credit",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Cached balance diverges from actual balanceOf after rebase (phantom credit). Assumes token balance stable between transactions (implicit assumption)."
+  },
+  "upgrade.implementation-mismatch": {
+   "primary": "trust-boundary-crossing",
+   "secondary": [
+    "implicit-assumption"
+   ],
+   "shape_rationale": "Proxy delegates to new implementation that isn't fully compatible (trust boundary crossing). Assumes new implementation is ABI-compatible (implicit assumption)."
+  },
+  "upgrade.initializer": {
+   "primary": "ghost-state",
+   "secondary": [
+    "privilege-leak"
+   ],
+   "shape_rationale": "Missing parent initializer calls or missing _disableInitializers (ghost state). Uninitialized implementation allows attacker takeover (privilege leak)."
+  },
+  "upgrade.storage-layout": {
+   "primary": "implicit-assumption",
+   "secondary": [
+    "ordering-dependency"
+   ],
+   "shape_rationale": "Assumes adding variables won't shift storage slots (implicit assumption). Storage slot assignment depends on declaration order in inheritance (ordering dependency)."
+  },
+  "validation.input-validation": {
+   "primary": "unchecked-trust",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Accepts arbitrary input without bounds checking (unchecked trust). Missing constraint enforcement on parameters (ghost state)."
+  },
+  "validation.missing-check": {
+   "primary": "ghost-state",
+   "secondary": [
+    "unchecked-trust"
+   ],
+   "shape_rationale": "A precondition that should be checked is absent (ghost state). Trusts that state/input is correct without verification (unchecked trust)."
+  },
+  "validation.return-value-unchecked": {
+   "primary": "unchecked-trust",
+   "secondary": [
+    "ghost-state"
+   ],
+   "shape_rationale": "Trusts external call succeeded without checking return value (unchecked trust). The return value check itself is missing (ghost state)."
+  },
+  "validation.wrong-check": {
+   "primary": "implicit-assumption",
+   "secondary": [],
+   "shape_rationale": "The check exists but encodes the wrong assumption \u2014 wrong operator, wrong variable, wrong type. Pure implicit assumption where the developer's mental model was subtly wrong."
+  }
+ },
+ "shape_statistics": {
+  "implicit-assumption": {
+   "primary_count": 14,
+   "secondary_count": 17,
+   "total_appearances": 31,
+   "primary_for": [
+    "access-control.signature-bypass",
+    "crosschain.chain-specific",
+    "logic.edge-case",
+    "logic.wrong-business-logic",
+    "math.off-by-one",
+    "math.wrong-formula",
+    "oracle.wrong-feed",
+    "state.storage-collision",
+    "token.decimals-mismatch",
+    "token.non-standard-erc20",
+    "upgrade.storage-layout",
+    "validation.wrong-check",
+    "dos.block-stuffing",
+    "dos.griefing"
+   ]
+  },
+  "ghost-state": {
+   "primary_count": 10,
+   "secondary_count": 14,
+   "total_appearances": 24,
+   "primary_for": [
+    "dos.revert-dos",
+    "logic.missing-logic",
+    "oracle.missing-sequencer-check",
+    "state.initialization",
+    "state.missing-state-update",
+    "timing.deadline-missing",
+    "upgrade.initializer",
+    "validation.missing-check",
+    "validation.input-validation",
+    "oracle.stale-price"
+   ]
+  },
+  "unchecked-trust": {
+   "primary_count": 5,
+   "secondary_count": 8,
+   "total_appearances": 13,
+   "primary_for": [
+    "access-control.missing-auth",
+    "oracle.stale-price",
+    "validation.return-value-unchecked",
+    "validation.input-validation",
+    "unchecked-trust"
+   ]
+  },
+  "inconsistency-window": {
+   "primary_count": 7,
+   "secondary_count": 5,
+   "total_appearances": 12,
+   "primary_for": [
+    "reentrancy.classic-reentrancy",
+    "reentrancy.cross-contract-reentrancy",
+    "reentrancy.cross-function-reentrancy",
+    "reentrancy.read-only-reentrancy",
+    "state.stale-state",
+    "timing.race-condition",
+    "token.approval-race"
+   ]
+  },
+  "ordering-dependency": {
+   "primary_count": 4,
+   "secondary_count": 10,
+   "total_appearances": 14,
+   "primary_for": [
+    "crosschain.message-replay",
+    "state.wrong-ordering",
+    "timing.front-running",
+    "timing.mev"
+   ]
+  },
+  "manipulable-ratio": {
+   "primary_count": 4,
+   "secondary_count": 4,
+   "total_appearances": 8,
+   "primary_for": [
+    "math.precision-loss",
+    "math.rounding-error",
+    "oracle.oracle-manipulation",
+    "timing.sandwich"
+   ]
+  },
+  "unbounded-growth": {
+   "primary_count": 4,
+   "secondary_count": 0,
+   "total_appearances": 4,
+   "primary_for": [
+    "dos.gas-limit",
+    "dos.unbounded-loop",
+    "dos.block-stuffing",
+    "dos.griefing"
+   ]
+  },
+  "irreversible-amplification": {
+   "primary_count": 1,
+   "secondary_count": 5,
+   "total_appearances": 6,
+   "primary_for": [
+    "math.overflow-underflow"
+   ]
+  },
+  "phantom-credit": {
+   "primary_count": 2,
+   "secondary_count": 2,
+   "total_appearances": 4,
+   "primary_for": [
+    "token.fee-on-transfer",
+    "token.rebasing"
+   ]
+  },
+  "privilege-leak": {
+   "primary_count": 2,
+   "secondary_count": 1,
+   "total_appearances": 3,
+   "primary_for": [
+    "access-control.ownership-transfer",
+    "access-control.privilege-escalation"
+   ]
+  },
+  "trust-boundary-crossing": {
+   "primary_count": 2,
+   "secondary_count": 7,
+   "total_appearances": 9,
+   "primary_for": [
+    "crosschain.bridge-validation",
+    "upgrade.implementation-mismatch"
+   ]
+  },
+  "symmetry-break": {
+   "primary_count": 1,
+   "secondary_count": 4,
+   "total_appearances": 5,
+   "primary_for": [
+    "logic.invariant-violation"
+   ]
+  }
+ }
+}

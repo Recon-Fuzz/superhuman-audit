@@ -1,0 +1,22 @@
+{
+  "name": "recon-fuzzer-wasm",
+  "type": "module",
+  "description": "Browser-based EVM fuzzer using WebAssembly",
+  "version": "0.4.2",
+  "license": "GPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Recon-Fuzz/recon-fuzzer"
+  },
+  "files": [
+    "browser_fuzzer_bg.wasm",
+    "browser_fuzzer.js",
+    "browser_fuzzer.d.ts",
+    "snippets"
+  ],
+  "main": "browser_fuzzer.js",
+  "types": "browser_fuzzer.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

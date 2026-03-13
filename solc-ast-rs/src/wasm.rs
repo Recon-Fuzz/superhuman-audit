@@ -178,12 +178,40 @@ impl WasmAST {
             Box::new(PrettyFormatter::default()),
             String::new(),
         );
-        let (source, mapping) = writer.write_with_mapping(id, &self.ctx);
+        let (raw_source, mapping) = writer.write_with_mapping(id, &self.ctx);
 
-        // Build line map: convert byte offsets to (line, col, nodeId)
-        // Pre-compute line start offsets
+        // Strip blank lines and re-indent based on brace nesting
+        let raw_lines: Vec<&str> = raw_source.split('\n').collect();
+        let mut kept_lines: Vec<String> = Vec::new();
+        let mut old_to_new: Vec<usize> = Vec::with_capacity(raw_lines.len());
+        let mut depth: usize = 0;
+        for line in &raw_lines {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                old_to_new.push(0); // blank line — will be dropped
+                continue;
+            }
+            // Decrease depth before lines that start with closing brace
+            if trimmed.starts_with('}') && depth > 0 {
+                depth -= 1;
+            }
+            let indented = if depth > 0 {
+                format!("{}{}", "    ".repeat(depth), trimmed)
+            } else {
+                trimmed.to_string()
+            };
+            kept_lines.push(indented);
+            old_to_new.push(kept_lines.len()); // 1-based new line number
+            // Increase depth after lines that end with opening brace
+            if trimmed.ends_with('{') {
+                depth += 1;
+            }
+        }
+        let source = kept_lines.join("\n");
+
+        // Build line start offsets for the RAW source (to map byte offsets → old line numbers)
         let mut line_starts: Vec<usize> = vec![0];
-        for (i, b) in source.as_bytes().iter().enumerate() {
+        for (i, b) in raw_source.as_bytes().iter().enumerate() {
             if *b == b'\n' {
                 line_starts.push(i + 1);
             }
@@ -191,13 +219,19 @@ impl WasmAST {
 
         let mut line_map: Vec<(usize, usize, i64)> = Vec::new();
         for (offset, _length, node_id) in &mapping.entries {
-            // Binary search for the line containing this offset
-            let line_idx = match line_starts.binary_search(offset) {
+            // Find old line number (0-indexed)
+            let old_line_idx = match line_starts.binary_search(offset) {
                 Ok(i) => i,
                 Err(i) => i.saturating_sub(1),
             };
-            let col = offset - line_starts[line_idx];
-            line_map.push((line_idx + 1, col + 1, *node_id)); // 1-based
+            // Remap to new line number (skip if on a blank line)
+            if old_line_idx < old_to_new.len() {
+                let new_line = old_to_new[old_line_idx];
+                if new_line > 0 {
+                    let col = offset - line_starts[old_line_idx];
+                    line_map.push((new_line, col + 1, *node_id));
+                }
+            }
         }
 
         // Sort by line, then col for deterministic output
@@ -207,6 +241,35 @@ impl WasmAST {
             "source": source,
             "lineMap": line_map,
         }).to_string()
+    }
+
+    /// Get all function call references within a subtree.
+    /// Returns JSON: [{name, targetId}] for Identifier/MemberAccess nodes
+    /// that reference FunctionDefinitions.
+    #[wasm_bindgen(js_name = "getFunctionRefs")]
+    pub fn get_function_refs(&self, root_id: i64) -> String {
+        let mut refs: Vec<serde_json::Value> = Vec::new();
+        let mut seen = HashSet::new();
+
+        self.ctx.walk(root_id, &mut |node| {
+            let (name, ref_decl) = match node {
+                ASTNode::Identifier(id) => (id.name.clone(), id.referenced_declaration),
+                ASTNode::MemberAccess(ma) => (ma.member_name.clone(), ma.referenced_declaration),
+                _ => return,
+            };
+            if ref_decl < 0 { return; } // builtin
+            if let Some(ASTNode::FunctionDefinition(_)) = self.ctx.locate(ref_decl) {
+                let key = (name.clone(), ref_decl);
+                if seen.insert(key) {
+                    refs.push(serde_json::json!({
+                        "name": name,
+                        "targetId": ref_decl,
+                    }));
+                }
+            }
+        });
+
+        serde_json::to_string(&refs).unwrap_or_else(|_| "[]".to_string())
     }
 
     /// Get total number of nodes in the context.
@@ -1190,6 +1253,9 @@ impl WasmAST {
 
 #[cfg(feature = "wasm")]
 fn parse_analysis_config(json_str: &str) -> Result<AnalysisConfig, JsError> {
+    use crate::constraints::VarRef;
+    use crate::paths::AbsValue;
+
     let v: serde_json::Value = serde_json::from_str(json_str)
         .map_err(|e| JsError::new(&format!("Invalid config JSON: {}", e)))?;
 
@@ -1217,7 +1283,55 @@ fn parse_analysis_config(json_str: &str) -> Result<AnalysisConfig, JsError> {
         config.include_external = b;
     }
 
+    // Parse initial bounds: [{ nodeId, min, max, kind }]
+    // kind: "stateVar" | "parameter" (with optional paramIndex)
+    if let Some(bounds) = v.get("initialBounds").and_then(|v| v.as_array()) {
+        for entry in bounds {
+            let node_id: NodeId = match entry.get("nodeId").and_then(|v| v.as_i64()) {
+                Some(id) => id,
+                None => continue,
+            };
+
+            // Parse min/max as string (to handle large numbers) or number
+            let min_val = parse_bound_value(entry.get("min")).unwrap_or(0);
+            let max_val = parse_bound_value(entry.get("max")).unwrap_or(i128::MAX);
+
+            let var_ref = match entry.get("kind").and_then(|v| v.as_str()) {
+                Some("stateVar") => VarRef::StateVar(node_id),
+                Some("parameter") => {
+                    let idx = entry.get("paramIndex").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                    VarRef::Parameter(node_id, idx)
+                }
+                _ => VarRef::StateVar(node_id), // default to state var
+            };
+
+            if min_val == max_val {
+                config.initial_env.insert(var_ref, AbsValue::int(min_val));
+            } else {
+                config.initial_env.insert(var_ref, AbsValue::int_range(min_val, max_val));
+            }
+        }
+    }
+
     Ok(config)
+}
+
+/// Parse a bound value from JSON — supports both numbers and strings (for large values).
+#[cfg(feature = "wasm")]
+fn parse_bound_value(val: Option<&serde_json::Value>) -> Option<i128> {
+    match val {
+        Some(serde_json::Value::Number(n)) => {
+            if let Some(i) = n.as_i64() {
+                Some(i as i128)
+            } else if let Some(f) = n.as_f64() {
+                Some(f as i128)
+            } else {
+                None
+            }
+        }
+        Some(serde_json::Value::String(s)) => s.parse::<i128>().ok(),
+        _ => None,
+    }
 }
 
 #[cfg(feature = "wasm")]

@@ -1,0 +1,410 @@
+[
+ {
+  "label": "access-control.missing-auth",
+  "title": "Missing Authorization Checks",
+  "category": "access-control",
+  "severity_typical": "HIGH",
+  "total_findings": 2571,
+  "variant_count": 6
+ },
+ {
+  "label": "access-control.ownership-transfer",
+  "title": "Ownership Transfer Vulnerabilities",
+  "category": "access-control",
+  "severity_typical": "MEDIUM",
+  "total_findings": 615,
+  "variant_count": 6
+ },
+ {
+  "label": "access-control.privilege-escalation",
+  "title": "Privilege Escalation",
+  "category": "access-control",
+  "severity_typical": "HIGH",
+  "total_findings": 1629,
+  "variant_count": 6
+ },
+ {
+  "label": "access-control.signature-bypass",
+  "title": "Signature Validation Bypass",
+  "category": "access-control",
+  "severity_typical": "HIGH",
+  "total_findings": 457,
+  "variant_count": 6
+ },
+ {
+  "label": "crosschain.bridge-validation",
+  "title": "Bridge Message Validation Failures",
+  "category": "crosschain",
+  "severity_typical": "HIGH",
+  "total_findings": 63,
+  "variant_count": 6
+ },
+ {
+  "label": "crosschain.chain-specific",
+  "title": "Chain-Specific Incompatibilities",
+  "category": "crosschain",
+  "severity_typical": "MEDIUM",
+  "total_findings": 75,
+  "variant_count": 6
+ },
+ {
+  "label": "crosschain.message-replay",
+  "title": "Cross-Chain Message Replay",
+  "category": "crosschain",
+  "severity_typical": "HIGH",
+  "total_findings": 94,
+  "variant_count": 6
+ },
+ {
+  "label": "dos.block-stuffing",
+  "title": "Block Stuffing and Transaction Spam Denial of Service",
+  "category": "dos",
+  "severity_typical": "MEDIUM",
+  "total_findings": 30,
+  "variant_count": 6
+ },
+ {
+  "label": "dos.gas-limit",
+  "title": "Gas Limit Exhaustion Denial of Service",
+  "category": "dos",
+  "severity_typical": "MEDIUM",
+  "total_findings": 4573,
+  "variant_count": 6
+ },
+ {
+  "label": "dos.griefing",
+  "title": "Economic Griefing and Protocol Disruption Attacks",
+  "category": "dos",
+  "severity_typical": "MEDIUM",
+  "total_findings": 1421,
+  "variant_count": 6
+ },
+ {
+  "label": "dos.revert-dos",
+  "title": "Revert-Based Denial of Service",
+  "category": "dos",
+  "severity_typical": "MEDIUM",
+  "total_findings": 441,
+  "variant_count": 6
+ },
+ {
+  "label": "dos.unbounded-loop",
+  "title": "Unbounded Loop Denial of Service",
+  "category": "dos",
+  "severity_typical": "MEDIUM",
+  "total_findings": 89,
+  "variant_count": 6
+ },
+ {
+  "label": "logic.edge-case",
+  "title": "Edge Case Logic Failures",
+  "category": "logic",
+  "severity_typical": "MEDIUM",
+  "total_findings": 914,
+  "variant_count": 6
+ },
+ {
+  "label": "logic.invariant-violation",
+  "title": "Protocol Invariant Violations",
+  "category": "logic",
+  "severity_typical": "MEDIUM",
+  "total_findings": 89,
+  "variant_count": 6
+ },
+ {
+  "label": "logic.missing-logic",
+  "title": "Missing Logic and Unimplemented Validation",
+  "category": "logic",
+  "severity_typical": "MEDIUM",
+  "total_findings": 3587,
+  "variant_count": 6
+ },
+ {
+  "label": "logic.wrong-business-logic",
+  "title": "Incorrect Business Logic Implementation",
+  "category": "logic",
+  "severity_typical": "MEDIUM",
+  "total_findings": 10539,
+  "variant_count": 6
+ },
+ {
+  "label": "math.off-by-one",
+  "title": "Off-by-One Errors in Boundary Conditions",
+  "category": "math",
+  "severity_typical": "MEDIUM",
+  "total_findings": 199,
+  "variant_count": 6
+ },
+ {
+  "label": "math.overflow-underflow",
+  "title": "Integer Overflow and Underflow via Unsafe Casting or Arithmetic",
+  "category": "math",
+  "severity_typical": "HIGH",
+  "total_findings": 1213,
+  "variant_count": 6
+ },
+ {
+  "label": "math.precision-loss",
+  "title": "Precision Loss from Integer Division and Decimal Truncation",
+  "category": "math",
+  "severity_typical": "MEDIUM",
+  "total_findings": 617,
+  "variant_count": 5
+ },
+ {
+  "label": "math.rounding-error",
+  "title": "Rounding Direction Errors in Share, Fee, and Price Calculations",
+  "category": "math",
+  "severity_typical": "MEDIUM",
+  "total_findings": 887,
+  "variant_count": 6
+ },
+ {
+  "label": "math.wrong-formula",
+  "title": "Incorrect Mathematical Formulas and Logic Errors in Calculations",
+  "category": "math",
+  "severity_typical": "MEDIUM",
+  "total_findings": 1281,
+  "variant_count": 6
+ },
+ {
+  "label": "oracle.missing-sequencer-check",
+  "title": "Missing L2 Sequencer Uptime Check in Oracle Price Consumption",
+  "category": "oracle",
+  "severity_typical": "MEDIUM",
+  "total_findings": 32,
+  "variant_count": 4
+ },
+ {
+  "label": "oracle.oracle-manipulation",
+  "title": "Oracle Price Manipulation via Spot Price Dependencies and Update Bypasses",
+  "category": "oracle",
+  "severity_typical": "HIGH",
+  "total_findings": 337,
+  "variant_count": 6
+ },
+ {
+  "label": "oracle.stale-price",
+  "title": "Stale Oracle Price Consumption from Missing or Incorrect Freshness Validation",
+  "category": "oracle",
+  "severity_typical": "MEDIUM",
+  "total_findings": 556,
+  "variant_count": 6
+ },
+ {
+  "label": "oracle.wrong-feed",
+  "title": "Wrong Oracle Feed Selection, Peg Assumptions, and Price Source Errors",
+  "category": "oracle",
+  "severity_typical": "MEDIUM",
+  "total_findings": 491,
+  "variant_count": 6
+ },
+ {
+  "label": "reentrancy.classic-reentrancy",
+  "title": "Classic Reentrancy via External Calls Before State Updates",
+  "category": "reentrancy",
+  "severity_typical": "HIGH",
+  "total_findings": 567,
+  "variant_count": 6
+ },
+ {
+  "label": "reentrancy.cross-contract-reentrancy",
+  "title": "Cross-Contract Reentrancy via External Protocol Interactions",
+  "category": "reentrancy",
+  "severity_typical": "HIGH",
+  "total_findings": 45,
+  "variant_count": 6
+ },
+ {
+  "label": "reentrancy.cross-function-reentrancy",
+  "title": "Cross-Function Reentrancy Exploiting Shared State Across Functions",
+  "category": "reentrancy",
+  "severity_typical": "HIGH",
+  "total_findings": 56,
+  "variant_count": 6
+ },
+ {
+  "label": "reentrancy.read-only-reentrancy",
+  "title": "Read-Only Reentrancy via Stale View Function Data During Callbacks",
+  "category": "reentrancy",
+  "severity_typical": "HIGH",
+  "total_findings": 25,
+  "variant_count": 6
+ },
+ {
+  "label": "state.initialization",
+  "title": "Uninitialized or Incorrectly Initialized State Variables",
+  "category": "state",
+  "severity_typical": "MEDIUM",
+  "total_findings": 577,
+  "variant_count": 6
+ },
+ {
+  "label": "state.missing-state-update",
+  "title": "Missing State Update After Critical Operations",
+  "category": "state",
+  "severity_typical": "HIGH",
+  "total_findings": 1874,
+  "variant_count": 6
+ },
+ {
+  "label": "state.stale-state",
+  "title": "Stale State Used in Critical Decisions",
+  "category": "state",
+  "severity_typical": "MEDIUM",
+  "total_findings": 711,
+  "variant_count": 6
+ },
+ {
+  "label": "state.storage-collision",
+  "title": "Storage Key Collisions and Identifier Overwrites",
+  "category": "state",
+  "severity_typical": "HIGH",
+  "total_findings": 328,
+  "variant_count": 6
+ },
+ {
+  "label": "state.wrong-ordering",
+  "title": "Incorrect Ordering of State Operations",
+  "category": "state",
+  "severity_typical": "MEDIUM",
+  "total_findings": 478,
+  "variant_count": 6
+ },
+ {
+  "label": "timing.deadline-missing",
+  "title": "Missing Transaction Deadline / Expiration Check",
+  "category": "timing",
+  "severity_typical": "MEDIUM",
+  "total_findings": 95,
+  "variant_count": 6
+ },
+ {
+  "label": "timing.front-running",
+  "title": "Front-Running Vulnerability",
+  "category": "timing",
+  "severity_typical": "MEDIUM",
+  "total_findings": 1187,
+  "variant_count": 6
+ },
+ {
+  "label": "timing.mev",
+  "title": "Maximal Extractable Value (MEV) Exploitation",
+  "category": "timing",
+  "severity_typical": "MEDIUM",
+  "total_findings": 58,
+  "variant_count": 6
+ },
+ {
+  "label": "timing.race-condition",
+  "title": "Race Condition in State Transitions",
+  "category": "timing",
+  "severity_typical": "MEDIUM",
+  "total_findings": 575,
+  "variant_count": 6
+ },
+ {
+  "label": "timing.sandwich",
+  "title": "Sandwich Attack Vulnerability",
+  "category": "timing",
+  "severity_typical": "HIGH",
+  "total_findings": 110,
+  "variant_count": 6
+ },
+ {
+  "label": "token.approval-race",
+  "title": "ERC20 Approval Race Condition and Unsafe Approval Patterns",
+  "category": "token",
+  "severity_typical": "LOW",
+  "total_findings": 117,
+  "variant_count": 6
+ },
+ {
+  "label": "token.decimals-mismatch",
+  "title": "Token Decimal Precision Mismatch",
+  "category": "token",
+  "severity_typical": "HIGH",
+  "total_findings": 135,
+  "variant_count": 6
+ },
+ {
+  "label": "token.fee-on-transfer",
+  "title": "Fee-on-Transfer Token Accounting Mismatch",
+  "category": "token",
+  "severity_typical": "MEDIUM",
+  "total_findings": 318,
+  "variant_count": 6
+ },
+ {
+  "label": "token.non-standard-erc20",
+  "title": "Non-Standard ERC20 Token Incompatibility",
+  "category": "token",
+  "severity_typical": "MEDIUM",
+  "total_findings": 670,
+  "variant_count": 6
+ },
+ {
+  "label": "token.rebasing",
+  "title": "Rebasing Token Balance Incompatibility",
+  "category": "token",
+  "severity_typical": "MEDIUM",
+  "total_findings": 63,
+  "variant_count": 6
+ },
+ {
+  "label": "upgrade.implementation-mismatch",
+  "title": "Proxy-Implementation Mismatch After Upgrade",
+  "category": "upgrade",
+  "severity_typical": "MEDIUM",
+  "total_findings": 813,
+  "variant_count": 6
+ },
+ {
+  "label": "upgrade.initializer",
+  "title": "Flawed or Missing Initializer in Upgradeable Contracts",
+  "category": "upgrade",
+  "severity_typical": "MEDIUM",
+  "total_findings": 326,
+  "variant_count": 6
+ },
+ {
+  "label": "upgrade.storage-layout",
+  "title": "Storage Layout Corruption in Upgradeable Contracts",
+  "category": "upgrade",
+  "severity_typical": "MEDIUM",
+  "total_findings": 222,
+  "variant_count": 6
+ },
+ {
+  "label": "validation.input-validation",
+  "title": "Missing or Insufficient Input Validation",
+  "category": "validation",
+  "severity_typical": "MEDIUM",
+  "total_findings": 768,
+  "variant_count": 6
+ },
+ {
+  "label": "validation.missing-check",
+  "title": "Missing Critical Validation Check",
+  "category": "validation",
+  "severity_typical": "MEDIUM",
+  "total_findings": 4784,
+  "variant_count": 6
+ },
+ {
+  "label": "validation.return-value-unchecked",
+  "title": "Unchecked Return Value from External Call",
+  "category": "validation",
+  "severity_typical": "MEDIUM",
+  "total_findings": 466,
+  "variant_count": 6
+ },
+ {
+  "label": "validation.wrong-check",
+  "title": "Incorrect Validation Logic (Wrong Check)",
+  "category": "validation",
+  "severity_typical": "MEDIUM",
+  "total_findings": 682,
+  "variant_count": 6
+ }
+]

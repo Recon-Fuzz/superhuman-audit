@@ -1,25 +1,27 @@
 :root {
-  --bg-primary: #1a1b26;
-  --bg-secondary: #24283b;
-  --bg-tertiary: #2f3347;
-  --bg-hover: #3b3f54;
-  --bg-active: #414868;
-  --text-primary: #c0caf5;
-  --text-secondary: #a9b1d6;
-  --text-muted: #565f89;
-  --text-accent: #7aa2f7;
-  --border: #3b4261;
-  --accent: #7aa2f7;
-  --accent-dim: #3d59a1;
-  --green: #9ece6a;
-  --red: #f7768e;
-  --yellow: #e0af68;
-  --orange: #ff9e64;
-  --purple: #bb9af7;
-  --cyan: #7dcfff;
-  --teal: #73daca;
+  /* ── Recon V2 Dark Theme ── */
+  --bg-primary: #0c0c16;
+  --bg-secondary: #13131f;
+  --bg-tertiary: #1a1a2e;
+  --bg-hover: #22223a;
+  --bg-active: #2a2a44;
+  --text-primary: #e2e2f0;
+  --text-secondary: #a8a8c0;
+  --text-muted: #5a5a7a;
+  --text-accent: #6C5CE7;
+  --border: #2a2a3e;
+  --accent: #6C5CE7;
+  --accent-dim: rgba(108, 92, 231, 0.15);
+  --accent-hover: #7C6CF7;
+  --green: #4ade80;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --orange: #fb923c;
+  --purple: #a78bfa;
+  --cyan: #67e8f9;
+  --teal: #5eead4;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --radius: 6px;
   --sidebar-width: 320px;
 }
@@ -41,37 +43,37 @@ html, body {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--bg-tertiary);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--bg-hover);
 }
 
-/* Utility classes */
+/* ── Utility classes ── */
 .badge {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
-.badge-public { background: var(--accent-dim); color: var(--accent); }
-.badge-external { background: #2d4a22; color: var(--green); }
-.badge-internal { background: #4a3520; color: var(--orange); }
-.badge-private { background: #4a2030; color: var(--red); }
-.badge-view { background: #1a3a4a; color: var(--cyan); }
-.badge-pure { background: #2a2a4a; color: var(--purple); }
-.badge-payable { background: #4a3a20; color: var(--yellow); }
+.badge-public { background: rgba(108,92,231,0.15); color: var(--accent); }
+.badge-external { background: rgba(74,222,128,0.1); color: var(--green); }
+.badge-internal { background: rgba(251,146,60,0.1); color: var(--orange); }
+.badge-private { background: rgba(248,113,113,0.1); color: var(--red); }
+.badge-view { background: rgba(103,232,249,0.1); color: var(--cyan); }
+.badge-pure { background: rgba(167,139,250,0.1); color: var(--purple); }
+.badge-payable { background: rgba(251,191,36,0.1); color: var(--yellow); }
 .badge-virtual { background: var(--bg-tertiary); color: var(--text-secondary); }
 
 .severity-high { color: var(--red); }
@@ -91,7 +93,7 @@ th {
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   position: sticky;
@@ -103,20 +105,24 @@ th {
 th:hover { background: var(--bg-hover); }
 tr:hover td { background: var(--bg-hover); }
 
+/* ── Buttons ── */
 button {
-  background: var(--accent-dim);
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border: none;
   padding: 6px 16px;
   border-radius: var(--radius);
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
   font-family: var(--font-sans);
-  transition: background 0.15s;
+  transition: background 0.15s, opacity 0.15s;
 }
-button:hover { background: var(--accent); color: var(--bg-primary); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:hover { background: var(--accent-hover); }
+button:active { opacity: 0.85; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* ── Tabs ── */
 .tab-bar {
   display: flex;
   gap: 0;
@@ -140,6 +146,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   border-bottom-color: var(--accent);
 }
 
+/* ── Cards ── */
 .card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);

@@ -377,7 +377,7 @@ fn write_contract(
             }
         })
         .collect();
-    parts.push(members.join("\n\n"));
+    parts.push(members.join("\n"));
 
     parts.push("\n}".to_string());
 

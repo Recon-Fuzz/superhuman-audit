@@ -79,6 +79,11 @@ const api = {
     return ast.getNodeType(BigInt(id));
   },
 
+  getFunctionRefs(rootId: number): string {
+    if (!ast) throw new Error('No AST loaded');
+    return ast.getFunctionRefs(BigInt(rootId));
+  },
+
   nodeCount(): number {
     if (!ast) throw new Error('No AST loaded');
     return ast.nodeCount();

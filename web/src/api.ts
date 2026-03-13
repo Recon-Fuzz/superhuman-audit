@@ -74,3 +74,13 @@ export async function writeNodeWithMapping(id: number): Promise<SourceWithMappin
   const json = await getWorker().writeNodeWithMapping(id);
   return JSON.parse(json);
 }
+
+export interface FunctionRef {
+  name: string;
+  targetId: number;
+}
+
+export async function getFunctionRefs(rootId: number): Promise<FunctionRef[]> {
+  const json = await getWorker().getFunctionRefs(rootId);
+  return JSON.parse(json);
+}
