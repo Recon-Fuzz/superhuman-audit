@@ -274,25 +274,20 @@ export class FuzzEditor extends LitElement {
 
       <div class="toolbar">
         <span class="toolbar-title">Fuzz Harness Editor</span>
-        <span class="compile-status ${this.compileStatus}">
-          ${this.compileStatus === 'compiling' ? 'Compiling...'
-            : this.compileStatus === 'ok' ? 'Compiled'
-            : this.compileStatus === 'error' ? `${errorCount} Error${errorCount !== 1 ? 's' : ''}`
-            : 'Not compiled'}
-        </span>
-        <button class="toolbar-btn" @click=${this.compile}
-          ?disabled=${this.compileStatus === 'compiling'}>Compile</button>
+
+        ${errorCount > 0 && !isFuzzing ? html`
+          <span class="compile-status error">${errorCount} Error${errorCount !== 1 ? 's' : ''}</span>
+        ` : nothing}
 
         ${isFuzzing ? html`
           <button class="toolbar-btn stop" @click=${this.stopFuzz}>Stop</button>
         ` : html`
-          <button class="toolbar-btn primary" @click=${this.startFuzz}
-            ?disabled=${this.compileStatus !== 'ok'}>
+          <button class="toolbar-btn primary" @click=${this.startFuzz}>
             Run Fuzz
           </button>
         `}
 
-        <span class="shortcut-hint">${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+S compile · ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+Enter fuzz</span>
+        <span class="shortcut-hint">${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+Enter</span>
         <button class="close-btn" @click=${this.onClose} title="Close editor">x</button>
       </div>
 
@@ -401,12 +396,12 @@ export class FuzzEditor extends LitElement {
   private onKeyDown(e: KeyboardEvent) {
     if (e.key === 's' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      this.compile();
+      this.compile(); // background compile for diagnostics
       return;
     }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      if (this.compileStatus === 'ok') this.startFuzz();
+      this.startFuzz();
       return;
     }
     if (e.key === 'Tab') {
@@ -479,9 +474,16 @@ export class FuzzEditor extends LitElement {
 
   // ─── Fuzzing ────────────────────────────────────────────────
 
-  private startFuzz() {
+  private async startFuzz() {
     if (this.fuzzWorker) this.stopFuzz();
-    if (this.compileStatus !== 'ok') return;
+
+    // Always compile first to validate and get contract name
+    await this.compile();
+    if (this.compileStatus !== 'ok') {
+      this.fuzzPhase = 'error';
+      this.fuzzError = 'Fix compilation errors first';
+      return;
+    }
 
     this.fuzzPhase = 'compiling';
     this.fuzzStatus = null;
