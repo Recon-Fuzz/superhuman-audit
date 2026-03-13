@@ -17,3 +17,4 @@ import './components/findings-view';
 import './components/ai-settings';
 import './components/audit-trail-view';
 import './components/investigation-view';
+import './components/fuzz-editor';

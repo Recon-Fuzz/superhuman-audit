@@ -5,7 +5,7 @@ import type {
   ArithCheck, StatementInfo, FindingCategory, FindingSeverity,
 } from '../types';
 import { escalateConcern, type EscalationResult } from '../lib/escalate';
-import type { TruncationKind, HarnessInput } from '../lib/harness-gen';
+import { generateHarness, type TruncationKind, type HarnessInput } from '../lib/harness-gen';
 import {
   reviewAllConcerns,
   loadConcernReviewResults,
@@ -302,6 +302,7 @@ export class ConcernsView extends LitElement {
   @state() private escalationResults = new Map<string, EscalationResult>();
   @state() private escalatingKey: string | null = null;
   @state() private escalationProgress: string = '';
+  @state() private editorConcern: DedupConcern | null = null;
 
   // AI review state
   @state() private aiReviewResults = loadConcernReviewResults();
@@ -439,6 +440,10 @@ export class ConcernsView extends LitElement {
     const all = this.allConcerns;
     const filtered = this.filteredConcerns;
     const totalLocs = all.reduce((s, c) => s + c.locations.length, 0);
+
+    if (this.editorConcern) {
+      return this.renderEditor(this.editorConcern);
+    }
 
     if (this.analysisMap.size === 0) {
       return html`<div class="empty">Analyze contracts first to see escalatable concerns</div>`;
@@ -589,9 +594,15 @@ export class ConcernsView extends LitElement {
         </button>
       ` : result ? html`
         ${this.renderEscalationResult(result)}
+        <button class="escalate-btn" style="margin-top:4px;" @click=${(e: Event) => this.openEditor(c, e)}>
+          Edit Harness
+        </button>
       ` : html`
         <button class="escalate-btn" @click=${(e: Event) => this.onEscalateConcern(c, e)}>
           Fuzz for worst-case loss
+        </button>
+        <button class="escalate-btn" style="margin-left:4px;" @click=${(e: Event) => this.openEditor(c, e)}>
+          Edit & Fuzz
         </button>
       `}
     ` : '';
@@ -851,6 +862,27 @@ export class ConcernsView extends LitElement {
       this.aiReviewing = false;
       this.aiReviewProgress = '';
     }
+  }
+
+  private openEditor(c: DedupConcern, e: Event) {
+    e.stopPropagation();
+    this.editorConcern = c;
+  }
+
+  private renderEditor(c: DedupConcern) {
+    const harness = generateHarness(this.toHarnessInput(c, 0));
+    return html`
+      <fuzz-editor
+        .initialSource=${harness.source}
+        .concernLabel=${c.label}
+        .concernCategory=${c.category}
+        .concernSeverity=${c.severity}
+        .concernCheck=${c.check || ''}
+        .concernOpText=${c.opText || ''}
+        .concernBound=${c.bound || ''}
+        @close-editor=${() => { this.editorConcern = null; }}
+      ></fuzz-editor>
+    `;
   }
 
   private addConcernFinding(c: DedupConcern, r: ConcernReviewResult) {
