@@ -16,7 +16,6 @@ export interface AIModel {
 
 export const AI_MODELS: AIModel[] = [
   { label: "Gemini 3 Flash",    value: "google/gemini-3-flash-preview",     provider: "Google" },
-  { label: "Gemini 2.5 Flash",  value: "google/gemini-2.5-flash",           provider: "Google" },
   { label: "Claude Sonnet 4.6", value: "anthropic/claude-sonnet-4.6",       provider: "Anthropic" },
 ];
 
