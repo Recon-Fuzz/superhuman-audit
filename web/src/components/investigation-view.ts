@@ -1,14 +1,15 @@
 /**
- * Phase 2: Investigation View — deep analysis of flagged vulnerability labels.
+ * Investigation View — two-layer deep analysis of flagged vulnerability labels.
  *
- * Shows investigation targets (label × function pairs flagged as issue/not-sure),
- * allows running investigations individually or all at once, and displays results.
+ * Layer 1: Master bug pattern matching (existing)
+ * Layer 2: Similar bugs per coverage class + LLM validation (new)
  */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { FunctionCoverage } from '../lib/coverage-classes';
 import type { AnnotationStore } from '../lib/review-store';
 import { getLabelEntry } from '../lib/master-bugs';
+import { hasSimilarBugsConfig } from '../lib/similar-bugs';
 import {
   buildInvestigationTargets,
   investigateLabel,
@@ -19,6 +20,13 @@ import {
   type InvestigationResult,
   type InvestigationProgress,
 } from '../lib/investigation';
+import {
+  runLayer2ForTarget,
+  loadLayer2Results,
+  saveLayer2Results,
+  type Layer2Result,
+  type Layer2BugMatch,
+} from '../lib/investigation-layer2';
 
 @customElement('investigation-view')
 export class InvestigationView extends LitElement {
@@ -45,7 +53,7 @@ export class InvestigationView extends LitElement {
       color: var(--accent); cursor: pointer; font-family: var(--font-sans);
       font-weight: 500;
     }
-    .run-all-btn:hover { background: rgba(122,162,247,0.1); }
+    .run-all-btn:hover { background: rgba(108,92,231,0.1); }
     .run-all-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
 
     .progress-bar {
@@ -131,12 +139,13 @@ export class InvestigationView extends LitElement {
       color: var(--accent); cursor: pointer; font-family: var(--font-sans);
       font-weight: 500; margin-bottom: 16px;
     }
-    .investigate-btn:hover { background: rgba(122,162,247,0.1); }
+    .investigate-btn:hover { background: rgba(108,92,231,0.1); }
     .investigate-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
 
     /* ── Result display ── */
     .result {
       border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+      margin-bottom: 16px;
     }
     .result.applicable { border-color: rgba(248,81,73,0.4); }
     .result.not-applicable { border-color: rgba(158,206,106,0.3); }
@@ -144,6 +153,7 @@ export class InvestigationView extends LitElement {
     .result-header {
       display: flex; align-items: center; gap: 8px;
       padding: 10px 14px; background: var(--bg-secondary);
+      flex-wrap: wrap;
     }
     .result-badge {
       font-size: 10px; padding: 2px 8px; border-radius: 3px;
@@ -180,6 +190,89 @@ export class InvestigationView extends LitElement {
       color: #f85149; cursor: pointer; font-family: var(--font-sans);
     }
     .add-finding-btn:hover { background: rgba(248,81,73,0.1); }
+
+    /* ── Layer 2 ── */
+    .layer2-section {
+      margin-top: 20px;
+    }
+    .layer2-header {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .layer2-header h3 {
+      font-size: 13px; font-weight: 600; color: var(--text-primary); margin: 0;
+    }
+    .layer2-header .count {
+      font-size: 10px; color: var(--text-muted);
+    }
+    .layer2-btn {
+      font-size: 10px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid var(--cyan); background: transparent;
+      color: var(--cyan); cursor: pointer; font-family: var(--font-sans);
+      font-weight: 500; margin-left: auto;
+    }
+    .layer2-btn:hover { background: rgba(103,232,249,0.1); }
+    .layer2-btn.running { color: var(--yellow); border-color: var(--yellow); pointer-events: none; }
+
+    .layer2-progress {
+      font-size: 11px; color: var(--yellow); margin-bottom: 10px;
+      padding: 4px 8px; background: var(--bg-primary); border-radius: 4px;
+    }
+
+    .layer2-class {
+      margin-bottom: 14px;
+    }
+    .layer2-class-name {
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+      font-family: var(--font-mono, monospace); margin-bottom: 6px;
+    }
+    .layer2-class-error {
+      font-size: 11px; color: var(--red); margin-bottom: 4px;
+    }
+    .layer2-no-matches {
+      font-size: 11px; color: var(--text-muted); font-style: italic;
+    }
+
+    .similar-bug {
+      border: 1px solid var(--border); border-radius: 5px;
+      margin-bottom: 8px; overflow: hidden;
+    }
+    .similar-bug.validated { border-color: rgba(248,81,73,0.3); }
+    .similar-bug.not-validated { border-color: rgba(158,206,106,0.2); }
+
+    .similar-bug-header {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 10px; background: var(--bg-secondary);
+      cursor: pointer; font-size: 11px;
+    }
+    .similar-bug-header:hover { background: var(--bg-tertiary); }
+    .similar-bug-title {
+      font-weight: 500; color: var(--text-primary); flex: 1;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .similar-bug-score {
+      font-size: 10px; color: var(--text-muted); flex-shrink: 0;
+    }
+    .similar-bug-sev {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px;
+      font-weight: 700; text-transform: uppercase; flex-shrink: 0;
+    }
+
+    .similar-bug-detail {
+      padding: 10px; font-size: 11px; line-height: 1.5;
+      border-top: 1px solid var(--border);
+    }
+    .similar-bug-meta {
+      font-size: 10px; color: var(--text-muted); margin-bottom: 6px;
+    }
+    .similar-bug-analysis {
+      color: var(--text-secondary); white-space: pre-wrap; word-break: break-word;
+      margin-top: 6px;
+    }
+    .similar-bug-label {
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.3px; margin-top: 6px; margin-bottom: 2px;
+    }
   `;
 
   @property({ type: Object }) coverageMap: Map<string, FunctionCoverage[]> = new Map();
@@ -187,12 +280,17 @@ export class InvestigationView extends LitElement {
 
   @state() private targets: InvestigationTarget[] = [];
   @state() private results = loadInvestigationResults();
+  @state() private layer2Results = loadLayer2Results();
   @state() private selectedIdx: number | null = null;
   @state() private runningAll = false;
   @state() private runningOne = new Set<string>();
+  @state() private runningLayer2 = new Set<string>();
   @state() private progressMsg = '';
+  @state() private layer2ProgressMsg = '';
   @state() private errors: string[] = [];
+  @state() private expandedBugs = new Set<string>();
   private abortController: AbortController | null = null;
+  private layer2AbortController: AbortController | null = null;
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('coverageMap') || changed.has('annotations')) {
@@ -203,6 +301,7 @@ export class InvestigationView extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.abortController?.abort();
+    this.layer2AbortController?.abort();
   }
 
   private targetKey(t: InvestigationTarget): string {
@@ -255,11 +354,12 @@ export class InvestigationView extends LitElement {
   private renderTargetItem(t: InvestigationTarget, idx: number) {
     const key = this.targetKey(t);
     const result = this.results.get(key);
+    const l2 = this.layer2Results.get(key);
     const selected = this.selectedIdx === idx;
-    const labelEntry = getLabelEntry(t.label);
 
     const issueCount = t.classes.filter(c => c.status === 'issue').length;
     const notSureCount = t.classes.filter(c => c.status === 'not-sure').length;
+    const l2ValidCount = l2 ? l2.classes.reduce((n, c) => n + c.bugs.filter(b => b.report.applicable).length, 0) : 0;
 
     return html`
       <div class="target-item ${selected ? 'selected' : ''} ${result ? (result.applicable ? 'has-result applicable' : 'has-result') : ''}"
@@ -271,6 +371,7 @@ export class InvestigationView extends LitElement {
           ${issueCount > 0 ? html`<span class="target-status status-issue">${issueCount} issue</span>` : nothing}
           ${notSureCount > 0 ? html`<span class="target-status status-not-sure">${notSureCount} not-sure</span>` : nothing}
           ${result ? html`<span class="target-status ${result.applicable ? 'status-issue' : ''}" style="margin-left:4px;">${result.applicable ? 'CONFIRMED' : 'SAFE'}</span>` : nothing}
+          ${l2ValidCount > 0 ? html`<span class="target-status status-issue" style="margin-left:4px;">${l2ValidCount} similar</span>` : nothing}
         </div>
       </div>
     `;
@@ -279,7 +380,9 @@ export class InvestigationView extends LitElement {
   private renderDetail(target: InvestigationTarget) {
     const key = this.targetKey(target);
     const result = this.results.get(key);
+    const l2 = this.layer2Results.get(key);
     const isRunning = this.runningOne.has(key);
+    const isRunningL2 = this.runningLayer2.has(key);
     const labelEntry = getLabelEntry(target.label);
 
     return html`
@@ -313,6 +416,9 @@ export class InvestigationView extends LitElement {
       ` : nothing}
 
       ${result ? this.renderResult(result) : nothing}
+
+      <!-- Layer 2: Similar Bugs -->
+      ${result ? this.renderLayer2Section(target, key, l2, isRunningL2) : nothing}
     `;
   }
 
@@ -369,6 +475,113 @@ export class InvestigationView extends LitElement {
     `;
   }
 
+  private renderLayer2Section(
+    target: InvestigationTarget,
+    key: string,
+    l2: Layer2Result | undefined,
+    isRunning: boolean,
+  ) {
+    const hasConfig = hasSimilarBugsConfig();
+    const validCount = l2 ? l2.classes.reduce((n, c) => n + c.bugs.filter(b => b.report.applicable).length, 0) : 0;
+    const totalBugs = l2 ? l2.classes.reduce((n, c) => n + c.bugs.length, 0) : 0;
+
+    return html`
+      <div class="layer2-section">
+        <div class="layer2-header">
+          <h3>Similar Bugs Analysis</h3>
+          ${l2 ? html`
+            <span class="count">${validCount} valid / ${totalBugs} checked</span>
+          ` : nothing}
+          ${!l2 && hasConfig ? html`
+            <button class="layer2-btn ${isRunning ? 'running' : ''}"
+              @click=${() => this.runLayer2(target, key)}>
+              ${isRunning ? 'Scanning...' : 'Run Similar Bugs Scan'}
+            </button>
+          ` : nothing}
+          ${!hasConfig ? html`
+            <span class="count" style="color:var(--text-muted);">Configure Similar Bugs API in settings</span>
+          ` : nothing}
+        </div>
+
+        ${isRunning && this.layer2ProgressMsg ? html`
+          <div class="layer2-progress">${this.layer2ProgressMsg}</div>
+        ` : nothing}
+
+        ${l2 ? l2.classes.map(cr => this.renderLayer2Class(cr, target)) : nothing}
+      </div>
+    `;
+  }
+
+  private renderLayer2Class(cr: import('../lib/investigation-layer2').Layer2ClassResult, target: InvestigationTarget) {
+    const validBugs = cr.bugs.filter(b => b.report.applicable);
+    const invalidBugs = cr.bugs.filter(b => !b.report.applicable);
+
+    return html`
+      <div class="layer2-class">
+        <div class="layer2-class-name">
+          ${cr.className}
+          ${validBugs.length > 0 ? html`<span class="target-status status-issue">${validBugs.length} valid</span>` : nothing}
+          ${cr.bugs.length === 0 && !cr.error ? html`<span style="font-size:10px;color:var(--text-muted);font-weight:400;"> — no matches</span>` : nothing}
+        </div>
+        ${cr.error ? html`<div class="layer2-class-error">${cr.error}</div>` : nothing}
+
+        ${validBugs.map(m => this.renderSimilarBug(m, target, true))}
+        ${invalidBugs.map(m => this.renderSimilarBug(m, target, false))}
+      </div>
+    `;
+  }
+
+  private renderSimilarBug(match: Layer2BugMatch, target: InvestigationTarget, isValid: boolean) {
+    const bugKey = `${target.contractName}.${target.functionName}.${match.bug.id}`;
+    const expanded = this.expandedBugs.has(bugKey);
+
+    return html`
+      <div class="similar-bug ${isValid ? 'validated' : 'not-validated'}">
+        <div class="similar-bug-header" @click=${() => this.toggleBug(bugKey)}>
+          <span class="result-badge ${isValid ? 'applicable' : 'not-applicable'}" style="font-size:8px;padding:1px 4px;">
+            ${isValid ? 'VALID' : 'N/A'}
+          </span>
+          <span class="similar-bug-sev sev-${match.report.severity}">${match.report.severity}</span>
+          <span class="similar-bug-title">${match.report.title || match.bug.title}</span>
+          <span class="similar-bug-score">${(match.bug.similarity_score * 100).toFixed(0)}%</span>
+        </div>
+        ${expanded ? html`
+          <div class="similar-bug-detail">
+            <div class="similar-bug-meta">
+              Original: ${match.bug.title}
+              ${match.bug.metadata?.protocol ? html` | ${match.bug.metadata.protocol}` : nothing}
+              ${match.bug.metadata?.firm ? html` | ${match.bug.metadata.firm}` : nothing}
+              ${match.bug.metadata?.category ? html` | ${match.bug.metadata.category}` : nothing}
+            </div>
+
+            <div class="similar-bug-label">Summary</div>
+            <div class="similar-bug-analysis">${match.report.summary}</div>
+
+            <div class="similar-bug-label">Analysis</div>
+            <div class="similar-bug-analysis">${match.report.analysis}</div>
+
+            <div class="similar-bug-label">Recommendation</div>
+            <div class="similar-bug-analysis">${match.report.recommendation}</div>
+
+            ${isValid ? html`
+              <button class="add-finding-btn" style="margin-top:8px;"
+                @click=${(e: Event) => { e.stopPropagation(); this.addSimilarBugToFindings(match, target); }}>
+                Add to Findings
+              </button>
+            ` : nothing}
+          </div>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  private toggleBug(bugKey: string) {
+    const next = new Set(this.expandedBugs);
+    if (next.has(bugKey)) next.delete(bugKey);
+    else next.add(bugKey);
+    this.expandedBugs = next;
+  }
+
   // ─── Actions ────────────────────────────────────────────────
 
   private async runOne(target: InvestigationTarget) {
@@ -401,7 +614,13 @@ export class InvestigationView extends LitElement {
 
     // Filter out already-investigated targets
     const remaining = this.targets.filter(t => !this.results.has(this.targetKey(t)));
-    if (remaining.length === 0) return;
+    if (remaining.length === 0) {
+      // If all Layer 1 done, run Layer 2 for all that don't have it yet
+      if (hasSimilarBugsConfig()) {
+        await this.runAllLayer2();
+      }
+      return;
+    }
 
     this.runningAll = true;
     this.errors = [];
@@ -412,14 +631,13 @@ export class InvestigationView extends LitElement {
         remaining,
         (progress: InvestigationProgress) => {
           this.progressMsg = progress.current
-            ? `${progress.current} (${progress.completed}/${progress.total})`
+            ? `L1: ${progress.current} (${progress.completed}/${progress.total})`
             : '';
         },
         (result: InvestigationResult) => {
           const key = `${result.contractName}.${result.functionName}.${result.label}`;
           this.results = new Map([...this.results, [key, result]]);
           saveInvestigationResults(this.results);
-          // Auto-select the latest completed target
           const idx = this.targets.findIndex(t => this.targetKey(t) === key);
           if (idx >= 0) this.selectedIdx = idx;
         },
@@ -428,10 +646,82 @@ export class InvestigationView extends LitElement {
           this.errors = [...this.errors, `${target.label}: ${error}`];
         },
       );
+
+      // After Layer 1 completes, auto-run Layer 2 if configured
+      if (hasSimilarBugsConfig() && !this.abortController.signal.aborted) {
+        this.progressMsg = 'Starting Layer 2: Similar Bugs Scan...';
+        await this.runAllLayer2();
+      }
     } finally {
       this.runningAll = false;
       this.progressMsg = '';
     }
+  }
+
+  private async runAllLayer2() {
+    const targetsNeedingL2 = this.targets.filter(t => {
+      const key = this.targetKey(t);
+      return this.results.has(key) && !this.layer2Results.has(key);
+    });
+    if (targetsNeedingL2.length === 0) return;
+
+    for (let i = 0; i < targetsNeedingL2.length; i++) {
+      if (this.abortController?.signal.aborted) break;
+      const target = targetsNeedingL2[i];
+      const key = this.targetKey(target);
+      this.progressMsg = `L2: ${target.functionName} × ${target.label} (${i + 1}/${targetsNeedingL2.length})`;
+      await this.runLayer2(target, key);
+    }
+  }
+
+  private async runLayer2(target: InvestigationTarget, key: string) {
+    if (this.runningLayer2.has(key)) return;
+
+    // Find the FunctionCoverage for this target
+    const fc = this.findFunctionCoverage(target);
+    if (!fc) {
+      this.errors = [...this.errors, `Layer2: Could not find function coverage for ${target.contractName}.${target.functionName}`];
+      return;
+    }
+
+    this.runningLayer2 = new Set([...this.runningLayer2, key]);
+    this.layer2AbortController = new AbortController();
+
+    try {
+      const l2Result = await runLayer2ForTarget(
+        target,
+        fc,
+        this.annotations,
+        (progress) => {
+          this.layer2ProgressMsg = `${progress.currentClass} (${progress.completedClasses}/${progress.totalClasses}) — ${progress.currentPhase}`;
+        },
+        this.layer2AbortController.signal,
+      );
+
+      this.layer2Results = new Map([...this.layer2Results, [key, l2Result]]);
+      saveLayer2Results(this.layer2Results);
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        this.errors = [...this.errors, `Layer2 ${target.label}: ${err.message}`];
+        console.warn('Layer 2 investigation failed:', err.message);
+      }
+    } finally {
+      const next = new Set(this.runningLayer2);
+      next.delete(key);
+      this.runningLayer2 = next;
+      this.layer2ProgressMsg = '';
+    }
+  }
+
+  private findFunctionCoverage(target: InvestigationTarget): FunctionCoverage | undefined {
+    for (const [_, funcs] of this.coverageMap) {
+      for (const fc of funcs) {
+        if (fc.contractName === target.contractName && fc.functionName === target.functionName) {
+          return fc;
+        }
+      }
+    }
+    return undefined;
   }
 
   private addToFindings(r: InvestigationResult) {
@@ -459,6 +749,41 @@ export class InvestigationView extends LitElement {
       dismissed: false,
       kind: 'valid-bug' as const,
       userNote: `Generated from master bug investigation: ${r.label}`,
+    };
+
+    this.dispatchEvent(new CustomEvent('add-finding', {
+      bubbles: true, composed: true,
+      detail: finding,
+    }));
+  }
+
+  private addSimilarBugToFindings(match: Layer2BugMatch, target: InvestigationTarget) {
+    const finding = {
+      id: `inv_l2_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: match.report.title || match.bug.title,
+      severity: match.report.severity,
+      description: [
+        `**Similar Bug:** ${match.bug.title}`,
+        `**Similarity:** ${(match.bug.similarity_score * 100).toFixed(0)}%`,
+        `**Confidence:** ${match.report.confidence}`,
+        match.bug.metadata?.protocol ? `**Protocol:** ${match.bug.metadata.protocol}` : '',
+        match.bug.metadata?.firm ? `**Firm:** ${match.bug.metadata.firm}` : '',
+        '',
+        '**Summary:**',
+        match.report.summary,
+        '',
+        '**Analysis:**',
+        match.report.analysis,
+        '',
+        '**Recommendation:**',
+        match.report.recommendation,
+      ].filter(Boolean).join('\n'),
+      contractName: target.contractName,
+      functionName: target.functionName,
+      className: '',
+      dismissed: false,
+      kind: 'valid-bug' as const,
+      userNote: `Generated from similar bug scan (Layer 2): ${match.bug.title}`,
     };
 
     this.dispatchEvent(new CustomEvent('add-finding', {

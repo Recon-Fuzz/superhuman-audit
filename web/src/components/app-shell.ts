@@ -24,32 +24,38 @@ export class AppShell extends LitElement {
     /* ── Toolbar ── */
     .toolbar {
       display: flex; align-items: center; gap: 12px;
-      padding: 8px 16px; background: var(--bg-secondary);
+      padding: 10px 20px; background: var(--bg-secondary);
       border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
-    .logo { font-weight: 700; font-size: 15px; color: var(--accent); }
-    .file-name { color: var(--text-muted); font-size: 13px; }
-    .node-count { color: var(--text-muted); font-size: 12px; }
+    .logo { height: 20px; flex-shrink: 0; }
+    .file-name { color: var(--text-muted); font-size: 12px; }
+    .node-count { color: var(--text-muted); font-size: 11px; opacity: 0.7; }
     .spacer { flex: 1; }
-    .analyze-btn { font-size: 12px; padding: 4px 14px; }
+    .analyze-btn {
+      font-size: 12px; padding: 5px 16px; border-radius: 5px;
+      background: var(--accent); color: #fff; border: none;
+      font-weight: 500;
+    }
+    .analyze-btn:hover { background: var(--accent-hover); }
     .mode-toggle {
-      font-size: 11px; padding: 3px 10px;
+      font-size: 11px; padding: 4px 12px;
       background: transparent; border: 1px solid var(--border);
-      border-radius: 4px; color: var(--text-muted); cursor: pointer;
-      transition: all 0.15s;
+      border-radius: 5px; color: var(--text-muted); cursor: pointer;
+      transition: all 0.15s; font-weight: 500;
     }
     .mode-toggle:hover { border-color: var(--accent); color: var(--text-secondary); }
-    .mode-toggle.audit { border-color: var(--accent); color: var(--accent); }
+    .mode-toggle.audit { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
     .mode-toggle.audit-trail { border-color: var(--yellow); color: var(--yellow); }
     .analyze-btn.analyzing {
+      background: transparent; border: 1px solid var(--yellow);
       color: var(--yellow);
       animation: pulse 1.5s infinite;
       pointer-events: none;
     }
     .analyzed-badge {
       font-size: 11px; color: var(--green);
-      padding: 2px 8px; border-radius: 3px;
-      background: rgba(158, 206, 106, 0.1);
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(74, 222, 128, 0.1);
     }
     .status-dot {
       width: 6px; height: 6px; border-radius: 50%;
@@ -67,9 +73,9 @@ export class AppShell extends LitElement {
     /* ── Tab Bar ── */
     .tab-strip {
       display: flex; gap: 0; flex-shrink: 0;
-      background: var(--bg-secondary);
-      border-bottom: 2px solid var(--border);
-      padding: 0 8px;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
     }
     .tab-btn {
       padding: 10px 18px;
@@ -78,13 +84,12 @@ export class AppShell extends LitElement {
       user-select: none; white-space: nowrap;
       border: none; background: none;
       border-bottom: 2px solid transparent;
-      margin-bottom: -2px;
-      transition: color 0.15s, border-color 0.15s, background 0.15s;
+      margin-bottom: -1px;
+      transition: color 0.15s, border-color 0.15s;
       font-family: var(--font-sans);
     }
     .tab-btn:hover {
       color: var(--text-secondary);
-      background: var(--bg-tertiary);
     }
     .tab-btn.active {
       color: var(--accent);
@@ -321,7 +326,7 @@ export class AppShell extends LitElement {
 
     return html`
       <div class="toolbar">
-        <span class="logo">Recon Magic</span>
+        <img class="logo" src="/logo.png" alt="VRECON" />
         <span class="file-name">${this.fileName}</span>
         <span class="node-count">${this.nodeCount.toLocaleString()} nodes</span>
         <span class="spacer"></span>
@@ -411,10 +416,10 @@ export class AppShell extends LitElement {
       { key: 'classes', label: 'Coverage Classes', mode: 'both' },
       { key: 'manual-concerns', label: 'Concerns', mode: 'both' },
       { key: 'concerns', label: 'Escalation', mode: 'both' },
-      { key: 'findings', label: 'Findings', mode: 'both' },
       { key: 'investigations', label: 'Investigations', mode: 'both' },
       { key: 'code', label: 'Code', mode: 'experimental' },
       { key: 'graphs', label: 'Graphs', mode: 'experimental' },
+      { key: 'findings', label: 'Findings', mode: 'both' },
     ];
     const tabs = allTabs.filter(t =>
       t.mode === 'both' || t.mode === this.viewMode
