@@ -485,7 +485,7 @@ export async function runValidationAgent(
   let stepCount = 0;
   const agentStart = performance.now();
   // Accumulate usage across all LLM calls
-  let totalUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+  let totalUsage: { promptTokens: number; completionTokens: number; totalTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number } = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
   function emitAudit(decision: string, error?: string) {
     const { prompt, response } = formatConversationForAudit(messages);
@@ -520,6 +520,10 @@ export async function runValidationAgent(
           messages,
           tools: TOOL_DEFINITIONS,
           temperature: 0.1,
+          // Enable prompt caching — system prompt, tool defs, and earlier
+          // conversation turns form a stable prefix that gets cached at ~10%
+          // of normal input cost on Anthropic models.
+          cache_control: { type: 'ephemeral' },
         }),
         signal,
       });
@@ -542,6 +546,8 @@ export async function runValidationAgent(
       totalUsage.promptTokens += usage.promptTokens;
       totalUsage.completionTokens += usage.completionTokens;
       totalUsage.totalTokens += usage.totalTokens;
+      if (usage.cacheReadTokens) totalUsage.cacheReadTokens = (totalUsage.cacheReadTokens || 0) + usage.cacheReadTokens;
+      if (usage.cacheWriteTokens) totalUsage.cacheWriteTokens = (totalUsage.cacheWriteTokens || 0) + usage.cacheWriteTokens;
     }
 
     const choice = data.choices?.[0];

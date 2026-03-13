@@ -81,6 +81,7 @@ export class AuditTrailView extends LitElement {
     .totals-bar .total-cost { color: #e0af68; font-weight: 600; }
 
     .entry-tokens { font-size: 10px; color: var(--text-muted); }
+    .entry-cache { font-size: 10px; color: #9ece6a; }
     .entry-cost { font-size: 10px; color: #e0af68; font-weight: 600; }
 
     .section-toggle {
@@ -164,6 +165,7 @@ export class AuditTrailView extends LitElement {
           <div class="entry-meta">
             ${e.error ? html`<span class="entry-error">error</span>` : nothing}
             ${e.usage ? html`<span class="entry-tokens">${e.usage.totalTokens.toLocaleString()} tok</span>` : nothing}
+            ${e.usage?.cacheReadTokens ? html`<span class="entry-cache">${e.usage.cacheReadTokens.toLocaleString()} cached</span>` : nothing}
             ${e.usage?.cost ? html`<span class="entry-cost">$${e.usage.cost.toFixed(4)}</span>` : nothing}
             <span class="entry-duration">${duration}</span>
             <span class="entry-model">${e.model.split('/').pop()}</span>

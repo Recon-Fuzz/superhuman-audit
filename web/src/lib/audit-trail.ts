@@ -7,6 +7,10 @@ export interface UsageInfo {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  /** Tokens served from prompt cache (subset of promptTokens) */
+  cacheReadTokens?: number;
+  /** Tokens written to prompt cache */
+  cacheWriteTokens?: number;
   /** Cost in USD — computed from model pricing × token counts */
   cost?: number;
 }
@@ -63,11 +67,17 @@ export function clearAuditTrail(): void {
 export function extractUsage(data: any): UsageInfo | undefined {
   const u = data?.usage;
   if (!u) return undefined;
-  return {
+  const info: UsageInfo = {
     promptTokens: u.prompt_tokens || 0,
     completionTokens: u.completion_tokens || 0,
     totalTokens: u.total_tokens || (u.prompt_tokens || 0) + (u.completion_tokens || 0),
   };
+  // OpenRouter returns cache stats in prompt_tokens_details or cache_read_input_tokens
+  const details = u.prompt_tokens_details;
+  if (details?.cached_tokens) info.cacheReadTokens = details.cached_tokens;
+  if (u.cache_read_input_tokens) info.cacheReadTokens = u.cache_read_input_tokens;
+  if (u.cache_creation_input_tokens) info.cacheWriteTokens = u.cache_creation_input_tokens;
+  return info;
 }
 
 /** Get aggregate totals across all entries. */
