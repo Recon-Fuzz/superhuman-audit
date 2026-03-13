@@ -39,11 +39,15 @@ async function runEscalation(id: number, input: HarnessInput, iterations: number
     const fuzzerMod = await loadFuzzer();
 
     progress('Deploying harness...');
+    // Must provide ALL EConfig fields or serde falls back to default (test_limit: 50000)
     const config = JSON.stringify({
+      seed: 0,
       seq_len: 1,
       test_limit: iterations,
       shrink_limit: 1000,
-      seed: 0,
+      max_value: '0xffffffffffffffffffffffffffffffff',
+      max_time_delay: 604800,
+      max_block_delay: 60480,
     });
     const fuzzer = new fuzzerMod.WasmFuzzer(config);
 

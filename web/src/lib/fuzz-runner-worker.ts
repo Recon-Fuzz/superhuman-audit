@@ -88,11 +88,15 @@ async function start(source: string, contractName: string) {
   }
 
   try {
+    // Must provide ALL EConfig fields or serde falls back to default (test_limit: 50000)
     const config = JSON.stringify({
-      seq_len: 1,
-      test_limit: 999999999, // effectively unlimited
-      shrink_limit: 1000,
       seed: 0,
+      seq_len: 1,
+      test_limit: 9007199254740991, // Number.MAX_SAFE_INTEGER — effectively unlimited
+      shrink_limit: 1000,
+      max_value: '0xffffffffffffffffffffffffffffffff',
+      max_time_delay: 604800,
+      max_block_delay: 60480,
     });
     fuzzerInstance = new fuzzerMod.WasmFuzzer(config);
 

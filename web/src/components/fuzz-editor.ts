@@ -120,31 +120,74 @@ export class FuzzEditor extends LitElement {
     }
     textarea::selection { background: rgba(108,92,231,0.3); }
 
-    /* ── Live stats bar ── */
-    .stats-bar {
-      display: flex; align-items: center; gap: 16px;
-      padding: 6px 12px; background: var(--bg-secondary);
-      border-top: 1px solid var(--border); flex-shrink: 0;
-      font-size: 11px; font-family: var(--font-mono, monospace);
-      overflow-x: auto;
+    /* ── Status panel ── */
+    .status-panel {
+      flex-shrink: 0; border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
     }
-    .stat-item { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .stat-label { color: var(--text-muted); }
-    .stat-value { color: var(--text-primary); font-weight: 600; }
-    .stat-value.loss { color: var(--red); }
-    .stat-value.green { color: var(--green); }
-    .stat-value.yellow { color: var(--yellow); }
+    .status-phase-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .phase-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .phase-dot.compiling { background: var(--yellow); animation: blink 1s infinite; }
+    .phase-dot.deploying { background: var(--cyan); animation: blink 1s infinite; }
+    .phase-dot.running { background: var(--green); animation: blink 1.5s infinite; }
+    .phase-dot.stopped { background: var(--text-muted); }
+    .phase-dot.error { background: var(--red); }
+    .phase-dot.idle { background: var(--text-muted); opacity: 0.3; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    .fuzz-phase {
-      font-size: 10px; padding: 2px 8px; border-radius: 3px;
-      font-weight: 600; text-transform: uppercase;
+    .phase-text { color: var(--text-primary); font-weight: 500; }
+    .phase-detail { color: var(--text-muted); font-size: 11px; margin-left: auto; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0; padding: 0;
     }
-    .fuzz-phase.compiling { background: rgba(251,191,36,0.15); color: var(--yellow); }
-    .fuzz-phase.deploying { background: rgba(103,232,249,0.15); color: var(--cyan); }
-    .fuzz-phase.running { background: rgba(74,222,128,0.15); color: var(--green); animation: pulse 2s infinite; }
-    .fuzz-phase.stopped { background: var(--bg-tertiary); color: var(--text-muted); }
-    .fuzz-phase.error { background: rgba(248,113,113,0.15); color: var(--red); }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .stat-cell {
+      padding: 6px 12px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-cell-label {
+      font-size: 9px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .stat-cell-value {
+      font-size: 14px; font-weight: 700;
+      font-family: var(--font-mono, monospace);
+      color: var(--text-primary); margin-top: 1px;
+    }
+    .stat-cell-value.loss { color: var(--red); }
+    .stat-cell-value.green { color: var(--green); }
+    .stat-cell-value.muted { color: var(--text-muted); }
+
+    .best-result {
+      padding: 8px 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .best-result.has-loss { background: rgba(248,81,73,0.06); }
+    .best-result.no-loss { background: rgba(74,222,128,0.04); }
+    .best-result-label {
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .best-result-value {
+      font-size: 18px; font-weight: 700;
+      font-family: var(--font-mono, monospace);
+    }
+    .best-result-value.red { color: var(--red); }
+    .best-result-value.green { color: var(--green); }
+
+    .status-error {
+      padding: 6px 12px; font-size: 11px; color: var(--red);
+      background: rgba(248,113,113,0.06);
+    }
 
     /* ── Diagnostics ── */
     .diagnostics {
@@ -175,22 +218,7 @@ export class FuzzEditor extends LitElement {
     .diag-item.warning { color: var(--yellow); }
     .diag-loc { color: var(--text-muted); margin-right: 6px; }
 
-    /* ── Max loss display ── */
-    .loss-display {
-      padding: 8px 12px; flex-shrink: 0;
-      border-top: 1px solid var(--border);
-      font-family: var(--font-mono, monospace);
-    }
-    .loss-display.has-loss {
-      background: rgba(248,81,73,0.08); border-top-color: rgba(248,81,73,0.3);
-    }
-    .loss-display.no-loss {
-      background: rgba(74,222,128,0.05); border-top-color: rgba(74,222,128,0.2);
-    }
-    .loss-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .loss-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
-    .loss-value.red { color: var(--red); }
-    .loss-value.green { color: var(--green); }
+    /* (loss display is now part of status panel) */
   `;
 
   @property({ type: String }) concernLabel = '';
@@ -328,55 +356,76 @@ export class FuzzEditor extends LitElement {
         </div>
       ` : nothing}
 
-      ${s && s.hasLoss ? html`
-        <div class="loss-display has-loss">
-          <div class="loss-label">Worst-case precision loss</div>
-          <div class="loss-value red">${s.maxValue}</div>
-        </div>
-      ` : s && this.fuzzPhase === 'stopped' && !s.hasLoss ? html`
-        <div class="loss-display no-loss">
-          <div class="loss-label">No precision loss detected</div>
-          <div class="loss-value green">${s.callCount.toLocaleString()} iterations</div>
-        </div>
-      ` : nothing}
+      ${this.renderStatusPanel(isFuzzing, s)}
+    `;
+  }
 
-      ${isFuzzing || (s && this.fuzzPhase !== 'idle') ? html`
-        <div class="stats-bar">
-          <span class="fuzz-phase ${this.fuzzPhase}">
-            ${this.fuzzPhase === 'compiling' ? 'Compiling'
-              : this.fuzzPhase === 'deploying' ? 'Deploying'
-              : this.fuzzPhase === 'running' ? 'Fuzzing'
-              : this.fuzzPhase === 'stopped' ? 'Stopped'
-              : this.fuzzPhase === 'error' ? 'Error'
-              : ''}
-          </span>
-          ${s ? html`
-            <span class="stat-item">
-              <span class="stat-label">calls</span>
-              <span class="stat-value">${s.callCount.toLocaleString()}</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">cov</span>
-              <span class="stat-value green">${s.coveragePoints}</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">corpus</span>
-              <span class="stat-value">${s.corpusSize}</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">max</span>
-              <span class="stat-value ${s.hasLoss ? 'loss' : ''}">${s.maxValue}</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">time</span>
-              <span class="stat-value">${this.formatElapsed(s.elapsed)}</span>
-            </span>
-          ` : nothing}
-          ${this.fuzzError ? html`
-            <span class="stat-value loss" style="margin-left:auto;">${this.fuzzError}</span>
-          ` : nothing}
+  private renderStatusPanel(isFuzzing: boolean, s: FuzzStatus | null) {
+    const phase = this.fuzzPhase;
+    if (phase === 'idle' && !s) return nothing;
+
+    const phaseText = phase === 'compiling' ? 'Compiling harness...'
+      : phase === 'deploying' ? 'Deploying contracts...'
+      : phase === 'running' ? `Fuzzing — ${s ? s.callCount.toLocaleString() : '0'} calls`
+      : phase === 'stopped' ? `Stopped — ${s ? s.callCount.toLocaleString() : '0'} calls total`
+      : phase === 'error' ? 'Error'
+      : '';
+
+    const phaseDetail = phase === 'compiling' ? 'Loading solc & compiling Solidity'
+      : phase === 'deploying' ? 'Deploying to in-browser EVM'
+      : phase === 'running' && s ? `${this.formatElapsed(s.elapsed)} elapsed`
+      : phase === 'stopped' && s ? `${this.formatElapsed(s.elapsed)} total`
+      : '';
+
+    return html`
+      <div class="status-panel">
+        <!-- Phase indicator -->
+        <div class="status-phase-bar">
+          <span class="phase-dot ${phase}"></span>
+          <span class="phase-text">${phaseText}</span>
+          ${phaseDetail ? html`<span class="phase-detail">${phaseDetail}</span>` : nothing}
         </div>
-      ` : nothing}
+
+        ${this.fuzzError ? html`
+          <div class="status-error">${this.fuzzError}</div>
+        ` : nothing}
+
+        <!-- Best result (always visible once fuzzing started) -->
+        ${s ? html`
+          <div class="best-result ${s.hasLoss ? 'has-loss' : 'no-loss'}">
+            <span class="best-result-label">${s.hasLoss ? 'Max loss found' : 'Best result'}</span>
+            <span class="best-result-value ${s.hasLoss ? 'red' : 'green'}">
+              ${s.hasLoss ? s.maxValue : 'No loss detected'}
+            </span>
+          </div>
+        ` : nothing}
+
+        <!-- Stats grid -->
+        ${s ? html`
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="stat-cell-label">Calls</div>
+              <div class="stat-cell-value">${s.callCount.toLocaleString()}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-cell-label">Coverage</div>
+              <div class="stat-cell-value green">${s.coveragePoints}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-cell-label">Corpus</div>
+              <div class="stat-cell-value">${s.corpusSize}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-cell-label">Max Value</div>
+              <div class="stat-cell-value ${s.hasLoss ? 'loss' : 'muted'}">${s.maxValue}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-cell-label">Time</div>
+              <div class="stat-cell-value">${this.formatElapsed(s.elapsed)}</div>
+            </div>
+          </div>
+        ` : nothing}
+      </div>
     `;
   }
 
