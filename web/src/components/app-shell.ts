@@ -7,7 +7,8 @@ import type {
 } from '../types';
 import * as api from '../api';
 import { resolveContractBounds } from '../lib/resolve-bounds';
-import { getStoredKey, getStoredModel, getStoredConcurrency } from '../lib/ai-config';
+import { getStoredKey, getStoredModel, getStoredConcurrency, AI_MODELS, setStoredKey, setStoredModel, setStoredConcurrency } from '../lib/ai-config';
+import { getSimilarBugsConfig, setSimilarBugsConfig } from '../lib/similar-bugs';
 import { reviewAllClasses, mapResultToAnnotation } from '../lib/auto-review';
 import type { ClassReviewOutput, ReviewProgress, BugResult } from '../lib/auto-review';
 import type { StoredBug } from './findings-view';
@@ -120,6 +121,66 @@ export class AppShell extends LitElement {
       border-bottom-color: var(--accent);
     }
 
+    /* ── Onboarding config form ── */
+    .onboarding {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      height: 100%; gap: 16px;
+    }
+    .onboarding-card {
+      width: 420px; max-width: 90%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px 32px;
+    }
+    .onboarding-title {
+      font-size: 18px; font-weight: 600;
+      color: var(--text-primary); margin-bottom: 20px;
+    }
+    .onboarding label {
+      display: block; font-size: 11px; font-weight: 500;
+      color: var(--text-muted); margin-bottom: 4px;
+    }
+    .onboarding input[type="password"],
+    .onboarding input[type="text"],
+    .onboarding input[type="number"] {
+      width: 100%; box-sizing: border-box;
+      font-size: 12px; padding: 8px 10px;
+      background: var(--bg-primary); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text-secondary);
+      font-family: var(--font-mono, monospace); outline: none;
+      margin-bottom: 12px;
+    }
+    .onboarding input:focus { border-color: var(--accent); }
+    .onboarding select {
+      width: 100%; box-sizing: border-box;
+      font-size: 12px; padding: 8px 10px;
+      background: var(--bg-primary); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text-secondary);
+      font-family: var(--font-sans); outline: none;
+      margin-bottom: 12px; cursor: pointer;
+    }
+    .onboarding select:focus { border-color: var(--accent); }
+    .onboarding .save-btn {
+      width: 100%; padding: 8px; font-size: 13px;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 4px; cursor: pointer; font-family: var(--font-sans);
+      font-weight: 500; margin-top: 4px;
+    }
+    .onboarding .save-btn:hover { opacity: 0.9; }
+    .onboarding .save-btn:disabled { opacity: 0.5; cursor: default; }
+    .onboarding .hint {
+      font-size: 10px; color: var(--text-muted); margin-top: 10px; line-height: 1.4;
+    }
+    .onboarding .hint a { color: var(--accent); }
+    .onboarding .section-divider {
+      border: none; border-top: 1px solid var(--border); margin: 14px 0;
+    }
+    .onboarding .section-title {
+      font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;
+    }
+
     /* ── Source split panel ── */
     .source-split {
       display: flex; flex: 1; overflow: hidden; min-height: 0;
@@ -147,6 +208,7 @@ export class AppShell extends LitElement {
     .context-label { color: var(--text-secondary); font-weight: 600; }
   `;
 
+  @state() private aiConfigured = !!getStoredKey();
   @state() private loaded = false;
   @state() private analyzing = false;
   @state() private analyzingAll = false;
@@ -194,6 +256,14 @@ export class AppShell extends LitElement {
 
   // Investigation annotations — refreshed on annotation updates
   @state() private _investigationAnnotations: import('../lib/review-store').AnnotationStore = {};
+
+  // Onboarding form state
+  @state() private _obKey = getStoredKey();
+  @state() private _obModel = getStoredModel();
+  @state() private _obConcurrency = getStoredConcurrency();
+  @state() private _obBugsUrl = '';
+  @state() private _obBugsUser = '';
+  @state() private _obBugsPass = '';
 
   // ─── Computed Properties ──────────────────────────────────────
 
@@ -313,9 +383,12 @@ export class AppShell extends LitElement {
 
   render() {
     if (!this.loaded) {
+      if (!this.aiConfigured) {
+        return this.renderOnboarding();
+      }
       return html`
         <div style="position:absolute;top:12px;right:16px;z-index:10">
-          <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
+          <ai-settings @ai-config-changed=${this.onAiConfigChanged}></ai-settings>
         </div>
         <file-loader @file-loaded=${this.onFileLoaded}></file-loader>
       `;
@@ -352,7 +425,7 @@ export class AppShell extends LitElement {
         ` : this.coverageMap.size > 0 && getStoredKey() ? html`
           <button class="analyze-btn" @click=${this.runAutoReview}>AI Review</button>
         ` : nothing}
-        <ai-settings @ai-config-changed=${() => this.requestUpdate()}></ai-settings>
+        <ai-settings @ai-config-changed=${this.onAiConfigChanged}></ai-settings>
         <button class="mode-toggle ${this.viewMode}"
           @click=${() => this.toggleViewMode()}
         >${this.viewMode === 'audit' ? 'Audit Mode' : this.viewMode === 'experimental' ? 'Experimental' : 'Audit Trail'}</button>
@@ -408,6 +481,86 @@ export class AppShell extends LitElement {
         `}
       </div>
     `;
+  }
+
+  private onAiConfigChanged() {
+    this.aiConfigured = !!getStoredKey();
+    this.requestUpdate();
+  }
+
+  private renderOnboarding() {
+    return html`
+      <div class="onboarding">
+        <img src="/logo.png" alt="RECON" style="height:28px;margin-bottom:8px;" />
+        <div class="onboarding-card">
+          <div class="onboarding-title">Configure AI</div>
+
+          <label>OpenRouter API Key</label>
+          <input type="password" placeholder="sk-or-..."
+            .value=${this._obKey}
+            @input=${(e: Event) => this._obKey = (e.target as HTMLInputElement).value}
+          />
+
+          <label>Model</label>
+          <select .value=${this._obModel}
+            @change=${(e: Event) => this._obModel = (e.target as HTMLSelectElement).value}>
+            ${AI_MODELS.map(m => html`
+              <option value=${m.value} ?selected=${m.value === this._obModel}>
+                ${m.label} (${m.provider})
+              </option>
+            `)}
+          </select>
+
+          <label>Concurrency (parallel LLM calls)</label>
+          <input type="number" min="1" max="16" style="font-family:var(--font-sans);"
+            .value=${String(this._obConcurrency)}
+            @input=${(e: Event) => {
+              const n = parseInt((e.target as HTMLInputElement).value, 10);
+              if (n >= 1 && n <= 16) this._obConcurrency = n;
+            }}
+          />
+
+          <hr class="section-divider" />
+          <div class="section-title">Similar Bugs API (optional)</div>
+
+          <label>Endpoint URL</label>
+          <input type="text" placeholder="https://..."
+            .value=${this._obBugsUrl}
+            @input=${(e: Event) => this._obBugsUrl = (e.target as HTMLInputElement).value}
+          />
+
+          <label>Username</label>
+          <input type="text" placeholder="username"
+            .value=${this._obBugsUser}
+            @input=${(e: Event) => this._obBugsUser = (e.target as HTMLInputElement).value}
+          />
+
+          <label>Password</label>
+          <input type="password" placeholder="password"
+            .value=${this._obBugsPass}
+            @input=${(e: Event) => this._obBugsPass = (e.target as HTMLInputElement).value}
+          />
+
+          <button class="save-btn" @click=${this.saveOnboarding}
+            ?disabled=${!this._obKey.trim()}>
+            Save
+          </button>
+
+          <div class="hint">
+            Get an API key at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
+            Key is stored locally in your browser.
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private saveOnboarding() {
+    setStoredKey(this._obKey.trim());
+    setStoredModel(this._obModel);
+    setStoredConcurrency(this._obConcurrency);
+    setSimilarBugsConfig(this._obBugsUrl.trim(), this._obBugsUser.trim(), this._obBugsPass.trim());
+    this.aiConfigured = true;
   }
 
   private renderTabStrip() {
@@ -967,6 +1120,10 @@ export class AppShell extends LitElement {
     window.addEventListener('popstate', this._popstateHandler);
     window.addEventListener('annotations-updated', this._annotationsHandler);
     this._investigationAnnotations = loadAnnotations();
+    const bugsConfig = getSimilarBugsConfig();
+    this._obBugsUrl = bugsConfig.url;
+    this._obBugsUser = bugsConfig.user;
+    this._obBugsPass = bugsConfig.pass;
   }
 
   disconnectedCallback() {

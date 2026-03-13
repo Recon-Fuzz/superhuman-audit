@@ -26,14 +26,10 @@ export class FileLoader extends LitElement {
       border-color: var(--accent);
       background: rgba(122, 162, 247, 0.05);
     }
-    .drop-zone h2 {
-      color: var(--text-primary);
-      margin-bottom: 8px;
-      font-size: 18px;
-    }
     .drop-zone p {
       color: var(--text-muted);
       font-size: 13px;
+      margin: 0;
     }
     input[type="file"] { display: none; }
     .progress {
@@ -80,6 +76,9 @@ export class FileLoader extends LitElement {
     }
 
     return html`
+      <img src="/logo.png" alt="RECON" style="height:32px;" />
+      <h2 style="color:var(--text-primary);font-size:18px;margin:0;">Drop a build-info here</h2>
+      <p style="color:var(--text-muted);font-size:13px;margin:0;">Use <code style="background:var(--bg-tertiary);padding:2px 6px;border-radius:3px;font-size:12px;">forge build --build-info</code> to generate it</p>
       <div
         class="drop-zone ${this.dragover ? 'dragover' : ''}"
         @dragover=${this.onDragOver}
@@ -87,9 +86,7 @@ export class FileLoader extends LitElement {
         @drop=${this.onDrop}
         @click=${this.onClick}
       >
-        <h2>Load Solidity Compiler Output</h2>
-        <p>Drop a build-info JSON, standard-json output, or combined-json file here</p>
-        <p class="file-info">Supports files up to 500MB+</p>
+        <p class="file-info">Click or drag a build-info JSON file</p>
       </div>
       <input type="file" accept=".json" @change=${this.onFileSelect} />
     `;
