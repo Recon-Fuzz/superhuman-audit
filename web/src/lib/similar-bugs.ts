@@ -25,30 +25,25 @@ export interface SimilarBugResult {
 // ─── Config (localStorage) ──────────────────────────────────────────────────────
 
 const BUGS_URL_KEY = 'recon-similar-bugs-url';
-const BUGS_USER_KEY = 'recon-similar-bugs-user';
-const BUGS_PASS_KEY = 'recon-similar-bugs-pass';
+const DEFAULT_BUGS_URL = 'https://similar-bugs-proxy-2c0e4d0081fc.herokuapp.com/api/v1/similar-bugs';
 
-export function getSimilarBugsConfig(): { url: string; user: string; pass: string } {
+export function getSimilarBugsConfig(): { url: string } {
   try {
     return {
-      url: localStorage.getItem(BUGS_URL_KEY) || (import.meta.env.VITE_SIMILAR_BUGS_URL ?? ''),
-      user: localStorage.getItem(BUGS_USER_KEY) || (import.meta.env.VITE_SIMILAR_BUGS_USER ?? ''),
-      pass: localStorage.getItem(BUGS_PASS_KEY) || (import.meta.env.VITE_SIMILAR_BUGS_PASS ?? ''),
+      url: localStorage.getItem(BUGS_URL_KEY) || (import.meta.env.VITE_SIMILAR_BUGS_URL ?? DEFAULT_BUGS_URL),
     };
-  } catch { return { url: '', user: '', pass: '' }; }
+  } catch { return { url: DEFAULT_BUGS_URL }; }
 }
 
-export function setSimilarBugsConfig(url: string, user: string, pass: string): void {
+export function setSimilarBugsConfig(url: string): void {
   try {
     localStorage.setItem(BUGS_URL_KEY, url);
-    localStorage.setItem(BUGS_USER_KEY, user);
-    localStorage.setItem(BUGS_PASS_KEY, pass);
   } catch {}
 }
 
 export function hasSimilarBugsConfig(): boolean {
   const c = getSimilarBugsConfig();
-  return c.url.length > 0 && c.user.length > 0 && c.pass.length > 0;
+  return c.url.length > 0;
 }
 
 // ─── Query builders ─────────────────────────────────────────────────────────────
@@ -103,21 +98,16 @@ export async function fetchSimilarBugs(
   signal?: AbortSignal,
 ): Promise<SimilarBugResult[]> {
   const config = getSimilarBugsConfig();
-  if (!config.url || !config.user || !config.pass) {
-    throw new Error('Similar bugs API not configured. Open AI Settings to set URL, username, and password.');
+  if (!config.url) {
+    throw new Error('Similar bugs API not configured. Open AI Settings to set the endpoint URL.');
   }
 
-  const auth = btoa(`${config.user}:${config.pass}`);
   const t0 = performance.now();
 
-  // In dev, Vite proxies /api/similar-bugs to the real endpoint
-  const fetchUrl = '/api/similar-bugs';
-
-  const res = await fetch(fetchUrl, {
+  const res = await fetch(config.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Basic ${auth}`,
     },
     body: JSON.stringify({ text, top_k: topK }),
     signal,

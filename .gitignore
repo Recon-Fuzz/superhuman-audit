@@ -23,5 +23,8 @@ test_projects/
 pkg/
 web/pkg/
 
+# Environment
+.env
+
 # OS files
 Thumbs.db

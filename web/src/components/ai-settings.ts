@@ -98,8 +98,6 @@ export class AISettings extends LitElement {
   @state() private model = '';
   @state() private concurrency = 4;
   @state() private bugsUrl = '';
-  @state() private bugsUser = '';
-  @state() private bugsPass = '';
 
   connectedCallback() {
     super.connectedCallback();
@@ -108,8 +106,6 @@ export class AISettings extends LitElement {
     this.concurrency = getStoredConcurrency();
     const bugsConfig = getSimilarBugsConfig();
     this.bugsUrl = bugsConfig.url;
-    this.bugsUser = bugsConfig.user;
-    this.bugsPass = bugsConfig.pass;
     this._clickOutside = (e: MouseEvent) => {
       if (this.open) {
         const path = e.composedPath();
@@ -176,18 +172,6 @@ export class AISettings extends LitElement {
             @input=${(e: Event) => this.bugsUrl = (e.target as HTMLInputElement).value}
           />
 
-          <label>Username</label>
-          <input type="text" placeholder="username"
-            .value=${this.bugsUser}
-            @input=${(e: Event) => this.bugsUser = (e.target as HTMLInputElement).value}
-          />
-
-          <label>Password</label>
-          <input type="password" placeholder="password"
-            .value=${this.bugsPass}
-            @input=${(e: Event) => this.bugsPass = (e.target as HTMLInputElement).value}
-          />
-
           <button class="save-btn" @click=${this.save}
             ?disabled=${!this.key.trim()}>
             Save
@@ -206,7 +190,7 @@ export class AISettings extends LitElement {
     setStoredKey(this.key.trim());
     setStoredModel(this.model);
     setStoredConcurrency(this.concurrency);
-    setSimilarBugsConfig(this.bugsUrl.trim(), this.bugsUser.trim(), this.bugsPass.trim());
+    setSimilarBugsConfig(this.bugsUrl.trim());
     this.open = false;
     this.dispatchEvent(new CustomEvent('ai-config-changed', {
       bubbles: true, composed: true,

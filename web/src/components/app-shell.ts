@@ -262,8 +262,6 @@ export class AppShell extends LitElement {
   @state() private _obModel = getStoredModel();
   @state() private _obConcurrency = getStoredConcurrency();
   @state() private _obBugsUrl = '';
-  @state() private _obBugsUser = '';
-  @state() private _obBugsPass = '';
 
   // ─── Computed Properties ──────────────────────────────────────
 
@@ -532,18 +530,6 @@ export class AppShell extends LitElement {
             @input=${(e: Event) => this._obBugsUrl = (e.target as HTMLInputElement).value}
           />
 
-          <label>Username</label>
-          <input type="text" placeholder="username"
-            .value=${this._obBugsUser}
-            @input=${(e: Event) => this._obBugsUser = (e.target as HTMLInputElement).value}
-          />
-
-          <label>Password</label>
-          <input type="password" placeholder="password"
-            .value=${this._obBugsPass}
-            @input=${(e: Event) => this._obBugsPass = (e.target as HTMLInputElement).value}
-          />
-
           <button class="save-btn" @click=${this.saveOnboarding}
             ?disabled=${!this._obKey.trim()}>
             Save
@@ -562,7 +548,7 @@ export class AppShell extends LitElement {
     setStoredKey(this._obKey.trim());
     setStoredModel(this._obModel);
     setStoredConcurrency(this._obConcurrency);
-    setSimilarBugsConfig(this._obBugsUrl.trim(), this._obBugsUser.trim(), this._obBugsPass.trim());
+    setSimilarBugsConfig(this._obBugsUrl.trim());
     this.aiConfigured = true;
   }
 
@@ -1125,8 +1111,6 @@ export class AppShell extends LitElement {
     this._investigationAnnotations = loadAnnotations();
     const bugsConfig = getSimilarBugsConfig();
     this._obBugsUrl = bugsConfig.url;
-    this._obBugsUser = bugsConfig.user;
-    this._obBugsPass = bugsConfig.pass;
   }
 
   disconnectedCallback() {
