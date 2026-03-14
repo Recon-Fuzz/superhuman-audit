@@ -145,6 +145,17 @@ fn write_child(ctx: &ASTContext, id: NodeId, version: &str) -> String {
     }
 }
 
+/// Write a child node preserving its SrcDesc::Node wrapper for source mapping.
+fn write_child_srcdesc(ctx: &ASTContext, id: NodeId, version: &str) -> SrcDesc {
+    match ctx.locate(id) {
+        Some(node) => {
+            let inner = write_node_inner(node, id, ctx, &super::SpacelessFormatter, version);
+            SrcDesc::Node(id, vec![inner])
+        }
+        None => SrcDesc::Text(format!("/* missing {id} */")),
+    }
+}
+
 fn write_children_join(ctx: &ASTContext, ids: &[NodeId], sep: &str, version: &str) -> String {
     ids.iter()
         .map(|id| write_child(ctx, *id, version))
@@ -461,7 +472,9 @@ fn write_function(
     // Body
     match n.body {
         Some(body) => {
-            parts.push(format!(" {}", write_child(ctx, body, version)));
+            let header = SrcDesc::Text(format!("{} ", parts.join("")));
+            let body_desc = write_child_srcdesc(ctx, body, version);
+            return SrcDesc::Seq(vec![header, body_desc]);
         }
         None => parts.push(";".to_string()),
     }
@@ -823,12 +836,16 @@ fn write_block(n: &Block, ctx: &ASTContext, fmt: &dyn SourceFormatter, version: 
     } else {
         format!("{}    ", indent)
     };
-    let stmts: Vec<String> = n
-        .statements
-        .iter()
-        .map(|id| format!("{}{}", inner_indent, write_child(ctx, *id, version)))
-        .collect();
-    SrcDesc::Text(format!("{{\n{}\n{}}}", stmts.join("\n"), indent))
+    let mut children: Vec<SrcDesc> = vec![SrcDesc::Text("{\n".to_string())];
+    for (i, &stmt_id) in n.statements.iter().enumerate() {
+        children.push(SrcDesc::Text(inner_indent.clone()));
+        children.push(write_child_srcdesc(ctx, stmt_id, version));
+        if i < n.statements.len() - 1 {
+            children.push(SrcDesc::Text("\n".to_string()));
+        }
+    }
+    children.push(SrcDesc::Text(format!("\n{}}}", indent)));
+    SrcDesc::Seq(children)
 }
 
 fn write_expr_stmt(n: &ExpressionStatement, ctx: &ASTContext, version: &str) -> SrcDesc {
@@ -856,12 +873,15 @@ fn write_expr_stmt(n: &ExpressionStatement, ctx: &ASTContext, version: &str) -> 
 
 fn write_if_stmt(n: &IfStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, version: &str) -> SrcDesc {
     let cond = write_child(ctx, n.condition, version);
-    let true_body = write_child(ctx, n.true_body, version);
-    let mut s = format!("if ({cond}) {true_body}");
+    let mut parts: Vec<SrcDesc> = vec![
+        SrcDesc::Text(format!("if ({cond}) ")),
+        write_child_srcdesc(ctx, n.true_body, version),
+    ];
     if let Some(false_body) = n.false_body {
-        s.push_str(&format!(" else {}", write_child(ctx, false_body, version)));
+        parts.push(SrcDesc::Text(" else ".to_string()));
+        parts.push(write_child_srcdesc(ctx, false_body, version));
     }
-    SrcDesc::Text(s)
+    SrcDesc::Seq(parts)
 }
 
 fn write_while_stmt(n: &WhileStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, version: &str) -> SrcDesc {
@@ -1019,7 +1039,7 @@ fn write_unchecked_block(n: &UncheckedBlock, ctx: &ASTContext, fmt: &dyn SourceF
         fmt,
         version,
     );
-    SrcDesc::Text(format!("unchecked {}", block.to_plain_string()))
+    SrcDesc::Seq(vec![SrcDesc::Text("unchecked ".to_string()), block])
 }
 
 // ─── Type Name Writers ───────────────────────────────────────────────────────

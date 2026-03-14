@@ -92,6 +92,10 @@ impl<'a> EnumState<'a> {
         }
 
         for &stmt_id in &block.stmts {
+            // Always emit a statement marker for source mapping.
+            // This ensures each statement's node ID appears in the path's
+            // constraints, enabling coverage-class differentiation by branch.
+            path.constraints.push(Constraint::Stmt(stmt_id));
             let stmt_constraints = collect_statement_constraints(stmt_id, self.ctx);
             path.constraints.extend(stmt_constraints);
         }

@@ -21,6 +21,8 @@ pub enum SrcDesc {
     Text(String),
     /// A node reference wrapping inner content.
     Node(NodeId, Vec<SrcDesc>),
+    /// A sequence of SrcDesc without a node wrapper (for composition).
+    Seq(Vec<SrcDesc>),
 }
 
 impl SrcDesc {
@@ -41,6 +43,13 @@ impl SrcDesc {
                 map.insert(*id, (start, length));
                 result
             }
+            SrcDesc::Seq(children) => {
+                let mut result = String::new();
+                for child in children {
+                    result.push_str(&child.to_string_with_map(offset, map));
+                }
+                result
+            }
         }
     }
 
@@ -48,7 +57,7 @@ impl SrcDesc {
     pub fn to_plain_string(&self) -> String {
         match self {
             SrcDesc::Text(s) => s.clone(),
-            SrcDesc::Node(_, children) => {
+            SrcDesc::Node(_, children) | SrcDesc::Seq(children) => {
                 children.iter().map(|c| c.to_plain_string()).collect()
             }
         }
