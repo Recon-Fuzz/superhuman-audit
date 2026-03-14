@@ -885,11 +885,11 @@ fn write_if_stmt(n: &IfStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, 
 }
 
 fn write_while_stmt(n: &WhileStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, version: &str) -> SrcDesc {
-    SrcDesc::Text(format!(
-        "while ({}) {}",
-        write_child(ctx, n.condition, version),
-        write_child(ctx, n.body, version)
-    ))
+    let cond = write_child(ctx, n.condition, version);
+    SrcDesc::Seq(vec![
+        SrcDesc::Text(format!("while ({cond}) ")),
+        write_child_srcdesc(ctx, n.body, version),
+    ])
 }
 
 fn write_do_while_stmt(
@@ -898,11 +898,12 @@ fn write_do_while_stmt(
     _fmt: &dyn SourceFormatter,
     version: &str,
 ) -> SrcDesc {
-    SrcDesc::Text(format!(
-        "do {} while ({});",
-        write_child(ctx, n.body, version),
-        write_child(ctx, n.condition, version)
-    ))
+    let cond = write_child(ctx, n.condition, version);
+    SrcDesc::Seq(vec![
+        SrcDesc::Text("do ".to_string()),
+        write_child_srcdesc(ctx, n.body, version),
+        SrcDesc::Text(format!(" while ({cond});")),
+    ])
 }
 
 fn write_for_stmt(n: &ForStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, version: &str) -> SrcDesc {
@@ -920,8 +921,10 @@ fn write_for_stmt(n: &ForStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter
         .loop_expression
         .map(|id| write_child(ctx, id, version))
         .unwrap_or_default();
-    let body = write_child(ctx, n.body, version);
-    SrcDesc::Text(format!("for ({init} {cond}; {update}) {body}"))
+    SrcDesc::Seq(vec![
+        SrcDesc::Text(format!("for ({init} {cond}; {update}) ")),
+        write_child_srcdesc(ctx, n.body, version),
+    ])
 }
 
 fn write_return(n: &Return, ctx: &ASTContext, version: &str) -> SrcDesc {
@@ -941,8 +944,14 @@ fn write_revert(n: &RevertStatement, ctx: &ASTContext, version: &str) -> SrcDesc
 
 fn write_try_stmt(n: &TryStatement, ctx: &ASTContext, _fmt: &dyn SourceFormatter, version: &str) -> SrcDesc {
     let call = write_child(ctx, n.external_call, version);
-    let clauses: Vec<String> = n.clauses.iter().map(|id| write_child(ctx, *id, version)).collect();
-    SrcDesc::Text(format!("try {} {}", call, clauses.join(" ")))
+    let mut parts: Vec<SrcDesc> = vec![SrcDesc::Text(format!("try {call} "))];
+    for (i, &clause_id) in n.clauses.iter().enumerate() {
+        if i > 0 {
+            parts.push(SrcDesc::Text(" ".to_string()));
+        }
+        parts.push(write_child_srcdesc(ctx, clause_id, version));
+    }
+    SrcDesc::Seq(parts)
 }
 
 fn write_try_catch_clause(
@@ -955,7 +964,7 @@ fn write_try_catch_clause(
         Some(p) => format!("({})", write_child(ctx, p, version)),
         None => String::new(),
     };
-    let block = write_child(ctx, n.block, version);
+    let block_desc = write_child_srcdesc(ctx, n.block, version);
 
     // Determine if this is the success clause (first clause) or a catch clause.
     // The success clause has empty error_name and is the first sibling after the try call.
@@ -975,13 +984,12 @@ fn write_try_catch_clause(
             .unwrap_or(false);
 
         if is_success {
-            SrcDesc::Text(format!("returns {params} {block}"))
+            SrcDesc::Seq(vec![SrcDesc::Text(format!("returns {params} ")), block_desc])
         } else {
-            // Empty catch clause
-            SrcDesc::Text(format!("catch {params} {block}"))
+            SrcDesc::Seq(vec![SrcDesc::Text(format!("catch {params} ")), block_desc])
         }
     } else {
-        SrcDesc::Text(format!("catch {}{params} {block}", n.error_name))
+        SrcDesc::Seq(vec![SrcDesc::Text(format!("catch {}{params} ", n.error_name)), block_desc])
     }
 }
 
