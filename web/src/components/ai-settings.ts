@@ -11,7 +11,6 @@ import {
 } from '../lib/ai-config';
 import {
   getSimilarBugsConfig,
-  setSimilarBugsConfig,
 } from '../lib/similar-bugs';
 
 @customElement('ai-settings')
@@ -97,7 +96,7 @@ export class AISettings extends LitElement {
   @state() private key = '';
   @state() private model = '';
   @state() private concurrency = 4;
-  @state() private bugsUrl = '';
+  @state() private bugsUrl = '';  // read-only, from env
 
   connectedCallback() {
     super.connectedCallback();
@@ -163,15 +162,6 @@ export class AISettings extends LitElement {
             }}
           />
 
-          <hr class="section-divider" />
-          <div class="section-title">Similar Bugs API (optional)</div>
-
-          <label>Endpoint URL</label>
-          <input type="text" placeholder="https://..."
-            .value=${this.bugsUrl}
-            @input=${(e: Event) => this.bugsUrl = (e.target as HTMLInputElement).value}
-          />
-
           <button class="save-btn" @click=${this.save}
             ?disabled=${!this.key.trim()}>
             Save
@@ -190,7 +180,6 @@ export class AISettings extends LitElement {
     setStoredKey(this.key.trim());
     setStoredModel(this.model);
     setStoredConcurrency(this.concurrency);
-    setSimilarBugsConfig(this.bugsUrl.trim());
     this.open = false;
     this.dispatchEvent(new CustomEvent('ai-config-changed', {
       bubbles: true, composed: true,

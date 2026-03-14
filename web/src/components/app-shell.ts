@@ -8,7 +8,7 @@ import type {
 import * as api from '../api';
 import { resolveContractBounds } from '../lib/resolve-bounds';
 import { getStoredKey, getStoredModel, getStoredConcurrency, AI_MODELS, setStoredKey, setStoredModel, setStoredConcurrency } from '../lib/ai-config';
-import { getSimilarBugsConfig, setSimilarBugsConfig } from '../lib/similar-bugs';
+import { hasSimilarBugsConfig } from '../lib/similar-bugs';
 import { reviewAllClasses, mapResultToAnnotation } from '../lib/auto-review';
 import type { ClassReviewOutput, ReviewProgress, BugResult } from '../lib/auto-review';
 import type { StoredBug } from './findings-view';
@@ -261,7 +261,6 @@ export class AppShell extends LitElement {
   @state() private _obKey = getStoredKey();
   @state() private _obModel = getStoredModel();
   @state() private _obConcurrency = getStoredConcurrency();
-  @state() private _obBugsUrl = '';
 
   // ─── Computed Properties ──────────────────────────────────────
 
@@ -521,15 +520,6 @@ export class AppShell extends LitElement {
             }}
           />
 
-          <hr class="section-divider" />
-          <div class="section-title">Similar Bugs API (optional)</div>
-
-          <label>Endpoint URL</label>
-          <input type="text" placeholder="https://..."
-            .value=${this._obBugsUrl}
-            @input=${(e: Event) => this._obBugsUrl = (e.target as HTMLInputElement).value}
-          />
-
           <button class="save-btn" @click=${this.saveOnboarding}
             ?disabled=${!this._obKey.trim()}>
             Save
@@ -548,7 +538,6 @@ export class AppShell extends LitElement {
     setStoredKey(this._obKey.trim());
     setStoredModel(this._obModel);
     setStoredConcurrency(this._obConcurrency);
-    setSimilarBugsConfig(this._obBugsUrl.trim());
     this.aiConfigured = true;
   }
 
@@ -1109,8 +1098,6 @@ export class AppShell extends LitElement {
     window.addEventListener('popstate', this._popstateHandler);
     window.addEventListener('annotations-updated', this._annotationsHandler);
     this._investigationAnnotations = loadAnnotations();
-    const bugsConfig = getSimilarBugsConfig();
-    this._obBugsUrl = bugsConfig.url;
   }
 
   disconnectedCallback() {

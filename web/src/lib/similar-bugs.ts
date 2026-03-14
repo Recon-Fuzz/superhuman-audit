@@ -22,28 +22,16 @@ export interface SimilarBugResult {
   };
 }
 
-// ─── Config (localStorage) ──────────────────────────────────────────────────────
+// ─── Config (build-time env) ────────────────────────────────────────────────────
 
-const BUGS_URL_KEY = 'recon-similar-bugs-url';
-const DEFAULT_BUGS_URL = 'https://similar-bugs-proxy-2c0e4d0081fc.herokuapp.com/api/v1/similar-bugs';
+const SIMILAR_BUGS_URL: string = import.meta.env.VITE_SIMILAR_BUGS_URL ?? '';
 
 export function getSimilarBugsConfig(): { url: string } {
-  try {
-    return {
-      url: localStorage.getItem(BUGS_URL_KEY) || (import.meta.env.VITE_SIMILAR_BUGS_URL ?? DEFAULT_BUGS_URL),
-    };
-  } catch { return { url: DEFAULT_BUGS_URL }; }
-}
-
-export function setSimilarBugsConfig(url: string): void {
-  try {
-    localStorage.setItem(BUGS_URL_KEY, url);
-  } catch {}
+  return { url: SIMILAR_BUGS_URL };
 }
 
 export function hasSimilarBugsConfig(): boolean {
-  const c = getSimilarBugsConfig();
-  return c.url.length > 0;
+  return SIMILAR_BUGS_URL.length > 0;
 }
 
 // ─── Query builders ─────────────────────────────────────────────────────────────
