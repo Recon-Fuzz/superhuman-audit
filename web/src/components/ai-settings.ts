@@ -9,9 +9,6 @@ import {
   getStoredConcurrency,
   setStoredConcurrency,
 } from '../lib/ai-config';
-import {
-  getSimilarBugsConfig,
-} from '../lib/similar-bugs';
 
 @customElement('ai-settings')
 export class AISettings extends LitElement {
@@ -96,15 +93,11 @@ export class AISettings extends LitElement {
   @state() private key = '';
   @state() private model = '';
   @state() private concurrency = 4;
-  @state() private bugsUrl = '';  // read-only, from env
-
   connectedCallback() {
     super.connectedCallback();
     this.key = getStoredKey();
     this.model = getStoredModel();
     this.concurrency = getStoredConcurrency();
-    const bugsConfig = getSimilarBugsConfig();
-    this.bugsUrl = bugsConfig.url;
     this._clickOutside = (e: MouseEvent) => {
       if (this.open) {
         const path = e.composedPath();
