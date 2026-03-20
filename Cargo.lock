@@ -1762,6 +1762,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "solc-ast-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "solc-ast-rs",
+]
+
+[[package]]
 name = "solc-ast-rs"
 version = "0.1.0"
 dependencies = [

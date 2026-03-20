@@ -1,0 +1,16 @@
+[package]
+name = "solc-ast-cli"
+version = "0.1.0"
+edition = "2021"
+description = "CLI for solc-ast-rs — Solidity AST analysis, call graphs, state access, and universal-auditor export"
+license = "MIT"
+
+[[bin]]
+name = "solc-ast"
+path = "src/main.rs"
+
+[dependencies]
+solc-ast-rs = { path = "../solc-ast-rs" }
+clap = { version = "4", features = ["derive"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
